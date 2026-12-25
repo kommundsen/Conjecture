@@ -315,7 +315,7 @@ internal static class TypeModelExtractor
 
             (var rMin, var rMax, var sMin, var sMax, var required) = ReadConstraints(param, containingType);
             var effectiveNullable = isNullable && !(required && param.Type.IsReferenceType);
-            var pattern = ReadRegexPattern(param, containingType, warnings);
+            var pattern = ReadRegexPattern(param, containingType);
 
             builder.Add(new(param.Name, typeName, effectiveNullable, kind, innerFqn, rMin, rMax, sMin, sMax, pattern));
         }
@@ -365,7 +365,7 @@ internal static class TypeModelExtractor
 
             (var rMin, var rMax, var sMin, var sMax, var required) = ReadConstraints(prop);
             var effectiveNullable = isNullable && !(required && prop.Type.IsReferenceType);
-            var pattern = ReadRegexPattern(prop, symbol, warnings);
+            var pattern = ReadRegexPattern(prop, symbol);
 
             builder.Add(new(prop.Name, typeName, effectiveNullable, kind, innerFqn, rMin, rMax, sMin, sMax, pattern));
         }
@@ -420,20 +420,12 @@ internal static class TypeModelExtractor
         return null;
     }
 
-    private static string? ReadRegexPattern(ISymbol memberSymbol, INamedTypeSymbol containingType, List<Diagnostic> diagnostics)
+    private static string? ReadRegexPattern(ISymbol memberSymbol, INamedTypeSymbol containingType)
     {
-        var pattern = FindRegexPattern(memberSymbol)
+        return FindRegexPattern(memberSymbol)
             ?? (memberSymbol is IParameterSymbol && FindProperty(containingType, memberSymbol.Name) is { } property
                 ? FindRegexPattern(property)
                 : null);
-
-        if (pattern is not null && !ReferencesRegexPackage(containingType))
-        {
-            var location = memberSymbol.Locations.Length > 0 ? memberSymbol.Locations[0] : Location.None;
-            diagnostics.Add(Diagnostic.Create(DiagnosticDescriptors.Con206, location, memberSymbol.Name));
-        }
-
-        return pattern;
     }
 
     private static string? FindRegexPattern(ISymbol symbol)
@@ -448,19 +440,6 @@ internal static class TypeModelExtractor
         }
 
         return null;
-    }
-
-    private static bool ReferencesRegexPackage(INamedTypeSymbol type)
-    {
-        foreach (var assembly in type.ContainingModule.ReferencedAssemblies)
-        {
-            if (assembly.Name == "Conjecture.Regex")
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static void ApplyAttributeConstraints(

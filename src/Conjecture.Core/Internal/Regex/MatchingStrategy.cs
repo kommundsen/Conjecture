@@ -7,16 +7,11 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
-
-using DotNetRegex = System.Text.RegularExpressions.Regex;
-
-namespace Conjecture.Regex;
+namespace Conjecture.Core.Internal;
 
 internal sealed class MatchingStrategy(
     RegexNode root,
-    DotNetRegex regex,
+    Regex regex,
     RegexOptions regexOptions,
     RegexGenOptions genOptions) : Strategy<string>
 {

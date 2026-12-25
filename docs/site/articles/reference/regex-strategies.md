@@ -1,14 +1,6 @@
 # Regex strategies reference
 
-All factory methods in the `Conjecture.Regex` package.
-
-## Package
-
-```bash
-dotnet add package Conjecture.Regex
-```
-
-Namespace: `Conjecture.Regex`
+Strategies for strings that match, or don't match, a regular expression. They're part of `Conjecture.Core`.
 
 ---
 
@@ -63,7 +55,7 @@ The underlying patterns are exposed on `KnownRegex` as compiled `Regex` instance
 
 ```csharp
 using System.Text.RegularExpressions;
-using Conjecture.Regex;
+using Conjecture.Core;
 
 Regex emailPattern = KnownRegex.Email;
 Regex urlPattern   = KnownRegex.Url;
@@ -195,7 +187,6 @@ The `Label` property reflects which code path was taken:
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Conjecture.Core;
-using Conjecture.Regex;
 
 [Property]
 public bool UserInput_RegexIsNotVulnerableToReDoS()
@@ -216,6 +207,6 @@ public bool UserInput_RegexIsNotVulnerableToReDoS()
 
 - [How to audit a regex for catastrophic backtracking](../how-to/audit-regex-for-redos.md)
 - [How to test a regex validator](../how-to/test-regex-validator.md)
-- [Explanation: How Conjecture.Regex works](../explanation/regex-engine.md)
+- [Explanation: How the regex strategies work](../explanation/regex-engine.md)
 - [Explanation: Why nested quantifiers cause catastrophic backtracking](../explanation/regex-catastrophic-backtracking.md)
 - [Reference: String strategies](string-strategies.md)

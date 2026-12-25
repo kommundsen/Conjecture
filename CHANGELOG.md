@@ -19,7 +19,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 - `[assembly: ConjectureSettings]` now applies to every `[Property]` test. It did nothing before, so **an attribute you already have starts to count**. A value on the test wins, also when it equals the default (#727)
 - `Seed = 0` on `[Property]` is a real seed. Leave `Seed` out for a random one (#727)
-- `[StrategyRegex]` on a member of an `[Arbitrary]` type now gives strings that match the pattern. It did nothing before. It needs the package `Conjecture.Regex`, and the build says so if it's missing (CON206) (#728)
+- `[StrategyRegex]` on a member of an `[Arbitrary]` type now gives strings that match the pattern. It did nothing before. (#728)
 - A failing test with a `[From<T>]` or `[FromMethod]` parameter shows the smallest value that fails. It showed `Replay IR exhausted.` before. An example that such a strategy rejects is skipped, and no longer fails the test (#742)
 - A property that rejects every example now fails. It passed before, without testing anything, so **a test that was green may turn red** (#741)
 - `DeadlineMs` counts each example, as the docs say, and not the whole run. The message names the limit (#741)
@@ -27,6 +27,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Changed
 
+- The regex strategies are part of `Conjecture.Core`, so `Conjecture.Regex` gets no new version. Remove the package and `using Conjecture.Regex;`. The types are in the namespace `Conjecture.Core` (#743)
 - `IStrategyFormatter<T>` is now `IValueFormatter<T>`. It and `IStrategyProvider<T>` show up in IntelliSense (#729)
 - Generated code registers itself with `Conjecture.Generated.StrategyRegistry`, which replaces `GenerateForRegistry`, `ConjectureStrategyRegistrar` and `PartialConstructorContext`. Rebuild projects that have `[Arbitrary]` types (#729)
 - `[assembly: ConjectureSettings]` also takes `Seed`, `DeadlineMs`, `ExportReproductionOnFailure` and `ReproductionOutputPath` (#727)

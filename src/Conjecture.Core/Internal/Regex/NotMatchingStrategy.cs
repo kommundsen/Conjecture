@@ -3,12 +3,7 @@
 
 using System.Text.RegularExpressions;
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
-
-using DotNetRegex = System.Text.RegularExpressions.Regex;
-
-namespace Conjecture.Regex;
+namespace Conjecture.Core.Internal;
 
 internal sealed class NotMatchingStrategy : Strategy<string>
 {
@@ -17,10 +12,10 @@ internal sealed class NotMatchingStrategy : Strategy<string>
 
     private enum Op { Insert, Delete, Replace }
 
-    private readonly DotNetRegex regex;
+    private readonly Regex regex;
     private readonly MatchingStrategy matchingStrategy;
 
-    internal NotMatchingStrategy(DotNetRegex regex, string pattern, RegexGenOptions? options)
+    internal NotMatchingStrategy(Regex regex, string pattern, RegexGenOptions? options)
     {
         this.regex = regex;
         var effectiveOptions = options ?? new();

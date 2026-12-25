@@ -3,7 +3,7 @@
 
 using System.Collections.Generic;
 
-namespace Conjecture.Regex;
+namespace Conjecture.Core.Internal;
 
 internal abstract record RegexNode;
 

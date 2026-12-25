@@ -1,12 +1,9 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture.Core;
-using Conjecture.Regex;
+using Conjecture.Core.Internal;
 
-using DotNetRegex = System.Text.RegularExpressions.Regex;
-
-namespace Conjecture.Regex.Tests;
+namespace Conjecture.Core.Tests.Internal;
 
 public class KnownPatternsTests
 {

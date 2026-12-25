@@ -4,9 +4,7 @@
 using System;
 using System.Collections.Generic;
 
-using Conjecture.Core;
-
-namespace Conjecture.Regex;
+namespace Conjecture.Core.Internal;
 
 internal static class CharRangeHelpers
 {

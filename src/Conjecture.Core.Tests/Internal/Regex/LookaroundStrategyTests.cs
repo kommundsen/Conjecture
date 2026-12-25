@@ -1,15 +1,13 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Text.RegularExpressions;
 using System.Collections.Generic;
 using System.Linq;
 
-using Conjecture.Core;
-using Conjecture.Regex;
+using Conjecture.Core.Internal;
 
-using DotNetRegex = System.Text.RegularExpressions.Regex;
-
-namespace Conjecture.Regex.Tests;
+namespace Conjecture.Core.Tests.Internal;
 
 public class LookaroundStrategyTests
 {
@@ -19,7 +17,7 @@ public class LookaroundStrategyTests
     public void Matching_PositiveLookaheadChain_GeneratesStringWithRequiredClasses()
     {
         var pattern = @"(?=.*\d)(?=.*[a-z]).{8,}";
-        DotNetRegex regex = new(pattern);
+        Regex regex = new(pattern);
         var seed = 1UL;
 
         var samples = Strategy.Matching(pattern).WithSeed(seed).Sample(50);
@@ -39,7 +37,7 @@ public class LookaroundStrategyTests
     public void Matching_NegativeLookaheadBeforeWordChars_NoSampleStartsWithDigit()
     {
         var pattern = @"(?!\d)\w+";
-        DotNetRegex regex = new(pattern);
+        Regex regex = new(pattern);
         var seed = 2UL;
 
         var samples = Strategy.Matching(pattern).WithSeed(seed).Sample(50);
@@ -57,7 +55,7 @@ public class LookaroundStrategyTests
     public void Matching_PositiveLookbehindAfterWhitespace_DoesNotThrowAndMatches()
     {
         var pattern = @"(?<=\s)\w+";
-        DotNetRegex regex = new(pattern);
+        Regex regex = new(pattern);
         var seed = 3UL;
 
         var samples = Strategy.Matching(pattern).WithSeed(seed).Sample(50);
@@ -71,7 +69,7 @@ public class LookaroundStrategyTests
     public void Matching_NegativeLookbehindExcludingWhitespace_DoesNotFollowWhitespace()
     {
         var pattern = @"(?<!\s)\w+";
-        DotNetRegex regex = new(pattern);
+        Regex regex = new(pattern);
         var seed = 4UL;
 
         var samples = Strategy.Matching(pattern).WithSeed(seed).Sample(50);
@@ -85,7 +83,7 @@ public class LookaroundStrategyTests
     public void Matching_NegativeLookaheadOverFullAlphabet_FallsBackToFilterAndCompletes()
     {
         var pattern = @"(?![\s\S]).*";
-        DotNetRegex regex = new(pattern);
+        Regex regex = new(pattern);
         var seed = 5UL;
 
         var samples = Strategy.Matching(pattern).WithSeed(seed).Sample(20);

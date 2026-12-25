@@ -7,16 +7,11 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
-
-using DotNetRegex = System.Text.RegularExpressions.Regex;
-
-namespace Conjecture.Regex;
+namespace Conjecture.Core.Internal;
 
 internal sealed class ReDoSHunterStrategy(
     RegexNode root,
-    DotNetRegex regex,
+    Regex regex,
     int maxMatchMs) : Strategy<string>("redos:hunter")
 {
     private const int AdversarialCap = 32;
@@ -25,12 +20,12 @@ internal sealed class ReDoSHunterStrategy(
     private const int HitsRequired = 2;
 
     private readonly Strategy<string>? fallback = BuildFallback(root, regex);
-    private readonly DotNetRegex timedRegex = new(
+    private readonly Regex timedRegex = new(
         regex.ToString(),
         regex.Options,
         TimeSpan.FromMilliseconds(maxMatchMs));
 
-    private static Strategy<string>? BuildFallback(RegexNode root, DotNetRegex regex)
+    private static Strategy<string>? BuildFallback(RegexNode root, Regex regex)
     {
         return !NestedQuantifierDetector.HasNestedQuantifiers(root)
             ? Conjecture.Core.Strategy.Matching(regex).WithLabel("redos:no-nested-quantifiers")

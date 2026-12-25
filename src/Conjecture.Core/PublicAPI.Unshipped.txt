@@ -50,3 +50,40 @@ static Conjecture.Generated.StrategyRegistry.Register(System.Type! type, System.
 static Conjecture.Generated.StrategyRegistry.RegisterOverride(System.Type! type, System.Func<object!, object!>! factory) -> void
 static Conjecture.Generated.StrategyRegistry.RegisterParameterResolver(System.Func<System.Type!, object?>! resolver) -> void
 static Conjecture.Generated.StrategyRegistry.UseContext(Conjecture.Core.IGenerationContext! context) -> System.IDisposable!
+Conjecture.Core.KnownRegex
+Conjecture.Core.RegexGenOptions
+Conjecture.Core.RegexGenOptions.RegexGenOptions() -> void
+Conjecture.Core.RegexGenOptions.UnicodeCategories.get -> Conjecture.Core.UnicodeCoverage
+Conjecture.Core.RegexGenOptions.UnicodeCategories.init -> void
+Conjecture.Core.UnicodeCoverage
+Conjecture.Core.UnicodeCoverage.Ascii = 0 -> Conjecture.Core.UnicodeCoverage
+Conjecture.Core.UnicodeCoverage.Full = 1 -> Conjecture.Core.UnicodeCoverage
+static Conjecture.Core.KnownRegex.CreditCard.get -> System.Text.RegularExpressions.Regex!
+static Conjecture.Core.KnownRegex.Date.get -> System.Text.RegularExpressions.Regex!
+static Conjecture.Core.KnownRegex.Email.get -> System.Text.RegularExpressions.Regex!
+static Conjecture.Core.KnownRegex.Ipv4.get -> System.Text.RegularExpressions.Regex!
+static Conjecture.Core.KnownRegex.Ipv6.get -> System.Text.RegularExpressions.Regex!
+static Conjecture.Core.KnownRegex.IsoDate.get -> System.Text.RegularExpressions.Regex!
+static Conjecture.Core.KnownRegex.Time.get -> System.Text.RegularExpressions.Regex!
+static Conjecture.Core.KnownRegex.Url.get -> System.Text.RegularExpressions.Regex!
+static Conjecture.Core.KnownRegex.Uuid.get -> System.Text.RegularExpressions.Regex!
+static Conjecture.Core.Strategy.CreditCard() -> Conjecture.Core.Strategy<string!>!
+static Conjecture.Core.Strategy.Date() -> Conjecture.Core.Strategy<string!>!
+static Conjecture.Core.Strategy.Email() -> Conjecture.Core.Strategy<string!>!
+static Conjecture.Core.Strategy.Ipv4() -> Conjecture.Core.Strategy<string!>!
+static Conjecture.Core.Strategy.Ipv6() -> Conjecture.Core.Strategy<string!>!
+static Conjecture.Core.Strategy.IsoDate() -> Conjecture.Core.Strategy<string!>!
+static Conjecture.Core.Strategy.Matching(string! pattern, Conjecture.Core.RegexGenOptions? options = null) -> Conjecture.Core.Strategy<string!>!
+static Conjecture.Core.Strategy.Matching(System.Text.RegularExpressions.Regex! regex, Conjecture.Core.RegexGenOptions? options = null) -> Conjecture.Core.Strategy<string!>!
+static Conjecture.Core.Strategy.NotCreditCard() -> Conjecture.Core.Strategy<string!>!
+static Conjecture.Core.Strategy.NotEmail() -> Conjecture.Core.Strategy<string!>!
+static Conjecture.Core.Strategy.NotIsoDate() -> Conjecture.Core.Strategy<string!>!
+static Conjecture.Core.Strategy.NotMatching(string! pattern, Conjecture.Core.RegexGenOptions? options = null) -> Conjecture.Core.Strategy<string!>!
+static Conjecture.Core.Strategy.NotMatching(System.Text.RegularExpressions.Regex! regex, Conjecture.Core.RegexGenOptions? options = null) -> Conjecture.Core.Strategy<string!>!
+static Conjecture.Core.Strategy.NotUrl() -> Conjecture.Core.Strategy<string!>!
+static Conjecture.Core.Strategy.NotUuid() -> Conjecture.Core.Strategy<string!>!
+static Conjecture.Core.Strategy.ReDoSHunter(string! pattern, int maxMatchMs = 5) -> Conjecture.Core.Strategy<string!>!
+static Conjecture.Core.Strategy.ReDoSHunter(System.Text.RegularExpressions.Regex! regex, int maxMatchMs = 5) -> Conjecture.Core.Strategy<string!>!
+static Conjecture.Core.Strategy.Time() -> Conjecture.Core.Strategy<string!>!
+static Conjecture.Core.Strategy.Url() -> Conjecture.Core.Strategy<string!>!
+static Conjecture.Core.Strategy.Uuid() -> Conjecture.Core.Strategy<string!>!

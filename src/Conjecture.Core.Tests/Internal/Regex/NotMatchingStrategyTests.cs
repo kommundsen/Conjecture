@@ -1,12 +1,10 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture.Core;
-using Conjecture.Regex;
+using System.Text.RegularExpressions;
+using Conjecture.Core.Internal;
 
-using DotNetRegex = System.Text.RegularExpressions.Regex;
-
-namespace Conjecture.Regex.Tests;
+namespace Conjecture.Core.Tests.Internal;
 
 public class NotMatchingStrategyTests
 {
@@ -16,7 +14,7 @@ public class NotMatchingStrategyTests
     public void NotMatching_FixedShapePattern_NoSampleMatches()
     {
         var pattern = @"^\d{3}-\d{2}-\d{4}$";
-        DotNetRegex regex = new(pattern);
+        Regex regex = new(pattern);
 
         var samples = Strategy.NotMatching(pattern).WithSeed(1UL).Sample(50);
 
@@ -29,7 +27,7 @@ public class NotMatchingStrategyTests
     public void NotMatching_LowercaseAlpha_SamplesAreNotAllLowercase()
     {
         var pattern = @"[a-z]+";
-        DotNetRegex regex = new(pattern);
+        Regex regex = new(pattern);
 
         var samples = Strategy.NotMatching(pattern).WithSeed(2UL).Sample(50);
 
@@ -42,7 +40,7 @@ public class NotMatchingStrategyTests
     public void NotMatching_EmptyAnchor_SamplesAreNonEmpty()
     {
         var pattern = @"^$";
-        DotNetRegex regex = new(pattern);
+        Regex regex = new(pattern);
 
         var samples = Strategy.NotMatching(pattern).WithSeed(3UL).Sample(50);
 
@@ -59,7 +57,7 @@ public class NotMatchingStrategyTests
     public void NotMatching_HardToMutatePattern_FilterFallbackProducesNonMatching()
     {
         var pattern = @"^[a-zA-Z0-9]*$";
-        DotNetRegex regex = new(pattern);
+        Regex regex = new(pattern);
 
         var samples = Strategy.NotMatching(pattern).WithSeed(4UL).Sample(20);
 
@@ -81,7 +79,7 @@ public class NotMatchingStrategyTests
     [Fact]
     public void NotMatching_RegexOverload_NoSampleMatches()
     {
-        DotNetRegex regex = new(@"^\d{3}-\d{2}-\d{4}$");
+        Regex regex = new(@"^\d{3}-\d{2}-\d{4}$");
 
         var samples = Strategy.NotMatching(regex).WithSeed(1UL).Sample(50);
 

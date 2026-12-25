@@ -13,7 +13,7 @@ items:
     href: example-database.md
   - name: Allocation model
     href: allocation-model.md
-  - name: How Conjecture.Regex works
+  - name: How the regex strategies work
     href: regex-engine.md
   - name: Why nested quantifiers cause catastrophic backtracking
     href: regex-catastrophic-backtracking.md

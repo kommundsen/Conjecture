@@ -80,7 +80,7 @@ Names that are `internal` to `Conjecture.Core`. Use only when discussing impleme
 
 ## Layering convention
 
-`Conjecture.Core` holds the engine and everything a property needs. The other packages add a test framework (`Conjecture.Xunit.V3`, `Conjecture.NUnit`, `Conjecture.MSTest`) or more strategies (`Conjecture.Regex`, `Conjecture.Time`). Internal engine code stays in the `Internal/` sub-namespace and is never publicly visible.
+`Conjecture.Core` holds the engine and everything a property needs. The other packages add a test framework (`Conjecture.Xunit.V3`, `Conjecture.NUnit`, `Conjecture.MSTest`) or more strategies (`Conjecture.Time`). Internal engine code stays in the `Internal/` sub-namespace and is never publicly visible.
 
 ## Flagged ambiguities
 

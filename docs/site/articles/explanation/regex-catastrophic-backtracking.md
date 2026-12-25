@@ -75,4 +75,4 @@ not hours of manual analysis.
 
 - [How to audit a regex for catastrophic backtracking](../how-to/audit-regex-for-redos.md)
 - [Reference: `Strategy.ReDoSHunter`](../reference/regex-strategies.md#strategyredoshunter)
-- [How Conjecture.Regex works](regex-engine.md)
+- [How the regex strategies work](regex-engine.md)

@@ -337,7 +337,7 @@ internal static class StrategyEmitter
         if (m.RegexPattern is not null && m.TypeFullName == "System.String")
         {
             // Called as a static method, because extension members need C# 14 in the user's project.
-            return $"global::Conjecture.Core.RegexStrategyExtensions.Matching({SymbolDisplay.FormatLiteral(m.RegexPattern, quote: true)})";
+            return $"global::Conjecture.Core.Strategy.Matching({SymbolDisplay.FormatLiteral(m.RegexPattern, quote: true)})";
         }
 
         if (hasStrLen && m.TypeFullName == "System.String")
