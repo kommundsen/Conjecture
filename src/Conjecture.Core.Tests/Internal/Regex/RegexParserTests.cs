@@ -4,9 +4,12 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
-using RegexUnicodeCategory = Conjecture.Regex.UnicodeCategory;
+using Conjecture.Core.Internal;
 
-namespace Conjecture.Regex.Tests;
+using Group = Conjecture.Core.Internal.Group;
+using RegexUnicodeCategory = Conjecture.Core.Internal.UnicodeCategory;
+
+namespace Conjecture.Core.Tests.Internal;
 
 public class RegexParserTests
 {
@@ -57,7 +60,7 @@ public class RegexParserTests
 
         var cc = Assert.IsType<CharClass>(result);
         Assert.False(cc.Negated);
-        Assert.Equal(1, cc.Ranges.Count);
+        Assert.Single(cc.Ranges);
         Assert.Equal('a', cc.Ranges[0].Low);
         Assert.Equal('z', cc.Ranges[0].High);
     }

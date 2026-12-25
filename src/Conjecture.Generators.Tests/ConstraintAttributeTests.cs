@@ -108,36 +108,18 @@ public sealed class ConstraintAttributeTests
     [Theory]
     [InlineData("""[StrategyRegex(@"^\d"" ?$")] string Code""")]
     [InlineData("""[property: StrategyRegex(@"^\d"" ?$")] string Code""")]
-    public void StrategyRegex_WithRegexPackage_EmitsMatchingThatCompiles(string parameter)
+    public void StrategyRegex_EmitsMatchingThatCompiles(string parameter)
     {
         var (trees, output, diagnostics) = RunGenerator(
             $"""
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public partial record R({parameter});
-            """,
-            MetadataReference.CreateFromFile(typeof(RegexStrategyExtensions).Assembly.Location));
+            """);
 
         Assert.Empty(diagnostics);
         Assert.Contains("""Matching("^\\d\" ?$")""", trees.Single().GetText().ToString());
         Assert.DoesNotContain(output.GetDiagnostics(), d => d.Severity == DiagnosticSeverity.Error);
-    }
-
-    [Fact]
-    public void StrategyRegex_WithoutRegexPackage_ReportsCon206()
-    {
-        var (trees, _, diagnostics) = RunGenerator(
-            """
-            using Conjecture.Core;
-            namespace MyApp;
-            [Arbitrary] public partial record R([StrategyRegex("^a+$")] string Code);
-            """);
-
-        var error = Assert.Single(diagnostics);
-        Assert.Equal("CON206", error.Id);
-        Assert.Equal(DiagnosticSeverity.Error, error.Severity);
-        Assert.Contains("Conjecture.Regex", error.GetMessage());
-        Assert.Empty(trees);
     }
 
     private static string GetGeneratedText(string source, string fileName)

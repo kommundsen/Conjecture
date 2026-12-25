@@ -217,14 +217,13 @@ var pos = Strategy.Integers<int>().Positive;
 
 The `[Arbitrary]` source generator reports its own set of diagnostics:
 
-### Concrete type diagnostics (CON200–CON202, CON206)
+### Concrete type diagnostics (CON200–CON202)
 
 | ID | Severity | Description |
 |---|---|---|
 | CON200 | Error | No accessible constructor found on `[Arbitrary]` type |
 | CON201 | Error | `[Arbitrary]` type is not `partial` |
 | CON202 | Warning | Constructor parameter type has no resolvable strategy |
-| CON206 | Error | `[StrategyRegex]` is used without a reference to `Conjecture.Regex` |
 
 ### `Strategy.For<T>()` call-site diagnostics (CON310–CON313)
 

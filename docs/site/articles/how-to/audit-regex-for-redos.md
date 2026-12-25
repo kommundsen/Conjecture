@@ -4,12 +4,6 @@ Use `Strategy.ReDoSHunter` to generate adversarial strings that expose
 [catastrophic backtracking](../explanation/regex-catastrophic-backtracking.md) in a regex — then
 shrink the failure to the smallest possible pathological input.
 
-## Install
-
-```bash
-dotnet add package Conjecture.Regex
-```
-
 ## Write the property
 
 Wrap `Strategy.ReDoSHunter` in a property that measures how long the regex takes on each
@@ -19,7 +13,6 @@ generated string:
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Conjecture.Core;
-using Conjecture.Regex;
 
 [Property]
 public bool UserInputPattern_DoesNotBacktrackCatastrophically()

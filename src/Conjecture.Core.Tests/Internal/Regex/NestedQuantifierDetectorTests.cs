@@ -3,7 +3,9 @@
 
 using System.Text.RegularExpressions;
 
-namespace Conjecture.Regex.Tests;
+using Conjecture.Core.Internal;
+
+namespace Conjecture.Core.Tests.Internal;
 
 public sealed class NestedQuantifierDetectorTests
 {

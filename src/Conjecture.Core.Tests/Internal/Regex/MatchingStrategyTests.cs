@@ -1,15 +1,12 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Text.RegularExpressions;
 using System.Linq;
 
-using Conjecture.Core;
-using Conjecture.Regex;
+using Conjecture.Core.Internal;
 
-using DotNetRegex = System.Text.RegularExpressions.Regex;
-using RegexOptions = System.Text.RegularExpressions.RegexOptions;
-
-namespace Conjecture.Regex.Tests;
+namespace Conjecture.Core.Tests.Internal;
 
 public class MatchingStrategyTests
 {
@@ -19,7 +16,7 @@ public class MatchingStrategyTests
     public void Matching_FixedShapePattern_EverySampleMatches()
     {
         var pattern = @"\d{3}-\d{2}-\d{4}";
-        DotNetRegex regex = new(pattern);
+        Regex regex = new(pattern);
         var seed = 42UL;
 
         var samples = Strategy.Matching(pattern).WithSeed(seed).Sample(100);
@@ -32,7 +29,7 @@ public class MatchingStrategyTests
     [Fact]
     public void Matching_IgnoreCase_ProducesMixedCase()
     {
-        DotNetRegex regex = new(@"[a-z]+", RegexOptions.IgnoreCase);
+        Regex regex = new(@"[a-z]+", RegexOptions.IgnoreCase);
         var seed = 42UL;
 
         var samples = Strategy.Matching(regex).WithSeed(seed).Sample(100);
@@ -46,7 +43,7 @@ public class MatchingStrategyTests
     [Fact]
     public void Matching_SinglelineDot_SometimesIncludesNewline()
     {
-        DotNetRegex regex = new(@".+", RegexOptions.Singleline);
+        Regex regex = new(@".+", RegexOptions.Singleline);
         var seed = 42UL;
 
         var samples = Strategy.Matching(regex).WithSeed(seed).Sample(100);
@@ -60,7 +57,7 @@ public class MatchingStrategyTests
     [Fact]
     public void Matching_MultilineAnchors_ProducesValidIntegers()
     {
-        DotNetRegex regex = new(@"^\d+$", RegexOptions.Multiline);
+        Regex regex = new(@"^\d+$", RegexOptions.Multiline);
         var seed = 42UL;
 
         var samples = Strategy.Matching(regex).WithSeed(seed).Sample(100);
@@ -89,7 +86,7 @@ public class MatchingStrategyTests
     {
         var pattern = @"\p{L}+";
         RegexGenOptions options = new() { UnicodeCategories = UnicodeCoverage.Full };
-        DotNetRegex regex = new(pattern);
+        Regex regex = new(pattern);
         var seed = 42UL;
 
         var samples = Strategy.Matching(pattern, options).WithSeed(seed).Sample(200);
@@ -107,7 +104,7 @@ public class MatchingStrategyTests
     public void Matching_FailingProperty_ShrinksTowardShortestMatch()
     {
         var pattern = @"\d{2,6}";
-        DotNetRegex regex = new(pattern);
+        Regex regex = new(pattern);
         var seed = 1UL;
 
         var samples = Strategy.Matching(pattern).WithSeed(seed).Sample(200);

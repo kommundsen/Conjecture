@@ -3,12 +3,6 @@
 Use `Strategy.Matching` and `Strategy.NotMatching` to prove that a validator accepts
 every well-formed input and rejects every ill-formed one — without hand-writing examples.
 
-## Install
-
-```bash
-dotnet add package Conjecture.Regex
-```
-
 ## Write a positive property
 
 A positive property proves that the validator never rejects what the regex allows.
@@ -25,7 +19,6 @@ Write a property that feeds only matching strings:
 
 ```csharp
 using Conjecture.Core;
-using Conjecture.Regex;
 using System.ComponentModel.DataAnnotations;
 
 [Property]
@@ -115,4 +108,4 @@ Available shortcuts: `Email`, `Url`, `Uuid`, `IsoDate`, `CreditCard` — and `No
 ## See also
 
 - [Reference: Regex strategies](../reference/regex-strategies.md) — full API surface
-- [Explanation: How Conjecture.Regex works](../explanation/regex-engine.md) — parser, shrinking, and lookaround
+- [Explanation: How the regex strategies work](../explanation/regex-engine.md) — parser, shrinking, and lookaround

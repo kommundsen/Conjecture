@@ -106,9 +106,6 @@ public partial record UkPostcode(
     [StrategyRegex(@"^[A-Z]{1,2}\d[A-Z\d]? \d[ABD-HJLNP-UW-Z]{2}$")] string Value);
 ```
 
-> [!NOTE]
-> `[StrategyRegex]` needs the package `Conjecture.Regex`. Without it, the build fails with **CON206**.
-
 ## Handle self-referential types
 
 For types that reference themselves, use `[StrategyMaxDepth]` to cap generation depth.

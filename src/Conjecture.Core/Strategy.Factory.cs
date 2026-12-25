@@ -14,7 +14,7 @@ using Conjecture.Generated;
 namespace Conjecture.Core;
 
 /// <summary>Static methods for creating and composing Conjecture strategies.</summary>
-public static class Strategy
+public static partial class Strategy
 {
     /// <summary>Creates a strategy from an imperative body using <see cref="IGenerationContext"/>.</summary>
     public static Strategy<T> Compose<T>(Func<IGenerationContext, T> body)

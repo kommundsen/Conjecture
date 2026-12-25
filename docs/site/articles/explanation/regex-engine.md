@@ -1,7 +1,7 @@
-# How Conjecture.Regex works
+# How the regex strategies work
 
-`Conjecture.Regex` generates strings that match (or do not match) a regular expression. This page
-explains the key decisions behind the implementation: why the package uses its own parser, how
+`Strategy.Matching` and `Strategy.NotMatching` generate strings that match (or do not match) a regular expression. This page
+explains the key decisions behind the implementation: why Conjecture uses its own parser, how
 generation produces shrinkable output, how lookaround is resolved, and when a filter fallback is used.
 
 ## Why a custom parser instead of reflection
@@ -13,16 +13,16 @@ that reached into BCL internals would silently misgenerate or crash after a runt
 
 Roslyn exposes a `RegexParser` as part of `Microsoft.CodeAnalysis.CSharp.Features`, but pulling
 in that dependency would add the full Roslyn analyzer chain to every test project that uses
-`Conjecture.Regex` — an unacceptable overhead for what should be a self-contained package.
+Conjecture — an unacceptable overhead.
 
-`Conjecture.Regex` therefore ships its own recursive-descent parser. It produces a stable internal
+Conjecture therefore ships its own recursive-descent parser. It produces a stable internal
 AST from the pattern string, driven by the same spec as .NET's engine. Because the AST is fully
-owned by this package, it remains stable across .NET runtime versions and does not couple to any
+owned by Conjecture, it remains stable across .NET runtime versions and does not couple to any
 analyzer toolchain.
 
 > [!NOTE]
 > The AST is an internal implementation detail — it is not part of the public API surface and
-> may change between minor versions of `Conjecture.Regex`.
+> may change between minor versions of Conjecture.
 
 ## Why IR-native shrinking works
 
@@ -80,7 +80,7 @@ Not all lookaround patterns can be resolved by intersection:
 - Variable-width lookbehind (`(?<=a+)`) involves a position scan that is not reducible to a
   single character-class intersection.
 
-In these cases, `Conjecture.Regex` generates strings from the pattern without the lookaround
+In these cases, Conjecture generates strings from the pattern without the lookaround
 constraint, then applies a post-hoc `Filter` using the compiled `System.Text.RegularExpressions.Regex`.
 The filter budget is shared with any other `Assume` calls in the same property.
 
@@ -96,7 +96,7 @@ can span tens of thousands of entries across the BMP. Sampling the full range by
 produce unreadable counterexamples and slow down shrinking — `\p{L}` would just as often generate
 a Tibetan or Arabic letter as a Latin one, making failure reports hard to interpret.
 
-By default, `Conjecture.Regex` samples only the ASCII subset of each category:
+By default, Conjecture samples only the ASCII subset of each category:
 
 | Escape | Default (ASCII) | Full (`UnicodeCoverage.Full`) |
 |---|---|---|

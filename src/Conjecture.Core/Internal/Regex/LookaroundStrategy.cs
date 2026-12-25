@@ -4,9 +4,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-using Conjecture.Core;
-
-namespace Conjecture.Regex;
+namespace Conjecture.Core.Internal;
 
 /// <summary>
 /// Handles <see cref="LookaroundAssertion"/> nodes during string generation.

@@ -32,8 +32,6 @@ src/
 ├── Conjecture.MSTest.Tests     # MSTest adapter tests
 ├── Conjecture.Time             # TimeProvider strategies (Conjecture.Time package)
 ├── Conjecture.Time.Tests       # Time strategy tests
-├── Conjecture.Regex            # Regex strategies
-├── Conjecture.Regex.Tests      # Regex strategy tests
 ├── Conjecture.SelfTests        # Dogfooding (tests Conjecture with Conjecture)
 └── Conjecture.Benchmarks       # BenchmarkDotNet performance tests
 ```

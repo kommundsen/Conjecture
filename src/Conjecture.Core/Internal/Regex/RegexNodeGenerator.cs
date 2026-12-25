@@ -6,10 +6,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
-
-namespace Conjecture.Regex;
+namespace Conjecture.Core.Internal;
 
 /// <summary>
 /// Shared regex node dispatch logic used by both <see cref="MatchingStrategy"/> and
