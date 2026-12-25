@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal static class RegexParser
 {

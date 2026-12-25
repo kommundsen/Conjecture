@@ -3,7 +3,7 @@
 
 using System.Runtime.InteropServices;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal sealed class BufferRandom : IRandom
 {

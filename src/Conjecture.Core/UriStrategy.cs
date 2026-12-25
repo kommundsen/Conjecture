@@ -6,9 +6,9 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 internal sealed class UriStrategy : Strategy<Uri>
 {

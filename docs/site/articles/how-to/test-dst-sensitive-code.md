@@ -11,8 +11,7 @@ Conjecture's time strategies let you reproduce these conditions deterministicall
 `Strategy.TimeZone(preferDst: true)` biases zone sampling toward zones with active DST rules:
 
 ```csharp
-using Conjecture.Core;
-using Conjecture.Time;
+using Conjecture;
 
 [Property]
 public bool DailyJob_FiresExactlyOnce(int x)

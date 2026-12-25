@@ -16,7 +16,7 @@ public sealed class SimpleRecordGeneratorTests
     public void ArbitraryRecord_GeneratesFileNamedTypeNameG()
     {
         (var trees, _) = RunGenerator(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);");
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);");
 
         var generated = trees.FirstOrDefault(t => t.FilePath.EndsWith("Point.g.cs", StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(generated);
@@ -26,7 +26,7 @@ public sealed class SimpleRecordGeneratorTests
     public void ArbitraryRecord_GeneratedClassIsInternalSealedNamedTypeNameArbitrary()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);",
             "Point.g.cs");
 
         Assert.Contains("internal sealed class PointArbitrary", text);
@@ -36,7 +36,7 @@ public sealed class SimpleRecordGeneratorTests
     public void ArbitraryRecord_GeneratedClassImplementsIStrategyProviderOfT()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);",
             "Point.g.cs");
 
         Assert.Contains("IStrategyProvider<", text);
@@ -46,7 +46,7 @@ public sealed class SimpleRecordGeneratorTests
     public void ArbitraryRecord_GeneratedCreateUsesStrategiesCompose()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);",
             "Point.g.cs");
 
         Assert.Contains("Strategy.Compose<", text);
@@ -56,7 +56,7 @@ public sealed class SimpleRecordGeneratorTests
     public void ArbitraryRecord_GeneratedCreateUsesGenIntegersForIntParams()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);",
             "Point.g.cs");
 
         Assert.Contains("Strategy.Integers<int>()", text);
@@ -66,7 +66,7 @@ public sealed class SimpleRecordGeneratorTests
     public void ArbitraryRecord_OutputCompilationHasNoErrors()
     {
         (_, var output) = RunGenerator(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);");
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);");
 
         var errors = output.GetDiagnostics()
             .Where(d => d.Severity == DiagnosticSeverity.Error);
@@ -92,7 +92,7 @@ public sealed class SimpleRecordGeneratorTests
             [
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.Core.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,

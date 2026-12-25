@@ -6,7 +6,7 @@
 
 using System.Buffers;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal sealed class ConjectureData
 {

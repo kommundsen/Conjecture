@@ -7,7 +7,7 @@ Conjecture works with xUnit v3, NUnit and MSTest. The `[Property]` attribute and
 # [xUnit v3](#tab/xunit-v3)
 
 ```csharp
-using Conjecture.Xunit.V3;
+using Conjecture;
 
 public class MathTests
 {
@@ -29,7 +29,7 @@ Package: `Conjecture.Xunit.V3`
 
 ```csharp
 using NUnit.Framework;
-using PropertyAttribute = Conjecture.NUnit.PropertyAttribute;
+using PropertyAttribute = Conjecture.PropertyAttribute;
 
 public class MathTests
 {
@@ -50,7 +50,7 @@ Package: `Conjecture.NUnit`
 # [MSTest](#tab/mstest)
 
 ```csharp
-using Conjecture.MSTest;
+using Conjecture;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 [TestClass]

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -33,7 +33,7 @@ public class ShrinkerLoggingTests
         CollectingLogger logger = new();
         var nodes = OneIntegerNode();
 
-        await Conjecture.Core.Internal.Shrinker.ShrinkAsync(nodes, _ => ValueTask.FromResult(Status.Valid), logger);
+        await Conjecture.Internal.Shrinker.ShrinkAsync(nodes, _ => ValueTask.FromResult(Status.Valid), logger);
 
         Assert.Contains(logger.Entries, e => e.Level == LogLevel.Information && e.EventId.Id == 2);
     }
@@ -44,7 +44,7 @@ public class ShrinkerLoggingTests
         CollectingLogger logger = new();
         var nodes = OneIntegerNode();
 
-        await Conjecture.Core.Internal.Shrinker.ShrinkAsync(nodes, _ => ValueTask.FromResult(Status.Valid), logger);
+        await Conjecture.Internal.Shrinker.ShrinkAsync(nodes, _ => ValueTask.FromResult(Status.Valid), logger);
 
         Assert.Contains(logger.Entries, e => e.Level == LogLevel.Information && e.EventId.Id == 3);
     }
@@ -55,7 +55,7 @@ public class ShrinkerLoggingTests
         CollectingLogger logger = new();
         var nodes = OneIntegerNode();
 
-        await Conjecture.Core.Internal.Shrinker.ShrinkAsync(nodes, _ => ValueTask.FromResult(Status.Valid), logger);
+        await Conjecture.Internal.Shrinker.ShrinkAsync(nodes, _ => ValueTask.FromResult(Status.Valid), logger);
 
         Assert.Contains(logger.Entries, e => e.Level == LogLevel.Debug && e.EventId.Id == 10);
     }
@@ -65,7 +65,7 @@ public class ShrinkerLoggingTests
     {
         var nodes = OneIntegerNode();
 
-        (var shrunk, var shrinkCount) = await Conjecture.Core.Internal.Shrinker.ShrinkAsync(
+        (var shrunk, var shrinkCount) = await Conjecture.Internal.Shrinker.ShrinkAsync(
             nodes, _ => ValueTask.FromResult(Status.Valid), NullLogger.Instance);
 
         Assert.Equal(nodes.Count, shrunk.Count);

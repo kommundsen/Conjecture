@@ -3,9 +3,9 @@
 
 using System.Diagnostics.CodeAnalysis;
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 /// <summary>Runs properties without a test attribute, for example in a script or inside another test.</summary>
 [SuppressMessage("ApiDesign", "RS0026", Justification = "The overloads differ in the type of the second argument.")]

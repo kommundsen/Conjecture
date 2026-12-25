@@ -5,7 +5,7 @@ Conjecture includes a Roslyn incremental source generator (bundled in `Conjectur
 ## Mark a type with `[Arbitrary]`
 
 ```csharp
-using Conjecture.Core;
+using Conjecture;
 
 [Arbitrary]
 public partial record Person(string Name, int Age);

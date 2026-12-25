@@ -3,8 +3,8 @@
 
 using BenchmarkDotNet.Attributes;
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
+using Conjecture;
+using Conjecture.Internal;
 
 namespace Conjecture.Benchmarks;
 

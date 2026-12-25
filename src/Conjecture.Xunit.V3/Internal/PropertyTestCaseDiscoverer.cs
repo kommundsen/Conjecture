@@ -4,7 +4,7 @@
 using Xunit.Sdk;
 using Xunit.v3;
 
-namespace Conjecture.Xunit.V3.Internal;
+namespace Conjecture.Internal;
 
 internal sealed class PropertyTestCaseDiscoverer : IXunitTestCaseDiscoverer
 {

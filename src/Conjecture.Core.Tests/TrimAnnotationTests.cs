@@ -4,7 +4,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
-using Conjecture.Core;
+using Conjecture;
 
 namespace Conjecture.Core.Tests;
 

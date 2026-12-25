@@ -3,9 +3,9 @@
 
 using System.Net;
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 internal sealed class IPAddressStrategy(IPAddressKind kind) : Strategy<IPAddress>
 {

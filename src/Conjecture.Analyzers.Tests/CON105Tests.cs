@@ -11,7 +11,7 @@ public sealed class CON105Tests
 {
     private const string Preamble = """
         using System;
-        using Conjecture.Core;
+        using Conjecture;
         [AttributeUsage(AttributeTargets.Method)] class PropertyAttribute : Attribute {}
 
         """;

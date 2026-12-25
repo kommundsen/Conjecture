@@ -3,7 +3,7 @@
 
 using System.Reflection;
 
-using Conjecture.Core;
+using Conjecture;
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 

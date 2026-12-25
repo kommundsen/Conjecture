@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 /// <summary>Provides a pre-supplied (seeded) example to run before generated examples in a property test.</summary>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = true)]

@@ -18,7 +18,7 @@ public sealed class RecursiveTypeTests
     public void SelfReferentialRecord_EmitsGenerateRecursiveWrapper()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial record TreeNode(int Value, [Arbitrary] TreeNode? Child);
             """;
@@ -32,7 +32,7 @@ public sealed class RecursiveTypeTests
     public void SelfReferentialRecord_DefaultMaxDepthIsFive()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial record TreeNode(int Value, [Arbitrary] TreeNode? Child);
             """;
@@ -48,7 +48,7 @@ public sealed class RecursiveTypeTests
     public void StrategyMaxDepthAttribute_OverridesDefaultMaxDepth()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary, StrategyMaxDepth(3)] public partial record TreeNode(int Value, [Arbitrary] TreeNode? Child);
             """;
@@ -62,7 +62,7 @@ public sealed class RecursiveTypeTests
     public void StrategyMaxDepthAttribute_DoesNotEmitDefaultMaxDepth()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary, StrategyMaxDepth(3)] public partial record TreeNode(int Value, [Arbitrary] TreeNode? Child);
             """;
@@ -78,7 +78,7 @@ public sealed class RecursiveTypeTests
     public void MutuallyRecursiveTypes_EmitsCon313Warning()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial record Alpha(int X, [Arbitrary] Beta? Next);
             [Arbitrary] public partial record Beta(int Y, [Arbitrary] Alpha? Next);
@@ -93,7 +93,7 @@ public sealed class RecursiveTypeTests
     public void MutuallyRecursiveTypes_Con313IsWarning()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial record Alpha(int X, [Arbitrary] Beta? Next);
             [Arbitrary] public partial record Beta(int Y, [Arbitrary] Alpha? Next);
@@ -110,7 +110,7 @@ public sealed class RecursiveTypeTests
     public void MutuallyRecursiveTypes_StillGeneratesOutput()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial record Alpha(int X, [Arbitrary] Beta? Next);
             [Arbitrary] public partial record Beta(int Y, [Arbitrary] Alpha? Next);
@@ -127,7 +127,7 @@ public sealed class RecursiveTypeTests
     public void NonRecursiveRecord_DoesNotEmitGenerateRecursive()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial record Person(string Name, int Age);
             """;
@@ -143,7 +143,7 @@ public sealed class RecursiveTypeTests
     public void SelfReferentialRecord_BaseCasePassesNullForChildParameter()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial record TreeNode(int Value, [Arbitrary] TreeNode? Child);
             """;
@@ -159,7 +159,7 @@ public sealed class RecursiveTypeTests
     public void SelfReferentialType_WithObjectInitializerMode_EmitsValidCode()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
 
             namespace Tests;
 
@@ -183,7 +183,7 @@ public sealed class RecursiveTypeTests
     public void MutuallyRecursiveTypes_ViaInitProperty_EmitsCon313Warning()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
 
             namespace Tests;
 
@@ -236,7 +236,7 @@ public sealed class RecursiveTypeTests
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Collections.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.Core.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,

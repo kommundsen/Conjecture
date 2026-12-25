@@ -134,7 +134,7 @@ internal static class TypeModelExtractor
     {
         foreach (var attr in symbol.GetAttributes())
         {
-            if (attr.AttributeClass?.ToDisplayString() == "Conjecture.Core.StrategyMaxDepthAttribute"
+            if (attr.AttributeClass?.ToDisplayString() == "Conjecture.StrategyMaxDepthAttribute"
                 && attr.ConstructorArguments.Length == 1
                 && attr.ConstructorArguments[0].Value is int depth)
             {
@@ -432,7 +432,7 @@ internal static class TypeModelExtractor
     {
         foreach (var attribute in symbol.GetAttributes())
         {
-            if (attribute.AttributeClass?.ToDisplayString() == "Conjecture.Core.StrategyRegexAttribute"
+            if (attribute.AttributeClass?.ToDisplayString() == "Conjecture.StrategyRegexAttribute"
                 && attribute.ConstructorArguments.Length == 1)
             {
                 return attribute.ConstructorArguments[0].Value as string;
@@ -460,7 +460,7 @@ internal static class TypeModelExtractor
             // For unresolved (error) attributes, fall back to short-name syntax inspection.
             var shortName = GetAttributeShortName(attr);
 
-            if (attrFqn == "Conjecture.Core.StrategyRangeAttribute")
+            if (attrFqn == "Conjecture.StrategyRangeAttribute")
             {
                 if (!hasStrategyRange && attr.ConstructorArguments.Length >= 2)
                 {
@@ -469,7 +469,7 @@ internal static class TypeModelExtractor
                     hasStrategyRange = true;
                 }
             }
-            else if (attrFqn == "Conjecture.Core.StrategyStringLengthAttribute")
+            else if (attrFqn == "Conjecture.StrategyStringLengthAttribute")
             {
                 if (!hasStrategyStringLength && attr.ConstructorArguments.Length >= 2)
                 {

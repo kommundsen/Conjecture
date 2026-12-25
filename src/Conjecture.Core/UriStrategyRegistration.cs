@@ -3,7 +3,7 @@
 
 using Conjecture.Generated;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 internal static class UriStrategyRegistration
 {

@@ -4,10 +4,10 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
-using Group = Conjecture.Core.Internal.Group;
-using RegexUnicodeCategory = Conjecture.Core.Internal.UnicodeCategory;
+using Group = Conjecture.Internal.Group;
+using RegexUnicodeCategory = Conjecture.Internal.UnicodeCategory;
 
 namespace Conjecture.Core.Tests.Internal;
 

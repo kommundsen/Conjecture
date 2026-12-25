@@ -13,7 +13,7 @@ public sealed class CON109Tests
     // IStrategyProvider and From<T> are stubbed; [Arbitrary] is imported from Conjecture.Core.
     private const string Preamble = """
         using System;
-        using Conjecture.Core;
+        using Conjecture;
         [AttributeUsage(AttributeTargets.Method)] class PropertyAttribute : Attribute {}
 
         """;

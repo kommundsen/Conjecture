@@ -3,7 +3,7 @@
 
 using System.Collections.Generic;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 /// <summary>
 /// Extracts the char ranges that MUST appear somewhere in a string for a given node to match.

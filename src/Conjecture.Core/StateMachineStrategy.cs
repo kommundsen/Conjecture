@@ -6,9 +6,9 @@
 
 using System.Collections.Generic;
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 internal sealed class StateMachineStrategy<TMachine, TState, TCommand>(int maxSteps = 50)
     : Strategy<StateMachineRun<TState>>, IStrategyProvider<StateMachineRun<TState>>

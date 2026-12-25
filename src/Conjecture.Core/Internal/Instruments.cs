@@ -3,7 +3,7 @@
 
 using System.Diagnostics.Metrics;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal static class Instruments
 {

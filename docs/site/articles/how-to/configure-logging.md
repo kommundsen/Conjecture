@@ -11,7 +11,7 @@ Each adapter routes Conjecture logs to the test framework's native output automa
 Logs appear in the xUnit v3 test output automatically. No configuration required.
 
 ```csharp
-using Conjecture.Xunit.V3;
+using Conjecture;
 using Xunit;
 
 public class MyTests
@@ -30,7 +30,7 @@ Logs appear in `TestContext.Out` automatically. No configuration required.
 
 ```csharp
 using NUnit.Framework;
-using PropertyAttribute = Conjecture.NUnit.PropertyAttribute;
+using PropertyAttribute = Conjecture.PropertyAttribute;
 
 [TestFixture]
 public class MyTests
@@ -48,7 +48,7 @@ public class MyTests
 Logs appear via `Console.WriteLine`, which MSTest captures by default (`CaptureTraceOutput=true`). No configuration required.
 
 ```csharp
-using Conjecture.MSTest;
+using Conjecture;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 [TestClass]

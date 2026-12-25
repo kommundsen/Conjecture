@@ -25,7 +25,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
 
         var types = context.SyntaxProvider
             .ForAttributeWithMetadataName(
-                "Conjecture.Core.ArbitraryAttribute",
+                "Conjecture.ArbitraryAttribute",
                 predicate: static (node, _) => node is TypeDeclarationSyntax,
                 transform: static (ctx, _) => (INamedTypeSymbol)ctx.TargetSymbol)
             .Where(static symbol => !symbol.IsAbstract && !ImplementsStrategyProvider(symbol));
@@ -190,7 +190,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
         var typeArg = semanticModel.GetTypeInfo(typeArgSyntax).Type;
 
         if (semanticModel.GetSymbolInfo(invocation).Symbol is IMethodSymbol method &&
-            method.ContainingType.ToDisplayString() != "Conjecture.Core.Strategy")
+            method.ContainingType.ToDisplayString() != "Conjecture.Strategy")
         {
             return (null, invocation.GetLocation(), compilation);
         }
@@ -293,7 +293,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
         var fqn = model.FullyQualifiedName;
         var className = model.TypeName + "ArbitraryFactory";
 
-        sb.AppendLine("internal sealed class " + className + " : global::Conjecture.Core.IStrategyProvider<" + fqn + ">");
+        sb.AppendLine("internal sealed class " + className + " : global::Conjecture.IStrategyProvider<" + fqn + ">");
         sb.AppendLine("{");
 
         var hasMembers = !model.Members.IsEmpty && model.ConstructionMode != ConstructionMode.PartialConstructor;
@@ -305,7 +305,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
                 var member = model.Members[i];
                 var stratType = StrategyEmitter.ResolveStrategyType(member);
                 var genExpr = StrategyEmitter.ResolveGenExpr(member);
-                sb.AppendLine("    private static readonly global::Conjecture.Core.Strategy<" + stratType + "> _ov" + i + " = " + genExpr + ";");
+                sb.AppendLine("    private static readonly global::Conjecture.Strategy<" + stratType + "> _ov" + i + " = " + genExpr + ";");
             }
 
             sb.AppendLine();
@@ -314,13 +314,13 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
         // Emit Create() so the class implements IStrategyProvider<T> standalone
         if (model.Members.IsEmpty)
         {
-            sb.AppendLine("    public global::Conjecture.Core.Strategy<" + fqn + "> Create() =>");
-            sb.AppendLine("        global::Conjecture.Core.Strategy.Compose<" + fqn + ">(_ => new " + fqn + "());");
+            sb.AppendLine("    public global::Conjecture.Strategy<" + fqn + "> Create() =>");
+            sb.AppendLine("        global::Conjecture.Strategy.Compose<" + fqn + ">(_ => new " + fqn + "());");
         }
         else if (model.ConstructionMode == ConstructionMode.ObjectInitializer)
         {
-            sb.AppendLine("    public global::Conjecture.Core.Strategy<" + fqn + "> Create() =>");
-            sb.AppendLine("        global::Conjecture.Core.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + " {");
+            sb.AppendLine("    public global::Conjecture.Strategy<" + fqn + "> Create() =>");
+            sb.AppendLine("        global::Conjecture.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + " {");
 
             for (var i = 0; i < model.Members.Length; i++)
             {
@@ -331,8 +331,8 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
             }
 
             sb.AppendLine();
-            sb.AppendLine("    public global::Conjecture.Core.Strategy<" + fqn + "> CreateWithOverrides(global::Conjecture.Core.ForConfiguration<" + fqn + "> cfg) =>");
-            sb.AppendLine("        global::Conjecture.Core.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + " {");
+            sb.AppendLine("    public global::Conjecture.Strategy<" + fqn + "> CreateWithOverrides(global::Conjecture.ForConfiguration<" + fqn + "> cfg) =>");
+            sb.AppendLine("        global::Conjecture.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + " {");
 
             for (var i = 0; i < model.Members.Length; i++)
             {
@@ -345,8 +345,8 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
         }
         else
         {
-            sb.AppendLine("    public global::Conjecture.Core.Strategy<" + fqn + "> Create() =>");
-            sb.AppendLine("        global::Conjecture.Core.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + "(");
+            sb.AppendLine("    public global::Conjecture.Strategy<" + fqn + "> Create() =>");
+            sb.AppendLine("        global::Conjecture.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + "(");
 
             for (var i = 0; i < model.Members.Length; i++)
             {
@@ -356,8 +356,8 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
             }
 
             sb.AppendLine();
-            sb.AppendLine("    public global::Conjecture.Core.Strategy<" + fqn + "> CreateWithOverrides(global::Conjecture.Core.ForConfiguration<" + fqn + "> cfg) =>");
-            sb.AppendLine("        global::Conjecture.Core.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + "(");
+            sb.AppendLine("    public global::Conjecture.Strategy<" + fqn + "> CreateWithOverrides(global::Conjecture.ForConfiguration<" + fqn + "> cfg) =>");
+            sb.AppendLine("        global::Conjecture.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + "(");
 
             for (var i = 0; i < model.Members.Length; i++)
             {
@@ -378,8 +378,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
         foreach (var iface in symbol.AllInterfaces)
         {
             if (iface.Name == "IStrategyProvider" &&
-                iface.ContainingNamespace is { Name: "Core", ContainingNamespace.Name: "Conjecture" } ns &&
-                ns.ContainingNamespace.ContainingNamespace.IsGlobalNamespace)
+                iface.ContainingNamespace is { Name: "Conjecture", ContainingNamespace.IsGlobalNamespace: true })
             {
                 return true;
             }
@@ -410,7 +409,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
             sb.AppendLine($"            static () => new global::{providerFqn}());");
             sb.AppendLine($"        global::Conjecture.Generated.StrategyRegistry.RegisterOverride(");
             sb.AppendLine($"            typeof(global::{typeFqn}),");
-            sb.AppendLine($"            static cfg => (object)new global::{providerFqn}().CreateWithOverrides((global::Conjecture.Core.ForConfiguration<global::{typeFqn}>)cfg));");
+            sb.AppendLine($"            static cfg => (object)new global::{providerFqn}().CreateWithOverrides((global::Conjecture.ForConfiguration<global::{typeFqn}>)cfg));");
         }
 
         sb.AppendLine("    }");

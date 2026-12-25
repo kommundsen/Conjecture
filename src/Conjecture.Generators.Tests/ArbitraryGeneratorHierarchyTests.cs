@@ -16,7 +16,7 @@ public sealed class ArbitraryGeneratorHierarchyTests
     public void AbstractBaseWithTwoConcreteSubtypes_GeneratesSourceFileForEachBase()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
 
             namespace MyApp;
 
@@ -42,7 +42,7 @@ public sealed class ArbitraryGeneratorHierarchyTests
     public void AbstractBaseWithTwoConcreteSubtypes_EmitsStrategyUsingBothSubtypeProviders()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
 
             namespace MyApp;
 
@@ -66,7 +66,7 @@ public sealed class ArbitraryGeneratorHierarchyTests
     public void ConcreteArbitraryType_StillGeneratesViaExistingPipeline()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
 
             namespace MyApp;
 
@@ -84,7 +84,7 @@ public sealed class ArbitraryGeneratorHierarchyTests
     public void AbstractBaseWithNoConcreteSubtypes_EmitsCon302Diagnostic()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
 
             namespace MyApp;
 
@@ -101,7 +101,7 @@ public sealed class ArbitraryGeneratorHierarchyTests
     public void AbstractBaseWithOnlyAbstractSubtype_EmitsCon302Diagnostic()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
 
             namespace MyApp;
 
@@ -121,7 +121,7 @@ public sealed class ArbitraryGeneratorHierarchyTests
     public void MultipleAbstractBases_GeneratesSeparateSourceFilesForEach()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
 
             namespace MyApp;
 
@@ -153,7 +153,7 @@ public sealed class ArbitraryGeneratorHierarchyTests
     public void ConcreteAndAbstractTypes_GeneratesBothConcretePipelineAndHierarchyPipeline()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
 
             namespace MyApp;
 
@@ -203,7 +203,7 @@ public sealed class ArbitraryGeneratorHierarchyTests
             [
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.Core.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,

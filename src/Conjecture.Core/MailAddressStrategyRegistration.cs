@@ -5,7 +5,7 @@ using System.Net.Mail;
 
 using Conjecture.Generated;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 internal static class MailAddressStrategyRegistration
 {

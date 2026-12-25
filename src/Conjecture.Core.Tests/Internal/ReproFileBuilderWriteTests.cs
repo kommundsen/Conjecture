@@ -4,8 +4,8 @@
 using System.IO;
 using System.Reflection;
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
+using Conjecture;
+using Conjecture.Internal;
 
 using Xunit;
 

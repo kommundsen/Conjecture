@@ -19,7 +19,7 @@ public sealed class HierarchyTypeModelExtractorTests
     {
         var baseSymbol = CompileAndGetSymbol(
             """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public abstract class Shape { }
             [Arbitrary] public partial class Circle : Shape { public Circle(int radius) { } }
@@ -29,7 +29,7 @@ public sealed class HierarchyTypeModelExtractorTests
 
         var circleSymbol = CompileAndGetSymbol(
             """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public abstract class Shape { }
             [Arbitrary] public partial class Circle : Shape { public Circle(int radius) { } }
@@ -39,7 +39,7 @@ public sealed class HierarchyTypeModelExtractorTests
 
         var rectangleSymbol = CompileAndGetSymbol(
             """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public abstract class Shape { }
             [Arbitrary] public partial class Circle : Shape { public Circle(int radius) { } }
@@ -62,7 +62,7 @@ public sealed class HierarchyTypeModelExtractorTests
     {
         var baseSymbol = CompileAndGetSymbol(
             """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public abstract record Figure;
             [Arbitrary] public sealed partial record Triangle(int Base, int Height) : Figure;
@@ -72,7 +72,7 @@ public sealed class HierarchyTypeModelExtractorTests
 
         var triangleSymbol = CompileAndGetSymbol(
             """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public abstract record Figure;
             [Arbitrary] public sealed partial record Triangle(int Base, int Height) : Figure;
@@ -82,7 +82,7 @@ public sealed class HierarchyTypeModelExtractorTests
 
         var diamondSymbol = CompileAndGetSymbol(
             """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public abstract record Figure;
             [Arbitrary] public sealed partial record Triangle(int Base, int Height) : Figure;
@@ -120,7 +120,7 @@ public sealed class HierarchyTypeModelExtractorTests
     {
         var baseSymbol = CompileAndGetSymbol(
             """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public abstract class Animal { }
             public abstract class Quadruped : Animal { }
@@ -130,7 +130,7 @@ public sealed class HierarchyTypeModelExtractorTests
 
         var dogSymbol = CompileAndGetSymbol(
             """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public abstract class Animal { }
             public abstract class Quadruped : Animal { }
@@ -152,7 +152,7 @@ public sealed class HierarchyTypeModelExtractorTests
     {
         var baseSymbol = CompileAndGetSymbol(
             """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public abstract class Container<T> { }
             [Arbitrary] public partial class Box<T> : Container<T> { public Box(T value) { } }
@@ -161,7 +161,7 @@ public sealed class HierarchyTypeModelExtractorTests
 
         var boxSymbol = CompileAndGetSymbol(
             """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public abstract class Container<T> { }
             [Arbitrary] public partial class Box<T> : Container<T> { public Box(T value) { } }
@@ -183,7 +183,7 @@ public sealed class HierarchyTypeModelExtractorTests
     {
         var baseSymbol = CompileAndGetSymbol(
             """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public abstract class Shape { }
             [Arbitrary] public partial class Circle : Shape { public Circle(int radius) { } }
@@ -192,7 +192,7 @@ public sealed class HierarchyTypeModelExtractorTests
 
         var circleSymbol = CompileAndGetSymbol(
             """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public abstract class Shape { }
             [Arbitrary] public partial class Circle : Shape { public Circle(int radius) { } }
@@ -213,7 +213,7 @@ public sealed class HierarchyTypeModelExtractorTests
     {
         var baseSymbol = CompileAndGetSymbol(
             """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public abstract class Shape { }
             [Arbitrary] public partial class Circle : Shape { public Circle(int radius) { } }
@@ -222,7 +222,7 @@ public sealed class HierarchyTypeModelExtractorTests
 
         var circleSymbol = CompileAndGetSymbol(
             """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public abstract class Shape { }
             [Arbitrary] public partial class Circle : Shape { public Circle(int radius) { } }
@@ -273,7 +273,7 @@ public sealed class HierarchyTypeModelExtractorTests
     {
         var baseSymbol = CompileAndGetSymbol(
             """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public abstract class Shape { }
             [Arbitrary] public partial class Circle : Shape { public Circle(int radius) { } }
@@ -282,7 +282,7 @@ public sealed class HierarchyTypeModelExtractorTests
 
         var circleSymbol = CompileAndGetSymbol(
             """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public abstract class Shape { }
             [Arbitrary] public partial class Circle : Shape { public Circle(int radius) { } }
@@ -338,7 +338,7 @@ public sealed class HierarchyTypeModelExtractorTests
     public void Extract_WithCompilation_SubtypeInBothArbitrarySymbolsAndCompilation_EmitsExactlyOneCon205()
     {
         const string source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public abstract partial class Shape { }
             public partial class Circle : Shape { public Circle(int radius) { } }
@@ -357,7 +357,7 @@ public sealed class HierarchyTypeModelExtractorTests
     public void Extract_WithCompilation_EmitsCon205ForSubtypeAbsentFromArbitrarySymbols()
     {
         const string source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public abstract partial class Shape { }
             [Arbitrary] public partial class Circle : Shape { public Circle(int radius) { } }
@@ -391,7 +391,7 @@ public sealed class HierarchyTypeModelExtractorTests
             [
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.Core.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 

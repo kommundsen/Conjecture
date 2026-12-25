@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Internal.Shrinker;
 
@@ -42,7 +42,7 @@ public class ShrinkerTests
             catch { return Status.Overrun; }
         }
 
-        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Conjecture.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(IsInteresting(n)));
 
         var single = Assert.Single(result);
@@ -57,7 +57,7 @@ public class ShrinkerTests
         // Interesting when value >= 5.
         var isInteresting = InterestingWhenAtLeast(5);
 
-        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Conjecture.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(isInteresting(n)));
 
         Assert.Single(result);
@@ -72,7 +72,7 @@ public class ShrinkerTests
         var nodes = SingleIntegerNodes(500, 0, 1000);
         var isInteresting = InterestingWhenAtLeast(10);
 
-        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Conjecture.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(isInteresting(n)));
 
         var status = isInteresting(result);
@@ -101,7 +101,7 @@ public class ShrinkerTests
             }
         }
 
-        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Conjecture.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(IsInteresting(n)));
 
         Assert.Single(result);
@@ -134,7 +134,7 @@ public class ShrinkerTests
             }
         }
 
-        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Conjecture.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(IsInteresting(n)));
 
         Assert.Equal(2, result.Count);

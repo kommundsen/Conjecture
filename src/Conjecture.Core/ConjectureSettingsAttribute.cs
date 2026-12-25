@@ -4,9 +4,9 @@
 // Derived from the Python Hypothesis library.
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 /// <summary>Default settings for all <c>[Property]</c> tests in the assembly. A value on a test's own attribute wins.</summary>
 [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = false)]

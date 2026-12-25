@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 /// <summary>Extensions for sampling values from <see cref="Strategy{T}"/> outside of a property test.</summary>
 public static class StrategySamplingExtensions

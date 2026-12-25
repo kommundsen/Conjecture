@@ -32,33 +32,21 @@ dotnet add package Conjecture.MSTest
 
 ***
 
-## Add using directives
+## Add the using directive
 
-All core types live in `Conjecture.Core`. The `[Property]` attribute and parameter resolution attributes come from the adapter namespace:
-
-# [xUnit v3](#tab/xunit-v3)
+Everything is in one namespace, whichever packages you installed:
 
 ```csharp
-using Conjecture.Core;       // Strategy, Property, Assume, ConjectureSettings, ...
-using Conjecture.Xunit.V3;  // [Property], [Sample], [From<T>], [FromMethod], ...
+using Conjecture;   // [Property], Strategy, Property, Assume, ConjectureSettings, ...
 ```
 
-# [NUnit](#tab/nunit)
+NUnit has its own `[Property]` and `Assume`, so say which ones you mean:
 
 ```csharp
-using Conjecture.Core;   // Strategy, Property, Assume, ConjectureSettings, ...
 using NUnit.Framework;
-using PropertyAttribute = Conjecture.NUnit.PropertyAttribute;
+using Assume = Conjecture.Assume;
+using PropertyAttribute = Conjecture.PropertyAttribute;
 ```
-
-# [MSTest](#tab/mstest)
-
-```csharp
-using Conjecture.Core;    // Strategy, Property, Assume, ConjectureSettings, ...
-using Conjecture.MSTest;  // [Property], [Sample], [From<T>], [FromMethod], ...
-```
-
-***
 
 ## Analyzers and source generator
 

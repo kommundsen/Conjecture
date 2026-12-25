@@ -5,7 +5,7 @@ using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Reflection;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 /// <summary>Static singletons for Conjecture's OpenTelemetry <see cref="ActivitySource"/> and <see cref="Meter"/>.</summary>
 public static class ConjectureObservability

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 /// <summary>The settings an attribute sets itself. <see langword="null"/> means not set, so the next level decides.</summary>
 internal sealed class SettingsOverrides

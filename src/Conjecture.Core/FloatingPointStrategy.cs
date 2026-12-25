@@ -7,9 +7,9 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 internal sealed class FloatingPointStrategy<T> : Strategy<T>
     where T : struct, IBinaryFloatingPointIeee754<T>

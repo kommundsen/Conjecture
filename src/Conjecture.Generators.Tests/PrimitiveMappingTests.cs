@@ -16,7 +16,7 @@ public sealed class PrimitiveMappingTests
     public void Record_WithGuidProperty_EmitsGuids()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(System.Guid Id);",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Order(System.Guid Id);",
             "Order.g.cs");
 
         Assert.Contains("Strategy.Guids()", text);
@@ -26,7 +26,7 @@ public sealed class PrimitiveMappingTests
     public void Record_WithDecimalProperty_EmitsDecimals()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Invoice(decimal Total);",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Invoice(decimal Total);",
             "Invoice.g.cs");
 
         Assert.Contains("Strategy.Decimals()", text);
@@ -36,7 +36,7 @@ public sealed class PrimitiveMappingTests
     public void Record_WithDateOnlyProperty_EmitsDateOnlyValues()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Event(System.DateOnly PlacedOn);",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Event(System.DateOnly PlacedOn);",
             "Event.g.cs");
 
         Assert.Contains("Strategy.DateOnlyValues()", text);
@@ -46,7 +46,7 @@ public sealed class PrimitiveMappingTests
     public void Record_WithListOfStringProperty_EmitsListsOfStrings()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; using System.Collections.Generic; namespace MyApp; [Arbitrary] public partial record Tags(List<string> Items);",
+            "using Conjecture; using System.Collections.Generic; namespace MyApp; [Arbitrary] public partial record Tags(List<string> Items);",
             "Tags.g.cs");
 
         Assert.Contains("Strategy.Lists(", text);
@@ -57,7 +57,7 @@ public sealed class PrimitiveMappingTests
     public void Record_WithDictionaryProperty_EmitsDictionaries()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; using System.Collections.Generic; namespace MyApp; [Arbitrary] public partial record Lookup(Dictionary<string, int> Map);",
+            "using Conjecture; using System.Collections.Generic; namespace MyApp; [Arbitrary] public partial record Lookup(Dictionary<string, int> Map);",
             "Lookup.g.cs");
 
         Assert.Contains("Strategy.Dictionaries(", text);
@@ -69,7 +69,7 @@ public sealed class PrimitiveMappingTests
     public void Record_WithImmutableArrayOfGuidProperty_EmitsImmutableArrayStrategy()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; using System.Collections.Immutable; namespace MyApp; [Arbitrary] public partial record Batch(ImmutableArray<System.Guid> Ids);",
+            "using Conjecture; using System.Collections.Immutable; namespace MyApp; [Arbitrary] public partial record Batch(ImmutableArray<System.Guid> Ids);",
             "Batch.g.cs");
 
         Assert.Contains("ImmutableArray", text);
@@ -80,7 +80,7 @@ public sealed class PrimitiveMappingTests
     public void Record_WithValueTupleProperty_EmitsTuples()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Pair((int, string) Value);",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Pair((int, string) Value);",
             "Pair.g.cs");
 
         Assert.Contains("Strategy.Tuples(", text);
@@ -90,7 +90,7 @@ public sealed class PrimitiveMappingTests
     public void Record_WithUnknownCollectionType_EmitsCon202Diagnostic()
     {
         var diagnostics = GetGeneratorDiagnostics(
-            "using Conjecture.Core; using System.Collections.ObjectModel; namespace MyApp; [Arbitrary] public partial record Bag(ObservableCollection<int> Items);");
+            "using Conjecture; using System.Collections.ObjectModel; namespace MyApp; [Arbitrary] public partial record Bag(ObservableCollection<int> Items);");
 
         Assert.Contains(diagnostics, d => d.Id == "CON202");
     }
@@ -123,7 +123,7 @@ public sealed class PrimitiveMappingTests
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Collections.dll")),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Collections.Immutable.dll")),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.ObjectModel.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.Core.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,

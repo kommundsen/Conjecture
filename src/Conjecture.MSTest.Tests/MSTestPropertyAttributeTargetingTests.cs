@@ -3,7 +3,7 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-using ConjecturePropertyAttribute = Conjecture.MSTest.PropertyAttribute;
+using ConjecturePropertyAttribute = Conjecture.PropertyAttribute;
 
 namespace Conjecture.MSTest.Tests;
 

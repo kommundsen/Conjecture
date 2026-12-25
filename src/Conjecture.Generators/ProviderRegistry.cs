@@ -22,7 +22,7 @@ internal static class ProviderRegistry
     internal static ImmutableDictionary<string, string> Build(Compilation compilation)
     {
         var openInterface =
-            compilation.GetTypeByMetadataName("Conjecture.Core.IStrategyProvider`1");
+            compilation.GetTypeByMetadataName("Conjecture.IStrategyProvider`1");
 
         if (openInterface is null)
         {

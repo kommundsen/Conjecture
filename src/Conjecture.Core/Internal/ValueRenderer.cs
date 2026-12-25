@@ -4,7 +4,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal static class ValueRenderer
 {

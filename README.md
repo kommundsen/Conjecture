@@ -27,7 +27,7 @@ dotnet add package Conjecture.MSTest     # MSTest
 ## Quick Example
 
 ```csharp
-using Conjecture.Xunit.V3;
+using Conjecture;
 
 public class SortTests
 {

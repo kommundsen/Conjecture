@@ -9,7 +9,7 @@ using System.Text;
 
 using Conjecture.Generated;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal static class SharedParameterStrategyResolver
 {

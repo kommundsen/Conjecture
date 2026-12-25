@@ -6,8 +6,8 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
+using Conjecture;
+using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Strategies;
 

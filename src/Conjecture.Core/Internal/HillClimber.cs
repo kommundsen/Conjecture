@@ -7,7 +7,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal static class HillClimber
 {

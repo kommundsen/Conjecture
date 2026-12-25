@@ -10,8 +10,7 @@ Database providers commonly transform `DateTimeOffset` values on write: SQL Serv
 `.WithPrecision(TimeSpan precision)` truncates each generated value to the given precision, matching what the provider actually stores, so you can assert that the value survives a full roundtrip:
 
 ```csharp
-using Conjecture.Core;
-using Conjecture.Time;
+using Conjecture;
 
 [Property]
 public bool Repository_RoundtripsDateTimeOffset(int x)

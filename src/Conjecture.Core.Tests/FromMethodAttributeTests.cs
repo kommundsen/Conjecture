@@ -3,7 +3,7 @@
 
 using System.Reflection;
 
-using Conjecture.Core;
+using Conjecture;
 
 namespace Conjecture.Core.Tests;
 

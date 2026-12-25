@@ -14,8 +14,7 @@ Chain extensions after `Strategy.DateOnlyValues()`.
 Generates the first or last day of a random month (year 2000–2099). Targets off-by-one errors in month-spanning ranges:
 
 ```csharp
-using Conjecture.Core;
-using Conjecture.Time;
+using Conjecture;
 
 [Property]
 public bool BillingCycle_HasCorrectDayCount(int x)

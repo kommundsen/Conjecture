@@ -30,7 +30,7 @@ A traditional unit test might check a few specific cases. A property test descri
 # [xUnit v3](#tab/xunit-v3)
 
 ```csharp
-using Conjecture.Xunit.V3;
+using Conjecture;
 
 public class StringUtilsTests
 {
@@ -46,7 +46,7 @@ public class StringUtilsTests
 
 ```csharp
 using NUnit.Framework;
-using PropertyAttribute = Conjecture.NUnit.PropertyAttribute;
+using PropertyAttribute = Conjecture.PropertyAttribute;
 
 [TestFixture]
 public class StringUtilsTests
@@ -62,7 +62,7 @@ public class StringUtilsTests
 # [MSTest](#tab/mstest)
 
 ```csharp
-using Conjecture.MSTest;
+using Conjecture;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 [TestClass]

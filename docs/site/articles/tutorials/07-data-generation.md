@@ -18,7 +18,7 @@ dotnet add package Conjecture.Core
 We'll generate people with names and ages:
 
 ```csharp
-using Conjecture.Core;
+using Conjecture;
 
 Strategy<Person> personStrategy =
     from name in Strategy.Strings(minLength: 2, maxLength: 30)

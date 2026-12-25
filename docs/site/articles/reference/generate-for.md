@@ -4,7 +4,7 @@ API surface, attribute reference, primitive mapping, and diagnostic codes for `S
 
 ## `Strategy.For<T>()`
 
-**Namespace:** `Conjecture.Core`  
+**Namespace:** `Conjecture`  
 **Package:** `Conjecture.Core` (bundled — no extra NuGet package)
 
 ```csharp

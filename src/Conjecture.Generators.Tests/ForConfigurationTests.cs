@@ -7,7 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Linq.Expressions;
 
-using Conjecture.Core;
+using Conjecture;
 using Conjecture.Generated;
 
 using Microsoft.CodeAnalysis;
@@ -158,7 +158,7 @@ public sealed class ForConfigurationTests
     public void Generator_Record_EmitsCreateWithOverridesMethod()
     {
         var text = GetGeneratedArbitraryText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Customer, decimal Total);",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Customer, decimal Total);",
             "OrderArbitrary.g.cs");
 
         Assert.Contains("CreateWithOverrides", text);
@@ -168,7 +168,7 @@ public sealed class ForConfigurationTests
     public void Generator_Record_CreateWithOverridesAcceptsForConfigurationParameter()
     {
         var text = GetGeneratedArbitraryText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Customer);",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Customer);",
             "OrderArbitrary.g.cs");
 
         Assert.Contains("ForConfiguration<", text);
@@ -179,7 +179,7 @@ public sealed class ForConfigurationTests
     public void Generator_Record_CreateWithOverridesCallsTryGetForEachProperty()
     {
         var text = GetGeneratedArbitraryText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Customer);",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Customer);",
             "OrderArbitrary.g.cs");
 
         Assert.Contains("TryGet", text);
@@ -191,7 +191,7 @@ public sealed class ForConfigurationTests
     public void Generator_Record_CreateWithOverridesCompilesWithoutErrors()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial record Order(int Id, string Customer, decimal Total);
             """;
@@ -224,7 +224,7 @@ public sealed class ForConfigurationTests
             [
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.Core.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,

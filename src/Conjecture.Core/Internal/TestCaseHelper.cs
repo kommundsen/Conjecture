@@ -6,7 +6,7 @@ using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Text;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal static class TestCaseHelper
 {

@@ -15,8 +15,7 @@ Add an adapter for your test framework: [`Conjecture.Xunit.V3`](https://www.nuge
 ## Usage
 
 ```csharp
-using Conjecture.Core;
-using Conjecture.Xunit.V3;
+using Conjecture;
 
 public class ListTests
 {
@@ -32,8 +31,7 @@ public class ListTests
 For parameters where the default type-based strategy isn't right, supply a custom `IStrategyProvider`:
 
 ```csharp
-using Conjecture.Core;
-using Conjecture.Xunit.V3;
+using Conjecture;
 
 public sealed class SmallPositiveInt : IStrategyProvider<int>
 {

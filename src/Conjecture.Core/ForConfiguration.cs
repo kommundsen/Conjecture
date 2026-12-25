@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq.Expressions;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 /// <summary>Configures property overrides for <see cref="Strategy.For{T}(System.Action{ForConfiguration{T}})"/>.</summary>
 public sealed class ForConfiguration<T>

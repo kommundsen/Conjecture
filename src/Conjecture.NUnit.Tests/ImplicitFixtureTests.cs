@@ -13,7 +13,7 @@ public class ImplicitFixtureTests
     // No [TestFixture] here: that is what the test is about.
     public class ClassWithoutTestFixture
     {
-        [Conjecture.NUnit.Property]
+        [Conjecture.Property]
         public void Passes(int x)
         {
             Assert.That(x, Is.EqualTo(x));

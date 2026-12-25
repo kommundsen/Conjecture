@@ -7,7 +7,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal sealed class MatchingStrategy(
     RegexNode root,
@@ -48,7 +48,7 @@ internal sealed class MatchingStrategy(
     internal override string Generate(ConjectureData data)
     {
         return hasLookaround
-            ? Conjecture.Core.Strategy.Compose<string>(ctx =>
+            ? Conjecture.Strategy.Compose<string>(ctx =>
             {
                 const int maxAttempts = 50;
                 for (var attempt = 0; attempt < maxAttempts; attempt++)
@@ -67,7 +67,7 @@ internal sealed class MatchingStrategy(
                 data.MarkInvalid();
                 throw new UnsatisfiedAssumptionException("Couldn't find a string that matches the pattern.");
             }).Generate(data)
-            : Conjecture.Core.Strategy.Compose<string>(ctx =>
+            : Conjecture.Strategy.Compose<string>(ctx =>
         {
             StringBuilder sb = new();
             Dictionary<int, string> captures = [];
@@ -100,7 +100,7 @@ internal sealed class MatchingStrategy(
 
             case Alternation alt:
                 {
-                    var idx = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0, alt.Arms.Count - 1));
+                    var idx = ctx.Generate(Conjecture.Strategy.Integers<int>(0, alt.Arms.Count - 1));
                     GenerateNode(ctx, alt.Arms[idx], sb, captures, namedCaptures);
                     break;
                 }
@@ -257,7 +257,7 @@ internal sealed class MatchingStrategy(
                 GenerateNodeWithForbiddenFirst(ctx, q.Inner, sb, captures, namedCaptures, forbidden);
                 // Remaining repetitions are unconstrained.
                 var maxCount = q.Max ?? (q.Min + 16);
-                var count = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(q.Min, maxCount));
+                var count = ctx.Generate(Conjecture.Strategy.Integers<int>(q.Min, maxCount));
                 for (var i = 1; i < count; i++)
                 {
                     GenerateNode(ctx, q.Inner, sb, captures, namedCaptures);
@@ -285,7 +285,7 @@ internal sealed class MatchingStrategy(
 
             case Alternation alt:
                 {
-                    var idx = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0, alt.Arms.Count - 1));
+                    var idx = ctx.Generate(Conjecture.Strategy.Integers<int>(0, alt.Arms.Count - 1));
                     var chosenArm = alt.Arms[idx];
                     // Recurse into the chosen arm with the forbidden constraint on its first node.
                     if (chosenArm is Sequence armSeq && armSeq.Items.Count > 0)
@@ -346,7 +346,7 @@ internal sealed class MatchingStrategy(
     {
         if (ignoreCase && char.IsLetter(ch))
         {
-            var flip = ctx.Generate(Conjecture.Core.Strategy.Booleans());
+            var flip = ctx.Generate(Conjecture.Strategy.Booleans());
             sb.Append(flip ? (char.IsUpper(ch) ? char.ToLower(ch) : char.ToUpper(ch)) : ch);
         }
         else
@@ -454,7 +454,7 @@ internal sealed class MatchingStrategy(
     {
         const int extraSpan = 16;
         var maxCount = q.Max ?? (q.Min + extraSpan);
-        var count = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(q.Min, maxCount));
+        var count = ctx.Generate(Conjecture.Strategy.Integers<int>(q.Min, maxCount));
         for (var i = 0; i < count; i++)
         {
             GenerateNode(ctx, q.Inner, sb, captures, namedCaptures);
@@ -467,13 +467,13 @@ internal sealed class MatchingStrategy(
         {
             // Singleline: dot matches any char including newline.
             // Sample [0x00..0xFF] so '\n' appears with sufficient probability for fixed-seed tests.
-            var c = (char)ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0x00, 0xFF));
+            var c = (char)ctx.Generate(Conjecture.Strategy.Integers<int>(0x00, 0xFF));
             sb.Append(c);
         }
         else
         {
             // Non-singleline: dot matches any char except '\n'; sample full BMP then shift if needed.
-            var cp = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0x00, 0xFFFF));
+            var cp = ctx.Generate(Conjecture.Strategy.Integers<int>(0x00, 0xFFFF));
             if (cp == '\n')
             {
                 // Shift deterministically: move to next codepoint, wrapping away from '\n'.
@@ -495,7 +495,7 @@ internal sealed class MatchingStrategy(
                 return;
             }
 
-            var picked = ctx.Generate(Conjecture.Core.Strategy.SampledFrom(candidates));
+            var picked = ctx.Generate(Conjecture.Strategy.SampledFrom(candidates));
             sb.Append(picked);
         }
         else

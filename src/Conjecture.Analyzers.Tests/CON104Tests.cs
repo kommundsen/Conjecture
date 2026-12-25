@@ -15,7 +15,7 @@ public sealed class CON104Tests
     public async Task AssumeThat_FalseLiteral_EmitsCon104()
     {
         await VerifyAsync("""
-            using Conjecture.Core;
+            using Conjecture;
             class Tests { void M() { {|CON104:Assume.That(false)|}; } }
             """);
     }
@@ -25,7 +25,7 @@ public sealed class CON104Tests
     {
         await VerifyAsync(
             """
-            using Conjecture.Core;
+            using Conjecture;
             class Tests { void M() { {|#0:Assume.That(false)|}; } }
             """,
             new DiagnosticResult("CON104", DiagnosticSeverity.Warning).WithLocation(0));
@@ -37,7 +37,7 @@ public sealed class CON104Tests
     public async Task AssumeThat_TrueLiteral_NoCon104()
     {
         await VerifyAsync("""
-            using Conjecture.Core;
+            using Conjecture;
             class Tests { void M() { Assume.That(true); } }
             """);
     }
@@ -48,7 +48,7 @@ public sealed class CON104Tests
     public async Task AssumeThat_VariableArgument_NoCon104()
     {
         await VerifyAsync("""
-            using Conjecture.Core;
+            using Conjecture;
             class Tests { void M(bool condition) { Assume.That(condition); } }
             """);
     }

@@ -12,7 +12,7 @@ dotnet add package Conjecture.MSTest
 ## Usage
 
 ```csharp
-using Conjecture.MSTest;
+using Conjecture;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 [TestClass]

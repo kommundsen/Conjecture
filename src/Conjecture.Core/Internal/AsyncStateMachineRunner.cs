@@ -3,7 +3,7 @@
 
 using System.Text;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 /// <summary>Generates and runs one command sequence per example, and remembers the last one that failed.</summary>
 internal sealed class AsyncStateMachineRunner<TState, TCommand>(

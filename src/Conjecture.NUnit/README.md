@@ -13,7 +13,7 @@ dotnet add package Conjecture.NUnit
 
 ```csharp
 using NUnit.Framework;
-using PropertyAttribute = Conjecture.NUnit.PropertyAttribute;
+using PropertyAttribute = Conjecture.PropertyAttribute;
 
 [TestFixture]
 public class SortTests

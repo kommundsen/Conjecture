@@ -3,7 +3,7 @@
 
 using System.Collections.Concurrent;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 /// <summary>Global registry mapping types to their <see cref="IValueFormatter{T}"/> instances.</summary>
 public static class FormatterRegistry

@@ -11,7 +11,7 @@ using System.Numerics;
 using System.Text;
 using Conjecture.Generated;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 /// <summary>Static methods for creating and composing Conjecture strategies.</summary>
 public static partial class Strategy

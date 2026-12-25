@@ -56,11 +56,12 @@ public sealed class CON100Tests
     public async Task MSTestPropertyMethod_WithAssertEqual_NoCon100()
     {
         await VerifyAsync(Preamble + """
-            namespace Conjecture.MSTest {
-                [AttributeUsage(AttributeTargets.Method)] class PropertyAttribute : Attribute {}
+            namespace Conjecture {
+                class TestMethodAttribute : Attribute {}
+                class PropertyAttribute : TestMethodAttribute {}
             }
             class Tests {
-                [Conjecture.MSTest.Property]
+                [Conjecture.Property]
                 public void Foo(int x) { Assert.Equal(x, x); }
             }
             """);

@@ -6,7 +6,7 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 
-using Conjecture.Core;
+using Conjecture;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -20,14 +20,14 @@ namespace Conjecture.Generators.Tests;
 /// </summary>
 public sealed class PropertyStrategyRegistryGeneratorTests
 {
-    // Stubs Conjecture.Xunit.V3.PropertyAttribute in source — the real assembly is not
+    // Stubs Conjecture.PropertyAttribute in source — the real assembly is not
     // referenced by the generator test project, so there is no duplicate-type conflict.
     // Implements IPropertyTest so the generator's interface-based detection fires.
     private const string PropertyAttributeStub = """
-        namespace Conjecture.Xunit.V3
+        namespace Conjecture
         {
             [System.AttributeUsage(System.AttributeTargets.Method)]
-            public sealed class PropertyAttribute : System.Attribute, global::Conjecture.Core.IPropertyTest
+            public sealed class PropertyAttribute : System.Attribute, global::Conjecture.IPropertyTest
             {
                 public int MaxExamples { get; set; }
                 public ulong Seed { get; set; }
@@ -43,7 +43,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
     public void Generator_WithPropertyMethodHavingTimeProviderParam_EmitsRegistryFile()
     {
         var source = """
-            using Conjecture.Xunit.V3;
+            using Conjecture;
             namespace MyTests
             {
                 public class PropertyTests
@@ -63,7 +63,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
     public void Generator_WithPropertyMethodHavingTimeProviderParam_EmittedCodeContainsTimeProviderResolveArm()
     {
         var source = """
-            using Conjecture.Xunit.V3;
+            using Conjecture;
             namespace MyTests
             {
                 public class PropertyTests
@@ -83,7 +83,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
     public void Generator_WithPropertyMethodHavingTimeProviderParam_EmittedCodeContainsModuleInitializer()
     {
         var source = """
-            using Conjecture.Xunit.V3;
+            using Conjecture;
             namespace MyTests
             {
                 public class PropertyTests
@@ -103,7 +103,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
     public void Generator_WithPropertyMethodHavingTimeProviderParam_EmittedCodeRegistersWithStrategyRegistry()
     {
         var source = """
-            using Conjecture.Xunit.V3;
+            using Conjecture;
             namespace MyTests
             {
                 public class PropertyTests
@@ -141,7 +141,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
     public void Generator_WithPropertyMethodHavingOnlyBuiltInParams_EmitsNoRegistryFile()
     {
         var source = """
-            using Conjecture.Xunit.V3;
+            using Conjecture;
             namespace MyTests
             {
                 public class PropertyTests
@@ -161,7 +161,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
     public void Generator_WithPropertyMethodHavingTimeProviderParam_OutputCompilationHasNoErrors()
     {
         var source = """
-            using Conjecture.Xunit.V3;
+            using Conjecture;
             namespace MyTests
             {
                 public class PropertyTests
@@ -204,13 +204,13 @@ public sealed class PropertyStrategyRegistryGeneratorTests
         [
             MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
             MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
-            MetadataReference.CreateFromFile(typeof(Conjecture.Core.ArbitraryAttribute).Assembly.Location),
-            MetadataReference.CreateFromFile(typeof(Conjecture.Core.IPropertyTest).Assembly.Location),
+            MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
+            MetadataReference.CreateFromFile(typeof(Conjecture.IPropertyTest).Assembly.Location),
         ];
 
         if (includeTime)
         {
-            references.Add(MetadataReference.CreateFromFile(typeof(Conjecture.Time.TimeProviderArbitrary).Assembly.Location));
+            references.Add(MetadataReference.CreateFromFile(typeof(Conjecture.TimeProviderArbitrary).Assembly.Location));
         }
 
         List<SyntaxTree> trees = [CSharpSyntaxTree.ParseText(PropertyAttributeStub)];

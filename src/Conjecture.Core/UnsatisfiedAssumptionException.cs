@@ -4,7 +4,7 @@
 // Derived from the Python Hypothesis library.
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 /// <summary>Thrown when a <c>Where</c> filter exhausts its retry budget, marking the example as invalid.</summary>
 internal sealed class UnsatisfiedAssumptionException : Exception

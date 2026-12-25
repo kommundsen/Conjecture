@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Internal;
 
@@ -16,12 +16,12 @@ public class StackTraceTrimmerTests
     public void Trim_RemovesConjectureCoreInternalFrames()
     {
         var trace = Trace(
-            "Conjecture.Core.Internal.TestRunner.Run(ConjectureData data)",
+            "Conjecture.Internal.TestRunner.Run(ConjectureData data)",
             "MyTests.MyClass.MyTest()");
 
         var result = StackTraceTrimmer.Trim(trace);
 
-        Assert.DoesNotContain("Conjecture.Core.Internal", result);
+        Assert.DoesNotContain("Conjecture.Internal", result);
         Assert.Contains("MyTests.MyClass.MyTest", result);
     }
 
@@ -29,12 +29,12 @@ public class StackTraceTrimmerTests
     public void Trim_RemovesConjectureXunitInternalFrames()
     {
         var trace = Trace(
-            "Conjecture.Xunit.V3.Internal.PropertyTestCaseRunner.RunTestAsync()",
+            "Conjecture.Internal.PropertyTestCaseRunner.RunTestAsync()",
             "MyTests.MyClass.MyTest()");
 
         var result = StackTraceTrimmer.Trim(trace);
 
-        Assert.DoesNotContain("Conjecture.Xunit.V3.Internal", result);
+        Assert.DoesNotContain("Conjecture.Internal", result);
         Assert.Contains("MyTests.MyClass.MyTest", result);
     }
 
@@ -70,7 +70,7 @@ public class StackTraceTrimmerTests
     public void Trim_PreservesUserTestMethodFrames()
     {
         var trace = Trace(
-            "Conjecture.Core.Internal.TestRunner.Run(ConjectureData data)",
+            "Conjecture.Internal.TestRunner.Run(ConjectureData data)",
             "UserNamespace.MyTests.MyTest_WhenX_ExpectsY(Int32 x)");
 
         var result = StackTraceTrimmer.Trim(trace);
@@ -82,7 +82,7 @@ public class StackTraceTrimmerTests
     public void Trim_PreservesXunitRunnerFrames()
     {
         var trace = Trace(
-            "Conjecture.Core.Internal.TestRunner.Run(ConjectureData data)",
+            "Conjecture.Internal.TestRunner.Run(ConjectureData data)",
             "Xunit.Sdk.TestRunner.RunAsync()",
             "Xunit.Sdk.XunitTestCase.RunAsync()");
 
@@ -112,8 +112,8 @@ public class StackTraceTrimmerTests
     public void Trim_AllFramesFiltered_ReturnsEmptyString()
     {
         var trace = Trace(
-            "Conjecture.Core.Internal.TestRunner.Run(ConjectureData data)",
-            "Conjecture.Xunit.V3.Internal.PropertyTestCaseRunner.RunTestAsync()",
+            "Conjecture.Internal.TestRunner.Run(ConjectureData data)",
+            "Conjecture.Internal.PropertyTestCaseRunner.RunTestAsync()",
             "System.RuntimeMethodHandle.InvokeMethod(Object target, Object[] args)");
 
         var result = StackTraceTrimmer.Trim(trace);

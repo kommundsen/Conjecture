@@ -1,15 +1,15 @@
 #nullable enable
-Conjecture.Core.IStateMachineAsync<TState, TCommand>
-Conjecture.Core.IStateMachineAsync<TState, TCommand>.InitialState(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TState>
-Conjecture.Core.IStateMachineAsync<TState, TCommand>.Commands(TState state) -> System.Collections.Generic.IEnumerable<Conjecture.Core.Strategy<TCommand>!>!
-Conjecture.Core.IStateMachineAsync<TState, TCommand>.RunCommand(TState state, TCommand command, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TState>
-Conjecture.Core.IStateMachineAsync<TState, TCommand>.Invariant(TState state, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
-Conjecture.Core.Property
-static Conjecture.Core.Property.ForAll<T>(Conjecture.Core.Strategy<T>! strategy, System.Action<T>! assertion, Conjecture.Core.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static Conjecture.Core.Property.ForAll<T>(Conjecture.Core.Strategy<T>! strategy, System.Func<T, bool>! assertion, Conjecture.Core.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static Conjecture.Core.Property.ForAll<T>(Conjecture.Core.Strategy<T>! strategy, System.Func<T, System.Threading.Tasks.Task!>! assertion, Conjecture.Core.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static Conjecture.Core.Property.ForAll<T>(Conjecture.Core.Strategy<T>! strategy, System.Func<T, System.Threading.Tasks.Task<bool>!>! assertion, Conjecture.Core.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static Conjecture.Core.Property.ForAll<TState, TCommand>(Conjecture.Core.IStateMachineAsync<TState, TCommand>! machine, int maxSteps = 50, Conjecture.Core.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Conjecture.IStateMachineAsync<TState, TCommand>
+Conjecture.IStateMachineAsync<TState, TCommand>.InitialState(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TState>
+Conjecture.IStateMachineAsync<TState, TCommand>.Commands(TState state) -> System.Collections.Generic.IEnumerable<Conjecture.Strategy<TCommand>!>!
+Conjecture.IStateMachineAsync<TState, TCommand>.RunCommand(TState state, TCommand command, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TState>
+Conjecture.IStateMachineAsync<TState, TCommand>.Invariant(TState state, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+Conjecture.Property
+static Conjecture.Property.ForAll<T>(Conjecture.Strategy<T>! strategy, System.Action<T>! assertion, Conjecture.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Conjecture.Property.ForAll<T>(Conjecture.Strategy<T>! strategy, System.Func<T, bool>! assertion, Conjecture.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Conjecture.Property.ForAll<T>(Conjecture.Strategy<T>! strategy, System.Func<T, System.Threading.Tasks.Task!>! assertion, Conjecture.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Conjecture.Property.ForAll<T>(Conjecture.Strategy<T>! strategy, System.Func<T, System.Threading.Tasks.Task<bool>!>! assertion, Conjecture.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Conjecture.Property.ForAll<TState, TCommand>(Conjecture.IStateMachineAsync<TState, TCommand>! machine, int maxSteps = 50, Conjecture.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Conjecture.Interactive.ShrinkStep<T>
 Conjecture.Interactive.ShrinkStep<T>.ShrinkStep() -> void
 Conjecture.Interactive.ShrinkStep<T>.ShrinkStep(T Value) -> void
@@ -18,72 +18,72 @@ Conjecture.Interactive.ShrinkStep<T>.Value.init -> void
 Conjecture.Interactive.ShrinkTraceResult<T>
 Conjecture.Interactive.ShrinkTraceResult<T>.Steps.get -> System.Collections.Generic.IReadOnlyList<Conjecture.Interactive.ShrinkStep<T>>!
 Conjecture.Interactive.StrategyExtensionsInteractive
-Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Core.Strategy<T>!)
-Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Core.Strategy<T>!).Preview(int count = 20, ulong? seed = null) -> string!
-Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Core.Strategy<T>!).SampleTable(int count = 10, ulong? seed = null) -> string!
-Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Core.Strategy<T>!).ShrinkTrace(ulong seed, System.Func<T, bool>! failingProperty) -> Conjecture.Interactive.ShrinkTraceResult<T>!
-Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Core.Strategy<T>!).Histogram(System.Func<T, double>! selector, int sampleSize = 1000, int bucketCount = 20, ulong? seed = null) -> string!
-Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Core.Strategy<T>!).Histogram(int sampleSize = 1000, int bucketCount = 20, ulong? seed = null) -> string!
+Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Strategy<T>!)
+Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Strategy<T>!).Preview(int count = 20, ulong? seed = null) -> string!
+Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Strategy<T>!).SampleTable(int count = 10, ulong? seed = null) -> string!
+Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Strategy<T>!).ShrinkTrace(ulong seed, System.Func<T, bool>! failingProperty) -> Conjecture.Interactive.ShrinkTraceResult<T>!
+Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Strategy<T>!).Histogram(System.Func<T, double>! selector, int sampleSize = 1000, int bucketCount = 20, ulong? seed = null) -> string!
+Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Strategy<T>!).Histogram(int sampleSize = 1000, int bucketCount = 20, ulong? seed = null) -> string!
 Conjecture.Interactive.ShrinkTraceResult<T>.ShrinkTraceResult(System.Collections.Generic.IReadOnlyList<Conjecture.Interactive.ShrinkStep<T>>! steps, string! text) -> void
 Conjecture.Interactive.ShrinkTraceResult<T>.Text.get -> string!
 Conjecture.Interactive.TextHistogram
 static Conjecture.Interactive.TextHistogram.Render(System.Collections.Generic.IReadOnlyList<double>! values, int bucketCount = 20) -> string!
-static Conjecture.Core.Strategy.Decimals(decimal min, decimal max, int scale) -> Conjecture.Core.Strategy<decimal>!
-static Conjecture.Core.Strategy.RoundingModes() -> Conjecture.Core.Strategy<System.MidpointRounding>!
-*REMOVED*static Conjecture.Core.ConjectureSettings.From(Conjecture.Core.IPropertyTest! attr, Microsoft.Extensions.Logging.ILogger? logger = null) -> Conjecture.Core.ConjectureSettings!
-Conjecture.Core.ConjectureSettingsAttribute.DeadlineMs.get -> int
-Conjecture.Core.ConjectureSettingsAttribute.DeadlineMs.init -> void
-Conjecture.Core.ConjectureSettingsAttribute.ExportReproductionOnFailure.get -> bool
-Conjecture.Core.ConjectureSettingsAttribute.ExportReproductionOnFailure.init -> void
-Conjecture.Core.ConjectureSettingsAttribute.ReproductionOutputPath.get -> string!
-Conjecture.Core.ConjectureSettingsAttribute.ReproductionOutputPath.init -> void
-Conjecture.Core.ConjectureSettingsAttribute.Seed.get -> ulong
-Conjecture.Core.ConjectureSettingsAttribute.Seed.init -> void
-Conjecture.Core.IValueFormatter<T>
-Conjecture.Core.IValueFormatter<T>.Format(T value) -> string!
-Conjecture.Core.PropertyFailedException
+static Conjecture.Strategy.Decimals(decimal min, decimal max, int scale) -> Conjecture.Strategy<decimal>!
+static Conjecture.Strategy.RoundingModes() -> Conjecture.Strategy<System.MidpointRounding>!
+*REMOVED*static Conjecture.ConjectureSettings.From(Conjecture.IPropertyTest! attr, Microsoft.Extensions.Logging.ILogger? logger = null) -> Conjecture.ConjectureSettings!
+Conjecture.ConjectureSettingsAttribute.DeadlineMs.get -> int
+Conjecture.ConjectureSettingsAttribute.DeadlineMs.init -> void
+Conjecture.ConjectureSettingsAttribute.ExportReproductionOnFailure.get -> bool
+Conjecture.ConjectureSettingsAttribute.ExportReproductionOnFailure.init -> void
+Conjecture.ConjectureSettingsAttribute.ReproductionOutputPath.get -> string!
+Conjecture.ConjectureSettingsAttribute.ReproductionOutputPath.init -> void
+Conjecture.ConjectureSettingsAttribute.Seed.get -> ulong
+Conjecture.ConjectureSettingsAttribute.Seed.init -> void
+Conjecture.IValueFormatter<T>
+Conjecture.IValueFormatter<T>.Format(T value) -> string!
+Conjecture.PropertyFailedException
 Conjecture.Generated.StrategyRegistry
-static Conjecture.Core.FormatterRegistry.Get<T>() -> Conjecture.Core.IValueFormatter<T>?
-static Conjecture.Core.FormatterRegistry.Register<T>(Conjecture.Core.IValueFormatter<T>? formatter) -> void
-static Conjecture.Generated.StrategyRegistry.CurrentContext.get -> Conjecture.Core.IGenerationContext!
-static Conjecture.Generated.StrategyRegistry.Register(System.Type! type, System.Func<Conjecture.Core.IStrategyProvider!>! factory) -> void
+static Conjecture.FormatterRegistry.Get<T>() -> Conjecture.IValueFormatter<T>?
+static Conjecture.FormatterRegistry.Register<T>(Conjecture.IValueFormatter<T>? formatter) -> void
+static Conjecture.Generated.StrategyRegistry.CurrentContext.get -> Conjecture.IGenerationContext!
+static Conjecture.Generated.StrategyRegistry.Register(System.Type! type, System.Func<Conjecture.IStrategyProvider!>! factory) -> void
 static Conjecture.Generated.StrategyRegistry.RegisterOverride(System.Type! type, System.Func<object!, object!>! factory) -> void
 static Conjecture.Generated.StrategyRegistry.RegisterParameterResolver(System.Func<System.Type!, object?>! resolver) -> void
-static Conjecture.Generated.StrategyRegistry.UseContext(Conjecture.Core.IGenerationContext! context) -> System.IDisposable!
-Conjecture.Core.KnownRegex
-Conjecture.Core.RegexGenOptions
-Conjecture.Core.RegexGenOptions.RegexGenOptions() -> void
-Conjecture.Core.RegexGenOptions.UnicodeCategories.get -> Conjecture.Core.UnicodeCoverage
-Conjecture.Core.RegexGenOptions.UnicodeCategories.init -> void
-Conjecture.Core.UnicodeCoverage
-Conjecture.Core.UnicodeCoverage.Ascii = 0 -> Conjecture.Core.UnicodeCoverage
-Conjecture.Core.UnicodeCoverage.Full = 1 -> Conjecture.Core.UnicodeCoverage
-static Conjecture.Core.KnownRegex.CreditCard.get -> System.Text.RegularExpressions.Regex!
-static Conjecture.Core.KnownRegex.Date.get -> System.Text.RegularExpressions.Regex!
-static Conjecture.Core.KnownRegex.Email.get -> System.Text.RegularExpressions.Regex!
-static Conjecture.Core.KnownRegex.Ipv4.get -> System.Text.RegularExpressions.Regex!
-static Conjecture.Core.KnownRegex.Ipv6.get -> System.Text.RegularExpressions.Regex!
-static Conjecture.Core.KnownRegex.IsoDate.get -> System.Text.RegularExpressions.Regex!
-static Conjecture.Core.KnownRegex.Time.get -> System.Text.RegularExpressions.Regex!
-static Conjecture.Core.KnownRegex.Url.get -> System.Text.RegularExpressions.Regex!
-static Conjecture.Core.KnownRegex.Uuid.get -> System.Text.RegularExpressions.Regex!
-static Conjecture.Core.Strategy.CreditCard() -> Conjecture.Core.Strategy<string!>!
-static Conjecture.Core.Strategy.Date() -> Conjecture.Core.Strategy<string!>!
-static Conjecture.Core.Strategy.Email() -> Conjecture.Core.Strategy<string!>!
-static Conjecture.Core.Strategy.Ipv4() -> Conjecture.Core.Strategy<string!>!
-static Conjecture.Core.Strategy.Ipv6() -> Conjecture.Core.Strategy<string!>!
-static Conjecture.Core.Strategy.IsoDate() -> Conjecture.Core.Strategy<string!>!
-static Conjecture.Core.Strategy.Matching(string! pattern, Conjecture.Core.RegexGenOptions? options = null) -> Conjecture.Core.Strategy<string!>!
-static Conjecture.Core.Strategy.Matching(System.Text.RegularExpressions.Regex! regex, Conjecture.Core.RegexGenOptions? options = null) -> Conjecture.Core.Strategy<string!>!
-static Conjecture.Core.Strategy.NotCreditCard() -> Conjecture.Core.Strategy<string!>!
-static Conjecture.Core.Strategy.NotEmail() -> Conjecture.Core.Strategy<string!>!
-static Conjecture.Core.Strategy.NotIsoDate() -> Conjecture.Core.Strategy<string!>!
-static Conjecture.Core.Strategy.NotMatching(string! pattern, Conjecture.Core.RegexGenOptions? options = null) -> Conjecture.Core.Strategy<string!>!
-static Conjecture.Core.Strategy.NotMatching(System.Text.RegularExpressions.Regex! regex, Conjecture.Core.RegexGenOptions? options = null) -> Conjecture.Core.Strategy<string!>!
-static Conjecture.Core.Strategy.NotUrl() -> Conjecture.Core.Strategy<string!>!
-static Conjecture.Core.Strategy.NotUuid() -> Conjecture.Core.Strategy<string!>!
-static Conjecture.Core.Strategy.ReDoSHunter(string! pattern, int maxMatchMs = 5) -> Conjecture.Core.Strategy<string!>!
-static Conjecture.Core.Strategy.ReDoSHunter(System.Text.RegularExpressions.Regex! regex, int maxMatchMs = 5) -> Conjecture.Core.Strategy<string!>!
-static Conjecture.Core.Strategy.Time() -> Conjecture.Core.Strategy<string!>!
-static Conjecture.Core.Strategy.Url() -> Conjecture.Core.Strategy<string!>!
-static Conjecture.Core.Strategy.Uuid() -> Conjecture.Core.Strategy<string!>!
+static Conjecture.Generated.StrategyRegistry.UseContext(Conjecture.IGenerationContext! context) -> System.IDisposable!
+Conjecture.KnownRegex
+Conjecture.RegexGenOptions
+Conjecture.RegexGenOptions.RegexGenOptions() -> void
+Conjecture.RegexGenOptions.UnicodeCategories.get -> Conjecture.UnicodeCoverage
+Conjecture.RegexGenOptions.UnicodeCategories.init -> void
+Conjecture.UnicodeCoverage
+Conjecture.UnicodeCoverage.Ascii = 0 -> Conjecture.UnicodeCoverage
+Conjecture.UnicodeCoverage.Full = 1 -> Conjecture.UnicodeCoverage
+static Conjecture.KnownRegex.CreditCard.get -> System.Text.RegularExpressions.Regex!
+static Conjecture.KnownRegex.Date.get -> System.Text.RegularExpressions.Regex!
+static Conjecture.KnownRegex.Email.get -> System.Text.RegularExpressions.Regex!
+static Conjecture.KnownRegex.Ipv4.get -> System.Text.RegularExpressions.Regex!
+static Conjecture.KnownRegex.Ipv6.get -> System.Text.RegularExpressions.Regex!
+static Conjecture.KnownRegex.IsoDate.get -> System.Text.RegularExpressions.Regex!
+static Conjecture.KnownRegex.Time.get -> System.Text.RegularExpressions.Regex!
+static Conjecture.KnownRegex.Url.get -> System.Text.RegularExpressions.Regex!
+static Conjecture.KnownRegex.Uuid.get -> System.Text.RegularExpressions.Regex!
+static Conjecture.Strategy.CreditCard() -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.Date() -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.Email() -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.Ipv4() -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.Ipv6() -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.IsoDate() -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.Matching(string! pattern, Conjecture.RegexGenOptions? options = null) -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.Matching(System.Text.RegularExpressions.Regex! regex, Conjecture.RegexGenOptions? options = null) -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.NotCreditCard() -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.NotEmail() -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.NotIsoDate() -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.NotMatching(string! pattern, Conjecture.RegexGenOptions? options = null) -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.NotMatching(System.Text.RegularExpressions.Regex! regex, Conjecture.RegexGenOptions? options = null) -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.NotUrl() -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.NotUuid() -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.ReDoSHunter(string! pattern, int maxMatchMs = 5) -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.ReDoSHunter(System.Text.RegularExpressions.Regex! regex, int maxMatchMs = 5) -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.Time() -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.Url() -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.Uuid() -> Conjecture.Strategy<string!>!

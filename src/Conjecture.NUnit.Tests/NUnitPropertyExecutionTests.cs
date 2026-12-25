@@ -3,9 +3,8 @@
 
 using System.Reflection;
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
-using Conjecture.NUnit;
+using Conjecture;
+using Conjecture.Internal;
 
 using NUnit.Framework;
 

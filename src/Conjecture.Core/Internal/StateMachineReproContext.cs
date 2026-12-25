@@ -4,7 +4,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal record StateMachineReproContext(
     string TestClassName,

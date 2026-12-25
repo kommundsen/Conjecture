@@ -47,7 +47,7 @@ Apply settings to all tests in an assembly:
 
 ```csharp
 // In any .cs file in your test project:
-using Conjecture.Core;
+using Conjecture;
 
 [assembly: ConjectureSettings(MaxExamples = 500, Database = false)]
 ```

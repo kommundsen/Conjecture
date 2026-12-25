@@ -55,7 +55,7 @@ The underlying patterns are exposed on `KnownRegex` as compiled `Regex` instance
 
 ```csharp
 using System.Text.RegularExpressions;
-using Conjecture.Core;
+using Conjecture;
 
 Regex emailPattern = KnownRegex.Email;
 Regex urlPattern   = KnownRegex.Url;
@@ -186,7 +186,7 @@ The `Label` property reflects which code path was taken:
 ```csharp
 using System.Diagnostics;
 using System.Text.RegularExpressions;
-using Conjecture.Core;
+using Conjecture;
 
 [Property]
 public bool UserInput_RegexIsNotVulnerableToReDoS()

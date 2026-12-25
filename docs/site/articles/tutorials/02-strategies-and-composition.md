@@ -7,7 +7,7 @@ In [Tutorial 1](01-your-first-property-test.md), Conjecture auto-resolved strate
 `Strategy` is a static factory class with methods for creating strategies:
 
 ```csharp
-using Conjecture.Core;
+using Conjecture;
 
 // Numeric types — generic over IBinaryInteger<T>
 Strategy.Integers<int>()              // full int range

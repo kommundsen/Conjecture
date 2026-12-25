@@ -115,7 +115,7 @@ public sealed class PartialConstructorEmitterTests
     public void ConstructorModeType_GeneratedFileDoesNotContainPartialConstructorBody()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial class Box { public Box(int Width, int Height) {} }",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial class Box { public Box(int Width, int Height) {} }",
             "Box.g.cs");
 
         Assert.DoesNotContain("partial Box()", text);
@@ -125,7 +125,7 @@ public sealed class PartialConstructorEmitterTests
     public void ConstructorModeType_GeneratedFileDoesNotUseTheContext()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial class Box { public Box(int Width, int Height) {} }",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial class Box { public Box(int Width, int Height) {} }",
             "Box.g.cs");
 
         Assert.DoesNotContain("Context(", text);
@@ -192,7 +192,7 @@ public sealed class PartialConstructorEmitterTests
     // --- source constants ---
 
     private const string WidgetSource = """
-        using Conjecture.Core;
+        using Conjecture;
         namespace MyApp;
         [Arbitrary] public partial class Widget
         {
@@ -203,7 +203,7 @@ public sealed class PartialConstructorEmitterTests
         """;
 
     private const string EmptyWidgetSource = """
-        using Conjecture.Core;
+        using Conjecture;
         namespace MyApp;
         [Arbitrary] public partial class EmptyWidget
         {
@@ -212,7 +212,7 @@ public sealed class PartialConstructorEmitterTests
         """;
 
     private const string InternalWidgetSource = """
-        using Conjecture.Core;
+        using Conjecture;
         namespace MyApp;
         [Arbitrary] internal partial class InternalWidget
         {
@@ -243,7 +243,7 @@ public sealed class PartialConstructorEmitterTests
             [
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.Core.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
                 MetadataReference.CreateFromFile(typeof(Conjecture.Generated.StrategyRegistry).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(

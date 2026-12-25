@@ -17,7 +17,7 @@ Or in a [file-based app](https://learn.microsoft.com/en-us/dotnet/core/sdk/file-
 Then add the namespaces:
 
 ```csharp
-using Conjecture.Core;
+using Conjecture;
 using Conjecture.Interactive;
 ```
 

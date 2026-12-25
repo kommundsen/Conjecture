@@ -13,7 +13,7 @@ Annotate an abstract base class and each concrete subtype with `[Arbitrary]` to 
 ### 1. Mark the abstract base
 
 ```csharp
-using Conjecture.Core;
+using Conjecture;
 
 [Arbitrary]
 public abstract partial class Shape { }

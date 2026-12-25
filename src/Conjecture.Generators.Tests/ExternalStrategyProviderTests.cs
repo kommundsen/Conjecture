@@ -27,7 +27,7 @@ public sealed class ExternalStrategyProviderTests
 
         Dictionary<string, string> registry = new()
         {
-            ["System.TimeProvider"] = "Conjecture.Time.TimeProviderArbitrary",
+            ["System.TimeProvider"] = "Conjecture.TimeProviderArbitrary",
         };
 
         (var model, var diagnostics) = TypeModelExtractor.Extract(symbol, registry);
@@ -36,7 +36,7 @@ public sealed class ExternalStrategyProviderTests
         Assert.NotNull(model);
         var member = Assert.Single(model.Members);
         Assert.Equal(MemberGenerationKind.ExternalStrategyProvider, member.Kind);
-        Assert.Equal("Conjecture.Time.TimeProviderArbitrary", member.AuxiliaryTypeName);
+        Assert.Equal("Conjecture.TimeProviderArbitrary", member.AuxiliaryTypeName);
     }
 
     [Fact]
@@ -55,17 +55,17 @@ public sealed class ExternalStrategyProviderTests
     public void Generator_RecordWithTimeProviderMember_EmitsProviderCallInGeneratedCode()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Request(System.TimeProvider Clock);",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Request(System.TimeProvider Clock);",
             "Request.g.cs");
 
-        Assert.Contains("(global::Conjecture.Core.IStrategyProvider<global::System.TimeProvider>)new global::Conjecture.Time.TimeProviderArbitrary()).Create()", text);
+        Assert.Contains("(global::Conjecture.IStrategyProvider<global::System.TimeProvider>)new global::Conjecture.TimeProviderArbitrary()).Create()", text);
     }
 
     [Fact]
     public void Generator_RecordWithTimeProviderMember_OutputCompilationHasNoErrors()
     {
         (_, var output, _) = RunGenerator(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Request(System.TimeProvider Clock);");
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Request(System.TimeProvider Clock);");
 
         var errors = output.GetDiagnostics()
             .Where(d => d.Severity == DiagnosticSeverity.Error);
@@ -80,7 +80,7 @@ public sealed class ExternalStrategyProviderTests
         var registry = ProviderRegistry.Build(compilation);
 
         Assert.True(registry.ContainsKey("System.TimeProvider"));
-        Assert.Equal("Conjecture.Time.TimeProviderArbitrary", registry["System.TimeProvider"]);
+        Assert.Equal("Conjecture.TimeProviderArbitrary", registry["System.TimeProvider"]);
     }
 
     private static string GetGeneratedText(string source, string fileName)
@@ -108,12 +108,12 @@ public sealed class ExternalStrategyProviderTests
         [
             MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
             MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
-            MetadataReference.CreateFromFile(typeof(Conjecture.Core.ArbitraryAttribute).Assembly.Location),
+            MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
         ];
 
         if (includeTime)
         {
-            references.Add(MetadataReference.CreateFromFile(typeof(Conjecture.Time.TimeProviderArbitrary).Assembly.Location));
+            references.Add(MetadataReference.CreateFromFile(typeof(Conjecture.TimeProviderArbitrary).Assembly.Location));
         }
 
         return CSharpCompilation.Create(

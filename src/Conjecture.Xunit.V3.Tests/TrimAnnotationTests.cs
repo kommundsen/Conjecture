@@ -4,8 +4,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
-using Conjecture.Core.Internal;
-using Conjecture.Xunit.V3.Internal;
+using Conjecture.Internal;
 
 using Xunit;
 

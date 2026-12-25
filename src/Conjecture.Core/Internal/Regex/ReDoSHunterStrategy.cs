@@ -7,7 +7,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal sealed class ReDoSHunterStrategy(
     RegexNode root,
@@ -28,7 +28,7 @@ internal sealed class ReDoSHunterStrategy(
     private static Strategy<string>? BuildFallback(RegexNode root, Regex regex)
     {
         return !NestedQuantifierDetector.HasNestedQuantifiers(root)
-            ? Conjecture.Core.Strategy.Matching(regex).WithLabel("redos:no-nested-quantifiers")
+            ? Conjecture.Strategy.Matching(regex).WithLabel("redos:no-nested-quantifiers")
             : (Strategy<string>?)null;
     }
 
@@ -36,7 +36,7 @@ internal sealed class ReDoSHunterStrategy(
     {
         return fallback is not null
             ? fallback.Generate(data)
-            : Conjecture.Core.Strategy.Compose<string>(ctx =>
+            : Conjecture.Strategy.Compose<string>(ctx =>
         {
             StringBuilder sb = new();
             Dictionary<int, string> captures = [];
@@ -84,7 +84,7 @@ internal sealed class ReDoSHunterStrategy(
         var cap = isAdversarial ? AdversarialCap : InnerCap;
         var maxCount = q.Max ?? (q.Min + cap);
 
-        return ctx.Generate(Conjecture.Core.Strategy.Integers<int>(q.Min, maxCount));
+        return ctx.Generate(Conjecture.Strategy.Integers<int>(q.Min, maxCount));
     }
 
     private static bool ContainsQuantifierOrAlternation(RegexNode node)

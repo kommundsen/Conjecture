@@ -192,7 +192,7 @@ public sealed class PartialConstructorExtractionTests
     public void Generator_TwoPartialConstructors_EmitsCon203()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial class Ambiguous
             {
@@ -211,7 +211,7 @@ public sealed class PartialConstructorExtractionTests
     public void Generator_PrimaryAndPartialConstructor_EmitsCon204()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial class Conflict(int x)
             {
@@ -256,7 +256,7 @@ public sealed class PartialConstructorExtractionTests
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Collections.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.Core.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,

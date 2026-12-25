@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
+using Conjecture;
+using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.EndToEnd;
 
@@ -150,8 +150,8 @@ public class ReportingQualityE2ETests
 
         var trimmed = StackTraceTrimmer.Trim(result.FailureStackTrace);
 
-        Assert.DoesNotContain("Conjecture.Core.Internal", trimmed);
-        Assert.DoesNotContain("Conjecture.Xunit.V3.Internal", trimmed);
+        Assert.DoesNotContain("Conjecture.Internal", trimmed);
+        Assert.DoesNotContain("Conjecture.Internal", trimmed);
     }
 
     [Fact]

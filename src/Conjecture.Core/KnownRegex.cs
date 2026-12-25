@@ -3,7 +3,7 @@
 
 using System.Text.RegularExpressions;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 /// <summary>Curated source-generated <see cref="Regex"/> instances for common patterns.</summary>
 public static partial class KnownRegex

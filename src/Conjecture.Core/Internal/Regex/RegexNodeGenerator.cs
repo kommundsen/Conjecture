@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 /// <summary>
 /// Shared regex node dispatch logic used by both <see cref="MatchingStrategy"/> and
@@ -80,7 +80,7 @@ internal static class RegexNodeGenerator
 
             case Alternation alt:
                 {
-                    var idx = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0, alt.Arms.Count - 1));
+                    var idx = ctx.Generate(Conjecture.Strategy.Integers<int>(0, alt.Arms.Count - 1));
                     GenerateNode(ctx, alt.Arms[idx], sb, captures, namedCaptures, selectCount);
                     break;
                 }
@@ -116,7 +116,7 @@ internal static class RegexNodeGenerator
 
             case Dot:
                 {
-                    var cp = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0x00, 0xFF));
+                    var cp = ctx.Generate(Conjecture.Strategy.Integers<int>(0x00, 0xFF));
                     sb.Append((char)cp);
                     break;
                 }
@@ -149,7 +149,7 @@ internal static class RegexNodeGenerator
             return;
         }
 
-        var picked = ctx.Generate(Conjecture.Core.Strategy.SampledFrom(candidates));
+        var picked = ctx.Generate(Conjecture.Strategy.SampledFrom(candidates));
         sb.Append(picked);
     }
 

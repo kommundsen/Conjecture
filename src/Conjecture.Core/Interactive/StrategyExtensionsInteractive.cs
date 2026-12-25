@@ -6,8 +6,8 @@ using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
+using Conjecture;
+using Conjecture.Internal;
 
 namespace Conjecture.Interactive;
 

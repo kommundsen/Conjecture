@@ -4,9 +4,9 @@
 // Derived from the Python Hypothesis library.
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 /// <summary>Provides targeting helpers to guide property test generation toward interesting input regions.</summary>
 public static class Target

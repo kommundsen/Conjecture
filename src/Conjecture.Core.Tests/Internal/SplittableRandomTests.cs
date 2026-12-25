@@ -2,9 +2,9 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 // Requires InternalsVisibleTo("Conjecture.Tests") in Conjecture.Core.csproj
-// to access Conjecture.Core.Internal types from this test assembly.
+// to access Conjecture.Internal types from this test assembly.
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Internal;
 

@@ -48,7 +48,7 @@ internal sealed class CON104Analyzer : DiagnosticAnalyzer
 
         var symbolInfo = context.SemanticModel.GetSymbolInfo(invocation);
         if (symbolInfo.Symbol is not IMethodSymbol method ||
-            method.ContainingType.ToDisplayString() != "Conjecture.Core.Assume")
+            method.ContainingType.ToDisplayString() != "Conjecture.Assume")
         {
             return;
         }

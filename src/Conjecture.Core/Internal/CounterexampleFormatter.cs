@@ -4,7 +4,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal static class CounterexampleFormatter
 {

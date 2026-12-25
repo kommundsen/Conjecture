@@ -6,7 +6,7 @@
 
 using System.Collections.Generic;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 /// <summary>
 /// Represents the result of a single stateful test run, containing the sequence of executed

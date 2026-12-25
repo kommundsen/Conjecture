@@ -4,7 +4,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal static class CharRangeHelpers
 {
@@ -84,7 +84,7 @@ internal static class CharRangeHelpers
             return '\0';
         }
 
-        var pick = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0, total - 1));
+        var pick = ctx.Generate(Conjecture.Strategy.Integers<int>(0, total - 1));
         foreach (var r in ranges)
         {
             var size = r.High - r.Low + 1;

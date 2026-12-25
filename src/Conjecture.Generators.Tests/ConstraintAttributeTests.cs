@@ -5,7 +5,7 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 
-using Conjecture.Core;
+using Conjecture;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -20,7 +20,7 @@ public sealed class ConstraintAttributeTests
         var text = GetGeneratedText(
             """
             using System.ComponentModel.DataAnnotations;
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial record R([StrategyRange(0, 100)] int Count);
             """,
@@ -35,7 +35,7 @@ public sealed class ConstraintAttributeTests
         var text = GetGeneratedText(
             """
             using System.ComponentModel.DataAnnotations;
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial record R([StrategyRange(0.01, 999.99)] decimal Total);
             """,
@@ -50,7 +50,7 @@ public sealed class ConstraintAttributeTests
         var text = GetGeneratedText(
             """
             using System.ComponentModel.DataAnnotations;
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial record R([StringLength(50, MinimumLength = 1)] string Name);
             """,
@@ -65,7 +65,7 @@ public sealed class ConstraintAttributeTests
         var text = GetGeneratedText(
             """
             using System.ComponentModel.DataAnnotations;
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial record R([Required] string? Customer);
             """,
@@ -82,7 +82,7 @@ public sealed class ConstraintAttributeTests
         var text = GetGeneratedText(
             """
             using System.ComponentModel.DataAnnotations;
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial record R([StrategyRange(0, 10)] [Range(5, 20)] int Score);
             """,
@@ -96,7 +96,7 @@ public sealed class ConstraintAttributeTests
     {
         var text = GetGeneratedText(
             """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial record R(int Count);
             """,
@@ -112,7 +112,7 @@ public sealed class ConstraintAttributeTests
     {
         var (trees, output, diagnostics) = RunGenerator(
             $"""
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial record R({parameter});
             """);
@@ -145,7 +145,7 @@ public sealed class ConstraintAttributeTests
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.ComponentModel.DataAnnotations.dll")),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Text.RegularExpressions.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.Core.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
                 .. extraReferences,
             ],
             options: new CSharpCompilationOptions(
