@@ -8,4 +8,9 @@ open Expecto
 [<EntryPoint>]
 let main argv =
     let combined = testList "all" [ ExpectoPropertyTests.tests; ReproExportIntegrationTests.tests ]
-    runTestsWithCLIArgs [] argv combined
+
+    if Seq.isEmpty (Test.toTestCodeList combined) then
+        eprintfn "No tests found."
+        1
+    else
+        runTestsWithCLIArgs [] argv combined

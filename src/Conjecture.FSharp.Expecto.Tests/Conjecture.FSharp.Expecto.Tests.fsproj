@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <OutputType>Exe</OutputType>
+    <RunTestsAsExecutable>true</RunTestsAsExecutable>
   </PropertyGroup>
 
   <ItemGroup>

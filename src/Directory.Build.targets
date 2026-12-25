@@ -11,4 +11,27 @@
       <GenerateTestingPlatformEntryPoint>false</GenerateTestingPlatformEntryPoint>
     </PropertyGroup>
   </Target>
+
+  <!-- A run without a filter must run tests in every test project. With a filter, most
+       projects match nothing, and that is fine. -->
+  <PropertyGroup Condition="'$(VSTestTestCaseFilter)' == ''">
+    <RunSettingsFilePath Condition="'$(RunSettingsFilePath)' == ''">$(MSBuildThisFileDirectory)test.runsettings</RunSettingsFilePath>
+  </PropertyGroup>
+
+  <!-- `dotnet test` silently skips projects that VSTest can't run. -->
+  <Target Name="_RequireRunnableTestProject"
+          BeforeTargets="VSTest"
+          Condition="$(MSBuildProjectName.EndsWith('Tests')) and '$(IsTestProject)' != 'true' and '$(RunTestsAsExecutable)' != 'true'">
+    <Error Text="`dotnet test` can't run the tests in $(MSBuildProjectName). Reference Microsoft.NET.Test.Sdk, or set RunTestsAsExecutable to true." />
+  </Target>
+
+  <!-- Projects with their own test runner set RunTestsAsExecutable. VSTest filters don't
+       apply to them, so they only run in an unfiltered `dotnet test`. -->
+  <Target Name="_RunTestsAsExecutable"
+          BeforeTargets="VSTest"
+          Condition="'$(RunTestsAsExecutable)' == 'true' and '$(VSTestTestCaseFilter)' == '' and '$(VSTestListTests)' == ''">
+    <CallTarget Condition="'$(VSTestNoBuild)' != 'true'" Targets="Build" />
+    <Message Importance="high" Text="Running tests in $(TargetPath)" />
+    <Exec Command="&quot;$(DOTNET_HOST_PATH)&quot; &quot;$(TargetPath)&quot;" StandardOutputImportance="high" />
+  </Target>
 </Project>
