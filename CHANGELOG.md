@@ -18,6 +18,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 - Properties that return `false` now fail and shrink. Before, `bool`, `Task<bool>` and `ValueTask<bool>` results were ignored on xUnit v2, xUnit v3 and Microsoft Testing Platform, so false properties passed (#697)
 - NUnit runs properties that return `bool`, `Task<bool>` or `ValueTask<bool>` instead of rejecting them (#697)
+- NUnit finds properties in classes without `[TestFixture]`. Before, it skipped them without a failure
 - Exceptions thrown late in a `ValueTask<T>` property are no longer lost (#697)
 - `[Sample]` cases respect the return value too (#697)
 - CON100 no longer suggests returning `bool` on MSTest, which rejects such tests (#697)

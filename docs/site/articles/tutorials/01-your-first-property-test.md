@@ -61,7 +61,9 @@ public class StringUtilsTests
 
 ```csharp
 using Conjecture.NUnit;
+using NUnit.Framework;
 
+[TestFixture]
 public class StringUtilsTests
 {
     [Property]
