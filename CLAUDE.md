@@ -17,7 +17,7 @@ dotnet test src/ --filter "FullyQualifiedName~Target" --no-build      # safe aft
 dotnet test src/                                                      # full suite (review only)
 ```
 
-A filtered run skips `Conjecture.SelfTests` and `Conjecture.FSharp.Expecto.Tests`. Run them with `dotnet test src/<project>`.
+A filtered run skips `Conjecture.SelfTests`. Run it with `dotnet test src/Conjecture.SelfTests`.
 
 ## Code Style
 
