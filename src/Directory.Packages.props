@@ -54,7 +54,6 @@
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
 
     <!-- MCP server -->
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
 
     <!-- CLI tool -->
 
@@ -80,15 +79,10 @@
     <PackageVersion Include="Expecto" Version="10.2.3" />
 
     <!-- Azure Service Bus -->
-    <PackageVersion Include="Azure.Messaging.ServiceBus" Version="7.20.1" />
 
     <!-- RabbitMQ -->
-    <PackageVersion Include="RabbitMQ.Client" Version="7.0.0" />
 
     <!-- gRPC -->
-    <PackageVersion Include="Grpc.Net.Client" Version="2.83.0" />
-    <PackageVersion Include="Grpc.AspNetCore" Version="2.83.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.7" />
 
     <!-- ASP.NET Core integration testing -->
 
