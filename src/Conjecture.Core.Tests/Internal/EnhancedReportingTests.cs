@@ -76,7 +76,7 @@ public class EnhancedReportingTests
 
         var result = CounterexampleFormatter.Format(parameters, parameters, 0xDEADBEEFUL, 1, 0);
 
-        Assert.Contains("Reproduce with: [Property(Seed = 0xDEADBEEF)]", result);
+        Assert.Contains("Reproduce with: [PropertyTest(Seed = 0xDEADBEEF)]", result);
     }
 
     [Fact]

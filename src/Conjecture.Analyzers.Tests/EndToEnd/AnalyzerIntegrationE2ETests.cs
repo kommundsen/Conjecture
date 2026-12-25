@@ -19,39 +19,39 @@ namespace Conjecture.Analyzers.Tests.EndToEnd;
 /// </summary>
 public sealed class AnalyzerIntegrationE2ETests
 {
-    // Stub [Property] attribute works for CON100/CON102 (detected by name).
+    // Stub [PropertyTest] attribute works for CON100/CON102 (detected by name).
     // Real Conjecture.Core is referenced for CON101/CON103/CON104/CON105.
     private const string Preamble = """
         using System;
         using System.Threading.Tasks;
         using Conjecture;
-        [AttributeUsage(AttributeTargets.Method)] class PropertyAttribute : Attribute {}
+        [AttributeUsage(AttributeTargets.Method)] class PropertyTestAttribute : Attribute {}
         static class Assert { public static void Equal<T>(T a, T b) {} }
 
         """;
 
     // Source that purposely triggers all 6 diagnostics at once.
     private const string AllViolationsSource = """
-        [Arbitrary] partial class Person { }
+        [GenerateStrategy] partial class Person { }
 
         class Tests {
-            // CON100: void [Property] with Assert call
-            [Property] public void PropWithAssert(int x) { Assert.Equal(x, x); }
+            // CON100: void [PropertyTest] with Assert call
+            [PropertyTest] public void PropWithAssert(int x) { Assert.Equal(x, x); }
 
             // CON101: high-rejection .Where() predicate
             void BadStrategy() { var s = Strategy.Integers<int>().Where(x => x == 42); }
 
-            // CON102: sync-over-async inside [Property]
-            [Property] public void PropWithBlocking(int x) { Task.Delay(0).GetAwaiter().GetResult(); }
+            // CON102: sync-over-async inside [PropertyTest]
+            [PropertyTest] public void PropWithBlocking(int x) { Task.Delay(0).GetAwaiter().GetResult(); }
 
             // CON103: inverted constant bounds
             void InvertedBounds() { var s = Strategy.Integers(10, 5); }
 
-            // CON104: Assume.That(false)
-            [Property] public void PropWithFalseAssume(int x) { Assume.That(false); }
+            // CON104: Property.Assume(false)
+            [PropertyTest] public void PropWithFalseAssume(int x) { Property.Assume(false); }
 
-            // CON105: [Arbitrary] type param without [From<>]
-            [Property] public void PropWithPersonParam(Person p) { }
+            // CON105: [GenerateStrategy] type param without [From<>]
+            [PropertyTest] public void PropWithPersonParam(Person p) { }
         }
         """;
 
@@ -93,8 +93,8 @@ public sealed class AnalyzerIntegrationE2ETests
     {
         var source = Preamble + """
             class Tests {
-                [Property] public bool Commutativity(int x, int y) => x + y == y + x;
-                [Property] public bool ListBounds(int n)
+                [PropertyTest] public bool Commutativity(int x, int y) => x + y == y + x;
+                [PropertyTest] public bool ListBounds(int n)
                 {
                     var s = Strategy.Lists(Strategy.Integers<int>(), minSize: 0, maxSize: 10);
                     return true;

@@ -7,7 +7,7 @@ using System.Runtime.Loader;
 
 namespace Conjecture.Internal;
 
-internal static class ArbitraryProviderScanner
+internal static class StrategyProviderScanner
 {
     private static readonly Type OpenStrategyProvider = typeof(IStrategyProvider<>);
 
@@ -16,7 +16,7 @@ internal static class ArbitraryProviderScanner
 
     /// <summary>
     /// Scans all loaded assemblies (and probes the app's base directory for any unloaded assemblies)
-    /// for a type named <c>{paramType.Name}Arbitrary</c> that implements
+    /// for a type named <c>{paramType.Name}StrategyProvider</c> that implements
     /// <see cref="IStrategyProvider{T}"/> for <paramref name="paramType"/>, and returns a closed
     /// <paramref name="generateFromProviderOpenMethod"/> ready to invoke.
     /// Returns <see langword="null"/> when no matching provider is found.
@@ -26,9 +26,9 @@ internal static class ArbitraryProviderScanner
     [RequiresDynamicCode("Calls MakeGenericMethod to construct typed generate helper.")]
     internal static MethodInfo? FindGenerateMethod(Type paramType, MethodInfo generateFromProviderOpenMethod)
     {
-        var candidateName = paramType.Name + "Arbitrary";
-        // Source-generated providers put [Arbitrary] on the record, not the provider class.
-        var paramTypeMarked = paramType.GetCustomAttribute<ArbitraryAttribute>() is not null;
+        var candidateName = paramType.Name + "StrategyProvider";
+        // Source-generated providers put [GenerateStrategy] on the record, not the provider class.
+        var paramTypeMarked = paramType.GetCustomAttribute<GenerateStrategyAttribute>() is not null;
 
         EnsureAssembliesLoaded();
 
@@ -51,7 +51,7 @@ internal static class ArbitraryProviderScanner
                     continue;
                 }
 
-                if (!paramTypeMarked && type.GetCustomAttribute<ArbitraryAttribute>() is null)
+                if (!paramTypeMarked && type.GetCustomAttribute<GenerateStrategyAttribute>() is null)
                 {
                     continue;
                 }
@@ -73,7 +73,7 @@ internal static class ArbitraryProviderScanner
     /// <summary>
     /// Probes all <c>*.dll</c> files in the application's base directory and loads any that
     /// have not yet been loaded into the default <see cref="AssemblyLoadContext"/>.
-    /// This ensures that assemblies containing <c>[Arbitrary]</c> providers are visible to the
+    /// This ensures that assemblies containing <c>[GenerateStrategy]</c> providers are visible to the
     /// scanner even if no type in those assemblies has been JIT-referenced yet.
     /// Guaranteed to run at most once per process via double-checked locking.
     /// </summary>

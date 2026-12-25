@@ -62,7 +62,7 @@ public class PropertyShrinkingE2ETests
 
         Assert.False(result.Passed);
         var message = TestCaseHelper.BuildFailureMessage(result, parameters);
-        Assert.Contains("Reproduce with: [Property(Seed = 0x2A)]", message);
+        Assert.Contains("Reproduce with: [PropertyTest(Seed = 0x2A)]", message);
     }
 
     // --- Multiple parameters ---
@@ -113,12 +113,12 @@ public class PropertyShrinkingE2ETests
         Assert.Null(result.Counterexample);
     }
 
-    // --- Assume.That filters inputs; shrinking still finds minimal failure ---
+    // --- Property.Assume filters inputs; shrinking still finds minimal failure ---
 
     [Fact]
     public async Task AssumeFiltersInputs_ShrinkingFindsMinimalFailureAboveConstraint()
     {
-        // Only consider positive x (Assume.That(x > 0)).
+        // Only consider positive x (Property.Assume(x > 0)).
         // Property fails when x > 5; minimal positive x that fails is 6.
         ConjectureSettings settings = new() { MaxExamples = 500, Seed = 3UL };
         var parameters = Params(nameof(IntProperty));
@@ -127,7 +127,7 @@ public class PropertyShrinkingE2ETests
         {
             var args = SharedParameterStrategyResolver.Resolve(parameters, data);
             var x = (int)args[0];
-            Assume.That(x > 0);
+            Property.Assume(x > 0);
             if (x > 5) { throw new Exception("fail"); }
         });
 
@@ -149,7 +149,7 @@ public class PropertyShrinkingE2ETests
         await Assert.ThrowsAsync<ConjectureException>(() => TestRunner.Run(settings, data =>
         {
             data.NextInteger(0, 100);
-            Assume.That(false);
+            Property.Assume(false);
         }));
     }
 }

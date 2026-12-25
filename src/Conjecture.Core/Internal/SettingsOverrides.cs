@@ -10,21 +10,21 @@ internal sealed class SettingsOverrides
 
     internal ulong? Seed { get; set; }
 
-    internal bool? Database { get; set; }
+    internal bool? UseDatabase { get; set; }
 
     internal string? DatabasePath { get; set; }
 
-    internal int? DeadlineMs { get; set; }
+    internal int? DeadlineMilliseconds { get; set; }
 
     internal int? MaxUnsatisfiedRatio { get; set; }
 
-    internal bool? Targeting { get; set; }
+    internal bool? UseTargeting { get; set; }
 
     internal double? TargetingProportion { get; set; }
 
-    internal bool? ExportReproductionOnFailure { get; set; }
+    internal bool? ExportReproduction { get; set; }
 
-    internal string? ReproductionOutputPath { get; set; }
+    internal string? ReproductionPath { get; set; }
 
     internal ConjectureSettings Apply(ConjectureSettings baseline)
     {
@@ -32,14 +32,14 @@ internal sealed class SettingsOverrides
         {
             MaxExamples = MaxExamples ?? baseline.MaxExamples,
             Seed = Seed ?? baseline.Seed,
-            Database = Database ?? baseline.Database,
+            UseDatabase = UseDatabase ?? baseline.UseDatabase,
             DatabasePath = DatabasePath ?? baseline.DatabasePath,
-            Deadline = DeadlineMs is { } deadlineMs ? ToDeadline(deadlineMs) : baseline.Deadline,
+            Deadline = DeadlineMilliseconds is { } deadlineMs ? ToDeadline(deadlineMs) : baseline.Deadline,
             MaxUnsatisfiedRatio = MaxUnsatisfiedRatio ?? baseline.MaxUnsatisfiedRatio,
-            Targeting = Targeting ?? baseline.Targeting,
+            UseTargeting = UseTargeting ?? baseline.UseTargeting,
             TargetingProportion = TargetingProportion ?? baseline.TargetingProportion,
-            ExportReproductionOnFailure = ExportReproductionOnFailure ?? baseline.ExportReproductionOnFailure,
-            ReproductionOutputPath = ReproductionOutputPath ?? baseline.ReproductionOutputPath,
+            ExportReproduction = ExportReproduction ?? baseline.ExportReproduction,
+            ReproductionPath = ReproductionPath ?? baseline.ReproductionPath,
         };
     }
 

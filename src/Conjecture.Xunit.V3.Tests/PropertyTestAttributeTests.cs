@@ -9,26 +9,26 @@ using Xunit;
 namespace Conjecture.Xunit.V3.Tests;
 
 /// <summary>
-/// Integration tests for [Property]. The [Property]-decorated methods below ARE the tests —
+/// Integration tests for [PropertyTest]. The [PropertyTest]-decorated methods below ARE the tests —
 /// xUnit discovers them, the attribute resolves parameter strategies, and the engine runs them.
 /// </summary>
-public class PropertyAttributeTests
+public class PropertyTestAttributeTests
 {
-    // --- xUnit discovery: [Property] methods that should always pass ---
+    // --- xUnit discovery: [PropertyTest] methods that should always pass ---
 
 #pragma warning disable IDE0060
-    [Property(MaxExamples = 20, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 20, Seed = 1UL)]
     public void IntParameter_NoAssertion_Passes(int x) { }
 
-    [Property(MaxExamples = 20, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 20, Seed = 1UL)]
     public void BoolParameter_NoAssertion_Passes(bool b) { }
 
-    [Property(MaxExamples = 20, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 20, Seed = 1UL)]
     public void MultipleParameters_IntAndBool_Passes(int x, bool b) { }
 #pragma warning restore IDE0060
 
     // --- Failure: failing property must throw so xUnit reports it as failed.
-    //     We can't put a known-failing [Property] in the test suite, so we verify
+    //     We can't put a known-failing [PropertyTest] in the test suite, so we verify
     //     via TestRunner directly that a counterexample is produced. ---
 
     [Fact]
@@ -47,7 +47,7 @@ public class PropertyAttributeTests
     [Fact]
     public async Task Property_SameSeedAttribute_ProducesSameCounterexample()
     {
-        // Simulate two runs of [Property(Seed = 42)] with the same failing predicate
+        // Simulate two runs of [PropertyTest(Seed = 42)] with the same failing predicate
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 42UL };
 
         var run1 = await TestRunner.Run(settings, data =>

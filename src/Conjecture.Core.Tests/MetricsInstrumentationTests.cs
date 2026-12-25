@@ -154,12 +154,12 @@ public sealed class MetricsInstrumentationTests
         listener.SetMeasurementEventCallback<long>((instrument, measurement, _, _) => measurements.AddOrUpdate(instrument.Name, static (_, delta) => delta, static (_, existing, delta) => existing + delta, measurement));
         listener.Start();
 
-        // Use a seed that ensures some odd numbers are generated so Assume.That rejects them
+        // Use a seed that ensures some odd numbers are generated so Property.Assume rejects them
         ConjectureSettings settings = new() { MaxExamples = 5, Seed = 1UL };
         await TestRunner.Run(settings, data =>
         {
             var x = Strategy.Integers<int>(0, 10).Generate(data);
-            Assume.That(x % 2 == 0); // odd values are rejected
+            Property.Assume(x % 2 == 0); // odd values are rejected
         });
 
         Assert.True(measurements.GetValueOrDefault("conjecture.generation.rejections_total") > 0);

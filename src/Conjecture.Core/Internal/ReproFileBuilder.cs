@@ -110,7 +110,7 @@ internal static class ReproFileBuilder
 
     private static void AppendTestAttributes(StringBuilder sb, ulong seed, TestFramework framework)
     {
-        sb.AppendLine($"[Property(Seed = 0x{seed:X})]");
+        sb.AppendLine($"[PropertyTest(Seed = 0x{seed:X})]");
         sb.AppendLine(GetTestAttribute(framework));
     }
 

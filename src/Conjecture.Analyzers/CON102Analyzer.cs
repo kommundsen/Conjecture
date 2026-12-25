@@ -16,12 +16,12 @@ internal sealed class CON102Analyzer : DiagnosticAnalyzer
 {
     internal static readonly DiagnosticDescriptor Rule = new(
         id: "CON102",
-        title: "Sync-over-async inside [Property] method",
-        messageFormat: "'{0}' blocks the thread inside a [Property] method; make the method async instead",
+        title: "Sync-over-async inside [PropertyTest] method",
+        messageFormat: "'{0}' blocks the thread inside a [PropertyTest] method; make the method async instead",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
-        description: "Blocking on async code inside a [Property] method can cause deadlocks. Return Task and use await instead.");
+        description: "Blocking on async code inside a [PropertyTest] method can cause deadlocks. Return Task and use await instead.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create(Rule);
@@ -37,7 +37,7 @@ internal sealed class CON102Analyzer : DiagnosticAnalyzer
     {
         var method = (MethodDeclarationSyntax)context.Node;
 
-        if (!HasPropertyAttribute(method, context.SemanticModel))
+        if (!HasPropertyTestAttribute(method, context.SemanticModel))
         {
             return;
         }
@@ -96,8 +96,8 @@ internal sealed class CON102Analyzer : DiagnosticAnalyzer
             fullName.StartsWith("System.Threading.Tasks.ValueTask<", System.StringComparison.Ordinal);
     }
 
-    private static bool HasPropertyAttribute(MethodDeclarationSyntax method, SemanticModel model)
+    private static bool HasPropertyTestAttribute(MethodDeclarationSyntax method, SemanticModel model)
     {
-        return PropertyAttributeHelper.HasPropertyAttribute(method, model);
+        return PropertyTestHelper.HasPropertyTestAttribute(method, model);
     }
 }

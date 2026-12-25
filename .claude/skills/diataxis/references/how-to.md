@@ -71,7 +71,7 @@ Falsified after 47 examples (seed: 9876543210).
 ### 2. Pin it with `[ConjectureSettings]`
 
 ```csharp
-[Property]
+[PropertyTest]
 [ConjectureSettings(Seed = 9876543210UL)]
 public void MyProperty(int value)
 {

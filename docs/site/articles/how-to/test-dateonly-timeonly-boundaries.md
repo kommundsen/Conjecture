@@ -13,7 +13,7 @@ Generates the first or last day of a random month (year 2000–2099). Targets of
 ```csharp
 using Conjecture;
 
-[Property]
+[PropertyTest]
 public bool BillingCycle_HasCorrectDayCount(int x)
 {
     DateOnly start = Strategy.DateOnlyValues().NearMonthBoundary().Sample();
@@ -27,7 +27,7 @@ public bool BillingCycle_HasCorrectDayCount(int x)
 Generates dates within ±1 day of February 29 in a leap year (years 1970–2400). Targets leap-year-specific bugs:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool AgeCalculator_HandlesLeapBirthdays(int x)
 {
     DateOnly birthday = Strategy.DateOnlyValues().NearLeapDay().Sample();
@@ -46,7 +46,7 @@ Chain extensions after `Strategy.TimeOnlyValues()`.
 Generates times within 30 seconds of midnight, covering both ends of the day: `[00:00:00, 00:00:30]` and `[23:59:30, 23:59:59.9999999]`:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Scheduler_HandlesNearMidnight(int x)
 {
     TimeOnly trigger = Strategy.TimeOnlyValues().NearMidnight().Sample();
@@ -59,7 +59,7 @@ public bool Scheduler_HandlesNearMidnight(int x)
 Generates times within 30 seconds of 12:00:00. Useful for systems that treat noon as a shift boundary or special aggregation point:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool ShiftHandover_AtNoon_IsComplete(int x)
 {
     TimeOnly handover = Strategy.TimeOnlyValues().NearNoon().Sample();
@@ -73,7 +73,7 @@ public bool ShiftHandover_AtNoon_IsComplete(int x)
 Generates times within 30 seconds of 23:59:59:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool DailyReport_IncludesEndOfDayEntries(int x)
 {
     TimeOnly entryTime = Strategy.TimeOnlyValues().NearEndOfDay().Sample();

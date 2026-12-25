@@ -15,12 +15,12 @@ internal sealed class CON109Analyzer : DiagnosticAnalyzer
 {
     internal static readonly DiagnosticDescriptor Rule = new(
         id: "CON109",
-        title: "No strategy found for [Property] parameter",
-        messageFormat: "No strategy found for parameter '{0}' of type '{1}'; add [Arbitrary] to the type or use [From<TStrategy>]",
+        title: "No strategy found for [PropertyTest] parameter",
+        messageFormat: "No strategy found for parameter '{0}' of type '{1}'; add [GenerateStrategy] to the type or use [From<TStrategy>]",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "All [Property] parameters must have a resolvable strategy.");
+        description: "All [PropertyTest] parameters must have a resolvable strategy.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create(Rule);
@@ -36,14 +36,14 @@ internal sealed class CON109Analyzer : DiagnosticAnalyzer
     {
         var method = (MethodDeclarationSyntax)context.Node;
 
-        if (!PropertyAttributeHelper.HasPropertyAttribute(method, context.SemanticModel))
+        if (!PropertyTestHelper.HasPropertyTestAttribute(method, context.SemanticModel))
         {
             return;
         }
 
         foreach (var parameter in method.ParameterList.Parameters)
         {
-            if (PropertyAttributeHelper.HasFromAttribute(parameter, context.SemanticModel))
+            if (PropertyTestHelper.HasFromAttribute(parameter, context.SemanticModel))
             {
                 continue;
             }
@@ -66,7 +66,7 @@ internal sealed class CON109Analyzer : DiagnosticAnalyzer
                 continue;
             }
 
-            if (PropertyAttributeHelper.HasArbitraryAttribute(typeSymbol))
+            if (PropertyTestHelper.HasGenerateStrategyAttribute(typeSymbol))
             {
                 continue;
             }

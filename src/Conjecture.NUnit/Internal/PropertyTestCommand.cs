@@ -101,7 +101,7 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
             }
             else
             {
-                if (settings.ExportReproductionOnFailure && result.Counterexample is not null)
+                if (settings.ExportReproduction && result.Counterexample is not null)
                 {
                     try
                     {
@@ -120,7 +120,7 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
                             Conjecture.Internal.TestFramework.NUnit,
                             DateTimeOffset.UtcNow,
                             TestCaseHelper.ReturnsBool(methodInfo.ReturnType));
-                        ReproFileBuilder.WriteToFile(reproContext, settings.ReproductionOutputPath);
+                        ReproFileBuilder.WriteToFile(reproContext, settings.ReproductionPath);
                     }
                     catch (Exception)
                     {

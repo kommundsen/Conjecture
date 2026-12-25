@@ -8,30 +8,30 @@ using Xunit;
 namespace Conjecture.Xunit.V3.Tests;
 
 /// <summary>
-/// Verifies that [Property] auto-injects temporal types via the built-in strategy resolver.
+/// Verifies that [PropertyTest] auto-injects temporal types via the built-in strategy resolver.
 /// These tests will compile only once the temporal strategies and resolver registrations exist.
 /// </summary>
 public class TemporalAutoInjectTests
 {
-    [Property(MaxExamples = 20, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 20, Seed = 1UL)]
     public void Property_AutoInjects_DateTimeOffset(DateTimeOffset _)
     {
         Assert.True(true);
     }
 
-    [Property(MaxExamples = 20, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 20, Seed = 1UL)]
     public void Property_AutoInjects_TimeSpan(TimeSpan _)
     {
         Assert.True(true);
     }
 
-    [Property(MaxExamples = 20, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 20, Seed = 1UL)]
     public void Property_AutoInjects_DateOnly(DateOnly _)
     {
         Assert.True(true);
     }
 
-    [Property(MaxExamples = 20, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 20, Seed = 1UL)]
     public void Property_AutoInjects_TimeOnly(TimeOnly _)
     {
         Assert.True(true);

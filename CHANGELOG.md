@@ -17,19 +17,36 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Fixed
 
-- `[assembly: ConjectureSettings]` now applies to every `[Property]` test. It did nothing before, so **an attribute you already have starts to count**. A value on the test wins, also when it equals the default (#727)
-- `Seed = 0` on `[Property]` is a real seed. Leave `Seed` out for a random one (#727)
-- `[StrategyRegex]` on a member of an `[Arbitrary]` type now gives strings that match the pattern. It did nothing before. (#728)
+- `[assembly: ConjectureSettings]` now applies to every property test. It did nothing before, so **an attribute you already have starts to count**. A value on the test wins, also when it equals the default (#727)
+- `Seed = 0` on a property test is a real seed. Leave `Seed` out for a random one (#727)
+- `[StrategyRegex]` on a member of a `[GenerateStrategy]` type now gives strings that match the pattern. It did nothing before. (#728)
 - A failing test with a `[From<T>]` or `[FromMethod]` parameter shows the smallest value that fails. It showed `Replay IR exhausted.` before. An example that such a strategy rejects is skipped, and no longer fails the test (#742)
 - A property that rejects every example now fails. It passed before, without testing anything, so **a test that was green may turn red** (#741)
-- `DeadlineMs` counts each example, as the docs say, and not the whole run. The message names the limit (#741)
-- Traces of `[Property]` tests have the tags `test.name` and `test.class.name`, as the docs already said (#729)
+- The deadline counts each example, as the docs say, and not the whole run. The message names the limit (#741)
+- Traces of property tests have the tags `test.name` and `test.class.name`, as the docs already said (#729)
 - `SkewedClocks` and `NearDstTransition` give the same values when a seed is replayed later. They used today's date before (#747)
 - `TimeZones(preferDst: true)` and `IanaTimeZoneIds(preferDst: true)` no longer return zones that gave up daylight saving time, such as Moscow (#747)
 
 ### Changed
 
 - **All types are in the namespace `Conjecture`.** Replace `using Conjecture.Core;`, `Conjecture.Time`, `Conjecture.Regex`, `Conjecture.Xunit.V3`, `Conjecture.NUnit` and `Conjecture.MSTest` with `using Conjecture;`. The packages keep their names, and so do the trace source and the meter, `Conjecture.Core`. Only `ShrinkTrace` and its steps are apart, in `Conjecture.Interactive` (#730)
+- **`[Property]` is now `[PropertyTest]`.** NUnit has its own `[Property]` and `Assume`, and the new names don't clash with them. You no longer need `using PropertyAttribute = …`. There are no aliases for old names (#731):
+
+  | Old | New |
+  | --- | --- |
+  | `[Property]` | `[PropertyTest]` |
+  | `Assume.That(…)` | `Property.Assume(…)` |
+  | `Target.Maximize(…)`, `Target.Minimize(…)` | `Property.Maximize(…)`, `Property.Minimize(…)` |
+  | `[Arbitrary]` | `[GenerateStrategy]` |
+  | `[From<OrderArbitrary>]` | `[From<OrderStrategyProvider>]` |
+  | `Database` | `UseDatabase` |
+  | `Targeting` | `UseTargeting` |
+  | `DeadlineMs` | `DeadlineMilliseconds` |
+  | `ExportReproductionOnFailure` | `ExportReproduction` |
+  | `ReproductionOutputPath` | `ReproductionPath` |
+
+  Providers that Conjecture finds by name need the new ending too: `MoneyArbitrary` becomes `MoneyStrategyProvider`.
+
 - The regex strategies are part of `Conjecture.Core`, so `Conjecture.Regex` gets no new version. Remove the package. (#743)
 - The time strategies are part of `Conjecture.Core` too, so `Conjecture.Time` gets no new version. Remove the package. Core doesn't bring `FakeTimeProvider` along: the clock strategies work with any clock, and you pass a function that creates one. Add `Microsoft.Extensions.TimeProvider.Testing` to your test project if you use `FakeTimeProvider` (#747):
   - `ClockSet(3, maxSkew)` → `SkewedClocks(3, maxSkew, start => new FakeTimeProvider(start))`
@@ -39,14 +56,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
   - `NearLeapYear` → `NearLeapDay`, `RecurringEventSample` → `RecurringEventSeries`
   - A `TimeProvider` parameter no longer gets a value by itself. Use `[From<T>]` with your own provider
 - `IStrategyFormatter<T>` is now `IValueFormatter<T>`. It and `IStrategyProvider<T>` show up in IntelliSense (#729)
-- Generated code registers itself with `Conjecture.Generated.StrategyRegistry`, which replaces `GenerateForRegistry`, `ConjectureStrategyRegistrar` and `PartialConstructorContext`. Rebuild projects that have `[Arbitrary]` types (#729)
-- `[assembly: ConjectureSettings]` also takes `Seed`, `DeadlineMs`, `ExportReproductionOnFailure` and `ReproductionOutputPath` (#727)
+- Generated code registers itself with `Conjecture.Generated.StrategyRegistry`, which replaces `GenerateForRegistry`, `ConjectureStrategyRegistrar` and `PartialConstructorContext`. Rebuild projects that have `[GenerateStrategy]` types (#729)
+- `[assembly: ConjectureSettings]` also takes `Seed`, `DeadlineMilliseconds`, `ExportReproduction` and `ReproductionPath` (#727)
 - `Conjecture.Core` now holds everything from Core.Abstractions, Testing.Abstractions and Interactive, so those packages get no new versions. (#711)
 
 ### Removed
 
 - `MaxStrategyRejections`, which never had any effect. `Where` still gives up after 200 rejected values (#741)
-- Types and members that only Conjecture's own packages used are no longer public: `IPropertyTest`, `IReproductionExport`, `TestOutputLogger`, `BuiltInFormatters`, `StateMachineFormatter<T>`, `UnsatisfiedAssumptionException`, `ConjectureSettings.TestName` and `TestClassName`, and the constructors of `Strategy<T>` and `ConjectureException`. Build strategies with `Strategy.Compose` or LINQ, and reject examples with `Assume.That` (#729)
+- Types and members that only Conjecture's own packages used are no longer public: `IPropertyTest`, `IReproductionExport`, `TestOutputLogger`, `BuiltInFormatters`, `StateMachineFormatter<T>`, `UnsatisfiedAssumptionException`, `ConjectureSettings.TestName` and `TestClassName`, and the constructors of `Strategy<T>` and `ConjectureException`. Build strategies with `Strategy.Compose` or LINQ, and reject examples with `Property.Assume` (#729)
 - `.conjecture/settings.json`, which never had any effect, and `ConjectureSettings.From` (#727)
 - These packages get no new versions, so that Conjecture can focus on the engine (#701). Published versions keep working, and the code stays available at tag `v0.30.0`:
   - Aspire, Aspire.Abstractions, Aspire.EFCore and Aspire.Http (#703)

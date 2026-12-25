@@ -33,7 +33,7 @@ public class ShrinkIntegrationTests
         // failing sequence is exactly 3 steps.
         // CommandSequenceShrinkPass registered in tier 0 must shrink to that minimum.
         var result = await TestRunner.Run(
-            new ConjectureSettings { MaxExamples = 200, Database = false },
+            new ConjectureSettings { MaxExamples = 200, UseDatabase = false },
             data =>
             {
                 StateMachineStrategy<FailsAtThreeMachine, int, string> strategy = new(maxSteps: 50);
@@ -49,7 +49,7 @@ public class ShrinkIntegrationTests
     public async Task Shrink_StateMachineFailure_ShrinkCountIsPositive()
     {
         var result = await TestRunner.Run(
-            new ConjectureSettings { MaxExamples = 200, Seed = 1UL, Database = false },
+            new ConjectureSettings { MaxExamples = 200, Seed = 1UL, UseDatabase = false },
             data =>
             {
                 StateMachineStrategy<FailsAtThreeMachine, int, string> strategy = new(maxSteps: 50);
@@ -66,7 +66,7 @@ public class ShrinkIntegrationTests
         // A non-stateful failing property (no CommandStart nodes) should still shrink
         // correctly — CommandSequenceShrinkPass returns false immediately for it.
         var result = await TestRunner.Run(
-            new ConjectureSettings { MaxExamples = 50, Seed = 1UL, Database = false },
+            new ConjectureSettings { MaxExamples = 50, Seed = 1UL, UseDatabase = false },
             data =>
             {
                 var v = data.NextInteger(0, 1000);

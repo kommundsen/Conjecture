@@ -83,7 +83,7 @@ Falsifying example after 47 examples (seed: 0xDEADBEEF12345678):
 The *shrunk* counterexample is the one shown — the original failing input may have been much larger. To reproduce the exact sequence that led to the failure (not just the shrunk counterexample), pin the seed:
 
 ```csharp
-[Property(Seed = 0xDEADBEEF12345678)]
+[PropertyTest(Seed = 0xDEADBEEF12345678)]
 public bool My_property(int value) => ...;
 ```
 

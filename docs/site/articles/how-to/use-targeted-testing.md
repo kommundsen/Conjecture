@@ -7,38 +7,38 @@ Random generation is excellent at finding bugs distributed across the input spac
 
 ## When to use targeted testing
 
-Use `Target.Maximize` or `Target.Minimize` when:
+Use `Property.Maximize` or `Property.Minimize` when:
 
 - Bugs are **concentrated at extremes** (large inputs, edge values).
 - You want to stress-test performance characteristics (e.g., find inputs that cause O(n²) behaviour).
 - Pure random generation would need thousands of examples to reach the interesting region.
 
-For properties where bugs are uniformly distributed, plain `[Property]` tests are simpler and equally effective.
+For properties where bugs are uniformly distributed, plain `[PropertyTest]` tests are simpler and equally effective.
 
 ## Basic usage
 
-Call `Target.Maximize` (or `Target.Minimize`) anywhere in a `[Property]` test body:
+Call `Property.Maximize` (or `Property.Minimize`) anywhere in a `[PropertyTest]` test body:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Sorting_preserves_length(List<int> xs)
 {
     List<int> sorted = xs.OrderBy(x => x).ToList();
 
     // Tell the engine to seek longer lists
-    Target.Maximize(xs.Count, "list_length");
+    Property.Maximize(xs.Count, "list_length");
 
     return xs.Count == sorted.Count;
 }
 ```
 
-`Target.Minimize` negates the score — use it when smaller is harder to find:
+`Property.Minimize` negates the score — use it when smaller is harder to find:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Compression_never_expands_empty_input(byte[] data)
 {
-    Target.Minimize(data.Length, "input_size");
+    Property.Minimize(data.Length, "input_size");
 
     byte[] compressed = Compress(data);
     return compressed.Length <= data.Length || data.Length == 0;
@@ -52,11 +52,11 @@ The `label` parameter (default `"default"`) identifies the metric. Multiple labe
 A single property can maximize multiple independent dimensions:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Graph_traversal_visits_all_nodes(int[,] adjacency)
 {
-    Target.Maximize(NodeCount(adjacency), "nodes");
-    Target.Maximize(EdgeCount(adjacency), "edges");
+    Property.Maximize(NodeCount(adjacency), "nodes");
+    Property.Maximize(EdgeCount(adjacency), "edges");
 
     IEnumerable<int> visited = BreadthFirst(adjacency, start: 0);
     return NodeCount(adjacency) == visited.Count();
@@ -78,25 +78,25 @@ Strategy<List<int>> longListStrategy = Strategy.Compose(ctx =>
 });
 ```
 
-`ctx.Target` is equivalent to `Target.Maximize` — both write to the same observation store for the current test case.
+`ctx.Target` is equivalent to `Property.Maximize` — both write to the same observation store for the current test case.
 
 ## Adjust targeting settings
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `Targeting` | `true` | Enable or disable the targeting phase entirely |
+| `UseTargeting` | `true` | Enable or disable the targeting phase entirely |
 | `TargetingProportion` | `0.5` | Fraction of `MaxExamples` reserved for targeting. Must be in `[0.0, 1.0)` |
 
 ```csharp
-[Property(TargetingProportion = 0.7)]
+[PropertyTest(TargetingProportion = 0.7)]
 public void Heavy_targeting(List<int> xs)
 {
-    Target.Maximize(xs.Count);
+    Property.Maximize(xs.Count);
     // 70% of MaxExamples spent on hill climbing
 }
 ```
 
-Setting `TargetingProportion = 0.0` disables targeting without removing the `Target.Maximize` calls — useful for comparing baseline vs. targeted runs.
+Setting `TargetingProportion = 0.0` disables targeting without removing the `Property.Maximize` calls — useful for comparing baseline vs. targeted runs.
 
 ## Read the output
 
@@ -116,4 +116,4 @@ When targeting is enabled and a failure is found, the failure message includes b
 
 **Use one label per logical dimension.** Mixing unrelated scores into one label loses information.
 
-**Combine with seeds for debugging.** When a targeted run finds a bug, pin the seed with `[Property(Seed = ...)]` to reproduce the exact targeting path. See [How to reproduce a failure](reproduce-a-failure.md).
+**Combine with seeds for debugging.** When a targeted run finds a bug, pin the seed with `[PropertyTest(Seed = ...)]` to reproduce the exact targeting path. See [How to reproduce a failure](reproduce-a-failure.md).

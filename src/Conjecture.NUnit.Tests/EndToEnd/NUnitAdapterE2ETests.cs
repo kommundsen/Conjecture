@@ -17,7 +17,7 @@ file sealed class BoundedPositiveInts : IStrategyProvider<int>
 
 /// <summary>
 /// End-to-end tests for the NUnit adapter covering the full pipeline:
-/// basic [Property], failing + shrinking, [Sample], [From&lt;T&gt;], [FromMethod],
+/// basic [PropertyTest], failing + shrinking, [Sample], [From&lt;T&gt;], [FromMethod],
 /// async, database round-trip, and settings propagation.
 /// </summary>
 [TestFixture]
@@ -55,13 +55,13 @@ public sealed class NUnitAdapterE2ETests
             .GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
 
-    // ── Basic [Property] ─────────────────────────────────────────────────────────
+    // ── Basic [PropertyTest] ─────────────────────────────────────────────────────────
 
 #pragma warning disable IDE0060
-    [Conjecture.Property(MaxExamples = 20, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 20, Seed = 1UL)]
     public void BasicProperty_IntParam_Passes(int x) { }
 
-    [Conjecture.Property(MaxExamples = 20, Seed = 2UL)]
+    [PropertyTest(MaxExamples = 20, Seed = 2UL)]
     public void BasicProperty_BoolParam_Passes(bool b) { }
 #pragma warning restore IDE0060
 
@@ -122,7 +122,7 @@ public sealed class NUnitAdapterE2ETests
         Assert.That(result.Passed, Is.False);
         var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.That(message, Does.Contain("x ="));
-        Assert.That(message, Does.Contain("Reproduce with: [Property(Seed = 0x5)]"));
+        Assert.That(message, Does.Contain("Reproduce with: [PropertyTest(Seed = 0x5)]"));
     }
 
     [Test]
@@ -146,7 +146,7 @@ public sealed class NUnitAdapterE2ETests
     // ── [Sample] ───────────────────────────────────────────────────────────────
 
 #pragma warning disable IDE0060
-    [Conjecture.Property(MaxExamples = 5, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 5, Seed = 1UL)]
     [Sample(42, true)]
     [Sample(0, false)]
     public void SampleAttribute_ExplicitCasesRunAlongGenerated(int x, bool flag) { }
@@ -166,7 +166,7 @@ public sealed class NUnitAdapterE2ETests
 
     // ── [From<T>] ───────────────────────────────────────────────────────────────
 
-    [Conjecture.Property(MaxExamples = 50, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 50, Seed = 1UL)]
     public void FromAttribute_BoundedPositiveInts_AllValuesInRange([From<BoundedPositiveInts>] int x)
     {
         Assert.That(x >= 1 && x <= 100, Is.True, $"Expected x in [1, 100], got {x}");
@@ -191,7 +191,7 @@ public sealed class NUnitAdapterE2ETests
     public async Task FromAttribute_ConstrainedStrategy_FailingShrinksToBoundary()
     {
         var strategy = new BoundedPositiveInts().Create();
-        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 20UL, Database = false };
+        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 20UL, UseDatabase = false };
 
         var result = await TestRunner.Run(settings, data =>
         {
@@ -206,7 +206,7 @@ public sealed class NUnitAdapterE2ETests
 
     // ── [FromMethod] ────────────────────────────────────────────────────────────
 
-    [Conjecture.Property(MaxExamples = 20, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 20, Seed = 1UL)]
     public void FromMethodAttribute_EvenPositiveInts_AllValuesEvenAndInRange(
         [FromMethod(nameof(EvenPositiveInts))] int x)
     {
@@ -232,7 +232,7 @@ public sealed class NUnitAdapterE2ETests
     // ── Async ────────────────────────────────────────────────────────────────────
 
 #pragma warning disable IDE0060
-    [Conjecture.Property(MaxExamples = 20, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 20, Seed = 1UL)]
     public async Task AsyncProperty_TaskReturn_Passes(int x)
     {
         await Task.Yield();
@@ -276,7 +276,7 @@ public sealed class NUnitAdapterE2ETests
     public async Task Database_FailingRun_SavesCounterexampleBuffer()
     {
         var dbPath = Path.Combine(tempDir, "conjecture.db");
-        ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var testId = "nunit-e2e-fail-saves";
 
         using ExampleDatabase db = new(dbPath);
@@ -289,7 +289,7 @@ public sealed class NUnitAdapterE2ETests
     public async Task Database_SecondRun_ReplaysStoredBuffer()
     {
         var dbPath = Path.Combine(tempDir, "conjecture.db");
-        ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var testId = "nunit-e2e-replay";
         var replayInvoked = false;
 
@@ -309,7 +309,7 @@ public sealed class NUnitAdapterE2ETests
     public async Task Database_FixedProperty_RemovesStoredBuffer()
     {
         var dbPath = Path.Combine(tempDir, "conjecture.db");
-        ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var testId = "nunit-e2e-fix-clears";
 
         using ExampleDatabase db = new(dbPath);

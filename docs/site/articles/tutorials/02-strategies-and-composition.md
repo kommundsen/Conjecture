@@ -141,7 +141,7 @@ var bstStrategy = Strategy.Compose<BinarySearchTree>(ctx =>
 
 ## Using Custom Strategies in Tests
 
-To use a strategy for a `[Property]` parameter, implement `IStrategyProvider<T>`:
+To use a strategy for a `[PropertyTest]` parameter, implement `IStrategyProvider<T>`:
 
 ```csharp
 public class OrderStrategy : IStrategyProvider<Order>
@@ -152,7 +152,7 @@ public class OrderStrategy : IStrategyProvider<Order>
         select new Order(customerId, items);
 }
 
-[Property]
+[PropertyTest]
 public bool Orders_have_items([From<OrderStrategy>] Order order)
 {
     return order.Items.Count > 0;

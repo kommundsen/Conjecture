@@ -10,10 +10,10 @@ namespace Conjecture.SelfTests;
 
 public class StrategyLawTests
 {
-    [Property]
+    [PropertyTest]
     public async Task FunctorIdentity_SelectIdentity_ProducesSameValue()
     {
-        ConjectureSettings settings = new() { Seed = 0xC0FFEEul, MaxExamples = 1, Database = false };
+        ConjectureSettings settings = new() { Seed = 0xC0FFEEul, MaxExamples = 1, UseDatabase = false };
         var baseline = 0;
         var mapped = 0;
 
@@ -24,10 +24,10 @@ public class StrategyLawTests
         Assert.Equal(baseline, mapped);
     }
 
-    [Property]
+    [PropertyTest]
     public async Task FilterTrue_WhereAlwaysTrue_ProducesSameValue()
     {
-        ConjectureSettings settings = new() { Seed = 0xDEADBEEFul, MaxExamples = 1, Database = false };
+        ConjectureSettings settings = new() { Seed = 0xDEADBEEFul, MaxExamples = 1, UseDatabase = false };
         var baseline = 0;
         var filtered = 0;
 
@@ -38,20 +38,20 @@ public class StrategyLawTests
         Assert.Equal(baseline, filtered);
     }
 
-    [Property]
+    [PropertyTest]
     public async Task FilterFalse_WhereNeverTrue_StopsTheRun()
     {
         // MaxExamples = 1 keeps the test fast; all attempts are filtered so no valid examples run.
-        ConjectureSettings settings = new() { Seed = 1ul, MaxExamples = 1, Database = false };
+        ConjectureSettings settings = new() { Seed = 1ul, MaxExamples = 1, UseDatabase = false };
 
         await Assert.ThrowsAsync<ConjectureException>(
             () => TestRunner.Run(settings, data => _ = Strategy.Integers<int>().Where(_ => false).Generate(data)));
     }
 
-    [Property]
+    [PropertyTest]
     public async Task SelectManyAssociativity_ConstantStrategies_BothSidesEqual()
     {
-        ConjectureSettings settings = new() { Seed = 777ul, MaxExamples = 1, Database = false };
+        ConjectureSettings settings = new() { Seed = 777ul, MaxExamples = 1, UseDatabase = false };
 
         // s: always 3, f: x -> x*3, g: y -> y+1  →  expected: (3*3)+1 = 10
         var left = 0;
@@ -75,7 +75,7 @@ public class StrategyLawTests
         public Strategy<List<int>> Create() => Strategy.Lists(Strategy.Integers<int>(), minSize: 2, maxSize: 8);
     }
 
-    [Property(MaxExamples = 500)]
+    [PropertyTest(MaxExamples = 500)]
     public void ListSizeBoundsRespected([From<ListsOf2To8>] List<int> list)
     {
         Assert.True(list.Count >= 2, $"List size {list.Count} is below minSize 2");

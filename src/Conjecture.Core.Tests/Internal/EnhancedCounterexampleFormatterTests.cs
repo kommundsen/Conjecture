@@ -70,7 +70,7 @@ public class EnhancedCounterexampleFormatterTests
 
         var result = CounterexampleFormatter.Format(parameters, seed: 0xDEADBEEFUL, exampleCount: 1, shrinkCount: 0);
 
-        Assert.Contains("Reproduce with: [Property(Seed = 0xDEADBEEF)]", result);
+        Assert.Contains("Reproduce with: [PropertyTest(Seed = 0xDEADBEEF)]", result);
     }
 
     private sealed class FormattedValue(int n)

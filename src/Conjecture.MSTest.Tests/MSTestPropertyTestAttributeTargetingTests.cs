@@ -3,33 +3,32 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-using ConjecturePropertyAttribute = Conjecture.PropertyAttribute;
 
 namespace Conjecture.MSTest.Tests;
 
 [TestClass]
-public class MSTestPropertyAttributeTargetingTests
+public class MSTestPropertyTestAttributeTargetingTests
 {
     [TestMethod]
     public void Targeting_Default_IsTrue()
     {
-        ConjecturePropertyAttribute attr = new();
+        PropertyTestAttribute attr = new();
 
-        Assert.IsTrue(attr.Targeting);
+        Assert.IsTrue(attr.UseTargeting);
     }
 
     [TestMethod]
     public void Targeting_CanBeSetToFalse()
     {
-        ConjecturePropertyAttribute attr = new() { Targeting = false };
+        PropertyTestAttribute attr = new() { UseTargeting = false };
 
-        Assert.IsFalse(attr.Targeting);
+        Assert.IsFalse(attr.UseTargeting);
     }
 
     [TestMethod]
     public void TargetingProportion_Default_IsPointFive()
     {
-        ConjecturePropertyAttribute attr = new();
+        PropertyTestAttribute attr = new();
 
         Assert.AreEqual(0.5, attr.TargetingProportion);
     }
@@ -37,7 +36,7 @@ public class MSTestPropertyAttributeTargetingTests
     [TestMethod]
     public void TargetingProportion_CanBeSet()
     {
-        ConjecturePropertyAttribute attr = new() { TargetingProportion = 0.25 };
+        PropertyTestAttribute attr = new() { TargetingProportion = 0.25 };
 
         Assert.AreEqual(0.25, attr.TargetingProportion);
     }

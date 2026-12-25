@@ -20,7 +20,7 @@ public sealed class GeneratorDiagnosticTests
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial class Hidden { private Hidden() { } }
+            [GenerateStrategy] public partial class Hidden { private Hidden() { } }
             """;
 
         var diagnostics = GetGeneratorDiagnostics(source);
@@ -34,7 +34,7 @@ public sealed class GeneratorDiagnosticTests
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial class Hidden { private Hidden() { } }
+            [GenerateStrategy] public partial class Hidden { private Hidden() { } }
             """;
 
         var diagnostics = GetGeneratorDiagnostics(source);
@@ -50,7 +50,7 @@ public sealed class GeneratorDiagnosticTests
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial class Hidden { private Hidden() { } }
+            [GenerateStrategy] public partial class Hidden { private Hidden() { } }
             """;
 
         (var trees, _, _) = RunGenerator(source);
@@ -66,7 +66,7 @@ public sealed class GeneratorDiagnosticTests
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public class Solid { public Solid(int x) { } }
+            [GenerateStrategy] public class Solid { public Solid(int x) { } }
             """;
 
         var diagnostics = GetGeneratorDiagnostics(source);
@@ -80,7 +80,7 @@ public sealed class GeneratorDiagnosticTests
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public class Solid { public Solid(int x) { } }
+            [GenerateStrategy] public class Solid { public Solid(int x) { } }
             """;
 
         var diagnostics = GetGeneratorDiagnostics(source);
@@ -96,7 +96,7 @@ public sealed class GeneratorDiagnosticTests
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public class Solid { public Solid(int x) { } }
+            [GenerateStrategy] public class Solid { public Solid(int x) { } }
             """;
 
         (var trees, _, _) = RunGenerator(source);
@@ -113,7 +113,7 @@ public sealed class GeneratorDiagnosticTests
             using Conjecture;
             namespace MyApp;
             public class Custom {}
-            [Arbitrary] public partial record W(Custom Item);
+            [GenerateStrategy] public partial record W(Custom Item);
             """;
 
         var diagnostics = GetGeneratorDiagnostics(source);
@@ -128,7 +128,7 @@ public sealed class GeneratorDiagnosticTests
             using Conjecture;
             namespace MyApp;
             public class Custom {}
-            [Arbitrary] public partial record W(Custom Item);
+            [GenerateStrategy] public partial record W(Custom Item);
             """;
 
         var diagnostics = GetGeneratorDiagnostics(source);
@@ -146,7 +146,7 @@ public sealed class GeneratorDiagnosticTests
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial record Point(int X, int Y);
+            [GenerateStrategy] public partial record Point(int X, int Y);
             """;
 
         var diagnostics = GetGeneratorDiagnostics(source);
@@ -160,7 +160,7 @@ public sealed class GeneratorDiagnosticTests
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial class Box { public Box(int value) { } }
+            [GenerateStrategy] public partial class Box { public Box(int value) { } }
             """;
 
         var diagnostics = GetGeneratorDiagnostics(source);
@@ -187,13 +187,13 @@ public sealed class GeneratorDiagnosticTests
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Collections.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.GenerateStrategyAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
 
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new StrategyProviderGenerator());
         var result = driver.RunGenerators(inputCompilation).GetRunResult();
 
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);

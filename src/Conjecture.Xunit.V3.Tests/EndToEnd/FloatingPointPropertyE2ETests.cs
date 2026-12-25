@@ -11,17 +11,17 @@ using Xunit;
 namespace Conjecture.Xunit.V3.Tests.EndToEnd;
 
 /// <summary>
-/// End-to-end tests verifying that [Property] with float/double parameters
+/// End-to-end tests verifying that [PropertyTest] with float/double parameters
 /// runs correctly and that special IEEE 754 values (NaN) can be generated.
 /// </summary>
 public class FloatingPointPropertyE2ETests
 {
-    // [Property]-decorated methods xUnit discovers directly — must pass.
+    // [PropertyTest]-decorated methods xUnit discovers directly — must pass.
 #pragma warning disable IDE0060
-    [Property(MaxExamples = 20, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 20, Seed = 1UL)]
     public void DoubleParameter_NoAssertion_Passes(double d) { }
 
-    [Property(MaxExamples = 20, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 20, Seed = 1UL)]
     public void FloatParameter_NoAssertion_Passes(float f) { }
 
     private static void DoubleMethod(double d) { }
@@ -33,7 +33,7 @@ public class FloatingPointPropertyE2ETests
             .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
 
-    // --- [Property] with double param runs MaxExamples without exception ---
+    // --- [PropertyTest] with double param runs MaxExamples without exception ---
 
     [Fact]
     public async Task DoubleParameter_PassingProperty_RunsMaxExamplesWithoutException()
@@ -53,7 +53,7 @@ public class FloatingPointPropertyE2ETests
         Assert.Null(result.Counterexample);
     }
 
-    // --- [Property] with float param runs MaxExamples without exception ---
+    // --- [PropertyTest] with float param runs MaxExamples without exception ---
 
     [Fact]
     public async Task FloatParameter_PassingProperty_RunsMaxExamplesWithoutException()
@@ -151,6 +151,6 @@ public class FloatingPointPropertyE2ETests
         Assert.False(result.Passed);
         var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.Contains("d =", message);
-        Assert.Contains("Reproduce with: [Property(Seed = 0x5)]", message);
+        Assert.Contains("Reproduce with: [PropertyTest(Seed = 0x5)]", message);
     }
 }

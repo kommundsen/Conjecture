@@ -15,7 +15,7 @@ Use `Strategy.StateMachine<>` when:
 - You want to verify a **safety invariant** holds across all reachable states.
 - Bugs arise from *interaction between commands*, not from any single input.
 
-For pure functions (sorting, parsing, encoding), a regular `[Property]` test is simpler and faster.
+For pure functions (sorting, parsing, encoding), a regular `[PropertyTest]` test is simpler and faster.
 
 ## Implement `IStateMachine<TState, TCommand>`
 
@@ -96,7 +96,7 @@ public sealed class StackMachineProvider : IStrategyProvider<StateMachineRun<Sta
         => Strategy.StateMachine<StackMachine, StackState, StackCommand>(maxSteps: 100);
 }
 
-[Property]
+[PropertyTest]
 public void Stack_InvariantHoldsForAllCommandSequences(
     [From<StackMachineProvider>] StateMachineRun<StackState> run)
 {
@@ -200,7 +200,7 @@ Each line is one step. The `// ← fails here` marker identifies the command who
 Every failure is tied to a seed, shown in the failure message. Pin it to replay deterministically:
 
 ```csharp
-[Property(Seed = 1234567890UL)]
+[PropertyTest(Seed = 1234567890UL)]
 public void Stack_InvariantHoldsForAllCommandSequences(
     [From<StackMachineProvider>] StateMachineRun<StackState> run)
 {

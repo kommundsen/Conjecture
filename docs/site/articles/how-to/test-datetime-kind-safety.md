@@ -9,7 +9,7 @@
 ```csharp
 using Conjecture;
 
-[Property]
+[PropertyTest]
 public bool Serializer_PreservesKind(int x)
 {
     (DateTime value, DateTimeKind kind) = Strategy.DateTimes().WithKinds().Sample();
@@ -27,7 +27,7 @@ The strategy shrinks toward `Kind == Utc` and the earliest dates, so a failure s
 Many ORMs coerce `Unspecified` to `Utc` without warning. A property that exposes this:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool DbContext_DoesNotSilentlyCoerceKind(int x)
 {
     (DateTime value, DateTimeKind kind) = Strategy.DateTimes().WithKinds().Sample();

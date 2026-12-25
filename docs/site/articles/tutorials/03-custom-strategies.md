@@ -1,6 +1,6 @@
 # Tutorial 3: Custom Strategies
 
-This tutorial covers the different ways to provide custom strategies for `[Property]` test parameters.
+This tutorial covers the different ways to provide custom strategies for `[PropertyTest]` test parameters.
 
 ## Automatic Resolution
 
@@ -32,7 +32,7 @@ public class EmailAddress : IStrategyProvider<string>
 Apply it to a parameter:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Emails_contain_at_sign([From<EmailAddress>] string email)
 {
     return email.Contains('@');
@@ -54,7 +54,7 @@ public class MoneyStrategy : IStrategyProvider<Money>
         select new Money(amount, currency);
 }
 
-[Property]
+[PropertyTest]
 public bool Money_amount_is_non_negative([From<MoneyStrategy>] Money money)
 {
     return money.Amount >= 0;
@@ -73,7 +73,7 @@ public class PaymentTests
         from currency in Strategy.SampledFrom(new[] { "USD", "EUR" })
         select new Money(amount, currency);
 
-    [Property]
+    [PropertyTest]
     public bool Payment_preserves_currency([FromMethod("PositiveMoney")] Money money)
     {
         var payment = new Payment(money);
@@ -84,22 +84,22 @@ public class PaymentTests
 
 The method must be `static`, return `Strategy<T>`, and be defined on the test class.
 
-## Option 3: `[Arbitrary]` Source Generator
+## Option 3: `[GenerateStrategy]` Source Generator
 
-For types you control, add `[Arbitrary]` to auto-derive a strategy at compile time:
+For types you control, add `[GenerateStrategy]` to auto-derive a strategy at compile time:
 
 ```csharp
-[Arbitrary]
+[GenerateStrategy]
 public partial record Point(double X, double Y);
 ```
 
-The source generator creates a `PointArbitrary : IStrategyProvider<Point>` class. Use it with `[From<PointArbitrary>]`:
+The source generator creates a `PointStrategyProvider : IStrategyProvider<Point>` class. Use it with `[From<PointStrategyProvider>]`:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Distance_is_non_negative(
-    [From<PointArbitrary>] Point a,
-    [From<PointArbitrary>] Point b)
+    [From<PointStrategyProvider>] Point a,
+    [From<PointStrategyProvider>] Point b)
 {
     return Distance(a, b) >= 0;
 }
@@ -126,7 +126,7 @@ public class NonEmptyListOfMoney : IStrategyProvider<List<Money>>
 | Automatic resolution | Primitive types, standard collections |
 | `[From<T>]` with `IStrategyProvider<T>` | Reusable strategies shared across tests |
 | `[FromMethod]` | One-off strategies specific to a test class |
-| `[Arbitrary]` source generator | Types you own with simple constructor patterns |
+| `[GenerateStrategy]` source generator | Types you own with simple constructor patterns |
 
 ## Next
 

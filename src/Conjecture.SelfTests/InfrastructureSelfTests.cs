@@ -29,7 +29,7 @@ public class InfrastructureSelfTests
         public Strategy<int> Create() => Strategy.Integers<int>(0, 1_000);
     }
 
-    [Property(MaxExamples = 30)]
+    [PropertyTest(MaxExamples = 30)]
     public void DatabaseRoundTrip_SaveThenLoad_ReturnsSameBuffer([From<RandomBuffer>] byte[] buffer)
     {
         var tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
@@ -47,7 +47,7 @@ public class InfrastructureSelfTests
         }
     }
 
-    [Property(MaxExamples = 100)]
+    [PropertyTest(MaxExamples = 100)]
     public void SettingsValidation_ValidValues_ConstructSuccessfully(
         [From<PositiveInt>] int maxExamples,
         [From<NonNegativeInt>] int maxUnsatisfiedRatio)
@@ -61,10 +61,10 @@ public class InfrastructureSelfTests
 
     // Verifies ShrinkCount in TestRunResult matches actual shrink iterations produced by
     // running Shrinker.ShrinkAsync independently on the same original counterexample.
-    [Property]
+    [PropertyTest]
     public async Task ReportingAccuracy_ShrinkCount_MatchesActualShrinkIterations()
     {
-        ConjectureSettings settings = new() { Seed = 42ul, MaxExamples = 20, Database = false };
+        ConjectureSettings settings = new() { Seed = 42ul, MaxExamples = 20, UseDatabase = false };
 
         static void Predicate(ConjectureData data)
         {

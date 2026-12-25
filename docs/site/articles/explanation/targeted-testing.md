@@ -53,8 +53,8 @@ This is acceptable because the goal is not to find the *highest possible* score 
 When you report multiple scores with different labels:
 
 ```csharp
-Target.Maximize(NodeCount(graph), "nodes");
-Target.Maximize(EdgeCount(graph), "edges");
+Property.Maximize(NodeCount(graph), "nodes");
+Property.Maximize(EdgeCount(graph), "edges");
 ```
 
 The targeting budget is divided evenly across all labels. Each label runs its own independent hill-climbing phase. This means you get good exploration in each dimension at the cost of fewer examples per dimension.
@@ -64,5 +64,5 @@ For tightly coupled dimensions (e.g., a graph where more nodes implies more edge
 ## See also
 
 - [How to use targeted testing](../how-to/use-targeted-testing.md) — practical usage
-- [Reference: Settings](../reference/settings.md) — `Targeting`, `TargetingProportion`
+- [Reference: Settings](../reference/settings.md) — `UseTargeting`, `TargetingProportion`
 - [How to test stateful systems](../how-to/test-stateful-systems.md) — related technique for sequence-dependent bugs

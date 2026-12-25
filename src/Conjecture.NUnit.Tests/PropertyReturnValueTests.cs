@@ -8,7 +8,6 @@ using NUnit.Framework.Interfaces;
 using NUnit.Framework.Internal;
 using NUnit.Framework.Internal.Commands;
 
-using ConjecturePropertyAttribute = Conjecture.PropertyAttribute;
 
 namespace Conjecture.NUnit.Tests;
 
@@ -49,7 +48,7 @@ public class PropertyReturnValueTests
 
     private static string? Run(string methodName)
     {
-        ConjecturePropertyAttribute attribute = new() { Seed = 1UL, Database = false };
+        PropertyTestAttribute attribute = new() { Seed = 1UL, UseDatabase = false };
         MethodWrapper method = new(typeof(Fixture), methodName);
         var test = ((ITestBuilder)attribute).BuildFrom(method, null).Single();
         Assert.That(test.RunState, Is.EqualTo(RunState.Runnable), () => $"{test.Properties.Get(PropertyNames.SkipReason)}");

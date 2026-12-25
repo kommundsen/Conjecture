@@ -21,7 +21,7 @@ Write a property that feeds only matching strings:
 using Conjecture;
 using System.ComponentModel.DataAnnotations;
 
-[Property]
+[PropertyTest]
 public bool ProductCode_AcceptsAllMatchingValues()
 {
     string value = Strategy.Matching(@"^[A-Z]{3}-\d{4}$").Sample();
@@ -43,7 +43,7 @@ maximum digit values — and the property fails if the validator ever rejects on
 A negative property proves the validator never accepts what the regex disallows:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool ProductCode_RejectsAllNonMatchingValues()
 {
     string value = Strategy.NotMatching(@"^[A-Z]{3}-\d{4}$").Sample();
@@ -72,7 +72,7 @@ using System.Text.RegularExpressions;
 [GeneratedRegex(@"^[A-Z]{3}-\d{4}$")]
 private static partial Regex ProductCodeRegex();
 
-[Property]
+[PropertyTest]
 public bool ProductCode_AcceptsMatchingValues()
 {
     string value = Strategy.Matching(ProductCodeRegex()).Sample();
@@ -88,14 +88,14 @@ Passing a `Regex` instance ensures that `RegexOptions` set on the compiled regex
 For common formats, skip the raw pattern and call the named factory method directly:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool EmailService_SendsToMatchingAddresses()
 {
     string address = Strategy.Email().Sample();
     return new MailAddress(address) is not null;
 }
 
-[Property]
+[PropertyTest]
 public bool OrderId_MustBeUuid()
 {
     string id = Strategy.Uuid().Sample();

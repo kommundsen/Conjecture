@@ -19,7 +19,7 @@ Requires **.NET 10 SDK**.
 src/
 ├── Conjecture.Core             # Core engine, strategies, settings
 ├── Conjecture.Core.Tests       # Core unit tests
-├── Conjecture.Generators       # Source generator ([Arbitrary]) — bundled into Conjecture.Core.nupkg
+├── Conjecture.Generators       # Source generator ([GenerateStrategy]) — bundled into Conjecture.Core.nupkg
 ├── Conjecture.Generators.Tests # Source generator tests
 ├── Conjecture.Analyzers        # Roslyn analyzers (CON100–CON111, CJ0050) — bundled into Conjecture.Core.nupkg
 ├── Conjecture.Analyzers.CodeFixes # Code fixes for analyzer diagnostics — bundled into Conjecture.Core.nupkg
@@ -37,8 +37,8 @@ src/
 ## Architecture
 
 - **Core engine** (`Conjecture.Core`): byte-stream-backed test case generation and shrinking. Strategies generate values by consuming bytes from `ConjectureData`. Shrinking minimizes the byte buffer.
-- **Framework adapters**: thin layers that integrate `[Property]` with each test framework's discovery and execution pipeline. They share `SharedParameterStrategyResolver` for parameter resolution.
-- **Source generator**: incremental Roslyn generator that creates `IStrategyProvider<T>` implementations from `[Arbitrary]`-annotated types.
+- **Framework adapters**: thin layers that integrate `[PropertyTest]` with each test framework's discovery and execution pipeline. They share `SharedParameterStrategyResolver` for parameter resolution.
+- **Source generator**: incremental Roslyn generator that creates `IStrategyProvider<T>` implementations from `[GenerateStrategy]`-annotated types.
 - **Analyzers**: Roslyn analyzers that catch common mistakes at compile time.
 
 ## Code Conventions

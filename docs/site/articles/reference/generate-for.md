@@ -15,7 +15,7 @@ public static Strategy<T> For<T>();
 public static Strategy<T> For<T>(Action<ForConfiguration<T>> configure);
 ```
 
-`T` must be decorated with `[Arbitrary]`. If no provider is registered, a **CON312** error is raised at the call site.
+`T` must be decorated with `[GenerateStrategy]`. If no provider is registered, a **CON312** error is raised at the call site.
 
 ## `ForConfiguration<T>`
 
@@ -43,7 +43,7 @@ Strategy<Order> orders = Strategy.For<Order>(cfg => cfg
 
 ## Constraint attributes
 
-Constraint attributes are applied to constructor parameters or `init` properties of `[Arbitrary]` types. The source generator reads them at compile time.
+Constraint attributes are applied to constructor parameters or `init` properties of `[GenerateStrategy]` types. The source generator reads them at compile time.
 
 ### `[StrategyRange]`
 
@@ -55,7 +55,7 @@ public sealed class StrategyRangeAttribute(double min, double max) : Attribute
 Constrains the generated range for a numeric parameter to [`min`, `max`]. Applies to `int`, `long`, `short`, `byte`, `uint`, `ulong`, `ushort`, `sbyte`, `float`, `double`, and `decimal`.
 
 ```csharp
-[Arbitrary]
+[GenerateStrategy]
 public partial record Product(
     [StrategyRange(0.01, 9_999.99)] decimal Price,
     [StrategyRange(1, 500)] int Quantity);
@@ -71,7 +71,7 @@ public sealed class StrategyStringLengthAttribute(int minLength, int maxLength) 
 Constrains the length of generated strings to [`minLength`, `maxLength`].
 
 ```csharp
-[Arbitrary]
+[GenerateStrategy]
 public partial record Customer(
     [StrategyStringLength(1, 100)] string Name,
     [StrategyStringLength(5, 254)] string Email);
@@ -87,7 +87,7 @@ public sealed class StrategyRegexAttribute(string pattern) : Attribute
 Constrains generated strings to match `pattern`.
 
 ```csharp
-[Arbitrary]
+[GenerateStrategy]
 public partial record PhoneNumber(
     [StrategyRegex(@"^\+\d{7,15}$")] string Value);
 ```
@@ -104,7 +104,7 @@ public sealed class StrategyMaxDepthAttribute(int maxDepth) : Attribute
 Applied to the **type** (not a parameter) to cap recursive generation depth. Required on self-referential or mutually recursive types; optional on non-recursive types.
 
 ```csharp
-[Arbitrary]
+[GenerateStrategy]
 [StrategyMaxDepth(4)]
 public partial class TreeNode
 {
@@ -137,7 +137,7 @@ Default depth when the attribute is absent: **5**.
 | `T?` (value type) | `Strategy.Nullable(inner)` |
 | `T?` (reference type) | `inner.OrNull()` (~10% null probability) |
 | Enum `T` | `Strategy.Enums<T>()` |
-| `[Arbitrary]` type | `Strategy.For<T>()` (nested) |
+| `[GenerateStrategy]` type | `Strategy.For<T>()` (nested) |
 
 `[StrategyRange]`, `[StrategyStringLength]`, and `[StrategyRegex]` override the defaults for the individual parameter they are applied to.
 
@@ -163,7 +163,7 @@ These diagnostics fire at the `Strategy.For<T>()` or `[From<T>]` call site, not 
 
 **Severity:** Error
 
-`Strategy.For<T>()` cannot generate a strategy for an interface type. Apply `[Arbitrary]` to each concrete implementation and use `Strategy.OneOf(...)` to combine them.
+`Strategy.For<T>()` cannot generate a strategy for an interface type. Apply `[GenerateStrategy]` to each concrete implementation and use `Strategy.OneOf(...)` to combine them.
 
 ```csharp
 // Error:
@@ -175,21 +175,21 @@ Strategy<IShape> shapes = Strategy.OneOf(
     Strategy.For<Rectangle>().Select(r => (IShape)r));
 ```
 
-### CON311 — abstract type with no `[Arbitrary]` subtypes
+### CON311 — abstract type with no `[GenerateStrategy]` subtypes
 
 **Severity:** Error
 
-The type is abstract but has no concrete subtypes decorated with `[Arbitrary]` in the compilation.
+The type is abstract but has no concrete subtypes decorated with `[GenerateStrategy]` in the compilation.
 
 ```csharp
 // Error:
-[Arbitrary]
+[GenerateStrategy]
 public abstract partial class Animal { }
 
 Strategy<Animal> animals = Strategy.For<Animal>();  // CON311
 
-// Fix: add [Arbitrary] to at least one concrete subtype
-[Arbitrary]
+// Fix: add [GenerateStrategy] to at least one concrete subtype
+[GenerateStrategy]
 public partial class Dog : Animal { }
 ```
 
@@ -197,15 +197,15 @@ public partial class Dog : Animal { }
 
 **Severity:** Error
 
-`Strategy.For<T>()` was called for a type that has no `[Arbitrary]` attribute and therefore no registered `IStrategyProvider<T>`.
+`Strategy.For<T>()` was called for a type that has no `[GenerateStrategy]` attribute and therefore no registered `IStrategyProvider<T>`.
 
 ```csharp
 // Error:
 public class Widget { }
 Strategy<Widget> widgets = Strategy.For<Widget>();  // CON312
 
-// Fix: add [Arbitrary] and make the type partial
-[Arbitrary]
+// Fix: add [GenerateStrategy] and make the type partial
+[GenerateStrategy]
 public partial class Widget { }
 ```
 
@@ -213,18 +213,18 @@ public partial class Widget { }
 
 **Severity:** Warning
 
-Two or more `[Arbitrary]` types reference each other without either having `[StrategyMaxDepth]`. Generation may be very deep or diverge.
+Two or more `[GenerateStrategy]` types reference each other without either having `[StrategyMaxDepth]`. Generation may be very deep or diverge.
 
 ```csharp
 // Warning — CON313:
-[Arbitrary]
+[GenerateStrategy]
 public partial record Parent(Child? Child);
 
-[Arbitrary]
+[GenerateStrategy]
 public partial record Child(Parent? Parent);
 
 // Fix: add [StrategyMaxDepth] to at least one side
-[Arbitrary]
+[GenerateStrategy]
 [StrategyMaxDepth(3)]
 public partial record Parent(Child? Child);
 ```
@@ -234,4 +234,4 @@ public partial record Parent(Child? Child);
 - [How to use Strategy.For&lt;T&gt;()](../how-to/use-generate-for.md) — step-by-step recipes
 - [Understanding Strategy.For&lt;T&gt;() source generation](../explanation/generate-for-source-generator.md) — design rationale and registry mechanics
 - [Reference: Analyzers](analyzers.md) — CON200–CON202, CON205, CON300–CON302 (type-declaration diagnostics)
-- [Reference: Attributes](attributes.md) — `[Arbitrary]`, `[From<T>]`, `[FromMethod]`
+- [Reference: Attributes](attributes.md) — `[GenerateStrategy]`, `[From<T>]`, `[FromMethod]`

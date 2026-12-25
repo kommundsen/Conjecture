@@ -15,15 +15,15 @@ namespace Conjecture.Generators.Tests;
 public sealed class HierarchyTypeModelExtractorTests
 {
     [Fact]
-    public void Extract_AbstractClassWithTwoArbitraryConcreteSubtypes_ReturnsModelWithBothSubtypes()
+    public void Extract_AbstractClassWithTwoGenerateStrategyConcreteSubtypes_ReturnsModelWithBothSubtypes()
     {
         var baseSymbol = CompileAndGetSymbol(
             """
             using Conjecture;
             namespace MyApp;
             public abstract class Shape { }
-            [Arbitrary] public partial class Circle : Shape { public Circle(int radius) { } }
-            [Arbitrary] public partial class Rectangle : Shape { public Rectangle(int width, int height) { } }
+            [GenerateStrategy] public partial class Circle : Shape { public Circle(int radius) { } }
+            [GenerateStrategy] public partial class Rectangle : Shape { public Rectangle(int width, int height) { } }
             """,
             "MyApp.Shape");
 
@@ -32,8 +32,8 @@ public sealed class HierarchyTypeModelExtractorTests
             using Conjecture;
             namespace MyApp;
             public abstract class Shape { }
-            [Arbitrary] public partial class Circle : Shape { public Circle(int radius) { } }
-            [Arbitrary] public partial class Rectangle : Shape { public Rectangle(int width, int height) { } }
+            [GenerateStrategy] public partial class Circle : Shape { public Circle(int radius) { } }
+            [GenerateStrategy] public partial class Rectangle : Shape { public Rectangle(int width, int height) { } }
             """,
             "MyApp.Circle");
 
@@ -42,13 +42,13 @@ public sealed class HierarchyTypeModelExtractorTests
             using Conjecture;
             namespace MyApp;
             public abstract class Shape { }
-            [Arbitrary] public partial class Circle : Shape { public Circle(int radius) { } }
-            [Arbitrary] public partial class Rectangle : Shape { public Rectangle(int width, int height) { } }
+            [GenerateStrategy] public partial class Circle : Shape { public Circle(int radius) { } }
+            [GenerateStrategy] public partial class Rectangle : Shape { public Rectangle(int width, int height) { } }
             """,
             "MyApp.Rectangle");
 
-        ImmutableArray<INamedTypeSymbol> arbitrarySymbols = [circleSymbol, rectangleSymbol];
-        (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, arbitrarySymbols);
+        ImmutableArray<INamedTypeSymbol> markedSymbols = [circleSymbol, rectangleSymbol];
+        (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, markedSymbols);
 
         Assert.Empty(diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
         Assert.NotNull(model);
@@ -58,15 +58,15 @@ public sealed class HierarchyTypeModelExtractorTests
     }
 
     [Fact]
-    public void Extract_AbstractRecordWithArbitraryConcreteSubtypes_ReturnsModelWithSubtypes()
+    public void Extract_AbstractRecordWithGenerateStrategyConcreteSubtypes_ReturnsModelWithSubtypes()
     {
         var baseSymbol = CompileAndGetSymbol(
             """
             using Conjecture;
             namespace MyApp;
             public abstract record Figure;
-            [Arbitrary] public sealed partial record Triangle(int Base, int Height) : Figure;
-            [Arbitrary] public sealed partial record Diamond(int Diagonal1, int Diagonal2) : Figure;
+            [GenerateStrategy] public sealed partial record Triangle(int Base, int Height) : Figure;
+            [GenerateStrategy] public sealed partial record Diamond(int Diagonal1, int Diagonal2) : Figure;
             """,
             "MyApp.Figure");
 
@@ -75,8 +75,8 @@ public sealed class HierarchyTypeModelExtractorTests
             using Conjecture;
             namespace MyApp;
             public abstract record Figure;
-            [Arbitrary] public sealed partial record Triangle(int Base, int Height) : Figure;
-            [Arbitrary] public sealed partial record Diamond(int Diagonal1, int Diagonal2) : Figure;
+            [GenerateStrategy] public sealed partial record Triangle(int Base, int Height) : Figure;
+            [GenerateStrategy] public sealed partial record Diamond(int Diagonal1, int Diagonal2) : Figure;
             """,
             "MyApp.Triangle");
 
@@ -85,13 +85,13 @@ public sealed class HierarchyTypeModelExtractorTests
             using Conjecture;
             namespace MyApp;
             public abstract record Figure;
-            [Arbitrary] public sealed partial record Triangle(int Base, int Height) : Figure;
-            [Arbitrary] public sealed partial record Diamond(int Diagonal1, int Diagonal2) : Figure;
+            [GenerateStrategy] public sealed partial record Triangle(int Base, int Height) : Figure;
+            [GenerateStrategy] public sealed partial record Diamond(int Diagonal1, int Diagonal2) : Figure;
             """,
             "MyApp.Diamond");
 
-        ImmutableArray<INamedTypeSymbol> arbitrarySymbols = [triangleSymbol, diamondSymbol];
-        (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, arbitrarySymbols);
+        ImmutableArray<INamedTypeSymbol> markedSymbols = [triangleSymbol, diamondSymbol];
+        (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, markedSymbols);
 
         Assert.Empty(diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
         Assert.NotNull(model);
@@ -108,8 +108,8 @@ public sealed class HierarchyTypeModelExtractorTests
             """,
             "MyApp.Widget");
 
-        ImmutableArray<INamedTypeSymbol> arbitrarySymbols = [];
-        (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, arbitrarySymbols);
+        ImmutableArray<INamedTypeSymbol> markedSymbols = [];
+        (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, markedSymbols);
 
         Assert.Null(model);
         Assert.NotEmpty(diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
@@ -124,7 +124,7 @@ public sealed class HierarchyTypeModelExtractorTests
             namespace MyApp;
             public abstract class Animal { }
             public abstract class Quadruped : Animal { }
-            [Arbitrary] public partial class Dog : Quadruped { public Dog(string name) { } }
+            [GenerateStrategy] public partial class Dog : Quadruped { public Dog(string name) { } }
             """,
             "MyApp.Animal");
 
@@ -134,12 +134,12 @@ public sealed class HierarchyTypeModelExtractorTests
             namespace MyApp;
             public abstract class Animal { }
             public abstract class Quadruped : Animal { }
-            [Arbitrary] public partial class Dog : Quadruped { public Dog(string name) { } }
+            [GenerateStrategy] public partial class Dog : Quadruped { public Dog(string name) { } }
             """,
             "MyApp.Dog");
 
-        ImmutableArray<INamedTypeSymbol> arbitrarySymbols = [dogSymbol];
-        (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, arbitrarySymbols);
+        ImmutableArray<INamedTypeSymbol> markedSymbols = [dogSymbol];
+        (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, markedSymbols);
 
         Assert.Empty(diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
         Assert.NotNull(model);
@@ -155,7 +155,7 @@ public sealed class HierarchyTypeModelExtractorTests
             using Conjecture;
             namespace MyApp;
             public abstract class Container<T> { }
-            [Arbitrary] public partial class Box<T> : Container<T> { public Box(T value) { } }
+            [GenerateStrategy] public partial class Box<T> : Container<T> { public Box(T value) { } }
             """,
             "MyApp.Container`1");
 
@@ -164,12 +164,12 @@ public sealed class HierarchyTypeModelExtractorTests
             using Conjecture;
             namespace MyApp;
             public abstract class Container<T> { }
-            [Arbitrary] public partial class Box<T> : Container<T> { public Box(T value) { } }
+            [GenerateStrategy] public partial class Box<T> : Container<T> { public Box(T value) { } }
             """,
             "MyApp.Box`1");
 
-        ImmutableArray<INamedTypeSymbol> arbitrarySymbols = [boxSymbol];
-        (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, arbitrarySymbols);
+        ImmutableArray<INamedTypeSymbol> markedSymbols = [boxSymbol];
+        (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, markedSymbols);
 
         Assert.Empty(diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
         Assert.NotNull(model);
@@ -186,7 +186,7 @@ public sealed class HierarchyTypeModelExtractorTests
             using Conjecture;
             namespace MyApp;
             public abstract class Shape { }
-            [Arbitrary] public partial class Circle : Shape { public Circle(int radius) { } }
+            [GenerateStrategy] public partial class Circle : Shape { public Circle(int radius) { } }
             """,
             "MyApp.Shape");
 
@@ -195,12 +195,12 @@ public sealed class HierarchyTypeModelExtractorTests
             using Conjecture;
             namespace MyApp;
             public abstract class Shape { }
-            [Arbitrary] public partial class Circle : Shape { public Circle(int radius) { } }
+            [GenerateStrategy] public partial class Circle : Shape { public Circle(int radius) { } }
             """,
             "MyApp.Circle");
 
-        ImmutableArray<INamedTypeSymbol> arbitrarySymbols = [circleSymbol];
-        (var model, _) = HierarchyTypeModelExtractor.Extract(baseSymbol, arbitrarySymbols);
+        ImmutableArray<INamedTypeSymbol> markedSymbols = [circleSymbol];
+        (var model, _) = HierarchyTypeModelExtractor.Extract(baseSymbol, markedSymbols);
 
         Assert.NotNull(model);
         Assert.Equal("MyApp.Shape", model.FullyQualifiedName);
@@ -216,7 +216,7 @@ public sealed class HierarchyTypeModelExtractorTests
             using Conjecture;
             namespace MyApp;
             public abstract class Shape { }
-            [Arbitrary] public partial class Circle : Shape { public Circle(int radius) { } }
+            [GenerateStrategy] public partial class Circle : Shape { public Circle(int radius) { } }
             """,
             "MyApp.Shape");
 
@@ -225,22 +225,22 @@ public sealed class HierarchyTypeModelExtractorTests
             using Conjecture;
             namespace MyApp;
             public abstract class Shape { }
-            [Arbitrary] public partial class Circle : Shape { public Circle(int radius) { } }
+            [GenerateStrategy] public partial class Circle : Shape { public Circle(int radius) { } }
             """,
             "MyApp.Circle");
 
-        ImmutableArray<INamedTypeSymbol> arbitrarySymbols = [circleSymbol];
-        (var model, _) = HierarchyTypeModelExtractor.Extract(baseSymbol, arbitrarySymbols);
+        ImmutableArray<INamedTypeSymbol> markedSymbols = [circleSymbol];
+        (var model, _) = HierarchyTypeModelExtractor.Extract(baseSymbol, markedSymbols);
 
         Assert.NotNull(model);
         Assert.NotEmpty(model.Subtypes);
         var providerTypeName = model.Subtypes[0].ProviderTypeName;
         Assert.NotEmpty(providerTypeName);
-        Assert.EndsWith("Arbitrary", providerTypeName);
+        Assert.EndsWith("StrategyProvider", providerTypeName);
     }
 
     [Fact]
-    public void Extract_ConcreteSubtypeWithoutArbitraryAttribute_EmitsCon205()
+    public void Extract_ConcreteSubtypeWithoutGenerateStrategyAttribute_EmitsCon205()
     {
         var baseSymbol = CompileAndGetSymbol(
             """
@@ -258,8 +258,8 @@ public sealed class HierarchyTypeModelExtractorTests
             """,
             "MyApp.Circle");
 
-        ImmutableArray<INamedTypeSymbol> arbitrarySymbols = [circleSymbol];
-        (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, arbitrarySymbols);
+        ImmutableArray<INamedTypeSymbol> markedSymbols = [circleSymbol];
+        (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, markedSymbols);
 
         Assert.Null(model);
         Assert.Single(diagnostics.Where(d => d.Id == "CON302"));
@@ -269,14 +269,14 @@ public sealed class HierarchyTypeModelExtractorTests
     }
 
     [Fact]
-    public void Extract_ConcreteSubtypeWithArbitraryAttribute_DoesNotEmitCon205()
+    public void Extract_ConcreteSubtypeWithGenerateStrategyAttribute_DoesNotEmitCon205()
     {
         var baseSymbol = CompileAndGetSymbol(
             """
             using Conjecture;
             namespace MyApp;
             public abstract class Shape { }
-            [Arbitrary] public partial class Circle : Shape { public Circle(int radius) { } }
+            [GenerateStrategy] public partial class Circle : Shape { public Circle(int radius) { } }
             """,
             "MyApp.Shape");
 
@@ -285,12 +285,12 @@ public sealed class HierarchyTypeModelExtractorTests
             using Conjecture;
             namespace MyApp;
             public abstract class Shape { }
-            [Arbitrary] public partial class Circle : Shape { public Circle(int radius) { } }
+            [GenerateStrategy] public partial class Circle : Shape { public Circle(int radius) { } }
             """,
             "MyApp.Circle");
 
-        ImmutableArray<INamedTypeSymbol> arbitrarySymbols = [circleSymbol];
-        (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, arbitrarySymbols);
+        ImmutableArray<INamedTypeSymbol> markedSymbols = [circleSymbol];
+        (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, markedSymbols);
 
         Assert.Empty(diagnostics.Where(d => d.Id == "CON205"));
     }
@@ -325,8 +325,8 @@ public sealed class HierarchyTypeModelExtractorTests
             """,
             "MyApp.Rectangle");
 
-        ImmutableArray<INamedTypeSymbol> arbitrarySymbols = [circleSymbol, rectangleSymbol];
-        (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, arbitrarySymbols);
+        ImmutableArray<INamedTypeSymbol> markedSymbols = [circleSymbol, rectangleSymbol];
+        (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, markedSymbols);
 
         Assert.Null(model);
         Assert.Single(diagnostics.Where(d => d.Id == "CON302"));
@@ -335,40 +335,40 @@ public sealed class HierarchyTypeModelExtractorTests
     }
 
     [Fact]
-    public void Extract_WithCompilation_SubtypeInBothArbitrarySymbolsAndCompilation_EmitsExactlyOneCon205()
+    public void Extract_WithCompilation_SubtypeInBothGenerateStrategySymbolsAndCompilation_EmitsExactlyOneCon205()
     {
         const string source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public abstract partial class Shape { }
+            [GenerateStrategy] public abstract partial class Shape { }
             public partial class Circle : Shape { public Circle(int radius) { } }
             """;
 
         (var baseSymbol, var compilation) = CompileAndGetSymbolWithCompilation(source, "MyApp.Shape");
         var circleSymbol = compilation.GetTypeByMetadataName("MyApp.Circle")!;
 
-        ImmutableArray<INamedTypeSymbol> arbitrarySymbols = [circleSymbol];
-        (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, arbitrarySymbols, compilation);
+        ImmutableArray<INamedTypeSymbol> markedSymbols = [circleSymbol];
+        (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, markedSymbols, compilation);
 
         Assert.Single(diagnostics.Where(d => d.Id == "CON205"));
     }
 
     [Fact]
-    public void Extract_WithCompilation_EmitsCon205ForSubtypeAbsentFromArbitrarySymbols()
+    public void Extract_WithCompilation_EmitsCon205ForSubtypeAbsentFromGenerateStrategySymbols()
     {
         const string source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public abstract partial class Shape { }
-            [Arbitrary] public partial class Circle : Shape { public Circle(int radius) { } }
+            [GenerateStrategy] public abstract partial class Shape { }
+            [GenerateStrategy] public partial class Circle : Shape { public Circle(int radius) { } }
             public partial class Square : Shape { public Square(int side) { } }
             """;
 
         (var baseSymbol, var compilation) = CompileAndGetSymbolWithCompilation(source, "MyApp.Shape");
         var circleSymbol = compilation.GetTypeByMetadataName("MyApp.Circle")!;
 
-        ImmutableArray<INamedTypeSymbol> arbitrarySymbols = [circleSymbol];
-        (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, arbitrarySymbols, compilation);
+        ImmutableArray<INamedTypeSymbol> markedSymbols = [circleSymbol];
+        (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, markedSymbols, compilation);
 
         var con205 = Assert.Single(diagnostics.Where(d => d.Id == "CON205"));
         Assert.Contains("Square", con205.GetMessage());
@@ -391,7 +391,7 @@ public sealed class HierarchyTypeModelExtractorTests
             [
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.GenerateStrategyAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 

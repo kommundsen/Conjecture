@@ -6,20 +6,20 @@ This tutorial covers advanced Conjecture features: source generators, the exampl
 
 The source generator (bundled in `Conjecture.Core`) auto-derives strategies for your types at compile time.
 
-Mark a type with `[Arbitrary]`:
+Mark a type with `[GenerateStrategy]`:
 
 ```csharp
 using Conjecture;
 
-[Arbitrary]
+[GenerateStrategy]
 public partial record Address(string Street, string City, int ZipCode);
 ```
 
-The source generator creates `AddressArbitrary : IStrategyProvider<Address>` using auto-resolved strategies for each constructor parameter. Use it:
+The source generator creates `AddressStrategyProvider : IStrategyProvider<Address>` using auto-resolved strategies for each constructor parameter. Use it:
 
 ```csharp
-[Property]
-public bool Addresses_have_street([From<AddressArbitrary>] Address addr)
+[PropertyTest]
+public bool Addresses_have_street([From<AddressStrategyProvider>] Address addr)
 {
     return addr.Street is not null;
 }
@@ -38,17 +38,17 @@ Roslyn analyzers are bundled in `Conjecture.Core` and active automatically. Diag
 
 | ID | Description |
 |---|---|
-| CON100 | Assertion inside `void` `[Property]` — consider returning `bool` |
+| CON100 | Assertion inside `void` `[PropertyTest]` — consider returning `bool` |
 | CON101 | `Where()` predicate likely rejects most values |
-| CON102 | Sync-over-async (`.Result`, `.GetAwaiter().GetResult()`) inside `[Property]` |
+| CON102 | Sync-over-async (`.Result`, `.GetAwaiter().GetResult()`) inside `[PropertyTest]` |
 | CON103 | Strategy bounds are inverted (`min > max`) |
-| CON104 | `Assume.That(false)` always skips |
-| CON105 | `[Arbitrary]` provider exists but `[From<T>]` not used |
-| CON107 | Non-deterministic operation in `[Property]` (e.g. `Guid.NewGuid()`, `DateTime.Now`) |
-| CON108 | `Assume.That` condition always true given strategy constraint |
-| CON109 | No strategy found for `[Property]` parameter type |
-| CON110 | Async `[Property]` method contains no `await` |
-| CON111 | `Target.Maximize`/`Minimize` outside `[Property]` method |
+| CON104 | `Property.Assume(false)` always skips |
+| CON105 | `[GenerateStrategy]` provider exists but `[From<T>]` not used |
+| CON107 | Non-deterministic operation in `[PropertyTest]` (e.g. `Guid.NewGuid()`, `DateTime.Now`) |
+| CON108 | `Property.Assume` condition always true given strategy constraint |
+| CON109 | No strategy found for `[PropertyTest]` parameter type |
+| CON110 | Async `[PropertyTest]` method contains no `await` |
+| CON111 | `Property.Maximize`/`Minimize` outside `[PropertyTest]` method |
 | CJ0050 | Suggest named extension property (`.Positive`, `.NonEmpty`) instead of `.Where()` |
 
 ## The Example Database
@@ -68,7 +68,7 @@ The database lives at `DatabasePath` (default: `.conjecture/examples/`).
 
 The example database is a local file. In CI, you can:
 - **Commit it** — `.conjecture/examples/` in your repo ensures CI replays known failures
-- **Disable it** — `[assembly: ConjectureSettings(Database = false)]`
+- **Disable it** — `[assembly: ConjectureSettings(UseDatabase = false)]`
 
 ## Assembly-Level Settings
 
@@ -78,14 +78,14 @@ Override defaults for all tests in an assembly:
 [assembly: ConjectureSettings(MaxExamples = 500, DatabasePath = ".test-db/")]
 ```
 
-Per-test `[Property]` attributes take precedence over assembly-level settings.
+Per-test `[PropertyTest]` attributes take precedence over assembly-level settings.
 
 ## Explicit Examples
 
 `[Sample]` runs specific inputs before generated ones:
 
 ```csharp
-[Property]
+[PropertyTest]
 [Sample("")]
 [Sample("  ")]
 [Sample("normal input")]
@@ -106,10 +106,10 @@ Use this for:
 Property methods can be `async`:
 
 ```csharp
-[Property]
+[PropertyTest]
 public async Task<bool> Api_returns_valid_response(int id)
 {
-    Assume.That(id > 0);
+    Property.Assume(id > 0);
     var response = await _client.GetAsync($"/api/items/{id}");
     return response.StatusCode != System.Net.HttpStatusCode.InternalServerError;
 }
@@ -120,7 +120,7 @@ public async Task<bool> Api_returns_valid_response(int id)
 ### Roundtrip / Serialization
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Json_roundtrip(MyType value)
 {
     var json = JsonSerializer.Serialize(value);
@@ -132,7 +132,7 @@ public bool Json_roundtrip(MyType value)
 ### Invariants
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Set_union_contains_both(
     List<int> a,
     List<int> b)
@@ -146,7 +146,7 @@ public bool Set_union_contains_both(
 ### Oracle / Reference Implementation
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Custom_sort_matches_linq(List<int> items)
 {
     var expected = items.OrderBy(x => x).ToList();
@@ -158,7 +158,7 @@ public bool Custom_sort_matches_linq(List<int> items)
 ### Idempotence
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Normalize_is_idempotent(string input)
 {
     var once = Normalize(input);
@@ -170,6 +170,6 @@ public bool Normalize_is_idempotent(string input)
 ## Further Reading
 
 - [Reference: Settings](../reference/settings.md) — all settings
-- [How to use source generators](../how-to/use-source-generators.md) — `[Arbitrary]` in depth
+- [How to use source generators](../how-to/use-source-generators.md) — `[GenerateStrategy]` in depth
 - [Reference: Analyzers](../reference/analyzers.md) — all diagnostic rules
 - <xref:Conjecture?text=API+Reference> — generated docs

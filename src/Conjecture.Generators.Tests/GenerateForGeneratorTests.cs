@@ -16,7 +16,7 @@ public sealed class GenerateForGeneratorTests
     public void Record_WithPrimitiveFields_EmitsStrategyRegistrationFile()
     {
         (var trees, _, _) = RunGenerator(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Name);");
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record Order(int Id, string Name);");
 
         var tree = trees.FirstOrDefault(
             t => t.FilePath.EndsWith("StrategyRegistration.g.cs", StringComparison.OrdinalIgnoreCase));
@@ -27,7 +27,7 @@ public sealed class GenerateForGeneratorTests
     public void Record_WithPrimitiveFields_EmittedCodeContainsModuleInitializer()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Name);",
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record Order(int Id, string Name);",
             "StrategyRegistration.g.cs");
 
         Assert.Contains("[ModuleInitializer]", text);
@@ -37,49 +37,49 @@ public sealed class GenerateForGeneratorTests
     public void Record_WithPrimitiveFields_EmittedCodeRegistersProviderForRecordType()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Name);",
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record Order(int Id, string Name);",
             "StrategyRegistration.g.cs");
 
         Assert.Contains("typeof(global::MyApp.Order)", text);
     }
 
     [Fact]
-    public void Record_WithPrimitiveFields_EmittedCodeRegistersArbitraryFactory()
+    public void Record_WithPrimitiveFields_EmittedCodeRegistersStrategyProviderFactory()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Name);",
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record Order(int Id, string Name);",
             "StrategyRegistration.g.cs");
 
-        Assert.Contains("OrderArbitrary", text);
+        Assert.Contains("OrderStrategyProvider", text);
     }
 
     [Fact]
     public void Struct_WithInitProperties_EmitsRegistryEntry()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial struct Point { public int X { get; init; } public int Y { get; init; } }",
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial struct Point { public int X { get; init; } public int Y { get; init; } }",
             "StrategyRegistration.g.cs");
 
         Assert.Contains("typeof(global::MyApp.Point)", text);
-        Assert.Contains("PointArbitrary", text);
+        Assert.Contains("PointStrategyProvider", text);
     }
 
     [Fact]
     public void Class_WithConstructorParameters_EmitsRegistryEntry()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial class Box { public Box(int Width, int Height) {} }",
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial class Box { public Box(int Width, int Height) {} }",
             "StrategyRegistration.g.cs");
 
         Assert.Contains("typeof(global::MyApp.Box)", text);
-        Assert.Contains("BoxArbitrary", text);
+        Assert.Contains("BoxStrategyProvider", text);
     }
 
     [Fact]
-    public void TwoArbitraryTypes_BothEntriesPresentInRegistry()
+    public void TwoGenerateStrategyTypes_BothEntriesPresentInRegistry()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Order(int Id); [Arbitrary] public partial record Product(string Name);",
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record Order(int Id); [GenerateStrategy] public partial record Product(string Name);",
             "StrategyRegistration.g.cs");
 
         Assert.Contains("typeof(global::MyApp.Order)", text);
@@ -87,7 +87,7 @@ public sealed class GenerateForGeneratorTests
     }
 
     [Fact]
-    public void TypeWithoutArbitraryAttribute_EmitsNoRegistryFile()
+    public void TypeWithoutGenerateStrategyAttribute_EmitsNoRegistryFile()
     {
         (var trees, _, _) = RunGenerator(
             "namespace MyApp; public class Plain { public int X { get; set; } }");
@@ -100,12 +100,12 @@ public sealed class GenerateForGeneratorTests
     [Fact]
     public void Record_WithPrimitiveFields_GeneratedCodeCompilesWithoutErrors()
     {
-        // Include a hand-written OrderArbitrary so the StrategyRegistration.g.cs reference compiles independently of ArbitraryGenerator.
+        // Include a hand-written OrderStrategyProvider so the StrategyRegistration.g.cs reference compiles independently of StrategyProviderGenerator.
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial record Order(int Id, string Name);
-            public sealed class OrderArbitrary : global::Conjecture.IStrategyProvider<Order>
+            [GenerateStrategy] public partial record Order(int Id, string Name);
+            public sealed class OrderStrategyProvider : global::Conjecture.IStrategyProvider<Order>
             {
                 public global::Conjecture.Strategy<Order> Create() =>
                     global::Conjecture.Strategy.Compose<Order>(ctx => new Order(0, ""));
@@ -138,7 +138,7 @@ public sealed class GenerateForGeneratorTests
             [
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.GenerateStrategyAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,

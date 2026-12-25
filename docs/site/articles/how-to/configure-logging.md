@@ -16,7 +16,7 @@ using Xunit;
 
 public class MyTests
 {
-    [Property]
+    [PropertyTest]
     public void Reverse_TwiceIsIdentity(List<int> xs)
     {
         Assert.Equal(xs, xs.AsEnumerable().Reverse().Reverse().ToList());
@@ -29,13 +29,13 @@ public class MyTests
 Logs appear in `TestContext.Out` automatically. No configuration required.
 
 ```csharp
+using Conjecture;
 using NUnit.Framework;
-using PropertyAttribute = Conjecture.PropertyAttribute;
 
 [TestFixture]
 public class MyTests
 {
-    [Property]
+    [PropertyTest]
     public void Reverse_TwiceIsIdentity(List<int> xs)
     {
         Assert.That(xs.AsEnumerable().Reverse().Reverse(), Is.EqualTo(xs));
@@ -54,7 +54,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 [TestClass]
 public class MyTests
 {
-    [Property]
+    [PropertyTest]
     public void Reverse_TwiceIsIdentity(List<int> xs)
     {
         CollectionAssert.AreEqual(xs, xs.AsEnumerable().Reverse().Reverse().ToList());

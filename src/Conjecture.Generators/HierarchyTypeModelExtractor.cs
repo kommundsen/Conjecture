@@ -10,7 +10,7 @@ namespace Conjecture.Generators;
 internal static class HierarchyTypeModelExtractor
 {
     internal static (HierarchyTypeModel? Model, ImmutableArray<Diagnostic> Diagnostics)
-        Extract(INamedTypeSymbol baseSymbol, IEnumerable<INamedTypeSymbol> allArbitrarySymbols, Compilation? compilation = null)
+        Extract(INamedTypeSymbol baseSymbol, IEnumerable<INamedTypeSymbol> markedSymbols, Compilation? compilation = null)
     {
         var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
 
@@ -46,7 +46,7 @@ internal static class HierarchyTypeModelExtractor
         HashSet<string> processedFqns = [];
 
         var subtypes = ImmutableArray.CreateBuilder<SubtypeModel>();
-        foreach (var arbitrarySymbol in allArbitrarySymbols)
+        foreach (var arbitrarySymbol in markedSymbols)
         {
             if (arbitrarySymbol.IsAbstract)
             {
@@ -61,7 +61,7 @@ internal static class HierarchyTypeModelExtractor
             var fullyQualifiedName = arbitrarySymbol.ToDisplayString(TypeModelExtractor.TypeNameFormat);
             processedFqns.Add(fullyQualifiedName);
 
-            if (!SymbolHelpers.HasArbitraryAttribute(arbitrarySymbol))
+            if (!SymbolHelpers.HasGenerateStrategyAttribute(arbitrarySymbol))
             {
                 diagnostics.Add(Diagnostic.Create(
                     DiagnosticDescriptors.Con205,
@@ -71,7 +71,7 @@ internal static class HierarchyTypeModelExtractor
                 continue;
             }
 
-            subtypes.Add(new SubtypeModel(fullyQualifiedName, arbitrarySymbol.Name + "Arbitrary"));
+            subtypes.Add(new SubtypeModel(fullyQualifiedName, arbitrarySymbol.Name + "StrategyProvider"));
         }
 
         if (compilation is not null)
@@ -126,7 +126,7 @@ internal static class HierarchyTypeModelExtractor
     {
         foreach (var typeSymbol in ns.GetTypeMembers())
         {
-            CheckTypeForMissingArbitraryAttribute(typeSymbol, baseSymbol, baseOriginalFqn, diagnostics, processedFqns);
+            CheckTypeForMissingGenerateStrategyAttribute(typeSymbol, baseSymbol, baseOriginalFqn, diagnostics, processedFqns);
         }
 
         foreach (var childNs in ns.GetNamespaceMembers())
@@ -135,7 +135,7 @@ internal static class HierarchyTypeModelExtractor
         }
     }
 
-    private static void CheckTypeForMissingArbitraryAttribute(
+    private static void CheckTypeForMissingGenerateStrategyAttribute(
         INamedTypeSymbol typeSymbol,
         INamedTypeSymbol baseSymbol,
         string baseOriginalFqn,
@@ -151,7 +151,7 @@ internal static class HierarchyTypeModelExtractor
         {
             foreach (var nestedType in typeSymbol.GetTypeMembers())
             {
-                CheckTypeForMissingArbitraryAttribute(nestedType, baseSymbol, baseOriginalFqn, diagnostics, processedFqns);
+                CheckTypeForMissingGenerateStrategyAttribute(nestedType, baseSymbol, baseOriginalFqn, diagnostics, processedFqns);
             }
 
             return;
@@ -163,7 +163,7 @@ internal static class HierarchyTypeModelExtractor
             return;
         }
 
-        if (!SymbolHelpers.HasArbitraryAttribute(typeSymbol))
+        if (!SymbolHelpers.HasGenerateStrategyAttribute(typeSymbol))
         {
             diagnostics.Add(Diagnostic.Create(
                 DiagnosticDescriptors.Con205,
@@ -174,7 +174,7 @@ internal static class HierarchyTypeModelExtractor
 
         foreach (var nestedType in typeSymbol.GetTypeMembers())
         {
-            CheckTypeForMissingArbitraryAttribute(nestedType, baseSymbol, baseOriginalFqn, diagnostics, processedFqns);
+            CheckTypeForMissingGenerateStrategyAttribute(nestedType, baseSymbol, baseOriginalFqn, diagnostics, processedFqns);
         }
     }
 }

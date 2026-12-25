@@ -17,7 +17,7 @@ file sealed class BoundedPositiveInts : IStrategyProvider<int>
 
 /// <summary>
 /// End-to-end tests for the MSTest adapter covering the full pipeline:
-/// basic [Property], failing + shrinking, [Sample], [From&lt;T&gt;], [FromMethod],
+/// basic [PropertyTest], failing + shrinking, [Sample], [From&lt;T&gt;], [FromMethod],
 /// async, database round-trip, and settings propagation.
 /// </summary>
 [TestClass]
@@ -55,13 +55,13 @@ public sealed class MSTestAdapterE2ETests
             .GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
 
-    // ── Basic [Property] ─────────────────────────────────────────────────────────
+    // ── Basic [PropertyTest] ─────────────────────────────────────────────────────────
 
 #pragma warning disable IDE0060
-    [Property(MaxExamples = 20, Seed = 1)]
+    [PropertyTest(MaxExamples = 20, Seed = 1)]
     public void BasicProperty_IntParam_Passes(int x) { }
 
-    [Property(MaxExamples = 20, Seed = 2)]
+    [PropertyTest(MaxExamples = 20, Seed = 2)]
     public void BasicProperty_BoolParam_Passes(bool b) { }
 #pragma warning restore IDE0060
 
@@ -123,7 +123,7 @@ public sealed class MSTestAdapterE2ETests
         var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.IsTrue(message.Contains("x ="), $"Expected 'x =' in: {message}");
         Assert.IsTrue(
-            message.Contains("Reproduce with: [Property(Seed = 0x5)]"),
+            message.Contains("Reproduce with: [PropertyTest(Seed = 0x5)]"),
             $"Expected seed line in: {message}");
     }
 
@@ -148,7 +148,7 @@ public sealed class MSTestAdapterE2ETests
     // ── [Sample] ───────────────────────────────────────────────────────────────
 
 #pragma warning disable IDE0060
-    [Property(MaxExamples = 5, Seed = 1)]
+    [PropertyTest(MaxExamples = 5, Seed = 1)]
     [Sample(42, true)]
     [Sample(0, false)]
     public void SampleAttribute_ExplicitCasesRunAlongGenerated(int x, bool flag) { }
@@ -168,7 +168,7 @@ public sealed class MSTestAdapterE2ETests
 
     // ── [From<T>] ───────────────────────────────────────────────────────────────
 
-    [Property(MaxExamples = 50, Seed = 1)]
+    [PropertyTest(MaxExamples = 50, Seed = 1)]
     public void FromAttribute_BoundedPositiveInts_AllValuesInRange([From<BoundedPositiveInts>] int x)
     {
         Assert.IsTrue(x >= 1 && x <= 100, $"Expected x in [1, 100], got {x}");
@@ -194,7 +194,7 @@ public sealed class MSTestAdapterE2ETests
     {
         // [From<BoundedPositiveInts>] generates [1, 100]; property fails when v > 5 → shrinks to 6.
         var strategy = new BoundedPositiveInts().Create();
-        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 20UL, Database = false };
+        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 20UL, UseDatabase = false };
 
         var result = await TestRunner.Run(settings, data =>
         {
@@ -209,7 +209,7 @@ public sealed class MSTestAdapterE2ETests
 
     // ── [FromMethod] ────────────────────────────────────────────────────────────
 
-    [Property(MaxExamples = 20, Seed = 1)]
+    [PropertyTest(MaxExamples = 20, Seed = 1)]
     public void FromMethodAttribute_EvenPositiveInts_AllValuesEvenAndInRange(
         [FromMethod(nameof(EvenPositiveInts))] int x)
     {
@@ -235,7 +235,7 @@ public sealed class MSTestAdapterE2ETests
     // ── Async ────────────────────────────────────────────────────────────────────
 
 #pragma warning disable IDE0060
-    [Property(MaxExamples = 20, Seed = 1)]
+    [PropertyTest(MaxExamples = 20, Seed = 1)]
     public async Task AsyncProperty_TaskReturn_Passes(int x)
     {
         await Task.Yield();
@@ -279,7 +279,7 @@ public sealed class MSTestAdapterE2ETests
     public async Task Database_FailingRun_SavesCounterexampleBuffer()
     {
         var dbPath = Path.Combine(tempDir, "conjecture.db");
-        ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var testId = "mstest-e2e-fail-saves";
 
         using ExampleDatabase db = new(dbPath);
@@ -292,7 +292,7 @@ public sealed class MSTestAdapterE2ETests
     public async Task Database_SecondRun_ReplaysStoredBuffer()
     {
         var dbPath = Path.Combine(tempDir, "conjecture.db");
-        ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var testId = "mstest-e2e-replay";
         var replayInvoked = false;
 
@@ -312,7 +312,7 @@ public sealed class MSTestAdapterE2ETests
     public async Task Database_FixedProperty_RemovesStoredBuffer()
     {
         var dbPath = Path.Combine(tempDir, "conjecture.db");
-        ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var testId = "mstest-e2e-fix-clears";
 
         using ExampleDatabase db = new(dbPath);

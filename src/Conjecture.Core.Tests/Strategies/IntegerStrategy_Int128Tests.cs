@@ -69,7 +69,7 @@ public class IntegerStrategy_Int128Tests
     public async Task Integers_Int128_ShrinksTowardZero_WhenZeroInRange()
     {
         var strategy = Strategy.Integers<Int128>(-1000, 1000);
-        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, Database = false };
+        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, UseDatabase = false };
 
         var result = await TestRunner.Run(settings, data =>
         {
@@ -93,7 +93,7 @@ public class IntegerStrategy_Int128Tests
         Int128 min = 500;
         Int128 max = 1000;
         var strategy = Strategy.Integers<Int128>(min, max);
-        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, Database = false };
+        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, UseDatabase = false };
 
         var result = await TestRunner.Run(settings, data =>
         {

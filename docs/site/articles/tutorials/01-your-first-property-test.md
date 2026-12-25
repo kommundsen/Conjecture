@@ -34,7 +34,7 @@ using Conjecture;
 
 public class StringUtilsTests
 {
-    [Property]
+    [PropertyTest]
     public bool Reverse_twice_returns_original(string input)
     {
         return StringUtils.Reverse(StringUtils.Reverse(input)) == input;
@@ -45,13 +45,13 @@ public class StringUtilsTests
 # [NUnit](#tab/nunit)
 
 ```csharp
+using Conjecture;
 using NUnit.Framework;
-using PropertyAttribute = Conjecture.PropertyAttribute;
 
 [TestFixture]
 public class StringUtilsTests
 {
-    [Property]
+    [PropertyTest]
     public bool Reverse_twice_returns_original(string input)
     {
         return StringUtils.Reverse(StringUtils.Reverse(input)) == input;
@@ -68,7 +68,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 [TestClass]
 public class StringUtilsTests
 {
-    [Property]
+    [PropertyTest]
     public bool Reverse_twice_returns_original(string input)
     {
         return StringUtils.Reverse(StringUtils.Reverse(input)) == input;
@@ -78,7 +78,7 @@ public class StringUtilsTests
 
 ***
 
-That's it. The `[Property]` attribute tells Conjecture to:
+That's it. The `[PropertyTest]` attribute tells Conjecture to:
 
 1. Generate 100 random `string` values
 2. Pass each to your method
@@ -104,7 +104,7 @@ Return `void` and use your framework's assertions instead of returning `bool`:
 # [xUnit v3](#tab/xunit-v3)
 
 ```csharp
-[Property]
+[PropertyTest]
 public void Reverse_preserves_length(string input)
 {
     Assert.Equal(input.Length, StringUtils.Reverse(input).Length);
@@ -114,7 +114,7 @@ public void Reverse_preserves_length(string input)
 # [NUnit](#tab/nunit)
 
 ```csharp
-[Property]
+[PropertyTest]
 public void Reverse_preserves_length(string input)
 {
     Assert.That(StringUtils.Reverse(input).Length, Is.EqualTo(input.Length));
@@ -124,7 +124,7 @@ public void Reverse_preserves_length(string input)
 # [MSTest](#tab/mstest)
 
 ```csharp
-[Property]
+[PropertyTest]
 public void Reverse_preserves_length(string input)
 {
     Assert.AreEqual(input.Length, StringUtils.Reverse(input).Length);
@@ -145,7 +145,7 @@ public static string Capitalize(string input) =>
 Test it:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Capitalize_starts_with_uppercase(string input)
 {
     var result = StringUtils.Capitalize(input);
@@ -160,22 +160,22 @@ Conjecture will find that inputs like `"1abc"` (starting with a digit) violate t
 If you want to test only non-empty strings:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Capitalize_non_empty(string input)
 {
-    Assume.That(input.Length > 0);
+    Property.Assume(input.Length > 0);
     return StringUtils.Capitalize(input).Length > 0;
 }
 ```
 
-`Assume.That` skips the current example if the condition is false. Use it sparingly — if too many examples are filtered, Conjecture raises `ConjectureException`.
+`Property.Assume` skips the current example if the condition is false. Use it sparingly — if too many examples are filtered, Conjecture raises `ConjectureException`.
 
 ## Key Takeaways
 
-- `[Property]` replaces `[Fact]` — Conjecture generates inputs automatically
+- `[PropertyTest]` replaces `[Fact]` — Conjecture generates inputs automatically
 - Return `bool` for simple assertions, `void` for framework assertions
 - Shrinking is automatic — you get the smallest failing input for free
-- `Assume.That(condition)` filters unwanted inputs
+- `Property.Assume(condition)` filters unwanted inputs
 
 ## Next
 

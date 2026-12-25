@@ -5,33 +5,33 @@ using Conjecture;
 
 namespace Conjecture.Core.Tests;
 
-public class ArbitraryAttributeTests
+public class GenerateStrategyAttributeTests
 {
-    [Arbitrary]
+    [GenerateStrategy]
     private partial record AnnotatedRecord(int X, string Y);
 
-    [Arbitrary]
+    [GenerateStrategy]
     private partial class AnnotatedClass { }
 
-    [Arbitrary]
+    [GenerateStrategy]
     private partial struct AnnotatedStruct { }
 
     [Fact]
-    public void ArbitraryAttribute_IsSealed()
+    public void GenerateStrategyAttribute_IsSealed()
     {
-        Assert.True(typeof(ArbitraryAttribute).IsSealed);
+        Assert.True(typeof(GenerateStrategyAttribute).IsSealed);
     }
 
     [Fact]
-    public void ArbitraryAttribute_IsAttribute()
+    public void GenerateStrategyAttribute_IsAttribute()
     {
-        Assert.True(typeof(ArbitraryAttribute).IsSubclassOf(typeof(Attribute)));
+        Assert.True(typeof(GenerateStrategyAttribute).IsSubclassOf(typeof(Attribute)));
     }
 
     [Fact]
-    public void ArbitraryAttribute_TargetsClassAndStruct()
+    public void GenerateStrategyAttribute_TargetsClassAndStruct()
     {
-        var usage = typeof(ArbitraryAttribute)
+        var usage = typeof(GenerateStrategyAttribute)
             .GetCustomAttributes(typeof(AttributeUsageAttribute), inherit: false)
             .Cast<AttributeUsageAttribute>()
             .Single();
@@ -41,9 +41,9 @@ public class ArbitraryAttributeTests
     }
 
     [Fact]
-    public void ArbitraryAttribute_DoesNotAllowMultiple()
+    public void GenerateStrategyAttribute_DoesNotAllowMultiple()
     {
-        var usage = typeof(ArbitraryAttribute)
+        var usage = typeof(GenerateStrategyAttribute)
             .GetCustomAttributes(typeof(AttributeUsageAttribute), inherit: false)
             .Cast<AttributeUsageAttribute>()
             .Single();
@@ -52,9 +52,9 @@ public class ArbitraryAttributeTests
     }
 
     [Fact]
-    public void ArbitraryAttribute_IsMarker_NoConstructorParameters()
+    public void GenerateStrategyAttribute_IsMarker_NoConstructorParameters()
     {
-        var ctors = typeof(ArbitraryAttribute)
+        var ctors = typeof(GenerateStrategyAttribute)
             .GetConstructors();
 
         Assert.Single(ctors);
@@ -62,33 +62,33 @@ public class ArbitraryAttributeTests
     }
 
     [Fact]
-    public void ArbitraryAttribute_CanApplyToRecord()
+    public void GenerateStrategyAttribute_CanApplyToRecord()
     {
         var attrs = typeof(AnnotatedRecord)
-            .GetCustomAttributes(typeof(ArbitraryAttribute), inherit: false)
-            .Cast<ArbitraryAttribute>()
+            .GetCustomAttributes(typeof(GenerateStrategyAttribute), inherit: false)
+            .Cast<GenerateStrategyAttribute>()
             .ToArray();
 
         Assert.Single(attrs);
     }
 
     [Fact]
-    public void ArbitraryAttribute_CanApplyToClass()
+    public void GenerateStrategyAttribute_CanApplyToClass()
     {
         var attrs = typeof(AnnotatedClass)
-            .GetCustomAttributes(typeof(ArbitraryAttribute), inherit: false)
-            .Cast<ArbitraryAttribute>()
+            .GetCustomAttributes(typeof(GenerateStrategyAttribute), inherit: false)
+            .Cast<GenerateStrategyAttribute>()
             .ToArray();
 
         Assert.Single(attrs);
     }
 
     [Fact]
-    public void ArbitraryAttribute_CanApplyToStruct()
+    public void GenerateStrategyAttribute_CanApplyToStruct()
     {
         var attrs = typeof(AnnotatedStruct)
-            .GetCustomAttributes(typeof(ArbitraryAttribute), inherit: false)
-            .Cast<ArbitraryAttribute>()
+            .GetCustomAttributes(typeof(GenerateStrategyAttribute), inherit: false)
+            .Cast<GenerateStrategyAttribute>()
             .ToArray();
 
         Assert.Single(attrs);

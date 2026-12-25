@@ -64,7 +64,7 @@ public class IntegerStrategy_UInt128Tests
     public async Task Integers_UInt128_ShrinksTowardZero()
     {
         var strategy = Strategy.Integers<UInt128>(UInt128.MinValue, 1_000_000);
-        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, Database = false };
+        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, UseDatabase = false };
 
         var result = await TestRunner.Run(settings, data =>
         {

@@ -17,7 +17,7 @@ file sealed class BoundedPositiveInts : IStrategyProvider<int>
 
 /// <summary>
 /// End-to-end tests for the xUnit v3 adapter covering the full pipeline:
-/// basic [Property], failing + shrinking, [Sample], [From&lt;T&gt;], [FromMethod],
+/// basic [PropertyTest], failing + shrinking, [Sample], [From&lt;T&gt;], [FromMethod],
 /// async, database round-trip, and settings propagation.
 /// </summary>
 public sealed class XunitV3AdapterE2ETests : IDisposable
@@ -52,12 +52,12 @@ public sealed class XunitV3AdapterE2ETests : IDisposable
             .GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
 
-    // ── Basic [Property] ─────────────────────────────────────────────────────────
+    // ── Basic [PropertyTest] ─────────────────────────────────────────────────────────
 
-    [Property(MaxExamples = 20, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 20, Seed = 1UL)]
     public void BasicProperty_IntParam_Passes(int x) { _ = x; }
 
-    [Property(MaxExamples = 20, Seed = 2UL)]
+    [PropertyTest(MaxExamples = 20, Seed = 2UL)]
     public void BasicProperty_BoolParam_Passes(bool b) { _ = b; }
 
     [Fact]
@@ -117,7 +117,7 @@ public sealed class XunitV3AdapterE2ETests : IDisposable
         Assert.False(result.Passed);
         var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.Contains("x =", message);
-        Assert.Contains("Reproduce with: [Property(Seed = 0x5)]", message);
+        Assert.Contains("Reproduce with: [PropertyTest(Seed = 0x5)]", message);
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public sealed class XunitV3AdapterE2ETests : IDisposable
 
     // ── [Sample] ───────────────────────────────────────────────────────────────
 
-    [Property(MaxExamples = 5, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 5, Seed = 1UL)]
     [Sample(42, true)]
     [Sample(0, false)]
     public void SampleAttribute_ExplicitCasesRunAlongGenerated(int x, bool flag) { _ = x; _ = flag; }
@@ -159,7 +159,7 @@ public sealed class XunitV3AdapterE2ETests : IDisposable
 
     // ── [From<T>] ───────────────────────────────────────────────────────────────
 
-    [Property(MaxExamples = 50, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 50, Seed = 1UL)]
     public void FromAttribute_BoundedPositiveInts_AllValuesInRange([From<BoundedPositiveInts>] int x)
     {
         Assert.True(x >= 1 && x <= 100, $"Expected x in [1, 100], got {x}");
@@ -185,7 +185,7 @@ public sealed class XunitV3AdapterE2ETests : IDisposable
     {
         // [From<BoundedPositiveInts>] generates [1, 100]; property fails when v > 5 → shrinks to 6.
         var strategy = new BoundedPositiveInts().Create();
-        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 20UL, Database = false };
+        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 20UL, UseDatabase = false };
 
         var result = await TestRunner.Run(settings, data =>
         {
@@ -200,7 +200,7 @@ public sealed class XunitV3AdapterE2ETests : IDisposable
 
     // ── [FromMethod] ────────────────────────────────────────────────────────────
 
-    [Property(MaxExamples = 20, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 20, Seed = 1UL)]
     public void FromMethodAttribute_EvenPositiveInts_AllValuesEvenAndInRange(
         [FromMethod(nameof(EvenPositiveInts))] int x)
     {
@@ -225,7 +225,7 @@ public sealed class XunitV3AdapterE2ETests : IDisposable
 
     // ── Async ────────────────────────────────────────────────────────────────────
 
-    [Property(MaxExamples = 20, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 20, Seed = 1UL)]
     public async Task AsyncProperty_TaskReturn_Passes(int x)
     {
         await Task.Yield();
@@ -268,7 +268,7 @@ public sealed class XunitV3AdapterE2ETests : IDisposable
     public async Task Database_FailingRun_SavesCounterexampleBuffer()
     {
         var dbPath = Path.Combine(tempDir, "conjecture.db");
-        ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var testId = "v3-e2e-fail-saves";
 
         using ExampleDatabase db = new(dbPath);
@@ -281,7 +281,7 @@ public sealed class XunitV3AdapterE2ETests : IDisposable
     public async Task Database_SecondRun_ReplaysStoredBuffer()
     {
         var dbPath = Path.Combine(tempDir, "conjecture.db");
-        ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var testId = "v3-e2e-replay";
         var replayInvoked = false;
 
@@ -301,7 +301,7 @@ public sealed class XunitV3AdapterE2ETests : IDisposable
     public async Task Database_FixedProperty_RemovesStoredBuffer()
     {
         var dbPath = Path.Combine(tempDir, "conjecture.db");
-        ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var testId = "v3-e2e-fix-clears";
 
         using ExampleDatabase db = new(dbPath);

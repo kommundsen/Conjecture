@@ -10,7 +10,7 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace Conjecture.Generators.Tests;
 
-public sealed class ArbitraryGeneratorHierarchyTests
+public sealed class StrategyProviderGeneratorHierarchyTests
 {
     [Fact]
     public void AbstractBaseWithTwoConcreteSubtypes_GeneratesSourceFileForEachBase()
@@ -20,13 +20,13 @@ public sealed class ArbitraryGeneratorHierarchyTests
 
             namespace MyApp;
 
-            [Arbitrary]
+            [GenerateStrategy]
             public abstract partial class Animal { }
 
-            [Arbitrary]
+            [GenerateStrategy]
             public partial class Dog : Animal { }
 
-            [Arbitrary]
+            [GenerateStrategy]
             public partial class Cat : Animal { }
             """;
 
@@ -46,31 +46,31 @@ public sealed class ArbitraryGeneratorHierarchyTests
 
             namespace MyApp;
 
-            [Arbitrary]
+            [GenerateStrategy]
             public abstract partial class Animal { }
 
-            [Arbitrary]
+            [GenerateStrategy]
             public partial class Dog : Animal { }
 
-            [Arbitrary]
+            [GenerateStrategy]
             public partial class Cat : Animal { }
             """;
 
         var text = GetGeneratedText(source, "Animal.g.cs");
 
-        Assert.Contains("DogArbitrary", text);
-        Assert.Contains("CatArbitrary", text);
+        Assert.Contains("DogStrategyProvider", text);
+        Assert.Contains("CatStrategyProvider", text);
     }
 
     [Fact]
-    public void ConcreteArbitraryType_StillGeneratesViaExistingPipeline()
+    public void ConcreteGenerateStrategyType_StillGeneratesViaExistingPipeline()
     {
         var source = """
             using Conjecture;
 
             namespace MyApp;
 
-            [Arbitrary]
+            [GenerateStrategy]
             public partial class Point { public Point(int X, int Y) { } }
             """;
 
@@ -88,7 +88,7 @@ public sealed class ArbitraryGeneratorHierarchyTests
 
             namespace MyApp;
 
-            [Arbitrary]
+            [GenerateStrategy]
             public abstract partial class Animal { }
             """;
 
@@ -105,10 +105,10 @@ public sealed class ArbitraryGeneratorHierarchyTests
 
             namespace MyApp;
 
-            [Arbitrary]
+            [GenerateStrategy]
             public abstract partial class Animal { }
 
-            [Arbitrary]
+            [GenerateStrategy]
             public abstract partial class Mammal : Animal { }
             """;
 
@@ -125,16 +125,16 @@ public sealed class ArbitraryGeneratorHierarchyTests
 
             namespace MyApp;
 
-            [Arbitrary]
+            [GenerateStrategy]
             public abstract partial class Shape { }
 
-            [Arbitrary]
+            [GenerateStrategy]
             public partial class Circle : Shape { }
 
-            [Arbitrary]
+            [GenerateStrategy]
             public abstract partial class Color { }
 
-            [Arbitrary]
+            [GenerateStrategy]
             public partial class Red : Color { }
             """;
 
@@ -157,13 +157,13 @@ public sealed class ArbitraryGeneratorHierarchyTests
 
             namespace MyApp;
 
-            [Arbitrary]
+            [GenerateStrategy]
             public partial class Point { public Point(int X, int Y) { } }
 
-            [Arbitrary]
+            [GenerateStrategy]
             public abstract partial class Animal { }
 
-            [Arbitrary]
+            [GenerateStrategy]
             public partial class Dog : Animal { }
             """;
 
@@ -203,13 +203,13 @@ public sealed class ArbitraryGeneratorHierarchyTests
             [
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.GenerateStrategyAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
 
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new StrategyProviderGenerator());
         var result = driver.RunGenerators(inputCompilation).GetRunResult();
 
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);

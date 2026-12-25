@@ -15,8 +15,8 @@ internal sealed class CON107Analyzer : DiagnosticAnalyzer
 {
     internal static readonly DiagnosticDescriptor Rule = new(
         id: "CON107",
-        title: "Non-deterministic operation inside a [Property] method",
-        messageFormat: "'{0}' is non-deterministic and breaks reproducibility in [Property] methods; inject randomness via a strategy parameter instead",
+        title: "Non-deterministic operation inside a [PropertyTest] method",
+        messageFormat: "'{0}' is non-deterministic and breaks reproducibility in [PropertyTest] methods; inject randomness via a strategy parameter instead",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
@@ -57,7 +57,7 @@ internal sealed class CON107Analyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (!PropertyAttributeHelper.HasPropertyAttribute(method, context.SemanticModel))
+        if (!PropertyTestHelper.HasPropertyTestAttribute(method, context.SemanticModel))
         {
             return;
         }
@@ -80,7 +80,7 @@ internal sealed class CON107Analyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (!PropertyAttributeHelper.HasPropertyAttribute(method, context.SemanticModel))
+        if (!PropertyTestHelper.HasPropertyTestAttribute(method, context.SemanticModel))
         {
             return;
         }
@@ -110,7 +110,7 @@ internal sealed class CON107Analyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (!PropertyAttributeHelper.HasPropertyAttribute(method, context.SemanticModel))
+        if (!PropertyTestHelper.HasPropertyTestAttribute(method, context.SemanticModel))
         {
             return;
         }

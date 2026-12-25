@@ -1,19 +1,19 @@
 #nullable enable
-Conjecture.PropertyAttribute
-Conjecture.PropertyAttribute.PropertyAttribute() -> void
-Conjecture.PropertyAttribute.MaxExamples.get -> int
-Conjecture.PropertyAttribute.MaxExamples.set -> void
-Conjecture.PropertyAttribute.Seed.get -> ulong
-Conjecture.PropertyAttribute.Seed.set -> void
-Conjecture.PropertyAttribute.DeadlineMs.get -> int
-Conjecture.PropertyAttribute.DeadlineMs.set -> void
-Conjecture.PropertyAttribute.Targeting.get -> bool
-Conjecture.PropertyAttribute.Targeting.set -> void
-Conjecture.PropertyAttribute.TargetingProportion.get -> double
-Conjecture.PropertyAttribute.TargetingProportion.set -> void
-Conjecture.PropertyAttribute.Database.get -> bool
-Conjecture.PropertyAttribute.Database.set -> void
-Conjecture.PropertyAttribute.ExportReproductionOnFailure.get -> bool
-Conjecture.PropertyAttribute.ExportReproductionOnFailure.set -> void
-Conjecture.PropertyAttribute.ReproductionOutputPath.get -> string!
-Conjecture.PropertyAttribute.ReproductionOutputPath.set -> void
+Conjecture.PropertyTestAttribute
+Conjecture.PropertyTestAttribute.PropertyTestAttribute() -> void
+Conjecture.PropertyTestAttribute.MaxExamples.get -> int
+Conjecture.PropertyTestAttribute.MaxExamples.set -> void
+Conjecture.PropertyTestAttribute.Seed.get -> ulong
+Conjecture.PropertyTestAttribute.Seed.set -> void
+Conjecture.PropertyTestAttribute.DeadlineMilliseconds.get -> int
+Conjecture.PropertyTestAttribute.DeadlineMilliseconds.set -> void
+Conjecture.PropertyTestAttribute.UseTargeting.get -> bool
+Conjecture.PropertyTestAttribute.UseTargeting.set -> void
+Conjecture.PropertyTestAttribute.TargetingProportion.get -> double
+Conjecture.PropertyTestAttribute.TargetingProportion.set -> void
+Conjecture.PropertyTestAttribute.UseDatabase.get -> bool
+Conjecture.PropertyTestAttribute.UseDatabase.set -> void
+Conjecture.PropertyTestAttribute.ExportReproduction.get -> bool
+Conjecture.PropertyTestAttribute.ExportReproduction.set -> void
+Conjecture.PropertyTestAttribute.ReproductionPath.get -> string!
+Conjecture.PropertyTestAttribute.ReproductionPath.set -> void

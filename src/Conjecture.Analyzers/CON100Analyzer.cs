@@ -16,8 +16,8 @@ internal sealed class CON100Analyzer : DiagnosticAnalyzer
 {
     internal static readonly DiagnosticDescriptor Rule = new(
         id: "CON100",
-        title: "Assertion inside [Property] method",
-        messageFormat: "Assertion '{0}' used inside a void [Property] method; consider returning bool instead",
+        title: "Assertion inside [PropertyTest] method",
+        messageFormat: "Assertion '{0}' used inside a void [PropertyTest] method; consider returning bool instead",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
@@ -44,13 +44,13 @@ internal sealed class CON100Analyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (!HasPropertyAttribute(method, context.SemanticModel))
+        if (!HasPropertyTestAttribute(method, context.SemanticModel))
         {
             return;
         }
 
         // MSTest rejects test methods that return a value, so bool is no alternative there
-        if (PropertyAttributeHelper.HasMSTestPropertyAttribute(method, context.SemanticModel))
+        if (PropertyTestHelper.HasMSTestPropertyTestAttribute(method, context.SemanticModel))
         {
             return;
         }
@@ -72,9 +72,9 @@ internal sealed class CON100Analyzer : DiagnosticAnalyzer
         }
     }
 
-    private static bool HasPropertyAttribute(MethodDeclarationSyntax method, SemanticModel model)
+    private static bool HasPropertyTestAttribute(MethodDeclarationSyntax method, SemanticModel model)
     {
-        return PropertyAttributeHelper.HasPropertyAttribute(method, model);
+        return PropertyTestHelper.HasPropertyTestAttribute(method, model);
     }
 
     private static string? GetAssertionName(InvocationExpressionSyntax invocation)

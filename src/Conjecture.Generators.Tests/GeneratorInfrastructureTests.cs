@@ -11,17 +11,17 @@ namespace Conjecture.Generators.Tests;
 public sealed class GeneratorInfrastructureTests
 {
     [Fact]
-    public void ArbitraryGenerator_ImplementsIIncrementalGenerator()
+    public void StrategyProviderGenerator_ImplementsIIncrementalGenerator()
     {
-        ArbitraryGenerator generator = new();
+        StrategyProviderGenerator generator = new();
         Assert.IsAssignableFrom<IIncrementalGenerator>(generator);
     }
 
     [Fact]
-    public void ArbitraryGenerator_EmptyCompilation_ProducesNoGeneratedSource()
+    public void StrategyProviderGenerator_EmptyCompilation_ProducesNoGeneratedSource()
     {
         var compilation = CreateEmptyCompilation();
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new StrategyProviderGenerator());
 
         var result = driver.RunGenerators(compilation).GetRunResult();
 
@@ -29,10 +29,10 @@ public sealed class GeneratorInfrastructureTests
     }
 
     [Fact]
-    public void ArbitraryGenerator_EmptyCompilation_DoesNotThrow()
+    public void StrategyProviderGenerator_EmptyCompilation_DoesNotThrow()
     {
         var compilation = CreateEmptyCompilation();
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new StrategyProviderGenerator());
 
         var exception = Record.Exception(() => driver.RunGenerators(compilation));
 

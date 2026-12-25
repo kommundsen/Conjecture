@@ -16,12 +16,12 @@ internal sealed class CON111Analyzer : DiagnosticAnalyzer
 {
     internal static readonly DiagnosticDescriptor Rule = new(
         id: "CON111",
-        title: "Target.Maximize/Minimize has no effect outside a [Property] method",
-        messageFormat: "'{0}' has no effect outside a [Property] method; move this call inside a [Property] method",
+        title: "Property.Maximize/Minimize has no effect outside a [PropertyTest] method",
+        messageFormat: "'{0}' has no effect outside a [PropertyTest] method; move this call inside a [PropertyTest] method",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Target.Maximize and Target.Minimize only affect generation when called inside a [Property] method body.");
+        description: "Property.Maximize and Property.Minimize only affect generation when called inside a [PropertyTest] method body.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create(Rule);
@@ -37,14 +37,14 @@ internal sealed class CON111Analyzer : DiagnosticAnalyzer
     {
         var invocation = (InvocationExpressionSyntax)context.Node;
 
-        if (!IsTargetCall(invocation, context.SemanticModel, out var methodName))
+        if (!IsTargetingCall(invocation, context.SemanticModel, out var methodName))
         {
             return;
         }
 
         var method = invocation.FirstAncestorOrSelf<MethodDeclarationSyntax>();
 
-        if (method is not null && PropertyAttributeHelper.HasPropertyAttribute(method, context.SemanticModel))
+        if (method is not null && PropertyTestHelper.HasPropertyTestAttribute(method, context.SemanticModel))
         {
             return;
         }
@@ -52,7 +52,7 @@ internal sealed class CON111Analyzer : DiagnosticAnalyzer
         context.ReportDiagnostic(Diagnostic.Create(Rule, invocation.GetLocation(), methodName));
     }
 
-    private static bool IsTargetCall(
+    private static bool IsTargetingCall(
         InvocationExpressionSyntax invocation,
         SemanticModel model,
         out string? methodName)
@@ -74,7 +74,7 @@ internal sealed class CON111Analyzer : DiagnosticAnalyzer
         var symbol = info.Symbol ?? info.CandidateSymbols.FirstOrDefault();
         if (symbol is IMethodSymbol methodSymbol)
         {
-            if (methodSymbol.ContainingType.ToDisplayString() == "Conjecture.Target")
+            if (methodSymbol.ContainingType.ToDisplayString() == "Conjecture.Property")
             {
                 methodName = name;
                 return true;
@@ -84,12 +84,12 @@ internal sealed class CON111Analyzer : DiagnosticAnalyzer
         }
 
         // Fallback when semantic resolution is unavailable.
-        // Check the receiver type: if it resolves to a type other than Conjecture.Target, reject.
-        if (memberAccess.Expression.ToString() == "Target")
+        // Check the receiver type: if it resolves to a type other than Conjecture.Property, reject.
+        if (memberAccess.Expression.ToString() == "Property")
         {
             var receiverType = model.GetTypeInfo(memberAccess.Expression);
             if (receiverType.Type is INamedTypeSymbol receiverSymbol &&
-                receiverSymbol.ToDisplayString() != "Conjecture.Target")
+                receiverSymbol.ToDisplayString() != "Conjecture.Property")
             {
                 return false;
             }

@@ -65,7 +65,7 @@ Strategy<(TClock Clock, IReadOnlyList<TimeSpan> Advances)> Strategy.ClocksWithAd
 Creates a clock and `advanceCount` steps to move it by, each at most `maxJump`. The clock isn't moved yet:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool TokenRefresh_HandlesClockJumps(int x)
 {
     var (clock, advances) = Strategy.ClocksWithAdvances(

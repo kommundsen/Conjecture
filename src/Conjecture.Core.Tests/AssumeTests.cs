@@ -11,13 +11,13 @@ public class AssumeTests
     [Fact]
     public void That_True_DoesNotThrow()
     {
-        Assume.That(true); // no exception
+        Property.Assume(true); // no exception
     }
 
     [Fact]
     public void That_False_ThrowsUnsatisfiedAssumptionException()
     {
-        Assert.Throws<UnsatisfiedAssumptionException>(() => Assume.That(false));
+        Assert.Throws<UnsatisfiedAssumptionException>(() => Property.Assume(false));
     }
 
     [Fact]
@@ -31,7 +31,7 @@ public class AssumeTests
         {
             totalCalls++;
             var x = (int)data.NextInteger(0, 10);
-            Assume.That(x % 2 == 0); // skip odd values
+            Property.Assume(x % 2 == 0); // skip odd values
             validCount++;
         });
 

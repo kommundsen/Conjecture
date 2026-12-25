@@ -16,33 +16,33 @@ file sealed class PositiveInts : IStrategyProvider<int>
 }
 
 /// <summary>
-/// Integration tests for the NUnit [Property] execution pipeline.
-/// [Property]-decorated methods ARE the tests — NUnit discovers them,
+/// Integration tests for the NUnit [PropertyTest] execution pipeline.
+/// [PropertyTest]-decorated methods ARE the tests — NUnit discovers them,
 /// the attribute runs the property loop.
 /// </summary>
 [TestFixture]
 public class NUnitPropertyExecutionTests
 {
-    // --- Self-exercising [Property] tests (meaningful once TestCaseHelper is wired) ---
+    // --- Self-exercising [PropertyTest] tests (meaningful once TestCaseHelper is wired) ---
 
 #pragma warning disable IDE0060
-    [Property(MaxExamples = 20, Seed = 1)]
+    [PropertyTest(MaxExamples = 20, Seed = 1)]
     public void IntParameter_NoAssertion_Passes(int x) { }
 
-    [Property(MaxExamples = 20, Seed = 1)]
+    [PropertyTest(MaxExamples = 20, Seed = 1)]
     public async Task AsyncTaskReturn_NoAssertion_Passes(int x)
     {
         await Task.Yield();
         _ = x;
     }
 
-    [Property(MaxExamples = 10, Seed = 1)]
+    [PropertyTest(MaxExamples = 10, Seed = 1)]
     public void FromAttribute_PositiveInts_OnlyPositiveValues([From<PositiveInts>] int x)
     {
         Assert.That(x, Is.GreaterThan(0));
     }
 
-    [Property(MaxExamples = 5, Seed = 1)]
+    [PropertyTest(MaxExamples = 5, Seed = 1)]
     [Sample(0, 0)]
     public void SampleAttribute_ExplicitCaseRunsAlongGenerated(int a, int b)
     {
@@ -178,7 +178,7 @@ public class NUnitPropertyExecutionTests
 
         Assert.That(result.Passed, Is.False);
         var message = TestCaseHelper.BuildFailureMessage(result, parameters);
-        Assert.That(message, Does.Contain("Reproduce with: [Property(Seed = 0xDEADBEEF)]"));
+        Assert.That(message, Does.Contain("Reproduce with: [PropertyTest(Seed = 0xDEADBEEF)]"));
     }
 
     [Test]

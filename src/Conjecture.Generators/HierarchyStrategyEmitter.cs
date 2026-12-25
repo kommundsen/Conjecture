@@ -30,7 +30,7 @@ internal static class HierarchyStrategyEmitter
         var fqn = model.FullyQualifiedName;
         var typeParamsJoined = string.Join(", ", model.TypeParameters);
         var typeArgsSuffix = model.TypeParameters.IsEmpty ? "" : "<" + typeParamsJoined + ">";
-        var classNameWithTypeParams = model.TypeName + "Arbitrary" + typeArgsSuffix;
+        var classNameWithTypeParams = model.TypeName + "StrategyProvider" + typeArgsSuffix;
         var interfaceType = "global::Conjecture.IStrategyProvider<global::" + fqn + ">";
 
         sb.AppendLine("internal sealed class " + classNameWithTypeParams + " : " + interfaceType);

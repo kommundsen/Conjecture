@@ -41,7 +41,7 @@ public class AssemblySettingsAttributeTests
     public void Default_Database_IsTrue()
     {
         var attr = new ConjectureSettingsAttribute();
-        Assert.True(attr.Database);
+        Assert.True(attr.UseDatabase);
     }
 
     [Fact]
@@ -90,12 +90,12 @@ public class AssemblySettingsAttributeTests
     [Fact]
     public void Apply_DatabaseExplicitlyFalse_OverridesBaselineTrue()
     {
-        var attr = new ConjectureSettingsAttribute { Database = false };
-        var baseline = new ConjectureSettings { Database = true };
+        var attr = new ConjectureSettingsAttribute { UseDatabase = false };
+        var baseline = new ConjectureSettings { UseDatabase = true };
 
         var result = attr.Apply(baseline);
 
-        Assert.False(result.Database);
+        Assert.False(result.UseDatabase);
     }
 
     [Fact]

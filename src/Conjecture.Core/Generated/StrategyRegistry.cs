@@ -31,7 +31,7 @@ public static class StrategyRegistry
     /// <summary>
     /// Registers built-in primitive types whose factory has no required arguments so
     /// <see cref="Strategy.For{T}()"/> works out of the box for those types without requiring
-    /// <c>[Arbitrary]</c> decoration or source-generator output.
+    /// <c>[GenerateStrategy]</c> decoration or source-generator output.
     /// Only types with fully-defaulted factory signatures (e.g. <see cref="Version"/>) belong here;
     /// types like <see cref="Guid"/> that have no strategy overload are intentionally excluded.
     /// </summary>
@@ -91,7 +91,7 @@ public static class StrategyRegistry
         Providers[type] = factory;
     }
 
-    /// <summary>Registers the resolver for <c>[Property]</c> parameters. Called by source-generated module initializers.</summary>
+    /// <summary>Registers the resolver for <c>[PropertyTest]</c> parameters. Called by source-generated module initializers.</summary>
     /// <param name="resolver">Returns a boxed <see cref="Strategy{T}"/> for the given type, or <see langword="null"/> if unsupported.</param>
     public static void RegisterParameterResolver(Func<Type, object?> resolver)
     {
@@ -123,7 +123,7 @@ public static class StrategyRegistry
     {
         return !Providers.TryGetValue(typeof(T), out var factory)
             ? throw new InvalidOperationException(
-                $"No IStrategyProvider<T> is registered for '{typeof(T).FullName}'. Decorate the type with [Arbitrary].")
+                $"No IStrategyProvider<T> is registered for '{typeof(T).FullName}'. Decorate the type with [GenerateStrategy].")
             : ((IStrategyProvider<T>)factory()).Create();
     }
 
@@ -133,7 +133,7 @@ public static class StrategyRegistry
         var key = typeof(T);
         return !OverrideProviders.TryGetValue(key, out var factory)
             ? throw new InvalidOperationException(
-                $"No IStrategyProvider<T> is registered for '{key.FullName}'. Decorate the type with [Arbitrary].")
+                $"No IStrategyProvider<T> is registered for '{key.FullName}'. Decorate the type with [GenerateStrategy].")
             : (Strategy<T>)factory(cfg);
     }
 

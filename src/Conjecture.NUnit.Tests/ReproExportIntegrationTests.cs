@@ -8,7 +8,6 @@ using Conjecture.Internal;
 
 using NUnit.Framework;
 
-using ConjecturePropertyAttribute = Conjecture.PropertyAttribute;
 
 namespace Conjecture.NUnit.Tests;
 
@@ -27,21 +26,21 @@ public class ReproExportIntegrationTests
     }
 
     [Test]
-    public void PropertyAttribute_ExportReproductionOnFailure_DefaultIsFalse()
+    public void PropertyTestAttribute_ExportReproduction_DefaultIsFalse()
     {
-        ConjecturePropertyAttribute attr = new();
-        Assert.That(attr.ExportReproductionOnFailure, Is.False);
+        PropertyTestAttribute attr = new();
+        Assert.That(attr.ExportReproduction, Is.False);
     }
 
     [Test]
-    public void PropertyAttribute_ReproductionOutputPath_DefaultIsConjecturePath()
+    public void PropertyTestAttribute_ReproductionPath_DefaultIsConjecturePath()
     {
-        ConjecturePropertyAttribute attr = new();
-        Assert.That(attr.ReproductionOutputPath, Is.EqualTo(".conjecture/repros/"));
+        PropertyTestAttribute attr = new();
+        Assert.That(attr.ReproductionPath, Is.EqualTo(".conjecture/repros/"));
     }
 
     [Test]
-    public async Task ExportReproductionOnFailureTrue_FailingProperty_WritesCsFile()
+    public async Task ExportReproductionTrue_FailingProperty_WritesCsFile()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         Directory.CreateDirectory(tempDir);
@@ -51,8 +50,8 @@ public class ReproExportIntegrationTests
             {
                 MaxExamples = 50,
                 Seed = 1UL,
-                ExportReproductionOnFailure = true,
-                ReproductionOutputPath = tempDir,
+                ExportReproduction = true,
+                ReproductionPath = tempDir,
             };
             var parameters = Params(nameof(IntProperty));
 
@@ -79,7 +78,7 @@ public class ReproExportIntegrationTests
                 TestFramework.NUnit,
                 DateTimeOffset.UtcNow);
 
-            ReproFileBuilder.WriteToFile(context, settings.ReproductionOutputPath);
+            ReproFileBuilder.WriteToFile(context, settings.ReproductionPath);
             var files = Directory.GetFiles(tempDir, "*.cs");
             Assert.That(files, Is.Not.Empty);
         }

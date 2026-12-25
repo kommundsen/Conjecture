@@ -166,17 +166,17 @@ public sealed class PartialConstructorExtractionTests
         Assert.Equal(DiagnosticSeverity.Error, diag.Severity);
     }
 
-    // --- partial constructor on non-[Arbitrary] type via generator: no Conjecture diagnostic ---
+    // --- partial constructor on non-[GenerateStrategy] type via generator: no Conjecture diagnostic ---
 
     [Fact]
-    public void Generator_PartialConstructorOnNonArbitraryType_EmitsNoConjectureDiagnostic()
+    public void Generator_PartialConstructorOnNonGenerateStrategyType_EmitsNoConjectureDiagnostic()
     {
         var source = """
             namespace MyApp;
-            public partial class NotArbitrary
+            public partial class NotGenerateStrategy
             {
                 public int X { get; init; }
-                public partial NotArbitrary(int x);
+                public partial NotGenerateStrategy(int x);
             }
             """;
 
@@ -194,7 +194,7 @@ public sealed class PartialConstructorExtractionTests
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial class Ambiguous
+            [GenerateStrategy] public partial class Ambiguous
             {
                 public int X { get; init; }
                 public partial Ambiguous(int x);
@@ -213,7 +213,7 @@ public sealed class PartialConstructorExtractionTests
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial class Conflict(int x)
+            [GenerateStrategy] public partial class Conflict(int x)
             {
                 public int X { get; init; }
                 public partial Conflict(int x, int y);
@@ -256,13 +256,13 @@ public sealed class PartialConstructorExtractionTests
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Collections.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.GenerateStrategyAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
 
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new StrategyProviderGenerator());
         var result = driver.RunGenerators(inputCompilation).GetRunResult();
         return result.Diagnostics;
     }

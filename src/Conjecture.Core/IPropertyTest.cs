@@ -4,7 +4,7 @@
 namespace Conjecture;
 
 /// <summary>
-/// Implemented by all framework-specific <c>[Property]</c> attributes.
+/// Implemented by all framework-specific <c>[PropertyTest]</c> attributes.
 /// Allows tooling to detect property-based test methods and read common
 /// test configuration without depending on framework-specific types.
 /// </summary>
@@ -17,13 +17,13 @@ internal interface IPropertyTest
     ulong Seed { get; }
 
     /// <summary>Whether to use the example database.</summary>
-    bool Database { get; }
+    bool UseDatabase { get; }
 
     /// <summary>Deadline for each example in milliseconds. 0 means no deadline.</summary>
-    int DeadlineMs { get; }
+    int DeadlineMilliseconds { get; }
 
     /// <summary>Whether to run a targeting phase after the main generation phase.</summary>
-    bool Targeting { get; }
+    bool UseTargeting { get; }
 
     /// <summary>Fraction of the <see cref="MaxExamples"/> budget allocated to the targeting phase.</summary>
     double TargetingProportion { get; }

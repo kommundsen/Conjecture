@@ -11,7 +11,7 @@ public class BuiltInFormatterTests
 {
     // --- int ---
 
-    [Property]
+    [PropertyTest]
     [Sample(42)]
     [Sample(0)]
     [Sample(-7)]
@@ -36,13 +36,13 @@ public class BuiltInFormatterTests
 
     // --- double ---
 
-    [Property]
+    [PropertyTest]
     [Sample(3.14)]
     [Sample(0.0)]
     [Sample(-1.5)]
     public void Double_Format_ProducesFloatingPointLiteral(double value)
     {
-        Assume.That(double.IsFinite(value));
+        Property.Assume(double.IsFinite(value));
         var result = BuiltInFormatters.Double.Format(value);
         Assert.True(double.TryParse(result, NumberStyles.Float, CultureInfo.InvariantCulture, out _),
             $"'{result}' is not parseable as double");
@@ -50,13 +50,13 @@ public class BuiltInFormatterTests
 
     // --- float ---
 
-    [Property]
+    [PropertyTest]
     [Sample(1.5f)]
     [Sample(0.0f)]
     [Sample(-3.0f)]
     public void Single_Format_ProducesFloatLiteral(float value)
     {
-        Assume.That(float.IsFinite(value));
+        Property.Assume(float.IsFinite(value));
         var result = BuiltInFormatters.Single.Format(value);
         Assert.True(result.EndsWith("f", StringComparison.Ordinal), $"Float format should end with 'f', got '{result}'");
         Assert.True(float.TryParse(result[..^1], NumberStyles.Float, CultureInfo.InvariantCulture, out _),

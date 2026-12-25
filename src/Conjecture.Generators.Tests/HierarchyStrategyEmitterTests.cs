@@ -109,9 +109,9 @@ public sealed class HierarchyStrategyEmitterTests
         var model = BuildThreeCaseHierarchyModel();
         var emitted = HierarchyStrategyEmitter.Emit(model);
 
-        var dogProviderCount = CountOccurrences(emitted, "new DogArbitrary()");
-        var catProviderCount = CountOccurrences(emitted, "new CatArbitrary()");
-        var birdProviderCount = CountOccurrences(emitted, "new BirdArbitrary()");
+        var dogProviderCount = CountOccurrences(emitted, "new DogStrategyProvider()");
+        var catProviderCount = CountOccurrences(emitted, "new CatStrategyProvider()");
+        var birdProviderCount = CountOccurrences(emitted, "new BirdStrategyProvider()");
 
         Assert.Equal(1, dogProviderCount);
         Assert.Equal(1, catProviderCount);
@@ -126,7 +126,7 @@ public sealed class HierarchyStrategyEmitterTests
         var model = BuildGenericHierarchyModel();
         var emitted = HierarchyStrategyEmitter.Emit(model);
 
-        Assert.Contains("class ContainerArbitrary<T>", emitted);
+        Assert.Contains("class ContainerStrategyProvider<T>", emitted);
     }
 
     [Fact]
@@ -197,10 +197,10 @@ public sealed class HierarchyStrategyEmitterTests
             public abstract class Animal { }
             public sealed class Dog : Animal { }
             public sealed class Cat : Animal { }
-            public sealed class DogArbitrary : IStrategyProvider<Animal> {
+            public sealed class DogStrategyProvider : IStrategyProvider<Animal> {
                 public Strategy<Animal> Create() => throw new System.NotImplementedException();
             }
-            public sealed class CatArbitrary : IStrategyProvider<Animal> {
+            public sealed class CatStrategyProvider : IStrategyProvider<Animal> {
                 public Strategy<Animal> Create() => throw new System.NotImplementedException();
             }
             """;
@@ -223,13 +223,13 @@ public sealed class HierarchyStrategyEmitterTests
             public sealed class Dog : Animal { }
             public sealed class Cat : Animal { }
             public sealed class Bird : Animal { }
-            public sealed class DogArbitrary : IStrategyProvider<Animal> {
+            public sealed class DogStrategyProvider : IStrategyProvider<Animal> {
                 public Strategy<Animal> Create() => throw new System.NotImplementedException();
             }
-            public sealed class CatArbitrary : IStrategyProvider<Animal> {
+            public sealed class CatStrategyProvider : IStrategyProvider<Animal> {
                 public Strategy<Animal> Create() => throw new System.NotImplementedException();
             }
-            public sealed class BirdArbitrary : IStrategyProvider<Animal> {
+            public sealed class BirdStrategyProvider : IStrategyProvider<Animal> {
                 public Strategy<Animal> Create() => throw new System.NotImplementedException();
             }
             """;
@@ -251,10 +251,10 @@ public sealed class HierarchyStrategyEmitterTests
             public abstract class Container<T> { }
             public sealed class ListContainer<T> : Container<T> { }
             public sealed class ArrayContainer<T> : Container<T> { }
-            public sealed class ListContainerArbitrary<T> : IStrategyProvider<Container<T>> {
+            public sealed class ListContainerStrategyProvider<T> : IStrategyProvider<Container<T>> {
                 public Strategy<Container<T>> Create() => throw new System.NotImplementedException();
             }
-            public sealed class ArrayContainerArbitrary<T> : IStrategyProvider<Container<T>> {
+            public sealed class ArrayContainerStrategyProvider<T> : IStrategyProvider<Container<T>> {
                 public Strategy<Container<T>> Create() => throw new System.NotImplementedException();
             }
             """;
@@ -287,8 +287,8 @@ public sealed class HierarchyStrategyEmitterTests
     public void EmptyNamespace_DoesNotEmitNamespaceDeclaration()
     {
         var subtypes = ImmutableArray.Create(
-            new SubtypeModel(FullyQualifiedName: "DogArbitrary", ProviderTypeName: "DogArbitrary"),
-            new SubtypeModel(FullyQualifiedName: "CatArbitrary", ProviderTypeName: "CatArbitrary"));
+            new SubtypeModel(FullyQualifiedName: "DogStrategyProvider", ProviderTypeName: "DogStrategyProvider"),
+            new SubtypeModel(FullyQualifiedName: "CatStrategyProvider", ProviderTypeName: "CatStrategyProvider"));
 
         HierarchyTypeModel model = new(
             FullyQualifiedName: "Animal",
@@ -309,8 +309,8 @@ public sealed class HierarchyStrategyEmitterTests
     private static HierarchyTypeModel BuildTwoCaseHierarchyModel()
     {
         var subtypes = ImmutableArray.Create(
-            new SubtypeModel(FullyQualifiedName: "DogArbitrary", ProviderTypeName: "DogArbitrary"),
-            new SubtypeModel(FullyQualifiedName: "CatArbitrary", ProviderTypeName: "CatArbitrary"));
+            new SubtypeModel(FullyQualifiedName: "DogStrategyProvider", ProviderTypeName: "DogStrategyProvider"),
+            new SubtypeModel(FullyQualifiedName: "CatStrategyProvider", ProviderTypeName: "CatStrategyProvider"));
 
         return new HierarchyTypeModel(
             FullyQualifiedName: "Animal",
@@ -323,9 +323,9 @@ public sealed class HierarchyStrategyEmitterTests
     private static HierarchyTypeModel BuildThreeCaseHierarchyModel()
     {
         var subtypes = ImmutableArray.Create(
-            new SubtypeModel(FullyQualifiedName: "DogArbitrary", ProviderTypeName: "DogArbitrary"),
-            new SubtypeModel(FullyQualifiedName: "CatArbitrary", ProviderTypeName: "CatArbitrary"),
-            new SubtypeModel(FullyQualifiedName: "BirdArbitrary", ProviderTypeName: "BirdArbitrary"));
+            new SubtypeModel(FullyQualifiedName: "DogStrategyProvider", ProviderTypeName: "DogStrategyProvider"),
+            new SubtypeModel(FullyQualifiedName: "CatStrategyProvider", ProviderTypeName: "CatStrategyProvider"),
+            new SubtypeModel(FullyQualifiedName: "BirdStrategyProvider", ProviderTypeName: "BirdStrategyProvider"));
 
         return new HierarchyTypeModel(
             FullyQualifiedName: "Animal",
@@ -338,8 +338,8 @@ public sealed class HierarchyStrategyEmitterTests
     private static HierarchyTypeModel BuildGenericHierarchyModel()
     {
         var subtypes = ImmutableArray.Create(
-            new SubtypeModel(FullyQualifiedName: "ListContainerArbitrary", ProviderTypeName: "ListContainerArbitrary"),
-            new SubtypeModel(FullyQualifiedName: "ArrayContainerArbitrary", ProviderTypeName: "ArrayContainerArbitrary"));
+            new SubtypeModel(FullyQualifiedName: "ListContainerStrategyProvider", ProviderTypeName: "ListContainerStrategyProvider"),
+            new SubtypeModel(FullyQualifiedName: "ArrayContainerStrategyProvider", ProviderTypeName: "ArrayContainerStrategyProvider"));
 
         return new HierarchyTypeModel(
             FullyQualifiedName: "Container<T>",

@@ -16,12 +16,12 @@ internal sealed class CON108Analyzer : DiagnosticAnalyzer
 {
     internal static readonly DiagnosticDescriptor Rule = new(
         id: "CON108",
-        title: "Assume.That condition is always true given strategy constraint",
-        messageFormat: "Assume.That condition is always true for parameter '{0}' given strategy '{1}'; remove the redundant assumption",
+        title: "Property.Assume condition is always true given strategy constraint",
+        messageFormat: "Property.Assume condition is always true for parameter '{0}' given strategy '{1}'; remove the redundant assumption",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "The strategy guarantees the parameter already satisfies this condition; the Assume.That call is redundant.");
+        description: "The strategy guarantees the parameter already satisfies this condition; the Property.Assume call is redundant.");
 
     // Maps strategy class name → (operator kind, threshold) that the strategy guarantees.
     private static readonly Dictionary<string, (SyntaxKind Op, int Threshold)> KnownStrategies = new()
@@ -45,7 +45,7 @@ internal sealed class CON108Analyzer : DiagnosticAnalyzer
     {
         var invocation = (InvocationExpressionSyntax)context.Node;
 
-        if (!IsAssumeThat(invocation, context.SemanticModel))
+        if (!IsAssume(invocation, context.SemanticModel))
         {
             return;
         }
@@ -61,7 +61,7 @@ internal sealed class CON108Analyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (!PropertyAttributeHelper.HasPropertyAttribute(method, context.SemanticModel))
+        if (!PropertyTestHelper.HasPropertyTestAttribute(method, context.SemanticModel))
         {
             return;
         }
@@ -94,7 +94,7 @@ internal sealed class CON108Analyzer : DiagnosticAnalyzer
                 continue;
             }
 
-            var strategyName = PropertyAttributeHelper.TryGetFromStrategyTypeName(parameter);
+            var strategyName = PropertyTestHelper.TryGetFromStrategyTypeName(parameter);
             if (strategyName is null)
             {
                 break;
@@ -115,14 +115,14 @@ internal sealed class CON108Analyzer : DiagnosticAnalyzer
         }
     }
 
-    private static bool IsAssumeThat(InvocationExpressionSyntax invocation, SemanticModel model)
+    private static bool IsAssume(InvocationExpressionSyntax invocation, SemanticModel model)
     {
         if (invocation.Expression is not MemberAccessExpressionSyntax memberAccess)
         {
             return false;
         }
 
-        if (memberAccess.Name.Identifier.Text != "That")
+        if (memberAccess.Name.Identifier.Text != "Assume")
         {
             return false;
         }
@@ -130,11 +130,11 @@ internal sealed class CON108Analyzer : DiagnosticAnalyzer
         var info = model.GetSymbolInfo(invocation);
         if (info.Symbol is IMethodSymbol method)
         {
-            return method.ContainingType.ToDisplayString() == "Conjecture.Assume";
+            return method.ContainingType.ToDisplayString() == "Conjecture.Property";
         }
 
         // Fallback when semantic resolution is unavailable
-        return memberAccess.Expression.ToString() == "Assume";
+        return memberAccess.Expression.ToString() == "Property";
     }
 
     // Returns true when the constraint (constraintOp, constraintThreshold) guarantees

@@ -104,7 +104,7 @@ internal sealed class PropertyTestCase : XunitTestCase, ISelfExecutingXunitTestC
                 testInstance = Activator.CreateInstance(TestMethod.TestClass.Class);
             }
 
-            var attribute = methodInfo.GetCustomAttribute<PropertyAttribute>()!;
+            var attribute = methodInfo.GetCustomAttribute<PropertyTestAttribute>()!;
             var settings = SettingsResolver.Resolve(methodInfo, attribute.Overrides, logger);
 
             var dbPath = Path.Combine(settings.DatabasePath, "conjecture.db");
@@ -167,7 +167,7 @@ internal sealed class PropertyTestCase : XunitTestCase, ISelfExecutingXunitTestC
 
                 if (!result.Passed)
                 {
-                    if (settings.ExportReproductionOnFailure && result.Counterexample is not null)
+                    if (settings.ExportReproduction && result.Counterexample is not null)
                     {
                         try
                         {
@@ -186,7 +186,7 @@ internal sealed class PropertyTestCase : XunitTestCase, ISelfExecutingXunitTestC
                                 Conjecture.Internal.TestFramework.Xunit,
                                 DateTimeOffset.UtcNow,
                                 TestCaseHelper.ReturnsBool(methodInfo.ReturnType));
-                            ReproFileBuilder.WriteToFile(context, settings.ReproductionOutputPath);
+                            ReproFileBuilder.WriteToFile(context, settings.ReproductionPath);
                         }
                         catch (Exception ex)
                         {

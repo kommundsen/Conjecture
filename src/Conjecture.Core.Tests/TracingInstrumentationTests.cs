@@ -81,11 +81,11 @@ public sealed class TracingInstrumentationTests
         ConcurrentBag<Activity> activities = [];
         using var listener = CreateCollectingListener(activities);
 
-        ConjectureSettings settings = new() { MaxExamples = 20, Seed = 1UL, Targeting = true };
+        ConjectureSettings settings = new() { MaxExamples = 20, Seed = 1UL, UseTargeting = true };
         await TestRunner.Run(settings, data =>
         {
             var x = Strategy.Integers<int>(0, 100).Generate(data);
-            Target.Maximize(x, "x");
+            Property.Maximize(x, "x");
         });
 
         Assert.Contains(activities, a => a.OperationName == "PropertyTest.Targeting");
@@ -97,7 +97,7 @@ public sealed class TracingInstrumentationTests
         ConcurrentBag<Activity> activities = [];
         using var listener = CreateCollectingListener(activities);
 
-        ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL, Targeting = false };
+        ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL, UseTargeting = false };
         await TestRunner.Run(settings, data =>
         {
             var x = Strategy.Integers<int>(0, 100).Generate(data);

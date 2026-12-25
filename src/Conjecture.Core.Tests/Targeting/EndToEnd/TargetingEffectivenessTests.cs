@@ -27,14 +27,14 @@ public class TargetingEffectivenessTests
             {
                 MaxExamples = 50,
                 Seed = seed,
-                Targeting = true,
+                UseTargeting = true,
                 TargetingProportion = 0.9,
             };
 
             var targetingResult = await TestRunner.Run(targetingSettings, data =>
             {
                 var xs = ListStrategy.Generate(data);
-                Target.Maximize(xs.Count);
+                Property.Maximize(xs.Count);
             });
 
             targetingTotal += targetingResult.TargetingScores!["default"];
@@ -44,7 +44,7 @@ public class TargetingEffectivenessTests
             {
                 MaxExamples = 5,
                 Seed = seed,
-                Targeting = false,
+                UseTargeting = false,
             };
 
             await TestRunner.Run(baselineSettings, data =>
@@ -63,20 +63,20 @@ public class TargetingEffectivenessTests
     [Fact]
     public async Task Minimize_ListSize_WithTargeting_ReachesZero()
     {
-        // Target.Minimize negates the observation. Best score for Minimize(xs.Count)
+        // Property.Minimize negates the observation. Best score for Minimize(xs.Count)
         // is -0 == 0.0 when xs.Count reaches 0 (the minimum possible list size).
         ConjectureSettings settings = new()
         {
             MaxExamples = 100,
             Seed = 1UL,
-            Targeting = true,
+            UseTargeting = true,
             TargetingProportion = 0.5,
         };
 
         var result = await TestRunner.Run(settings, data =>
         {
             var xs = ListStrategy.Generate(data);
-            Target.Minimize(xs.Count);
+            Property.Minimize(xs.Count);
         });
 
         Assert.True(result.Passed);
@@ -99,14 +99,14 @@ public class TargetingEffectivenessTests
             {
                 MaxExamples = 90,
                 Seed = seed,
-                Targeting = true,
+                UseTargeting = true,
                 TargetingProportion = 0.9,
             };
 
             var targetingResult = await TestRunner.Run(targetingSettings, data =>
             {
                 var xs = ListStrategy.Generate(data);
-                Target.Maximize(xs.Count);
+                Property.Maximize(xs.Count);
                 if (xs.Count >= 99)
                 {
                     throw new InvalidOperationException("xs too large");
@@ -122,7 +122,7 @@ public class TargetingEffectivenessTests
             {
                 MaxExamples = 10,
                 Seed = seed,
-                Targeting = false,
+                UseTargeting = false,
             };
 
             var randomResult = await TestRunner.Run(randomSettings, data =>
@@ -153,14 +153,14 @@ public class TargetingEffectivenessTests
         {
             MaxExamples = 200,
             Seed = 1UL,
-            Targeting = true,
+            UseTargeting = true,
             TargetingProportion = 0.5,
         };
 
         var result = await TestRunner.Run(settings, data =>
         {
             var xs = ListStrategy.Generate(data);
-            Target.Maximize(xs.Count);
+            Property.Maximize(xs.Count);
             if (xs.Count > 50)
             {
                 throw new InvalidOperationException("xs too large");
@@ -176,14 +176,14 @@ public class TargetingEffectivenessTests
         {
             MaxExamples = settings.MaxExamples,
             Seed = result.Seed,
-            Targeting = settings.Targeting,
+            UseTargeting = settings.UseTargeting,
             TargetingProportion = settings.TargetingProportion,
         };
 
         var replayResult = await TestRunner.Run(replaySettings, data =>
         {
             var xs = ListStrategy.Generate(data);
-            Target.Maximize(xs.Count);
+            Property.Maximize(xs.Count);
             if (xs.Count > 50)
             {
                 throw new InvalidOperationException("xs too large");

@@ -17,11 +17,11 @@ public class TestRunnerTargetingTests
         {
             MaxExamples = 100,
             Seed = 1UL,
-            Targeting = true,
+            UseTargeting = true,
             TargetingProportion = 0.5,
         };
 
-        var result = await TestRunner.Run(settings, data => Target.Maximize((double)data.NextInteger(0, 100)));
+        var result = await TestRunner.Run(settings, data => Property.Maximize((double)data.NextInteger(0, 100)));
 
         Assert.True(result.Passed);
         Assert.NotNull(result.TargetingScores);
@@ -35,7 +35,7 @@ public class TestRunnerTargetingTests
         {
             MaxExamples = 20,
             Seed = 1UL,
-            Targeting = true,
+            UseTargeting = true,
             TargetingProportion = 0.5,
         };
 
@@ -54,11 +54,11 @@ public class TestRunnerTargetingTests
         {
             MaxExamples = 20,
             Seed = 1UL,
-            Targeting = false,
+            UseTargeting = false,
             TargetingProportion = 0.5,
         };
 
-        var result = await TestRunner.Run(settings, data => Target.Maximize((double)data.NextInteger(0, 100)));
+        var result = await TestRunner.Run(settings, data => Property.Maximize((double)data.NextInteger(0, 100)));
 
         Assert.True(result.Passed);
         Assert.Null(result.TargetingScores);
@@ -72,11 +72,11 @@ public class TestRunnerTargetingTests
         {
             MaxExamples = 20,
             Seed = 1UL,
-            Targeting = true,
+            UseTargeting = true,
             TargetingProportion = 0.5,
         };
 
-        var result = await TestRunner.Run(settings, data => Target.Maximize(42.0, "myscore"));
+        var result = await TestRunner.Run(settings, data => Property.Maximize(42.0, "myscore"));
 
         Assert.NotNull(result.TargetingScores);
         Assert.True(result.TargetingScores.ContainsKey("myscore"));
@@ -90,11 +90,11 @@ public class TestRunnerTargetingTests
         {
             MaxExamples = 100,
             Seed = 1UL,
-            Targeting = true,
+            UseTargeting = true,
             TargetingProportion = 0.5,
         };
 
-        var result = await TestRunner.Run(settings, data => Target.Maximize((double)data.NextInteger(0, 100)));
+        var result = await TestRunner.Run(settings, data => Property.Maximize((double)data.NextInteger(0, 100)));
 
         Assert.Equal(50, result.ExampleCount);
     }
@@ -106,13 +106,13 @@ public class TestRunnerTargetingTests
         {
             MaxExamples = 100,
             Seed = 1UL,
-            Targeting = true,
+            UseTargeting = true,
             TargetingProportion = 0.5,
         };
 
         var result = await TestRunner.Run(settings, data =>
         {
-            Target.Maximize((double)data.NextInteger(0, 100));
+            Property.Maximize((double)data.NextInteger(0, 100));
             throw new InvalidOperationException("always fails");
         });
 

@@ -1,7 +1,6 @@
 #nullable enable
 Conjecture.ConjectureException
-Conjecture.Assume
-static Conjecture.Assume.That(bool condition) -> void
+static Conjecture.Property.Assume(bool condition) -> void
 Conjecture.ConjectureSettings
 Conjecture.ConjectureSettings.MaxExamples.get -> int
 Conjecture.ConjectureSettings.MaxExamples.init -> void
@@ -34,8 +33,8 @@ Conjecture.ConjectureSettingsAttribute.MaxUnsatisfiedRatio.get -> int
 Conjecture.ConjectureSettingsAttribute.MaxUnsatisfiedRatio.init -> void
 Conjecture.ConjectureSettingsAttribute.DatabasePath.get -> string!
 Conjecture.ConjectureSettingsAttribute.DatabasePath.init -> void
-Conjecture.ConjectureSettingsAttribute.Targeting.get -> bool
-Conjecture.ConjectureSettingsAttribute.Targeting.init -> void
+Conjecture.ConjectureSettingsAttribute.UseTargeting.get -> bool
+Conjecture.ConjectureSettingsAttribute.UseTargeting.init -> void
 Conjecture.ConjectureSettingsAttribute.TargetingProportion.get -> double
 Conjecture.ConjectureSettingsAttribute.TargetingProportion.init -> void
 Conjecture.ConjectureSettingsAttribute.Apply(Conjecture.ConjectureSettings! baseline) -> Conjecture.ConjectureSettings!
@@ -45,8 +44,8 @@ Conjecture.IStrategyProvider<T>.Create() -> Conjecture.Strategy<T>!
 Conjecture.FromAttribute<TProvider>
 Conjecture.FromAttribute<TProvider>.FromAttribute() -> void
 Conjecture.FromAttribute<TProvider>.ProviderType.get -> System.Type!
-Conjecture.ArbitraryAttribute
-Conjecture.ArbitraryAttribute.ArbitraryAttribute() -> void
+Conjecture.GenerateStrategyAttribute
+Conjecture.GenerateStrategyAttribute.GenerateStrategyAttribute() -> void
 Conjecture.IStateMachine<TState, TCommand>
 Conjecture.IStateMachine<TState, TCommand>.Commands(TState state) -> System.Collections.Generic.IEnumerable<Conjecture.Strategy<TCommand>!>!
 Conjecture.IStateMachine<TState, TCommand>.InitialState() -> TState
@@ -65,11 +64,10 @@ Conjecture.StateMachineRun<TState>.Steps.get -> System.Collections.Generic.IRead
 Conjecture.StateMachineRun<TState>.FailureStepIndex.get -> int?
 Conjecture.StateMachineRun<TState>.FinalState.get -> TState
 Conjecture.StateMachineRun<TState>.Passed.get -> bool
-Conjecture.Target
-static Conjecture.Target.Maximize(double observation, string! label = "default") -> void
-static Conjecture.Target.Minimize(double observation, string! label = "default") -> void
-Conjecture.ConjectureSettings.Targeting.get -> bool
-Conjecture.ConjectureSettings.Targeting.init -> void
+static Conjecture.Property.Maximize(double observation, string! label = "default") -> void
+static Conjecture.Property.Minimize(double observation, string! label = "default") -> void
+Conjecture.ConjectureSettings.UseTargeting.get -> bool
+Conjecture.ConjectureSettings.UseTargeting.init -> void
 Conjecture.ConjectureSettings.TargetingProportion.get -> double
 Conjecture.ConjectureSettings.TargetingProportion.init -> void
 Conjecture.ConjectureSettings.Logger.get -> Microsoft.Extensions.Logging.ILogger!
@@ -200,12 +198,12 @@ Conjecture.StrategyRegexAttribute.Pattern.get -> string!
 Conjecture.StrategyMaxDepthAttribute
 Conjecture.StrategyMaxDepthAttribute.StrategyMaxDepthAttribute(int maxDepth) -> void
 Conjecture.StrategyMaxDepthAttribute.MaxDepth.get -> int
-Conjecture.ConjectureSettings.Database.get -> bool
-Conjecture.ConjectureSettings.Database.init -> void
-Conjecture.ConjectureSettingsAttribute.Database.get -> bool
-Conjecture.ConjectureSettingsAttribute.Database.init -> void
-Conjecture.ConjectureSettings.ExportReproductionOnFailure.get -> bool
-Conjecture.ConjectureSettings.ExportReproductionOnFailure.init -> void
-Conjecture.ConjectureSettings.ReproductionOutputPath.get -> string!
-Conjecture.ConjectureSettings.ReproductionOutputPath.init -> void
+Conjecture.ConjectureSettings.UseDatabase.get -> bool
+Conjecture.ConjectureSettings.UseDatabase.init -> void
+Conjecture.ConjectureSettingsAttribute.UseDatabase.get -> bool
+Conjecture.ConjectureSettingsAttribute.UseDatabase.init -> void
+Conjecture.ConjectureSettings.ExportReproduction.get -> bool
+Conjecture.ConjectureSettings.ExportReproduction.init -> void
+Conjecture.ConjectureSettings.ReproductionPath.get -> string!
+Conjecture.ConjectureSettings.ReproductionPath.init -> void
 static Conjecture.ConjectureSettings.From(Conjecture.IPropertyTest! attr, Microsoft.Extensions.Logging.ILogger? logger = null) -> Conjecture.ConjectureSettings!

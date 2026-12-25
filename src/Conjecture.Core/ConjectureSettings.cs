@@ -31,7 +31,7 @@ public record ConjectureSettings
     public ulong? Seed { get; init; }
 
     /// <summary>Whether to use the example database. Defaults to <see langword="true"/>.</summary>
-    public bool Database { get; init; } = true;
+    public bool UseDatabase { get; init; } = true;
 
     /// <summary>Optional deadline for each example. When <see langword="null"/> no deadline is enforced.</summary>
     public TimeSpan? Deadline { get; init; }
@@ -44,7 +44,7 @@ public record ConjectureSettings
     } = 200;
 
     /// <summary>Whether to run a targeting phase after generation. Defaults to <see langword="true"/>.</summary>
-    public bool Targeting { get; init; } = true;
+    public bool UseTargeting { get; init; } = true;
 
     /// <summary>Fraction of <see cref="MaxExamples"/> budget allocated to the targeting phase. Must be in [0.0, 1.0). Defaults to 0.5.</summary>
     public double TargetingProportion
@@ -71,10 +71,10 @@ public record ConjectureSettings
     public ILogger Logger { get; init; } = NullLogger.Instance;
 
     /// <summary>Whether to export a reproduction file on test failure. Defaults to <see langword="false"/>.</summary>
-    public bool ExportReproductionOnFailure { get; init; } = false;
+    public bool ExportReproduction { get; init; } = false;
 
     /// <summary>Output path for exported reproduction files. Defaults to <c>.conjecture/repros/</c>.</summary>
-    public string ReproductionOutputPath { get; init; } = ".conjecture/repros/";
+    public string ReproductionPath { get; init; } = ".conjecture/repros/";
 
     /// <summary>Set by test framework adapters to populate the <c>test.name</c> tag on trace spans.</summary>
     internal string? TestName { get; init; }

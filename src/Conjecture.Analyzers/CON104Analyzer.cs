@@ -15,12 +15,12 @@ internal sealed class CON104Analyzer : DiagnosticAnalyzer
 {
     internal static readonly DiagnosticDescriptor Rule = new(
         id: "CON104",
-        title: "Assume.That(false) always skips the example",
-        messageFormat: "Assume.That(false) rejects every example, so the property is never tested",
+        title: "Property.Assume(false) always skips the example",
+        messageFormat: "Property.Assume(false) rejects every example, so the property is never tested",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Assume.That(false) will always skip the current example. This is likely a mistake.");
+        description: "Property.Assume(false) will always skip the current example. This is likely a mistake.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create(Rule);
@@ -41,14 +41,14 @@ internal sealed class CON104Analyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (memberAccess.Name.Identifier.Text != "That")
+        if (memberAccess.Name.Identifier.Text != "Assume")
         {
             return;
         }
 
         var symbolInfo = context.SemanticModel.GetSymbolInfo(invocation);
         if (symbolInfo.Symbol is not IMethodSymbol method ||
-            method.ContainingType.ToDisplayString() != "Conjecture.Assume")
+            method.ContainingType.ToDisplayString() != "Conjecture.Property")
         {
             return;
         }

@@ -8,7 +8,7 @@ using Conjecture.Internal;
 
 namespace Conjecture;
 
-/// <summary>Default settings for all <c>[Property]</c> tests in the assembly. A value on a test's own attribute wins.</summary>
+/// <summary>Default settings for all <c>[PropertyTest]</c> tests in the assembly. A value on a test's own attribute wins.</summary>
 [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = false)]
 public sealed class ConjectureSettingsAttribute : Attribute
 {
@@ -29,10 +29,10 @@ public sealed class ConjectureSettingsAttribute : Attribute
     }
 
     /// <summary>Whether to use the example database. Defaults to <see langword="true"/>.</summary>
-    public bool Database
+    public bool UseDatabase
     {
-        get => overrides.Database ?? true;
-        init => overrides.Database = value;
+        get => overrides.UseDatabase ?? true;
+        init => overrides.UseDatabase = value;
     }
 
     /// <summary>Path to the example database directory. Defaults to <c>.conjecture/examples/</c>.</summary>
@@ -43,10 +43,10 @@ public sealed class ConjectureSettingsAttribute : Attribute
     }
 
     /// <summary>Deadline for each example in milliseconds. 0 means no deadline.</summary>
-    public int DeadlineMs
+    public int DeadlineMilliseconds
     {
-        get => overrides.DeadlineMs ?? 0;
-        init => overrides.DeadlineMs = value;
+        get => overrides.DeadlineMilliseconds ?? 0;
+        init => overrides.DeadlineMilliseconds = value;
     }
 
     /// <summary>Maximum ratio of unsatisfied assumptions. Defaults to 200.</summary>
@@ -57,10 +57,10 @@ public sealed class ConjectureSettingsAttribute : Attribute
     }
 
     /// <summary>Whether to run a targeting phase after generation. Defaults to <see langword="true"/>.</summary>
-    public bool Targeting
+    public bool UseTargeting
     {
-        get => overrides.Targeting ?? true;
-        init => overrides.Targeting = value;
+        get => overrides.UseTargeting ?? true;
+        init => overrides.UseTargeting = value;
     }
 
     /// <summary>Fraction of <see cref="MaxExamples"/> allocated to the targeting phase. Defaults to 0.5.</summary>
@@ -71,17 +71,17 @@ public sealed class ConjectureSettingsAttribute : Attribute
     }
 
     /// <summary>Whether to export a reproduction file on test failure. Defaults to <see langword="false"/>.</summary>
-    public bool ExportReproductionOnFailure
+    public bool ExportReproduction
     {
-        get => overrides.ExportReproductionOnFailure ?? false;
-        init => overrides.ExportReproductionOnFailure = value;
+        get => overrides.ExportReproduction ?? false;
+        init => overrides.ExportReproduction = value;
     }
 
     /// <summary>Output path for exported reproduction files. Defaults to <c>.conjecture/repros/</c>.</summary>
-    public string ReproductionOutputPath
+    public string ReproductionPath
     {
-        get => overrides.ReproductionOutputPath ?? ".conjecture/repros/";
-        init => overrides.ReproductionOutputPath = value;
+        get => overrides.ReproductionPath ?? ".conjecture/repros/";
+        init => overrides.ReproductionPath = value;
     }
 
     /// <summary>Returns a <see cref="ConjectureSettings"/> with explicitly-set values overriding <paramref name="baseline"/>.</summary>

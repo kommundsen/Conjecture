@@ -56,7 +56,7 @@ public class PropertyReturnValueTests
         XunitTestClass testClass = new(typeof(Fixture), collection);
         var methodInfo = typeof(Fixture).GetMethod(methodName)!;
         XunitTestMethod method = new(testClass, methodInfo, []);
-        var attribute = methodInfo.GetCustomAttribute<PropertyAttribute>()!;
+        var attribute = methodInfo.GetCustomAttribute<PropertyTestAttribute>()!;
         var cases = await new PropertyTestCaseDiscoverer()
             .Discover(null!, method, attribute);
         CapturingMessageBus bus = new();
@@ -88,7 +88,7 @@ public class PropertyReturnValueTests
     private sealed class Fixture
 #pragma warning restore xUnit1000
     {
-        [Property(Seed = 1UL, Database = false)]
+        [PropertyTest(Seed = 1UL, UseDatabase = false)]
         public void Void(int x)
         {
             if (x >= 1000)
@@ -97,46 +97,46 @@ public class PropertyReturnValueTests
             }
         }
 
-        [Property(Seed = 1UL, Database = false)]
+        [PropertyTest(Seed = 1UL, UseDatabase = false)]
         public bool Bool(int x)
         {
             return x < 1000;
         }
 
-        [Property(Seed = 1UL, Database = false)]
+        [PropertyTest(Seed = 1UL, UseDatabase = false)]
         public Task<bool> TaskOfBool(int x)
         {
             return Task.FromResult(x < 1000);
         }
 
-        [Property(Seed = 1UL, Database = false)]
+        [PropertyTest(Seed = 1UL, UseDatabase = false)]
         public async ValueTask<bool> ValueTaskOfBool(int x)
         {
             await Task.Yield();
             return x < 1000;
         }
 
-        [Property(Seed = 1UL, Database = false)]
+        [PropertyTest(Seed = 1UL, UseDatabase = false)]
         public async ValueTask<int> ValueTaskThrowsLate(int x)
         {
             await Task.Yield();
             return x < 1000 ? x : throw new InvalidOperationException("too large");
         }
 
-        [Property(Seed = 1UL, Database = false)]
+        [PropertyTest(Seed = 1UL, UseDatabase = false)]
         public bool AlwaysTrue(int x)
         {
             return x == x + 0;
         }
 
-        [Property(Seed = 1UL, Database = false)]
+        [PropertyTest(Seed = 1UL, UseDatabase = false)]
         public async Task<bool> AlwaysTrueAsync(int x)
         {
             await Task.Yield();
             return x == x + 0;
         }
 
-        [Property(Seed = 1UL, Database = false)]
+        [PropertyTest(Seed = 1UL, UseDatabase = false)]
         public async Task<int> ReturnsNumber(int x)
         {
             await Task.Yield();
@@ -144,14 +144,14 @@ public class PropertyReturnValueTests
         }
 
         [Sample(5000)]
-        [Property(Seed = 1UL, Database = false)]
+        [PropertyTest(Seed = 1UL, UseDatabase = false)]
         public bool SampleBool(int x)
         {
             return x != 5000;
         }
 
         [Sample(5000)]
-        [Property(Seed = 1UL, Database = false)]
+        [PropertyTest(Seed = 1UL, UseDatabase = false)]
         public async ValueTask<bool> SampleValueTaskOfBool(int x)
         {
             await Task.Yield();

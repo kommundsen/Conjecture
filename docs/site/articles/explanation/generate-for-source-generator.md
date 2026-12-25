@@ -16,19 +16,19 @@ Reflection works — but it has three costs that source generation avoids:
 
 ## How the generator works
 
-When the Roslyn incremental generator sees `[Arbitrary]` on a `partial` type, it performs three steps at build time:
+When the Roslyn incremental generator sees `[GenerateStrategy]` on a `partial` type, it performs three steps at build time:
 
 **1. Type model extraction.** The generator reads the type's constructor — primary constructor for records, most-accessible constructor for classes and structs. It maps each parameter to a strategy expression using the primitive mapping table, respecting `[StrategyRange]`, `[StrategyStringLength]`, `[StrategyRegex]`, and `[StrategyMaxDepth]` attributes.
 
 **2. Code emission.** The generator emits two things alongside the type:
-- An `IStrategyProvider<T>` implementation (e.g. `OrderArbitrary`) that calls `Strategy.Compose` with the resolved strategies.
+- An `IStrategyProvider<T>` implementation (e.g. `OrderStrategyProvider`) that calls `Strategy.Compose` with the resolved strategies.
 - An override-aware variant (`CreateWithOverrides`) that accepts a `ForConfiguration<T>` and substitutes overridden properties.
 
 A typical emission for `Order(Guid Id, string Customer, decimal Total)` looks like:
 
 ```csharp
 // Auto-generated
-internal sealed class OrderArbitrary : IStrategyProvider<Order>
+internal sealed class OrderStrategyProvider : IStrategyProvider<Order>
 {
     public Strategy<Order> Create() =>
         Strategy.Compose<Order>(ctx => new Order(
@@ -48,11 +48,11 @@ internal sealed class OrderArbitrary : IStrategyProvider<Order>
 
 ```csharp
 [ModuleInitializer]
-internal static void RegisterOrderArbitrary()
+internal static void RegisterOrderStrategyProvider()
 {
-    StrategyRegistry.Register(typeof(Order), static () => new OrderArbitrary());
+    StrategyRegistry.Register(typeof(Order), static () => new OrderStrategyProvider());
     StrategyRegistry.RegisterOverride(typeof(Order),
-        static cfg => OrderArbitrary.CreateWithOverrides((ForConfiguration<Order>)cfg));
+        static cfg => OrderStrategyProvider.CreateWithOverrides((ForConfiguration<Order>)cfg));
 }
 ```
 
@@ -84,20 +84,20 @@ Strategy<StateMachineRun<ShopState>> runs =
     Strategy.StateMachine<ShopMachine, ShopState, ShopCommand>();
 ```
 
-For `[Property]` parameters, `[From<OrderArbitrary>]` is the idiomatic shorthand — it passes `new OrderArbitrary().Create()` as the parameter strategy. `Strategy.For<T>()` gives you the same strategy as an expression when you need to compose it or pass it around.
+For `[PropertyTest]` parameters, `[From<OrderStrategyProvider>]` is the idiomatic shorthand — it passes `new OrderStrategyProvider().Create()` as the parameter strategy. `Strategy.For<T>()` gives you the same strategy as an expression when you need to compose it or pass it around.
 
 > [!NOTE]
-> CON105 fires when a `[Property]` parameter's type has an `[Arbitrary]` provider but `[From<T>]` is absent. The analyzer nudges you toward the declarative style, but there is no behavioral difference between `[From<OrderArbitrary>]` and building the strategy manually with `Strategy.For<Order>()`.
+> CON105 fires when a `[PropertyTest]` parameter's type has a `[GenerateStrategy]` provider but `[From<T>]` is absent. The analyzer nudges you toward the declarative style, but there is no behavioral difference between `[From<OrderStrategyProvider>]` and building the strategy manually with `Strategy.For<Order>()`.
 
 ## The registry and AOT
 
 `StrategyRegistry` is public only because generated code in your assembly has to call it. It has its own namespace, `Conjecture.Generated`, so it doesn't show up next to the types you use. It holds two `ConcurrentDictionary<Type, Func<...>>` fields. The dictionaries use `Type` as the key rather than a generic type parameter, which is AOT-safe: no `MakeGenericType`, no `MethodInfo.Invoke`, no `Activator.CreateInstance`.
 
-The generated factories are `static` lambdas (`static () => new OrderArbitrary()`). `static` lambdas are compiler-lowered to static methods, so they produce no closures and hold no references that would confuse the trimmer.
+The generated factories are `static` lambdas (`static () => new OrderStrategyProvider()`). `static` lambdas are compiler-lowered to static methods, so they produce no closures and hold no references that would confuse the trimmer.
 
 ## Further reading
 
 - [How to use Strategy.For&lt;T&gt;()](../how-to/use-generate-for.md) — step-by-step recipes
 - [Reference: Strategy.For&lt;T&gt;()](../reference/generate-for.md) — attribute table, primitive mapping, diagnostics
-- [How to use source generators](../how-to/use-source-generators.md) — `[Arbitrary]` basics
+- [How to use source generators](../how-to/use-source-generators.md) — `[GenerateStrategy]` basics
 - [Understanding sealed hierarchy strategies](sealed-hierarchy-strategies.md) — hierarchy mode for abstract types

@@ -97,7 +97,7 @@ internal static class TypeModelExtractor
             mode = ConstructionMode.ObjectInitializer;
         }
 
-        // Detect mutual recursion: if any [Arbitrary] member type (not self-recursive) references
+        // Detect mutual recursion: if any [GenerateStrategy] member type (not self-recursive) references
         // back to the current type, and neither has [StrategyMaxDepth], emit CON313.
         if (maxDepth < 0)
         {
@@ -308,7 +308,7 @@ internal static class TypeModelExtractor
                 warnings.Add(Diagnostic.Create(DiagnosticDescriptors.Con202, loc, param.Name, typeName));
             }
 
-            if (kind == MemberGenerationKind.ArbitraryReference && param.Type is INamedTypeSymbol refNamed)
+            if (kind == MemberGenerationKind.GenerateStrategyReference && param.Type is INamedTypeSymbol refNamed)
             {
                 arbitraryRefSymbols.Add(refNamed);
             }
@@ -358,7 +358,7 @@ internal static class TypeModelExtractor
                 warnings.Add(Diagnostic.Create(DiagnosticDescriptors.Con202, loc, prop.Name, typeName));
             }
 
-            if (kind == MemberGenerationKind.ArbitraryReference && prop.Type is INamedTypeSymbol refNamed)
+            if (kind == MemberGenerationKind.GenerateStrategyReference && prop.Type is INamedTypeSymbol refNamed)
             {
                 arbitraryRefSymbols.Add(refNamed);
             }
@@ -710,11 +710,11 @@ internal static class TypeModelExtractor
             return (MemberGenerationKind.Dictionary, keyFqn + "|" + valFqn);
         }
 
-        if (type is INamedTypeSymbol namedType && SymbolHelpers.HasArbitraryAttribute(namedType))
+        if (type is INamedTypeSymbol namedType && SymbolHelpers.HasGenerateStrategyAttribute(namedType))
         {
             return recursionStack.Contains(typeFqn)
                 ? (MemberGenerationKind.Recursive, "")
-                : (MemberGenerationKind.ArbitraryReference, "");
+                : (MemberGenerationKind.GenerateStrategyReference, "");
         }
 
         if (providerRegistry is not null && providerRegistry.TryGetValue(typeFqn, out var providerFqn))

@@ -13,7 +13,7 @@ namespace Conjecture.Xunit.V3.Tests;
 /// <summary>
 /// Integration tests verifying the xUnit v3 adapter exposes the repro-export
 /// surface and that the underlying ReproFileBuilder + TestRunner pipeline writes
-/// a .cs file when the property fails and ExportReproductionOnFailure is true.
+/// a .cs file when the property fails and ExportReproduction is true.
 /// </summary>
 public class ReproExportIntegrationTests
 {
@@ -29,21 +29,21 @@ public class ReproExportIntegrationTests
     }
 
     [Fact]
-    public void PropertyAttribute_ExportReproductionOnFailure_DefaultIsFalse()
+    public void PropertyTestAttribute_ExportReproduction_DefaultIsFalse()
     {
-        PropertyAttribute attr = new();
-        Assert.False(attr.ExportReproductionOnFailure);
+        PropertyTestAttribute attr = new();
+        Assert.False(attr.ExportReproduction);
     }
 
     [Fact]
-    public void PropertyAttribute_ReproductionOutputPath_DefaultIsConjecturePath()
+    public void PropertyTestAttribute_ReproductionPath_DefaultIsConjecturePath()
     {
-        PropertyAttribute attr = new();
-        Assert.Equal(".conjecture/repros/", attr.ReproductionOutputPath);
+        PropertyTestAttribute attr = new();
+        Assert.Equal(".conjecture/repros/", attr.ReproductionPath);
     }
 
     [Fact]
-    public async Task ExportReproductionOnFailureTrue_FailingProperty_WritesCsFile()
+    public async Task ExportReproductionTrue_FailingProperty_WritesCsFile()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         Directory.CreateDirectory(tempDir);
@@ -53,8 +53,8 @@ public class ReproExportIntegrationTests
             {
                 MaxExamples = 50,
                 Seed = 1UL,
-                ExportReproductionOnFailure = true,
-                ReproductionOutputPath = tempDir,
+                ExportReproduction = true,
+                ReproductionPath = tempDir,
             };
             var parameters = Params(nameof(IntProperty));
 
@@ -81,7 +81,7 @@ public class ReproExportIntegrationTests
                 TestFramework.Xunit,
                 DateTimeOffset.UtcNow);
 
-            ReproFileBuilder.WriteToFile(context, settings.ReproductionOutputPath);
+            ReproFileBuilder.WriteToFile(context, settings.ReproductionPath);
             var files = Directory.GetFiles(tempDir, "*.cs");
             Assert.NotEmpty(files);
         }

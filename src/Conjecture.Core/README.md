@@ -19,7 +19,7 @@ using Conjecture;
 
 public class ListTests
 {
-    [Property]
+    [PropertyTest]
     public bool ReversingTwiceIsIdentity(List<int> xs)
     {
         IEnumerable<int> reversed = xs.AsEnumerable().Reverse().Reverse();
@@ -40,7 +40,7 @@ public sealed class SmallPositiveInt : IStrategyProvider<int>
 
 public class MathTests
 {
-    [Property]
+    [PropertyTest]
     public bool AdditionIsCommutative([From<SmallPositiveInt>] int a, [From<SmallPositiveInt>] int b)
     {
         return a + b == b + a;

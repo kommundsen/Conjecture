@@ -15,12 +15,12 @@ internal sealed class CON105Analyzer : DiagnosticAnalyzer
 {
     internal static readonly DiagnosticDescriptor Rule = new(
         id: "CON105",
-        title: "[Arbitrary] provider exists but [From<T>] not used",
-        messageFormat: "Parameter '{0}' of type '{1}' has an [Arbitrary] provider; use [From<{1}Arbitrary>] to opt in",
+        title: "[GenerateStrategy] provider exists but [From<T>] not used",
+        messageFormat: "Parameter '{0}' of type '{1}' has a [GenerateStrategy] provider; use [From<{1}StrategyProvider>] to opt in",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
-        description: "When a type is decorated with [Arbitrary], its generated provider should be referenced explicitly via [From<T>] on the parameter.");
+        description: "When a type is decorated with [GenerateStrategy], its generated provider should be referenced explicitly via [From<T>] on the parameter.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create(Rule);
@@ -36,7 +36,7 @@ internal sealed class CON105Analyzer : DiagnosticAnalyzer
     {
         var method = (MethodDeclarationSyntax)context.Node;
 
-        if (!PropertyAttributeHelper.HasPropertyAttribute(method, context.SemanticModel))
+        if (!PropertyTestHelper.HasPropertyTestAttribute(method, context.SemanticModel))
         {
             return;
         }
@@ -53,12 +53,12 @@ internal sealed class CON105Analyzer : DiagnosticAnalyzer
                 continue;
             }
 
-            if (!PropertyAttributeHelper.HasArbitraryAttribute(typeSymbol))
+            if (!PropertyTestHelper.HasGenerateStrategyAttribute(typeSymbol))
             {
                 continue;
             }
 
-            if (PropertyAttributeHelper.HasFromAttribute(param, context.SemanticModel))
+            if (PropertyTestHelper.HasFromAttribute(param, context.SemanticModel))
             {
                 continue;
             }

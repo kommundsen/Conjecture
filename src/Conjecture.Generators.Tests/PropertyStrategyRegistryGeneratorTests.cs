@@ -15,25 +15,25 @@ namespace Conjecture.Generators.Tests;
 
 /// <summary>
 /// Tests for <see cref="PropertyStrategyRegistryGenerator"/>, which emits an AOT-safe
-/// <c>ConjectureStrategyRegistry.g.cs</c> for any <c>[Property]</c> method whose parameter
+/// <c>ConjectureStrategyRegistry.g.cs</c> for any <c>[PropertyTest]</c> method whose parameter
 /// types have a known <c>IStrategyProvider&lt;T&gt;</c> in the referenced assemblies.
 /// </summary>
 public sealed class PropertyStrategyRegistryGeneratorTests
 {
-    // Stubs Conjecture.PropertyAttribute in source — the real assembly is not
+    // Stubs Conjecture.PropertyTestAttribute in source — the real assembly is not
     // referenced by the generator test project, so there is no duplicate-type conflict.
     // Implements IPropertyTest so the generator's interface-based detection fires.
-    private const string PropertyAttributeStub = """
+    private const string PropertyTestAttributeStub = """
         namespace Conjecture
         {
             [System.AttributeUsage(System.AttributeTargets.Method)]
-            public sealed class PropertyAttribute : System.Attribute, global::Conjecture.IPropertyTest
+            public sealed class PropertyTestAttribute : System.Attribute, global::Conjecture.IPropertyTest
             {
                 public int MaxExamples { get; set; }
                 public ulong Seed { get; set; }
-                public bool Database { get; set; }
-                public int DeadlineMs { get; set; }
-                public bool Targeting { get; set; }
+                public bool UseDatabase { get; set; }
+                public int DeadlineMilliseconds { get; set; }
+                public bool UseTargeting { get; set; }
                 public double TargetingProportion { get; set; }
             }
         }
@@ -48,7 +48,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
             {
                 public class PropertyTests
                 {
-                    [Property]
+                    [PropertyTest]
                     public void ClockTest(System.TimeProvider clock) { }
                 }
             }
@@ -68,7 +68,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
             {
                 public class PropertyTests
                 {
-                    [Property]
+                    [PropertyTest]
                     public void ClockTest(System.TimeProvider clock) { }
                 }
             }
@@ -88,7 +88,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
             {
                 public class PropertyTests
                 {
-                    [Property]
+                    [PropertyTest]
                     public void ClockTest(System.TimeProvider clock) { }
                 }
             }
@@ -108,7 +108,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
             {
                 public class PropertyTests
                 {
-                    [Property]
+                    [PropertyTest]
                     public void ClockTest(System.TimeProvider clock) { }
                 }
             }
@@ -146,7 +146,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
             {
                 public class PropertyTests
                 {
-                    [Property]
+                    [PropertyTest]
                     public void SimpleTest(int x, string y) { }
                 }
             }
@@ -166,7 +166,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
             {
                 public class PropertyTests
                 {
-                    [Property]
+                    [PropertyTest]
                     public void ClockTest(System.TimeProvider clock) { }
                 }
             }
@@ -204,7 +204,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
         [
             MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
             MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
-            MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
+            MetadataReference.CreateFromFile(typeof(Conjecture.GenerateStrategyAttribute).Assembly.Location),
             MetadataReference.CreateFromFile(typeof(Conjecture.IPropertyTest).Assembly.Location),
         ];
 
@@ -213,7 +213,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
             references.Add(ExternalProviderLibrary.Reference);
         }
 
-        List<SyntaxTree> trees = [CSharpSyntaxTree.ParseText(PropertyAttributeStub)];
+        List<SyntaxTree> trees = [CSharpSyntaxTree.ParseText(PropertyTestAttributeStub)];
         if (source.Length > 0)
         {
             trees.Add(CSharpSyntaxTree.ParseText(source));

@@ -9,7 +9,7 @@ Chain extension methods on `Strategy.DateTimeOffsets()` to target problematic ti
 ```csharp
 using Conjecture;
 
-[Property]
+[PropertyTest]
 public bool MidnightRollover_HandledCorrectly(int x)
 {
     DateTimeOffset dt = Strategy.DateTimeOffsets().NearMidnight().Sample();
@@ -39,7 +39,7 @@ Generate clocks that disagree by at most five seconds, for tests of distributed 
 ```csharp
 using Microsoft.Extensions.Time.Testing;
 
-[Property]
+[PropertyTest]
 public bool LeaderElection_ConvergesUnderSkew(int x)
 {
     var clocks = Strategy.SkewedClocks(3, TimeSpan.FromSeconds(5), start => new FakeTimeProvider(start)).Sample();
@@ -63,7 +63,7 @@ public sealed class ClockProvider : IStrategyProvider<FakeTimeProvider>
     }
 }
 
-[Property]
+[PropertyTest]
 public bool Scheduler_FiresOnTime([From<ClockProvider>] FakeTimeProvider clock)
 {
     Scheduler scheduler = new(clock);

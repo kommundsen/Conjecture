@@ -4,15 +4,15 @@
 namespace Conjecture;
 
 /// <summary>
-/// Optional interface for <c>[Property]</c> attributes that support exporting
+/// Optional interface for <c>[PropertyTest]</c> attributes that support exporting
 /// reproduction files on test failure. Implement alongside <see cref="IPropertyTest"/>
 /// to opt in to this capability.
 /// </summary>
 internal interface IReproductionExport
 {
     /// <summary>Whether to export a reproduction file when the test fails.</summary>
-    bool ExportReproductionOnFailure { get; }
+    bool ExportReproduction { get; }
 
     /// <summary>Output path for exported reproduction files.</summary>
-    string ReproductionOutputPath { get; }
+    string ReproductionPath { get; }
 }
