@@ -18,6 +18,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 - `[assembly: ConjectureSettings]` now applies to every `[Property]` test. It did nothing before, so **an attribute you already have starts to count**. A value on the test wins, also when it equals the default (#727)
 - `Seed = 0` on `[Property]` is a real seed. Leave `Seed` out for a random one (#727)
+- `[StrategyRegex]` on a member of an `[Arbitrary]` type now gives strings that match the pattern. It did nothing before. It needs the package `Conjecture.Regex`, and the build says so if it's missing (CON206) (#728)
 
 ### Changed
 

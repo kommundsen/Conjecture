@@ -5,6 +5,8 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 
+using Conjecture.Core;
+
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -103,6 +105,41 @@ public sealed class ConstraintAttributeTests
         Assert.Contains("Strategy.Integers<int>()", text);
     }
 
+    [Theory]
+    [InlineData("""[StrategyRegex(@"^\d"" ?$")] string Code""")]
+    [InlineData("""[property: StrategyRegex(@"^\d"" ?$")] string Code""")]
+    public void StrategyRegex_WithRegexPackage_EmitsMatchingThatCompiles(string parameter)
+    {
+        var (trees, output, diagnostics) = RunGenerator(
+            $"""
+            using Conjecture.Core;
+            namespace MyApp;
+            [Arbitrary] public partial record R({parameter});
+            """,
+            MetadataReference.CreateFromFile(typeof(RegexStrategyExtensions).Assembly.Location));
+
+        Assert.Empty(diagnostics);
+        Assert.Contains("""Matching("^\\d\" ?$")""", trees.Single().GetText().ToString());
+        Assert.DoesNotContain(output.GetDiagnostics(), d => d.Severity == DiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public void StrategyRegex_WithoutRegexPackage_ReportsCon206()
+    {
+        var (trees, _, diagnostics) = RunGenerator(
+            """
+            using Conjecture.Core;
+            namespace MyApp;
+            [Arbitrary] public partial record R([StrategyRegex("^a+$")] string Code);
+            """);
+
+        var error = Assert.Single(diagnostics);
+        Assert.Equal("CON206", error.Id);
+        Assert.Equal(DiagnosticSeverity.Error, error.Severity);
+        Assert.Contains("Conjecture.Regex", error.GetMessage());
+        Assert.Empty(trees);
+    }
+
     private static string GetGeneratedText(string source, string fileName)
     {
         (var trees, _, _) = RunGenerator(source);
@@ -112,7 +149,9 @@ public sealed class ConstraintAttributeTests
         return tree.GetText().ToString();
     }
 
-    private static (ImmutableArray<SyntaxTree> GeneratedTrees, Compilation Output, ImmutableArray<Diagnostic> GeneratorDiagnostics) RunGenerator(string source)
+    private static (ImmutableArray<SyntaxTree> GeneratedTrees, Compilation Output, ImmutableArray<Diagnostic> GeneratorDiagnostics) RunGenerator(
+        string source,
+        params MetadataReference[] extraReferences)
     {
         var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
         var inputCompilation = CSharpCompilation.Create(
@@ -123,7 +162,9 @@ public sealed class ConstraintAttributeTests
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.ComponentModel.DataAnnotations.dll")),
+                MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Text.RegularExpressions.dll")),
                 MetadataReference.CreateFromFile(typeof(Conjecture.Core.ArbitraryAttribute).Assembly.Location),
+                .. extraReferences,
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,

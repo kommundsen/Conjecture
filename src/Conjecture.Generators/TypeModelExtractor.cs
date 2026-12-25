@@ -315,8 +315,9 @@ internal static class TypeModelExtractor
 
             (var rMin, var rMax, var sMin, var sMax, var required) = ReadConstraints(param, containingType);
             var effectiveNullable = isNullable && !(required && param.Type.IsReferenceType);
+            var pattern = ReadRegexPattern(param, containingType, warnings);
 
-            builder.Add(new(param.Name, typeName, effectiveNullable, kind, innerFqn, rMin, rMax, sMin, sMax));
+            builder.Add(new(param.Name, typeName, effectiveNullable, kind, innerFqn, rMin, rMax, sMin, sMax, pattern));
         }
 
         return builder.ToImmutable();
@@ -364,8 +365,9 @@ internal static class TypeModelExtractor
 
             (var rMin, var rMax, var sMin, var sMax, var required) = ReadConstraints(prop);
             var effectiveNullable = isNullable && !(required && prop.Type.IsReferenceType);
+            var pattern = ReadRegexPattern(prop, symbol, warnings);
 
-            builder.Add(new(prop.Name, typeName, effectiveNullable, kind, innerFqn, rMin, rMax, sMin, sMax));
+            builder.Add(new(prop.Name, typeName, effectiveNullable, kind, innerFqn, rMin, rMax, sMin, sMax, pattern));
         }
 
         return builder.ToImmutable();
@@ -392,17 +394,7 @@ internal static class TypeModelExtractor
         // some attributes targeting [property:] end up there.
         if (memberSymbol is IParameterSymbol paramSym && containingType is not null)
         {
-            IPropertySymbol? synthProp = null;
-            foreach (var member in containingType.GetMembers())
-            {
-                if (member is IPropertySymbol prop
-                    && string.Equals(prop.Name, paramSym.Name, StringComparison.Ordinal))
-                {
-                    synthProp = prop;
-                    break;
-                }
-            }
-
+            var synthProp = FindProperty(containingType, paramSym.Name);
             if (synthProp is not null)
             {
                 ApplyAttributeConstraints(
@@ -413,6 +405,62 @@ internal static class TypeModelExtractor
         }
 
         return (rangeMin, rangeMax, strMin, strMax, required);
+    }
+
+    private static IPropertySymbol? FindProperty(INamedTypeSymbol type, string name)
+    {
+        foreach (var member in type.GetMembers(name))
+        {
+            if (member is IPropertySymbol property)
+            {
+                return property;
+            }
+        }
+
+        return null;
+    }
+
+    private static string? ReadRegexPattern(ISymbol memberSymbol, INamedTypeSymbol containingType, List<Diagnostic> diagnostics)
+    {
+        var pattern = FindRegexPattern(memberSymbol)
+            ?? (memberSymbol is IParameterSymbol && FindProperty(containingType, memberSymbol.Name) is { } property
+                ? FindRegexPattern(property)
+                : null);
+
+        if (pattern is not null && !ReferencesRegexPackage(containingType))
+        {
+            var location = memberSymbol.Locations.Length > 0 ? memberSymbol.Locations[0] : Location.None;
+            diagnostics.Add(Diagnostic.Create(DiagnosticDescriptors.Con206, location, memberSymbol.Name));
+        }
+
+        return pattern;
+    }
+
+    private static string? FindRegexPattern(ISymbol symbol)
+    {
+        foreach (var attribute in symbol.GetAttributes())
+        {
+            if (attribute.AttributeClass?.ToDisplayString() == "Conjecture.Core.StrategyRegexAttribute"
+                && attribute.ConstructorArguments.Length == 1)
+            {
+                return attribute.ConstructorArguments[0].Value as string;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool ReferencesRegexPackage(INamedTypeSymbol type)
+    {
+        foreach (var assembly in type.ContainingModule.ReferencedAssemblies)
+        {
+            if (assembly.Name == "Conjecture.Regex")
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static void ApplyAttributeConstraints(

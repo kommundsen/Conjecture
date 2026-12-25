@@ -18,8 +18,17 @@ public partial record SelfLabel(string Text);
 [Arbitrary]
 public partial record SelfEvent(SelfLabel Label, bool Active);
 
+[Arbitrary]
+public partial record SelfCode([StrategyRegex("^[A-Z]{2}-[0-9]{3}$")] string Value);
+
 public class GeneratorSelfTests
 {
+    [Property(MaxExamples = 50)]
+    public void GeneratedRecord_StrategyRegexMember_MatchesPattern(SelfCode code)
+    {
+        Assert.Matches("^[A-Z]{2}-[0-9]{3}$", code.Value);
+    }
+
     [Property(MaxExamples = 20, Seed = 1UL)]
     public void GeneratedRecord_UsedAsPropertyParameter_GeneratesValidInstances(SelfPoint p)
     {

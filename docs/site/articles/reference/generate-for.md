@@ -92,7 +92,7 @@ public partial record PhoneNumber(
     [StrategyRegex(@"^\+\d{7,15}$")] string Value);
 ```
 
-If `Conjecture.Regex` is not referenced, the generator emits **CON202** and falls back to unconstrained strings.
+If the project doesn't reference `Conjecture.Regex`, the build fails with **CON206**. When a member also has `[StrategyStringLength]`, the pattern wins.
 
 ### `[StrategyMaxDepth]`
 
@@ -233,5 +233,5 @@ public partial record Parent(Child? Child);
 
 - [How to use Strategy.For&lt;T&gt;()](../how-to/use-generate-for.md) — step-by-step recipes
 - [Understanding Strategy.For&lt;T&gt;() source generation](../explanation/generate-for-source-generator.md) — design rationale and registry mechanics
-- [Reference: Analyzers](analyzers.md) — CON200–CON202, CON205, CON300–CON302 (type-declaration diagnostics)
+- [Reference: Analyzers](analyzers.md) — CON200–CON202, CON205–CON206, CON300–CON302 (type-declaration diagnostics)
 - [Reference: Attributes](attributes.md) — `[Arbitrary]`, `[From<T>]`, `[FromMethod]`
