@@ -1,7 +1,7 @@
 # 0059. Conjecture.Interactions + Conjecture.Http — transport-agnostic interaction foundation
 
 **Date:** 2026-04-23
-**Status:** Superseded by [0067](0067-focus-on-five-packages.md)
+**Status:** Superseded by [0067](0067-focus-on-four-packages.md)
 
 ## Context
 

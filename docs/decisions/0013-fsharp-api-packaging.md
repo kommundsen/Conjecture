@@ -1,7 +1,7 @@
 # 0013. F# API Packaging
 
 **Date:** 2026-03-25
-**Status:** Superseded by [0067](0067-focus-on-five-packages.md)
+**Status:** Superseded by [0067](0067-focus-on-four-packages.md)
 
 ## Context
 

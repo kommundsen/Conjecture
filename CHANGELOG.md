@@ -24,11 +24,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - A property that rejects every example now fails. It passed before, without testing anything, so **a test that was green may turn red** (#741)
 - `DeadlineMs` counts each example, as the docs say, and not the whole run. The message names the limit (#741)
 - Traces of `[Property]` tests have the tags `test.name` and `test.class.name`, as the docs already said (#729)
+- `SkewedClocks` and `NearDstTransition` give the same values when a seed is replayed later. They used today's date before (#747)
+- `TimeZones(preferDst: true)` and `IanaTimeZoneIds(preferDst: true)` no longer return zones that gave up daylight saving time, such as Moscow (#747)
 
 ### Changed
 
 - **All types are in the namespace `Conjecture`.** Replace `using Conjecture.Core;`, `Conjecture.Time`, `Conjecture.Regex`, `Conjecture.Xunit.V3`, `Conjecture.NUnit` and `Conjecture.MSTest` with `using Conjecture;`. The packages keep their names, and so do the trace source and the meter, `Conjecture.Core`. Only `ShrinkTrace` and its steps are apart, in `Conjecture.Interactive` (#730)
 - The regex strategies are part of `Conjecture.Core`, so `Conjecture.Regex` gets no new version. Remove the package. (#743)
+- The time strategies are part of `Conjecture.Core` too, so `Conjecture.Time` gets no new version. Remove the package. Core doesn't bring `FakeTimeProvider` along: the clock strategies work with any clock, and you pass a function that creates one. Add `Microsoft.Extensions.TimeProvider.Testing` to your test project if you use `FakeTimeProvider` (#747):
+  - `ClockSet(3, maxSkew)` → `SkewedClocks(3, maxSkew, start => new FakeTimeProvider(start))`
+  - `ClockWithAdvances(5, maxJump)` → `ClocksWithAdvances(5, maxJump, start => new FakeTimeProvider(start))`
+  - `AdvancingClocks(maxJump)` → `Clocks(start => new FakeTimeProvider(start))`. The start is between 2000 and 2050
+  - `TimeZone()` → `TimeZones()`, which now picks from zones that exist on every system. `IanaZoneIds` → `IanaTimeZoneIds`, `WindowsZoneIds` → `WindowsTimeZoneIds`
+  - `NearLeapYear` → `NearLeapDay`, `RecurringEventSample` → `RecurringEventSeries`
+  - A `TimeProvider` parameter no longer gets a value by itself. Use `[From<T>]` with your own provider
 - `IStrategyFormatter<T>` is now `IValueFormatter<T>`. It and `IStrategyProvider<T>` show up in IntelliSense (#729)
 - Generated code registers itself with `Conjecture.Generated.StrategyRegistry`, which replaces `GenerateForRegistry`, `ConjectureStrategyRegistrar` and `PartialConstructorContext`. Rebuild projects that have `[Arbitrary]` types (#729)
 - `[assembly: ConjectureSettings]` also takes `Seed`, `DeadlineMs`, `ExportReproductionOnFailure` and `ReproductionOutputPath` (#727)

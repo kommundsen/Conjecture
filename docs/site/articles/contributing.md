@@ -30,8 +30,6 @@ src/
 ├── Conjecture.NUnit.Tests      # NUnit adapter tests
 ├── Conjecture.MSTest           # MSTest adapter
 ├── Conjecture.MSTest.Tests     # MSTest adapter tests
-├── Conjecture.Time             # TimeProvider strategies (Conjecture.Time package)
-├── Conjecture.Time.Tests       # Time strategy tests
 ├── Conjecture.SelfTests        # Dogfooding (tests Conjecture with Conjecture)
 └── Conjecture.Benchmarks       # BenchmarkDotNet performance tests
 ```

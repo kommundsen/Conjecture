@@ -5,7 +5,7 @@ using System.Globalization;
 
 using Conjecture;
 
-namespace Conjecture.Time.Tests;
+namespace Conjecture.Core.Tests.Strategies;
 
 file sealed class DateTimeWithNonGregorianCultureProvider : IStrategyProvider<(DateTime, CultureInfo)>
 {

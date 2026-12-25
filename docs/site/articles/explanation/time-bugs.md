@@ -49,7 +49,7 @@ In distributed systems, each node's `DateTimeOffset.UtcNow` is not identical. NT
 - Token expiry checks that rely on clock monotonicity.
 - Rate limiters that bucket requests by minute and silently allow extra requests at minute boundaries.
 
-These bugs are untestable with `DateTime.UtcNow` because the test process has a single clock. `Strategy.ClockSet(nodeCount, maxSkew)` generates a cluster of `FakeTimeProvider` instances with bounded pairwise skew, and `Strategy.ClockWithAdvances(advanceCount, maxJump, allowBackward: true)` generates adversarial clock sequences including backward jumps.
+These bugs are untestable with `DateTime.UtcNow` because the test process has a single clock. `Strategy.SkewedClocks(count, maxSkew, create)` generates clocks that disagree by at most `maxSkew`, and `Strategy.ClocksWithAdvances(advanceCount, maxJump, create, allowBackward: true)` generates a clock with steps to move it by, including backward jumps. `create` makes the clock from its start, such as `start => new FakeTimeProvider(start)`.
 
 ## Non-Gregorian calendars expose hidden assumptions
 

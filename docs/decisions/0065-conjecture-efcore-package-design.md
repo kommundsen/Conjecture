@@ -1,7 +1,7 @@
 # 0065. Conjecture.EFCore package design
 
 **Date:** 2026-04-27
-**Status:** Superseded by [0067](0067-focus-on-five-packages.md)
+**Status:** Superseded by [0067](0067-focus-on-four-packages.md)
 
 ## Context
 

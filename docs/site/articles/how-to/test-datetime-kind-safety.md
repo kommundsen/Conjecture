@@ -2,9 +2,6 @@
 
 `DateTime.Kind` silently changes how a value is interpreted. ORMs, JSON serialisers, and HTTP clients that assume `Kind == Utc` produce incorrect results when passed a `Local` or `Unspecified` value — and these bugs are invisible at the call site.
 
-> [!NOTE]
-> Requires the `Conjecture.Time` NuGet package.
-
 ## Fuzz all three kinds
 
 `.WithKinds()` generates each `DateTime` value paired with a randomly chosen `DateTimeKind`, covering `Utc`, `Local`, and `Unspecified` uniformly:

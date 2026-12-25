@@ -190,14 +190,14 @@ public sealed class PropertyStrategyRegistryGeneratorTests
 
     private static (ImmutableArray<SyntaxTree> GeneratedTrees, Compilation Output, ImmutableArray<Diagnostic> GeneratorDiagnostics) RunGenerator(string source)
     {
-        var inputCompilation = CreateCompilation(source, includeTime: true);
+        var inputCompilation = CreateCompilation(source, includeLibrary: true);
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new PropertyStrategyRegistryGenerator());
         var result = driver.RunGenerators(inputCompilation).GetRunResult();
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);
         return (result.GeneratedTrees, outputCompilation, result.Diagnostics);
     }
 
-    private static CSharpCompilation CreateCompilation(string source, bool includeTime = false)
+    private static CSharpCompilation CreateCompilation(string source, bool includeLibrary = false)
     {
         var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
         List<MetadataReference> references =
@@ -208,9 +208,9 @@ public sealed class PropertyStrategyRegistryGeneratorTests
             MetadataReference.CreateFromFile(typeof(Conjecture.IPropertyTest).Assembly.Location),
         ];
 
-        if (includeTime)
+        if (includeLibrary)
         {
-            references.Add(MetadataReference.CreateFromFile(typeof(Conjecture.TimeProviderArbitrary).Assembly.Location));
+            references.Add(ExternalProviderLibrary.Reference);
         }
 
         List<SyntaxTree> trees = [CSharpSyntaxTree.ParseText(PropertyAttributeStub)];

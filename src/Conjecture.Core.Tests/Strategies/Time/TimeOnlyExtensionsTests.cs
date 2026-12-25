@@ -3,9 +3,9 @@
 
 using Conjecture;
 
-namespace Conjecture.Time.Tests;
+namespace Conjecture.Core.Tests.Strategies;
 
-public class TimeOnlyStrategyTests
+public class TimeOnlyExtensionsTests
 {
     [Fact]
     public void TimeOnlys_ValuesAreWithinMinMax()

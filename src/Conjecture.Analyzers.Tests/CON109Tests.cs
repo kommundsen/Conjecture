@@ -27,6 +27,9 @@ public sealed class CON109Tests
     [InlineData(
         "class Widget { }",
         "Widget {|CON109:w|}")]
+    [InlineData(
+        "",
+        "TimeProvider {|CON109:clock|}")]
     public async Task PropertyParam_CustomType_EmitsCon109(string typeDecl, string param)
     {
         await VerifyAsync(Preamble + $$"""

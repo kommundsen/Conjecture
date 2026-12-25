@@ -62,15 +62,14 @@ Run with `dotnet test`. Conjecture generates random lists, runs the property 100
 
 | Package | Purpose |
 |---|---|
-| [`Conjecture.Core`](https://www.nuget.org/packages/Conjecture.Core) | Engine, strategies (regex included), analyzers and source generator. Every adapter brings it along. |
+| [`Conjecture.Core`](https://www.nuget.org/packages/Conjecture.Core) | Engine, strategies (regex and time included), analyzers and source generator. Every adapter brings it along. |
 | [`Conjecture.Xunit.V3`](https://www.nuget.org/packages/Conjecture.Xunit.V3) | `[Property]` for xUnit v3. |
 | [`Conjecture.NUnit`](https://www.nuget.org/packages/Conjecture.NUnit) | `[Property]` for NUnit. |
 | [`Conjecture.MSTest`](https://www.nuget.org/packages/Conjecture.MSTest) | `[Property]` for MSTest. |
-| [`Conjecture.Time`](https://www.nuget.org/packages/Conjecture.Time) | Time zones, daylight saving time and leap days, plus `FakeTimeProvider`. |
 
 ## Retired packages
 
-Version 0.31.0 cut Conjecture down to the packages above. Published versions of the others keep working, and their code is at tag [`v0.30.0`](https://github.com/kommundsen/Conjecture/tree/v0.30.0). [Decision 0067](https://github.com/kommundsen/Conjecture/blob/main/docs/decisions/0067-focus-on-five-packages.md) says which ones and why.
+Version 0.31.0 cut Conjecture down to the packages above. Published versions of the others keep working, and their code is at tag [`v0.30.0`](https://github.com/kommundsen/Conjecture/tree/v0.30.0). [Decision 0067](https://github.com/kommundsen/Conjecture/blob/main/docs/decisions/0067-focus-on-four-packages.md) says which ones and why.
 
 ## Documentation
 

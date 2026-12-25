@@ -27,7 +27,7 @@ public sealed class ExternalStrategyProviderTests
 
         Dictionary<string, string> registry = new()
         {
-            ["System.TimeProvider"] = "Conjecture.TimeProviderArbitrary",
+            ["System.TimeProvider"] = "Acme.TimeProviderArbitrary",
         };
 
         (var model, var diagnostics) = TypeModelExtractor.Extract(symbol, registry);
@@ -36,7 +36,7 @@ public sealed class ExternalStrategyProviderTests
         Assert.NotNull(model);
         var member = Assert.Single(model.Members);
         Assert.Equal(MemberGenerationKind.ExternalStrategyProvider, member.Kind);
-        Assert.Equal("Conjecture.TimeProviderArbitrary", member.AuxiliaryTypeName);
+        Assert.Equal("Acme.TimeProviderArbitrary", member.AuxiliaryTypeName);
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class ExternalStrategyProviderTests
             "using Conjecture; namespace MyApp; [Arbitrary] public partial record Request(System.TimeProvider Clock);",
             "Request.g.cs");
 
-        Assert.Contains("(global::Conjecture.IStrategyProvider<global::System.TimeProvider>)new global::Conjecture.TimeProviderArbitrary()).Create()", text);
+        Assert.Contains("(global::Conjecture.IStrategyProvider<global::System.TimeProvider>)new global::Acme.TimeProviderArbitrary()).Create()", text);
     }
 
     [Fact]
@@ -75,12 +75,12 @@ public sealed class ExternalStrategyProviderTests
     [Fact]
     public void ProviderRegistry_Build_FindsTimeProviderArbitrary()
     {
-        var compilation = CreateCompilation("", includeTime: true);
+        var compilation = CreateCompilation("", includeLibrary: true);
 
         var registry = ProviderRegistry.Build(compilation);
 
         Assert.True(registry.ContainsKey("System.TimeProvider"));
-        Assert.Equal("Conjecture.TimeProviderArbitrary", registry["System.TimeProvider"]);
+        Assert.Equal("Acme.TimeProviderArbitrary", registry["System.TimeProvider"]);
     }
 
     private static string GetGeneratedText(string source, string fileName)
@@ -94,14 +94,14 @@ public sealed class ExternalStrategyProviderTests
 
     private static (ImmutableArray<SyntaxTree> GeneratedTrees, Compilation Output, ImmutableArray<Diagnostic> GeneratorDiagnostics) RunGenerator(string source)
     {
-        var inputCompilation = CreateCompilation(source, includeTime: true);
+        var inputCompilation = CreateCompilation(source, includeLibrary: true);
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
         var result = driver.RunGenerators(inputCompilation).GetRunResult();
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);
         return (result.GeneratedTrees, outputCompilation, result.Diagnostics);
     }
 
-    private static CSharpCompilation CreateCompilation(string source, bool includeTime = false)
+    private static CSharpCompilation CreateCompilation(string source, bool includeLibrary = false)
     {
         var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
         List<MetadataReference> references =
@@ -111,9 +111,9 @@ public sealed class ExternalStrategyProviderTests
             MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
         ];
 
-        if (includeTime)
+        if (includeLibrary)
         {
-            references.Add(MetadataReference.CreateFromFile(typeof(Conjecture.TimeProviderArbitrary).Assembly.Location));
+            references.Add(ExternalProviderLibrary.Reference);
         }
 
         return CSharpCompilation.Create(

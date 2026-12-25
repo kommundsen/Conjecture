@@ -87,3 +87,47 @@ static Conjecture.Strategy.ReDoSHunter(System.Text.RegularExpressions.Regex! reg
 static Conjecture.Strategy.Time() -> Conjecture.Strategy<string!>!
 static Conjecture.Strategy.Url() -> Conjecture.Strategy<string!>!
 static Conjecture.Strategy.Uuid() -> Conjecture.Strategy<string!>!
+Conjecture.DateTimeOffsetExtensions
+Conjecture.DateTimeOffsetExtensions.extension(Conjecture.Strategy<System.DateTimeOffset>!)
+Conjecture.DateTimeOffsetExtensions.extension(Conjecture.Strategy<System.DateTimeOffset>!).NearMidnight() -> Conjecture.Strategy<System.DateTimeOffset>!
+Conjecture.DateTimeOffsetExtensions.extension(Conjecture.Strategy<System.DateTimeOffset>!).NearLeapDay() -> Conjecture.Strategy<System.DateTimeOffset>!
+Conjecture.DateTimeOffsetExtensions.extension(Conjecture.Strategy<System.DateTimeOffset>!).NearEpoch() -> Conjecture.Strategy<System.DateTimeOffset>!
+Conjecture.DateTimeOffsetExtensions.extension(Conjecture.Strategy<System.DateTimeOffset>!).NearDstTransition(System.TimeZoneInfo? zone = null) -> Conjecture.Strategy<System.DateTimeOffset>!
+Conjecture.DateTimeExtensions
+Conjecture.DateTimeExtensions.extension(Conjecture.Strategy<System.DateTime>!)
+Conjecture.DateTimeExtensions.extension(Conjecture.Strategy<System.DateTime>!).WithKinds() -> Conjecture.Strategy<(System.DateTime Value, System.DateTimeKind Kind)>!
+Conjecture.DateOnlyExtensions
+Conjecture.DateOnlyExtensions.extension(Conjecture.Strategy<System.DateOnly>!)
+Conjecture.DateOnlyExtensions.extension(Conjecture.Strategy<System.DateOnly>!).NearMonthBoundary() -> Conjecture.Strategy<System.DateOnly>!
+Conjecture.DateOnlyExtensions.extension(Conjecture.Strategy<System.DateOnly>!).NearLeapDay() -> Conjecture.Strategy<System.DateOnly>!
+Conjecture.DateTimeOffsetExtensions.extension(Conjecture.Strategy<System.DateTimeOffset>!).WithPrecision(System.TimeSpan precision) -> Conjecture.Strategy<System.DateTimeOffset>!
+Conjecture.DateTimeOffsetExtensions.extension(Conjecture.Strategy<System.DateTimeOffset>!).WithStrippedOffset() -> Conjecture.Strategy<(System.DateTimeOffset Original, System.DateTimeOffset Stripped)>!
+Conjecture.RecurringEventSeries
+Conjecture.RecurringEventSeries.RecurringEventSeries(System.DateTimeOffset WindowStart, System.DateTimeOffset WindowEnd, System.Collections.Generic.IReadOnlyList<System.DateTimeOffset>! Occurrences, System.TimeZoneInfo! Zone, System.Func<System.DateTimeOffset, System.DateTimeOffset?>! NextOccurrence) -> void
+Conjecture.RecurringEventSeries.NextOccurrence.get -> System.Func<System.DateTimeOffset, System.DateTimeOffset?>!
+Conjecture.RecurringEventSeries.NextOccurrence.init -> void
+Conjecture.RecurringEventSeries.Occurrences.get -> System.Collections.Generic.IReadOnlyList<System.DateTimeOffset>!
+Conjecture.RecurringEventSeries.Occurrences.init -> void
+Conjecture.RecurringEventSeries.WindowEnd.get -> System.DateTimeOffset
+Conjecture.RecurringEventSeries.WindowEnd.init -> void
+Conjecture.RecurringEventSeries.WindowStart.get -> System.DateTimeOffset
+Conjecture.RecurringEventSeries.WindowStart.init -> void
+Conjecture.RecurringEventSeries.Zone.get -> System.TimeZoneInfo!
+Conjecture.RecurringEventSeries.Zone.init -> void
+Conjecture.RecurringEventExtensions
+Conjecture.RecurringEventExtensions.extension(Conjecture.Strategy<Conjecture.RecurringEventSeries!>!)
+Conjecture.RecurringEventExtensions.extension(Conjecture.Strategy<Conjecture.RecurringEventSeries!>!).NearDstTransition() -> Conjecture.Strategy<Conjecture.RecurringEventSeries!>!
+Conjecture.TimeOnlyExtensions
+Conjecture.TimeOnlyExtensions.extension(Conjecture.Strategy<System.TimeOnly>!)
+Conjecture.TimeOnlyExtensions.extension(Conjecture.Strategy<System.TimeOnly>!).NearMidnight() -> Conjecture.Strategy<System.TimeOnly>!
+Conjecture.TimeOnlyExtensions.extension(Conjecture.Strategy<System.TimeOnly>!).NearNoon() -> Conjecture.Strategy<System.TimeOnly>!
+Conjecture.TimeOnlyExtensions.extension(Conjecture.Strategy<System.TimeOnly>!).NearEndOfDay() -> Conjecture.Strategy<System.TimeOnly>!
+static Conjecture.Strategy.TimeZones(bool preferDst = false) -> Conjecture.Strategy<System.TimeZoneInfo!>!
+static Conjecture.Strategy.IanaTimeZoneIds(bool preferDst = false) -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.WindowsTimeZoneIds() -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.Clocks<TClock>(System.Func<System.DateTimeOffset, TClock>! create) -> Conjecture.Strategy<TClock>!
+static Conjecture.Strategy.SkewedClocks<TClock>(int count, System.TimeSpan maxSkew, System.Func<System.DateTimeOffset, TClock>! create) -> Conjecture.Strategy<TClock[]!>!
+static Conjecture.Strategy.ClocksWithAdvances<TClock>(int advanceCount, System.TimeSpan maxJump, System.Func<System.DateTimeOffset, TClock>! create, bool allowBackward = false) -> Conjecture.Strategy<(TClock Clock, System.Collections.Generic.IReadOnlyList<System.TimeSpan>! Advances)>!
+static Conjecture.Strategy.RecurringEvents(System.Func<System.DateTimeOffset, System.DateTimeOffset?>! nextOccurrence, System.TimeZoneInfo! zone, System.TimeSpan window) -> Conjecture.Strategy<Conjecture.RecurringEventSeries!>!
+static Conjecture.Strategy.CulturesByCalendar<TCalendar>() -> Conjecture.Strategy<System.Globalization.CultureInfo!>!
+static Conjecture.Strategy.CulturesNonGregorian() -> Conjecture.Strategy<System.Globalization.CultureInfo!>!
