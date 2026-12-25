@@ -16,10 +16,6 @@
 
     <!-- Database -->
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.16" />
 
     <!-- Benchmarking -->
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
@@ -95,7 +91,6 @@
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.7" />
 
     <!-- ASP.NET Core integration testing -->
-    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.7" />
 
     <!-- Aspire -->
     <!-- Aspire.Hosting brings a vulnerable YamlDotNet (GHSA-r5w3-c3gf-w53h), so lift it -->
