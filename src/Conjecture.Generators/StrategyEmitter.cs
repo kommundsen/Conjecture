@@ -82,7 +82,7 @@ internal static class StrategyEmitter
             sb.AppendLine("    {");
             sb.AppendLine("        return global::Conjecture.Core.Strategy.Compose<" + fqn + ">(ctx =>");
             sb.AppendLine("        {");
-            sb.AppendLine("            using global::System.IDisposable _scope = global::Conjecture.Core.PartialConstructorContext.Use(ctx);");
+            sb.AppendLine("            using global::System.IDisposable _scope = global::Conjecture.Generated.StrategyRegistry.UseContext(ctx);");
             sb.AppendLine("            return new " + fqn + "();");
             sb.AppendLine("        });");
             sb.AppendLine("    }");
@@ -137,7 +137,7 @@ internal static class StrategyEmitter
             for (var i = 0; i < model.Members.Length; i++)
             {
                 var member = model.Members[i];
-                sb.AppendLine("        " + member.Name + " = global::Conjecture.Core.PartialConstructorContext.Current.Generate(" + className + "._s" + i + ");");
+                sb.AppendLine("        " + member.Name + " = global::Conjecture.Generated.StrategyRegistry.CurrentContext.Generate(" + className + "._s" + i + ");");
             }
 
             sb.AppendLine("    }");

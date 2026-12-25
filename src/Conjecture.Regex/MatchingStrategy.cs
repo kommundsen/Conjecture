@@ -70,7 +70,7 @@ internal sealed class MatchingStrategy(
                 }
 
                 data.MarkInvalid();
-                throw new UnsatisfiedAssumptionException();
+                throw new UnsatisfiedAssumptionException("Couldn't find a string that matches the pattern.");
             }).Generate(data)
             : Conjecture.Core.Strategy.Compose<string>(ctx =>
         {

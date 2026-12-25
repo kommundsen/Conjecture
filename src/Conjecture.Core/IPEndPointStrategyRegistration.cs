@@ -3,16 +3,17 @@
 
 using System.Net;
 
+using Conjecture.Generated;
+
 namespace Conjecture.Core;
 
 internal static class IPEndPointStrategyRegistration
 {
     internal static void Register()
     {
-        GenerateForRegistry.Register(
+        StrategyRegistry.Register(
             typeof(IPEndPoint),
-            static () => new IPEndPointProvider(),
-            Strategy.Compose<object?>(static ctx => ctx.Generate(Strategy.IPEndPoints())));
+            static () => new IPEndPointProvider());
     }
 
     private sealed class IPEndPointProvider : IStrategyProvider<IPEndPoint>

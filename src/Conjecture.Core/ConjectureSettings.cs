@@ -77,8 +77,8 @@ public record ConjectureSettings
     public string ReproductionOutputPath { get; init; } = ".conjecture/repros/";
 
     /// <summary>Set by test framework adapters to populate the <c>test.name</c> tag on trace spans.</summary>
-    public string? TestName { get; init; }
+    internal string? TestName { get; init; }
 
     /// <summary>Set by test framework adapters to populate the <c>test.class.name</c> tag on trace spans.</summary>
-    public string? TestClassName { get; init; }
+    internal string? TestClassName { get; init; }
 }

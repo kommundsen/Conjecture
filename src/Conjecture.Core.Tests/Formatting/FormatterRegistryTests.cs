@@ -7,9 +7,9 @@ namespace Conjecture.Core.Tests.Formatting;
 
 public class FormatterRegistryTests : IDisposable
 {
-    private readonly IStrategyFormatter<int>? originalInt = FormatterRegistry.Get<int>();
-    private readonly IStrategyFormatter<double>? originalDouble = FormatterRegistry.Get<double>();
-    private readonly IStrategyFormatter<string>? originalString = FormatterRegistry.Get<string>();
+    private readonly IValueFormatter<int>? originalInt = FormatterRegistry.Get<int>();
+    private readonly IValueFormatter<double>? originalDouble = FormatterRegistry.Get<double>();
+    private readonly IValueFormatter<string>? originalString = FormatterRegistry.Get<string>();
 
     public void Dispose()
     {
@@ -52,7 +52,7 @@ public class FormatterRegistryTests : IDisposable
         Assert.Same(second, result);
     }
 
-    private sealed class StubFormatter<T> : IStrategyFormatter<T>
+    private sealed class StubFormatter<T> : IValueFormatter<T>
     {
         public string Format(T value) => value?.ToString() ?? "null";
     }

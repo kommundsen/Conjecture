@@ -106,16 +106,8 @@ GitHub Actions example:
   run: dotnet test --filter "Category=Property"
 ```
 
-## Populating test identity tags
+## Test names in traces
 
-The `test.name` and `test.class.name` tags on the root `PropertyTest` span are populated automatically by the xUnit, NUnit and MSTest adapters. With `Property.ForAll`, set them yourself:
-
-```csharp
-ConjectureSettings settings = new()
-{
-    TestName = "My_property_description",
-    TestClassName = "MyTestClass",
-};
-```
+Every `[Property]` test puts its method and class name on the root `PropertyTest` span, in the tags `test.name` and `test.class.name`. Runs started with `Property.ForAll` don't have these tags.
 
 See the [telemetry reference](../reference/telemetry.md) for the full span and metric catalog.

@@ -3,16 +3,17 @@
 
 using System.Net;
 
+using Conjecture.Generated;
+
 namespace Conjecture.Core;
 
 internal static class IPAddressStrategyRegistration
 {
     internal static void Register()
     {
-        GenerateForRegistry.Register(
+        StrategyRegistry.Register(
             typeof(IPAddress),
-            static () => new IPAddressProvider(),
-            Strategy.Compose<object?>(static ctx => ctx.Generate(Strategy.IPAddresses())));
+            static () => new IPAddressProvider());
     }
 
     private sealed class IPAddressProvider : IStrategyProvider<IPAddress>

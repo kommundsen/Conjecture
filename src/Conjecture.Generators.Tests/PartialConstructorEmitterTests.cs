@@ -38,14 +38,14 @@ public sealed class PartialConstructorEmitterTests
         Assert.Contains("partial Widget()", text);
     }
 
-    // --- Create() body uses PartialConstructorContext.Use and returns new T() ---
+    // --- Create() body uses StrategyRegistry.UseContext and returns new T() ---
 
     [Fact]
-    public void PartialConstructorType_CreateBodyUsesPartialConstructorContextUse()
+    public void PartialConstructorType_CreateBodyUsesStrategyRegistryUseContext()
     {
         var text = GetGeneratedText(WidgetSource, "Widget.g.cs");
 
-        Assert.Contains("PartialConstructorContext.Use(ctx)", text);
+        Assert.Contains("StrategyRegistry.UseContext(ctx)", text);
     }
 
     [Fact]
@@ -75,11 +75,11 @@ public sealed class PartialConstructorEmitterTests
     }
 
     [Fact]
-    public void PartialConstructorType_ConstructorBodyUsesPartialConstructorContextCurrentGenerate()
+    public void PartialConstructorType_ConstructorBodyUsesStrategyRegistryCurrentContextGenerate()
     {
         var text = GetGeneratedText(WidgetSource, "Widget.g.cs");
 
-        Assert.Contains("PartialConstructorContext.Current.Generate(", text);
+        Assert.Contains("StrategyRegistry.CurrentContext.Generate(", text);
     }
 
     [Fact]
@@ -122,13 +122,13 @@ public sealed class PartialConstructorEmitterTests
     }
 
     [Fact]
-    public void ConstructorModeType_GeneratedFileDoesNotReferencePartialConstructorContext()
+    public void ConstructorModeType_GeneratedFileDoesNotUseTheContext()
     {
         var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial class Box { public Box(int Width, int Height) {} }",
             "Box.g.cs");
 
-        Assert.DoesNotContain("PartialConstructorContext", text);
+        Assert.DoesNotContain("Context(", text);
     }
 
     // --- end-to-end: generated code compiles without errors ---
@@ -146,11 +146,11 @@ public sealed class PartialConstructorEmitterTests
     // --- zero-member PartialConstructor type ---
 
     [Fact]
-    public void ZeroMemberPartialConstructorType_CreateBodyStillUsesPartialConstructorContextUse()
+    public void ZeroMemberPartialConstructorType_CreateBodyStillUsesStrategyRegistryUseContext()
     {
         var text = GetGeneratedText(EmptyWidgetSource, "EmptyWidget.g.cs");
 
-        Assert.Contains("PartialConstructorContext.Use(ctx)", text);
+        Assert.Contains("StrategyRegistry.UseContext(ctx)", text);
     }
 
     [Fact]
@@ -244,7 +244,7 @@ public sealed class PartialConstructorEmitterTests
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
                 MetadataReference.CreateFromFile(typeof(Conjecture.Core.ArbitraryAttribute).Assembly.Location),
-                MetadataReference.CreateFromFile(typeof(Conjecture.Core.PartialConstructorContext).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.Generated.StrategyRegistry).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,

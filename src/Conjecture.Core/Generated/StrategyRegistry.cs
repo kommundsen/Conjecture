@@ -7,9 +7,10 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Text;
 
+using Conjecture.Core;
 using Conjecture.Core.Internal;
 
-namespace Conjecture.Core;
+namespace Conjecture.Generated;
 
 /// <summary>
 /// AOT-safe registry for <see cref="IStrategyProvider"/> factories populated by the
@@ -17,14 +18,15 @@ namespace Conjecture.Core;
 /// Must be <see langword="public"/> so generated code in user assemblies can register types.
 /// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public static class GenerateForRegistry
+public static class StrategyRegistry
 {
     private static readonly ConcurrentDictionary<Type, Func<IStrategyProvider>> Providers = InitProviders();
 
     private static readonly ConcurrentDictionary<Type, Func<object, object>> OverrideProviders = new();
 
-    // Parallel dictionary holding AOT-safe boxed strategies for use via ResolveBoxed.
-    private static readonly ConcurrentDictionary<Type, Strategy<object?>> BoxedStrategies = new();
+    private static readonly AsyncLocal<IGenerationContext?> Context = new();
+
+    private static Func<Type, object?>? parameterResolver;
 
     /// <summary>
     /// Registers built-in primitive types whose factory has no required arguments so
@@ -44,7 +46,7 @@ public static class GenerateForRegistry
         return dict;
     }
 
-    static GenerateForRegistry()
+    static StrategyRegistry()
     {
         IPAddressStrategyRegistration.Register();
         IPEndPointStrategyRegistration.Register();
@@ -89,35 +91,32 @@ public static class GenerateForRegistry
         Providers[type] = factory;
     }
 
-    /// <summary>
-    /// Registers an <see cref="IStrategyProvider"/> together with a pre-built boxed strategy for <paramref name="type"/>.
-    /// Enables <see cref="ResolveBoxed"/> for callers that only know the type at runtime.
-    /// </summary>
-    public static void Register(Type type, Func<IStrategyProvider> factory, Strategy<object?> boxedStrategy)
+    /// <summary>Registers the resolver for <c>[Property]</c> parameters. Called by source-generated module initializers.</summary>
+    /// <param name="resolver">Returns a boxed <see cref="Strategy{T}"/> for the given type, or <see langword="null"/> if unsupported.</param>
+    public static void RegisterParameterResolver(Func<Type, object?> resolver)
     {
-        ArgumentNullException.ThrowIfNull(type);
-        ArgumentNullException.ThrowIfNull(factory);
-        ArgumentNullException.ThrowIfNull(boxedStrategy);
-        Providers[type] = factory;
-        BoxedStrategies[type] = boxedStrategy;
+        parameterResolver = resolver;
     }
 
-    /// <summary>Returns <see langword="true"/> when an <see cref="IStrategyProvider"/> for <paramref name="type"/> has been registered.</summary>
-    public static bool IsRegistered(Type type) => Providers.ContainsKey(type);
+    /// <summary>Gets the context that generated partial constructors draw their values from.</summary>
+    /// <exception cref="InvalidOperationException">Thrown when no scope is active.</exception>
+    public static IGenerationContext CurrentContext =>
+        Context.Value
+            ?? throw new InvalidOperationException(
+                "No IGenerationContext is active. Partial constructors may only be called inside a Conjecture test.");
 
-    /// <summary>
-    /// Returns the boxed strategy registered for <paramref name="type"/>.
-    /// Throws <see cref="InvalidOperationException"/> if the type is not registered or has no boxed strategy.
-    /// </summary>
-    public static Strategy<object?> ResolveBoxed(Type type)
+    /// <summary>Makes <paramref name="context"/> the current context until the returned scope is disposed.</summary>
+    public static IDisposable UseContext(IGenerationContext context)
     {
-        ArgumentNullException.ThrowIfNull(type);
-        return BoxedStrategies.TryGetValue(type, out var strategy)
-            ? strategy
-            : throw new InvalidOperationException(
-                $"No boxed strategy is registered for '{type.FullName}'. " +
-                $"Decorate the type with [Arbitrary] and use the Conjecture.Generators source generator, " +
-                $"or register it manually via GenerateForRegistry.Register(type, factory, boxedStrategy).");
+        ArgumentNullException.ThrowIfNull(context);
+        var previous = Context.Value;
+        Context.Value = context;
+        return new Scope(previous);
+    }
+
+    internal static object? GenerateParameter(Type type, ConjectureData data)
+    {
+        return parameterResolver?.Invoke(type) is IGeneratableStrategy strategy ? strategy.GenerateBoxed(data) : null;
     }
 
     internal static Strategy<T> Resolve<T>()
@@ -129,12 +128,20 @@ public static class GenerateForRegistry
     }
 
     /// <summary>Resolves an override-aware strategy for <typeparamref name="T"/> using the registered <see cref="IStrategyProvider"/> and the provided <paramref name="cfg"/>. Throws if the type is not registered.</summary>
-    public static Strategy<T> ResolveWithOverrides<T>(ForConfiguration<T> cfg)
+    internal static Strategy<T> ResolveWithOverrides<T>(ForConfiguration<T> cfg)
     {
         var key = typeof(T);
         return !OverrideProviders.TryGetValue(key, out var factory)
             ? throw new InvalidOperationException(
                 $"No IStrategyProvider<T> is registered for '{key.FullName}'. Decorate the type with [Arbitrary].")
             : (Strategy<T>)factory(cfg);
+    }
+
+    private sealed class Scope(IGenerationContext? previous) : IDisposable
+    {
+        public void Dispose()
+        {
+            Context.Value = previous;
+        }
     }
 }

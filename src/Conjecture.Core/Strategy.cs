@@ -10,11 +10,16 @@ namespace Conjecture.Core;
 
 /// <summary>Base class for all Conjecture strategies that generate values of type <typeparamref name="T"/>.</summary>
 /// <typeparam name="T">The type of value produced by this strategy.</typeparam>
-/// <param name="label">Optional label for counterexample output.</param>
-public abstract class Strategy<T>(string? label = null) : IGeneratableStrategy
+public abstract class Strategy<T> : IGeneratableStrategy
 {
+    // Only Conjecture's own packages can derive from this. Users build strategies with Strategy.Compose or LINQ.
+    private protected Strategy(string? label = null)
+    {
+        Label = label;
+    }
+
     /// <summary>Label used in counterexample output, or null if unlabeled.</summary>
-    public string? Label { get; } = label;
+    public string? Label { get; }
 
     internal abstract T Generate(ConjectureData data);
 

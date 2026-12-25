@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using System.Text;
+using Conjecture.Generated;
 
 namespace Conjecture.Core;
 
@@ -374,7 +375,7 @@ public static class Strategy
     public static Strategy<Rune> Runes(Rune min, Rune max) => new RuneStrategy(min, max);
 
     /// <summary>Returns a strategy for <typeparamref name="T"/> using its registered <see cref="IStrategyProvider{T}"/>. The type must be decorated with <c>[Arbitrary]</c>.</summary>
-    public static Strategy<T> For<T>() => GenerateForRegistry.Resolve<T>();
+    public static Strategy<T> For<T>() => StrategyRegistry.Resolve<T>();
 
     /// <summary>Returns a strategy for <typeparamref name="T"/> with property overrides applied via <paramref name="configure"/>. The type must be decorated with <c>[Arbitrary]</c>.</summary>
     public static Strategy<T> For<T>(Action<ForConfiguration<T>> configure)
@@ -382,7 +383,7 @@ public static class Strategy
         ArgumentNullException.ThrowIfNull(configure);
         ForConfiguration<T> cfg = new();
         configure(cfg);
-        return Compose<T>(ctx => ctx.Generate(GenerateForRegistry.ResolveWithOverrides(cfg)));
+        return Compose<T>(ctx => ctx.Generate(StrategyRegistry.ResolveWithOverrides(cfg)));
     }
 
     /// <summary>Returns a strategy that generates <see cref="Index"/> values whose <c>Value</c> falls in <c>[0, maxValue]</c>. Both from-start and from-end forms are produced; shrinks toward <c>(Index)0</c>.</summary>

@@ -7,6 +7,8 @@ using System.Numerics;
 using System.Reflection;
 using System.Text;
 
+using Conjecture.Generated;
+
 namespace Conjecture.Core.Internal;
 
 internal static class SharedParameterStrategyResolver
@@ -124,7 +126,7 @@ internal static class SharedParameterStrategyResolver
     private static object? TryGenerateFromArbitraryProvider(ParameterInfo parameter, ConjectureData data)
     {
         // Check the source-generated AOT-safe registry first.
-        var registered = ConjectureStrategyRegistrar.TryResolve(parameter.ParameterType, data);
+        var registered = StrategyRegistry.GenerateParameter(parameter.ParameterType, data);
         if (registered is not null)
         {
             return registered;

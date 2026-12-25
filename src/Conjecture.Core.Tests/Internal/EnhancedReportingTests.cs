@@ -115,7 +115,7 @@ public class EnhancedReportingTests
         public int N => n;
     }
 
-    private sealed class TaggedIntFormatter : IStrategyFormatter<TaggedInt>
+    private sealed class TaggedIntFormatter : IValueFormatter<TaggedInt>
     {
         public string Format(TaggedInt value) => $"TAGGED({value.N})";
     }

@@ -17,7 +17,7 @@ public static class Property
     /// <param name="assertion">The property body. Throws to fail.</param>
     /// <param name="settings">Optional settings override. When <see langword="null"/>, defaults are used.</param>
     /// <param name="cancellationToken">Stops the run when cancelled.</param>
-    /// <exception cref="ConjectureException">Thrown when a falsifying example is found.</exception>
+    /// <exception cref="PropertyFailedException">Thrown when a falsifying example is found.</exception>
     public static Task ForAll<T>(
         Strategy<T> strategy,
         Action<T> assertion,
@@ -38,7 +38,7 @@ public static class Property
     /// <param name="assertion">The property body. Returns <see langword="false"/> or throws to fail.</param>
     /// <param name="settings">Optional settings override. When <see langword="null"/>, defaults are used.</param>
     /// <param name="cancellationToken">Stops the run when cancelled.</param>
-    /// <exception cref="ConjectureException">Thrown when a falsifying example is found.</exception>
+    /// <exception cref="PropertyFailedException">Thrown when a falsifying example is found.</exception>
     public static Task ForAll<T>(
         Strategy<T> strategy,
         Func<T, bool> assertion,
@@ -59,7 +59,7 @@ public static class Property
     /// <param name="assertion">The property body. Throws to fail.</param>
     /// <param name="settings">Optional settings override. When <see langword="null"/>, defaults are used.</param>
     /// <param name="cancellationToken">Stops the run when cancelled.</param>
-    /// <exception cref="ConjectureException">Thrown when a falsifying example is found.</exception>
+    /// <exception cref="PropertyFailedException">Thrown when a falsifying example is found.</exception>
     public static Task ForAll<T>(
         Strategy<T> strategy,
         Func<T, Task> assertion,
@@ -84,7 +84,7 @@ public static class Property
     /// <param name="assertion">The property body. Returns <see langword="false"/> or throws to fail.</param>
     /// <param name="settings">Optional settings override. When <see langword="null"/>, defaults are used.</param>
     /// <param name="cancellationToken">Stops the run when cancelled.</param>
-    /// <exception cref="ConjectureException">Thrown when a falsifying example is found.</exception>
+    /// <exception cref="PropertyFailedException">Thrown when a falsifying example is found.</exception>
     public static Task ForAll<T>(
         Strategy<T> strategy,
         Func<T, Task<bool>> assertion,
@@ -104,7 +104,7 @@ public static class Property
     /// <param name="maxSteps">The most commands to run in one example.</param>
     /// <param name="settings">Optional settings override. When <see langword="null"/>, defaults are used.</param>
     /// <param name="cancellationToken">Stops the run when cancelled. Also passed to the machine.</param>
-    /// <exception cref="ConjectureException">Thrown when a command or the invariant fails.</exception>
+    /// <exception cref="PropertyFailedException">Thrown when a command or the invariant fails.</exception>
     public static async Task ForAll<TState, TCommand>(
         IStateMachineAsync<TState, TCommand> machine,
         int maxSteps = 50,
@@ -118,7 +118,7 @@ public static class Property
         var result = await RunExamples(runner.Run, settings, cancellationToken);
         if (!result.Passed)
         {
-            throw new ConjectureException(runner.FormatFailure(result), runner.LastFailure);
+            throw new PropertyFailedException(runner.FormatFailure(result), runner.LastFailure);
         }
     }
 
@@ -148,7 +148,7 @@ public static class Property
 
         if (!result.Passed)
         {
-            throw new ConjectureException(FormatFailure(result, strategy), lastFailure);
+            throw new PropertyFailedException(FormatFailure(result, strategy), lastFailure);
         }
     }
 

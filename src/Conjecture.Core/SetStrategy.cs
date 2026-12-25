@@ -31,7 +31,7 @@ internal sealed class SetStrategy<T>(Strategy<T> inner, int minSize, int maxSize
             if (attempt == MaxAttemptsPerElement)
             {
                 data.MarkInvalid();
-                throw new UnsatisfiedAssumptionException();
+                throw new UnsatisfiedAssumptionException("Couldn't find enough distinct values for the set.");
             }
         }
         return set;

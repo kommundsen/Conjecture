@@ -10,24 +10,6 @@ static Conjecture.Core.Property.ForAll<T>(Conjecture.Core.Strategy<T>! strategy,
 static Conjecture.Core.Property.ForAll<T>(Conjecture.Core.Strategy<T>! strategy, System.Func<T, System.Threading.Tasks.Task!>! assertion, Conjecture.Core.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Conjecture.Core.Property.ForAll<T>(Conjecture.Core.Strategy<T>! strategy, System.Func<T, System.Threading.Tasks.Task<bool>!>! assertion, Conjecture.Core.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Conjecture.Core.Property.ForAll<TState, TCommand>(Conjecture.Core.IStateMachineAsync<TState, TCommand>! machine, int maxSteps = 50, Conjecture.Core.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Conjecture.Core.IStrategyFormatter<T>
-Conjecture.Core.IStrategyFormatter<T>.Format(T value) -> string!
-Conjecture.Core.IPropertyTest
-Conjecture.Core.IPropertyTest.Database.get -> bool
-Conjecture.Core.IPropertyTest.DeadlineMs.get -> int
-Conjecture.Core.IPropertyTest.MaxExamples.get -> int
-Conjecture.Core.IPropertyTest.Seed.get -> ulong
-Conjecture.Core.IPropertyTest.Targeting.get -> bool
-Conjecture.Core.IPropertyTest.TargetingProportion.get -> double
-Conjecture.Core.IReproductionExport
-Conjecture.Core.IReproductionExport.ExportReproductionOnFailure.get -> bool
-Conjecture.Core.IReproductionExport.ReproductionOutputPath.get -> string!
-Conjecture.Core.TestOutputLogger
-Conjecture.Core.TestOutputLogger.TestOutputLogger(System.Action<string!>! writeLine, Microsoft.Extensions.Logging.LogLevel minLevel = Microsoft.Extensions.Logging.LogLevel.Information) -> void
-Conjecture.Core.TestOutputLogger.IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) -> bool
-Conjecture.Core.TestOutputLogger.Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, System.Exception? exception, System.Func<TState, System.Exception?, string!>! formatter) -> void
-Conjecture.Core.TestOutputLogger.BeginScope<TState>(TState state) -> System.IDisposable!
-static Conjecture.Core.TestOutputLogger.FromWriteLine(System.Action<string!>? writeLine, Microsoft.Extensions.Logging.LogLevel minLevel = Microsoft.Extensions.Logging.LogLevel.Information) -> Microsoft.Extensions.Logging.ILogger!
 Conjecture.Interactive.ShrinkStep<T>
 Conjecture.Interactive.ShrinkStep<T>.ShrinkStep() -> void
 Conjecture.Interactive.ShrinkStep<T>.ShrinkStep(T Value) -> void
@@ -57,3 +39,14 @@ Conjecture.Core.ConjectureSettingsAttribute.ReproductionOutputPath.get -> string
 Conjecture.Core.ConjectureSettingsAttribute.ReproductionOutputPath.init -> void
 Conjecture.Core.ConjectureSettingsAttribute.Seed.get -> ulong
 Conjecture.Core.ConjectureSettingsAttribute.Seed.init -> void
+Conjecture.Core.IValueFormatter<T>
+Conjecture.Core.IValueFormatter<T>.Format(T value) -> string!
+Conjecture.Core.PropertyFailedException
+Conjecture.Generated.StrategyRegistry
+static Conjecture.Core.FormatterRegistry.Get<T>() -> Conjecture.Core.IValueFormatter<T>?
+static Conjecture.Core.FormatterRegistry.Register<T>(Conjecture.Core.IValueFormatter<T>? formatter) -> void
+static Conjecture.Generated.StrategyRegistry.CurrentContext.get -> Conjecture.Core.IGenerationContext!
+static Conjecture.Generated.StrategyRegistry.Register(System.Type! type, System.Func<Conjecture.Core.IStrategyProvider!>! factory) -> void
+static Conjecture.Generated.StrategyRegistry.RegisterOverride(System.Type! type, System.Func<object!, object!>! factory) -> void
+static Conjecture.Generated.StrategyRegistry.RegisterParameterResolver(System.Func<System.Type!, object?>! resolver) -> void
+static Conjecture.Generated.StrategyRegistry.UseContext(Conjecture.Core.IGenerationContext! context) -> System.IDisposable!

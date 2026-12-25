@@ -37,6 +37,6 @@ internal sealed class ComposeStrategy<T>(Func<IGenerationContext, T> factory) : 
             catch (UnsatisfiedAssumptionException) { }
         }
         data.MarkInvalid();
-        throw new UnsatisfiedAssumptionException();
+        throw new UnsatisfiedAssumptionException("The assumptions in Compose() rejected too many values.");
     }
 }

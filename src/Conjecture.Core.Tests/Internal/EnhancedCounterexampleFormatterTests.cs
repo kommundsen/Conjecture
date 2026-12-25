@@ -78,7 +78,7 @@ public class EnhancedCounterexampleFormatterTests
         public int N => n;
     }
 
-    private sealed class FormattedValueFormatter : IStrategyFormatter<FormattedValue>
+    private sealed class FormattedValueFormatter : IValueFormatter<FormattedValue>
     {
         public string Format(FormattedValue value) => $"FORMATTED({value.N})";
     }

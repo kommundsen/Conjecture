@@ -22,6 +22,17 @@ public class SettingsResolverTests
     }
 
     [Fact]
+    public void Resolve_ForAMethod_SetsTheTestNames()
+    {
+        var method = typeof(SettingsResolverTests).GetMethod(nameof(Resolve_ForAMethod_SetsTheTestNames))!;
+
+        var settings = SettingsResolver.Resolve(method, new(), NullLogger.Instance);
+
+        Assert.Equal(nameof(Resolve_ForAMethod_SetsTheTestNames), settings.TestName);
+        Assert.Equal(typeof(SettingsResolverTests).FullName, settings.TestClassName);
+    }
+
+    [Fact]
     public void Resolve_AssemblyLevelSet_WinsOverDefaults()
     {
         ConjectureSettingsAttribute assemblyLevel = new()

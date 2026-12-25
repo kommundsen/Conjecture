@@ -1,67 +1,67 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture.Core;
+using Conjecture.Generated;
 
-namespace Conjecture.Core.Tests;
+namespace Conjecture.Core.Tests.Generated;
 
-public class PartialConstructorContextTests
+public class StrategyRegistryContextTests
 {
     [Fact]
-    public void Current_WithNoScopeActive_ThrowsInvalidOperationException()
+    public void CurrentContext_WithNoScopeActive_ThrowsInvalidOperationException()
     {
-        Assert.Throws<InvalidOperationException>(static () => _ = PartialConstructorContext.Current);
+        Assert.Throws<InvalidOperationException>(static () => _ = StrategyRegistry.CurrentContext);
     }
 
     [Fact]
-    public void Current_InsideUseScope_ReturnsProvidedContext()
+    public void CurrentContext_InsideScope_ReturnsProvidedContext()
     {
         IGenerationContext ctx = new StubGenerationContext();
 
-        using var scope = PartialConstructorContext.Use(ctx);
+        using var scope = StrategyRegistry.UseContext(ctx);
 
-        Assert.Equal(ctx, PartialConstructorContext.Current);
+        Assert.Equal(ctx, StrategyRegistry.CurrentContext);
     }
 
     [Fact]
-    public void Current_AfterUseScopeDisposed_ThrowsInvalidOperationException()
+    public void CurrentContext_AfterScopeDisposed_ThrowsInvalidOperationException()
     {
         IGenerationContext ctx = new StubGenerationContext();
-        var scope = PartialConstructorContext.Use(ctx);
+        var scope = StrategyRegistry.UseContext(ctx);
 
         scope.Dispose();
 
-        Assert.Throws<InvalidOperationException>(static () => _ = PartialConstructorContext.Current);
+        Assert.Throws<InvalidOperationException>(static () => _ = StrategyRegistry.CurrentContext);
     }
 
     [Fact]
-    public void Current_InnerNestedScope_SeesInnerContext()
+    public void CurrentContext_InnerNestedScope_SeesInnerContext()
     {
         IGenerationContext outer = new StubGenerationContext();
         IGenerationContext inner = new StubGenerationContext();
 
-        using var outerScope = PartialConstructorContext.Use(outer);
-        using var innerScope = PartialConstructorContext.Use(inner);
+        using var outerScope = StrategyRegistry.UseContext(outer);
+        using var innerScope = StrategyRegistry.UseContext(inner);
 
-        Assert.Equal(inner, PartialConstructorContext.Current);
+        Assert.Equal(inner, StrategyRegistry.CurrentContext);
     }
 
     [Fact]
-    public void Current_AfterInnerScopeDisposed_RestoredToOuterContext()
+    public void CurrentContext_AfterInnerScopeDisposed_RestoredToOuterContext()
     {
         IGenerationContext outer = new StubGenerationContext();
         IGenerationContext inner = new StubGenerationContext();
 
-        using var outerScope = PartialConstructorContext.Use(outer);
-        var innerScope = PartialConstructorContext.Use(inner);
+        using var outerScope = StrategyRegistry.UseContext(outer);
+        var innerScope = StrategyRegistry.UseContext(inner);
 
         innerScope.Dispose();
 
-        Assert.Equal(outer, PartialConstructorContext.Current);
+        Assert.Equal(outer, StrategyRegistry.CurrentContext);
     }
 
     [Fact]
-    public async Task Current_TaskRunStartedOutsideScope_DoesNotSeeAmbientContext()
+    public async Task CurrentContext_TaskRunStartedOutsideScope_DoesNotSeeAmbientContext()
     {
         // Task is started BEFORE the scope is opened — it must not see the context
         // set later by the parent. This verifies sibling-task isolation: AsyncLocal
@@ -71,7 +71,7 @@ public class PartialConstructorContextTests
             await Task.Yield();
             try
             {
-                _ = PartialConstructorContext.Current;
+                _ = StrategyRegistry.CurrentContext;
                 return false; // should not reach here
             }
             catch (InvalidOperationException)
@@ -81,25 +81,25 @@ public class PartialConstructorContextTests
         });
 
         IGenerationContext ctx = new StubGenerationContext();
-        using var scope = PartialConstructorContext.Use(ctx);
+        using var scope = StrategyRegistry.UseContext(ctx);
 
         var threwOutsideScope = await taskStartedBeforeScope;
         Assert.True(threwOutsideScope);
     }
 
     [Fact]
-    public async Task Current_TaskRunStartedInsideScope_SeesAmbientContext()
+    public async Task CurrentContext_TaskRunStartedInsideScope_SeesAmbientContext()
     {
         // With AsyncLocal, child tasks inherit the parent's value. A Task.Run
         // launched *inside* the scope should therefore see the same context.
         // This test distinguishes AsyncLocal from [ThreadStatic] behaviour.
         IGenerationContext ctx = new StubGenerationContext();
 
-        using var scope = PartialConstructorContext.Use(ctx);
+        using var scope = StrategyRegistry.UseContext(ctx);
 
         var contextSeenInsideTask = await Task.Run(() =>
             // Capture inside the task — no static capture so lambda is not static.
-            PartialConstructorContext.Current);
+            StrategyRegistry.CurrentContext);
 
         Assert.Equal(ctx, contextSeenInsideTask);
     }
