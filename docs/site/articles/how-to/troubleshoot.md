@@ -1,6 +1,6 @@
 # How to troubleshoot common problems
 
-## `UnsatisfiedAssumptionException` — filter too restrictive
+## Too many examples are rejected
 
 `Where()` tries up to 200 values and then rejects the example. `Assume.That()` rejects it at once.
 
@@ -14,9 +14,11 @@ Strategy.Integers<int>(2, 1_000_000).Where(IsPrime)
 Strategy.SampledFrom(new[] { 2, 3, 5, 7, 11, 13 })
 ```
 
-## `ConjectureException` — health check failure
+## `ConjectureException`
 
-Thrown when more than 200 examples are rejected for each one that is tested (`MaxUnsatisfiedRatio`), or when no example gets through at all. The message has the reason for the last rejection.
+This exception means that Conjecture stopped the test, not that your property is false. A false property throws `PropertyFailedException` from `Property.ForAll`, and fails the test directly with `[Property]`.
+
+It's thrown when an example takes longer than `DeadlineMs`, when more than 200 examples are rejected for each one that is tested (`MaxUnsatisfiedRatio`), or when no example gets through at all. The message has the reason.
 
 **Fix:** Restructure the strategy to generate only valid inputs, or relax the ratio:
 

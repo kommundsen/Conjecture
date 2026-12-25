@@ -155,7 +155,7 @@ public sealed class PropertyStrategyRegistryGenerator : IIncrementalGenerator
         sb.AppendLine("    [ModuleInitializer]");
         sb.AppendLine("    internal static void Register()");
         sb.AppendLine("    {");
-        sb.AppendLine("        global::Conjecture.Core.ConjectureStrategyRegistrar.Register(Resolve);");
+        sb.AppendLine("        global::Conjecture.Generated.StrategyRegistry.RegisterParameterResolver(Resolve);");
         sb.AppendLine("    }");
         sb.AppendLine();
         sb.AppendLine("    private static object? Resolve(global::System.Type type)");

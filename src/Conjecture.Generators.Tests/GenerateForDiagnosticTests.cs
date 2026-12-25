@@ -68,7 +68,7 @@ public sealed class GenerateForDiagnosticTests
         (var trees, _, _) = RunGenerator(source);
 
         var hasRegistry = trees.Any(
-            t => t.FilePath.EndsWith("GenerateForRegistry.g.cs", StringComparison.OrdinalIgnoreCase));
+            t => t.FilePath.EndsWith("StrategyRegistration.g.cs", StringComparison.OrdinalIgnoreCase));
         Assert.False(hasRegistry);
     }
 
@@ -253,7 +253,7 @@ public sealed class GenerateForDiagnosticTests
         (var trees, _, _) = RunGenerator(source);
 
         var hasRegistry = trees.Any(
-            t => t.FilePath.EndsWith("GenerateForRegistry.g.cs", StringComparison.OrdinalIgnoreCase));
+            t => t.FilePath.EndsWith("StrategyRegistration.g.cs", StringComparison.OrdinalIgnoreCase));
         Assert.True(hasRegistry);
     }
 

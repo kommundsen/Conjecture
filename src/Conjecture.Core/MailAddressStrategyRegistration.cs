@@ -3,16 +3,17 @@
 
 using System.Net.Mail;
 
+using Conjecture.Generated;
+
 namespace Conjecture.Core;
 
 internal static class MailAddressStrategyRegistration
 {
     internal static void Register()
     {
-        GenerateForRegistry.Register(
+        StrategyRegistry.Register(
             typeof(MailAddress),
-            static () => new MailAddressProvider(),
-            Strategy.Compose<object?>(static ctx => ctx.Generate(Strategy.EmailAddresses())));
+            static () => new MailAddressProvider());
     }
 
     private sealed class MailAddressProvider : IStrategyProvider<MailAddress>

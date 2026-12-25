@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using Conjecture.Core.Internal;
+
 namespace Conjecture.Core.Tests;
 
 public sealed class PropertyForAllTests
@@ -25,7 +27,7 @@ public sealed class PropertyForAllTests
     [Fact]
     public async Task ForAll_ThrowingAssertion_ShrinksAndKeepsTheFailure()
     {
-        var ex = await Assert.ThrowsAsync<ConjectureException>(
+        var ex = await Assert.ThrowsAsync<PropertyFailedException>(
             () => Property.ForAll(Numbers, value => Assert.True(value <= 5, $"{value} is too large"), Settings()));
 
         Assert.Contains("value = 6", ex.Message);
@@ -36,7 +38,7 @@ public sealed class PropertyForAllTests
     [Fact]
     public async Task ForAll_AssertionReturnsFalse_Fails()
     {
-        var ex = await Assert.ThrowsAsync<ConjectureException>(
+        var ex = await Assert.ThrowsAsync<PropertyFailedException>(
             () => Property.ForAll(Numbers, value => value <= 5, Settings()));
 
         Assert.Contains("value = 6", ex.Message);
@@ -45,7 +47,7 @@ public sealed class PropertyForAllTests
     [Fact]
     public async Task ForAll_AsyncAssertionThrows_Fails()
     {
-        var ex = await Assert.ThrowsAsync<ConjectureException>(
+        var ex = await Assert.ThrowsAsync<PropertyFailedException>(
             () => Property.ForAll(Numbers, async value =>
             {
                 await Task.Yield();
@@ -58,7 +60,7 @@ public sealed class PropertyForAllTests
     [Fact]
     public async Task ForAll_AsyncAssertionReturnsFalse_Fails()
     {
-        var ex = await Assert.ThrowsAsync<ConjectureException>(
+        var ex = await Assert.ThrowsAsync<PropertyFailedException>(
             () => Property.ForAll(Numbers, value => Task.FromResult(value <= 5), Settings()));
 
         Assert.Contains("value = 6", ex.Message);
@@ -69,7 +71,17 @@ public sealed class PropertyForAllTests
     {
         Func<int, Task> assertion = value => Task.FromResult(value <= 5);
 
-        await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAll(Numbers, assertion, Settings()));
+        await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(Numbers, assertion, Settings()));
+    }
+
+    [Fact]
+    public async Task ForAll_FailsInsideAnotherProperty_CountsAsItsFailure()
+    {
+        var result = await TestRunner.RunAsync(
+            Settings(),
+            static _ => Property.ForAll(Numbers, static value => value < 0, Settings()));
+
+        Assert.False(result.Passed);
     }
 
     [Fact]

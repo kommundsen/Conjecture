@@ -5,7 +5,7 @@ using System.Collections.Concurrent;
 
 namespace Conjecture.Core;
 
-/// <summary>Global registry mapping types to their <see cref="IStrategyFormatter{T}"/> instances.</summary>
+/// <summary>Global registry mapping types to their <see cref="IValueFormatter{T}"/> instances.</summary>
 public static class FormatterRegistry
 {
     private static readonly ConcurrentDictionary<Type, Func<object, string>> UntypedFormatters = new();
@@ -27,7 +27,7 @@ public static class FormatterRegistry
     }
 
     /// <summary>Registers <paramref name="formatter"/> for type <typeparamref name="T"/>, replacing any existing registration.</summary>
-    public static void Register<T>(IStrategyFormatter<T>? formatter)
+    public static void Register<T>(IValueFormatter<T>? formatter)
     {
         Holder<T>.Instance = formatter;
         if (formatter is not null)
@@ -41,7 +41,7 @@ public static class FormatterRegistry
     }
 
     /// <summary>Returns the registered formatter for <typeparamref name="T"/>, or <see langword="null"/> if none is registered.</summary>
-    public static IStrategyFormatter<T>? Get<T>() =>
+    public static IValueFormatter<T>? Get<T>() =>
         Holder<T>.Instance;
 
     internal static Func<object, string>? GetUntyped(Type type) =>
@@ -49,6 +49,6 @@ public static class FormatterRegistry
 
     private static class Holder<T>
     {
-        public static volatile IStrategyFormatter<T>? Instance;
+        public static volatile IValueFormatter<T>? Instance;
     }
 }

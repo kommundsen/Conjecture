@@ -6,43 +6,43 @@ using System.Text;
 
 namespace Conjecture.Core;
 
-/// <summary>Built-in <see cref="IStrategyFormatter{T}"/> instances for common primitive types.</summary>
-public static class BuiltInFormatters
+/// <summary>Built-in <see cref="IValueFormatter{T}"/> instances for common primitive types.</summary>
+internal static class BuiltInFormatters
 {
     /// <summary>Formatter for <see cref="int"/> values.</summary>
-    public static IStrategyFormatter<int> Int32 { get; } = new Int32Formatter();
+    public static IValueFormatter<int> Int32 { get; } = new Int32Formatter();
     /// <summary>Formatter for <see cref="bool"/> values.</summary>
-    public static IStrategyFormatter<bool> Boolean { get; } = new BooleanFormatter();
+    public static IValueFormatter<bool> Boolean { get; } = new BooleanFormatter();
     /// <summary>Formatter for <see cref="double"/> values.</summary>
-    public static IStrategyFormatter<double> Double { get; } = new DoubleFormatter();
+    public static IValueFormatter<double> Double { get; } = new DoubleFormatter();
     /// <summary>Formatter for <see cref="float"/> values.</summary>
-    public static IStrategyFormatter<float> Single { get; } = new SingleFormatter();
+    public static IValueFormatter<float> Single { get; } = new SingleFormatter();
     /// <summary>Formatter for <see cref="string"/> values.</summary>
-    public static IStrategyFormatter<string> String { get; } = new StringFormatter();
+    public static IValueFormatter<string> String { get; } = new StringFormatter();
     /// <summary>Formatter for <see cref="byte"/> array values.</summary>
-    public static IStrategyFormatter<byte[]> ByteArray { get; } = new ByteArrayFormatter();
+    public static IValueFormatter<byte[]> ByteArray { get; } = new ByteArrayFormatter();
 
-    private sealed class Int32Formatter : IStrategyFormatter<int>
+    private sealed class Int32Formatter : IValueFormatter<int>
     {
         public string Format(int value) => value.ToString();
     }
 
-    private sealed class BooleanFormatter : IStrategyFormatter<bool>
+    private sealed class BooleanFormatter : IValueFormatter<bool>
     {
         public string Format(bool value) => value ? "true" : "false";
     }
 
-    private sealed class DoubleFormatter : IStrategyFormatter<double>
+    private sealed class DoubleFormatter : IValueFormatter<double>
     {
         public string Format(double value) => value.ToString("G", CultureInfo.InvariantCulture);
     }
 
-    private sealed class SingleFormatter : IStrategyFormatter<float>
+    private sealed class SingleFormatter : IValueFormatter<float>
     {
         public string Format(float value) => value.ToString("G", CultureInfo.InvariantCulture) + "f";
     }
 
-    private sealed class StringFormatter : IStrategyFormatter<string>
+    private sealed class StringFormatter : IValueFormatter<string>
     {
         public string Format(string value)
         {
@@ -64,7 +64,7 @@ public static class BuiltInFormatters
         }
     }
 
-    private sealed class ByteArrayFormatter : IStrategyFormatter<byte[]>
+    private sealed class ByteArrayFormatter : IValueFormatter<byte[]>
     {
         public string Format(byte[] value) =>
             $"new byte[] {{ {string.Join(", ", value.Select(b => $"0x{b:X2}"))} }}";
@@ -76,24 +76,24 @@ public static class BuiltInFormatters
     private static string FormatSequence<T>(IEnumerable<T> items, char open, char close) =>
         $"{open}{string.Join(", ", items.Select(FormatElement))}{close}";
 
-    internal sealed class ListFormatter<T> : IStrategyFormatter<List<T>>
+    internal sealed class ListFormatter<T> : IValueFormatter<List<T>>
     {
         public string Format(List<T> value) => FormatSequence(value, '[', ']');
     }
 
-    internal sealed class HashSetFormatter<T> : IStrategyFormatter<HashSet<T>>
+    internal sealed class HashSetFormatter<T> : IValueFormatter<HashSet<T>>
     {
         public string Format(HashSet<T> value) => FormatSequence(value, '{', '}');
     }
 
-    internal sealed class DictionaryFormatter<TKey, TValue> : IStrategyFormatter<Dictionary<TKey, TValue>>
+    internal sealed class DictionaryFormatter<TKey, TValue> : IValueFormatter<Dictionary<TKey, TValue>>
         where TKey : notnull
     {
         public string Format(Dictionary<TKey, TValue> value) =>
             $"{{{string.Join(", ", value.Select(kv => $"{FormatElement(kv.Key)}: {FormatElement(kv.Value)}"))}}}";
     }
 
-    internal sealed class TupleFormatter<T1, T2> : IStrategyFormatter<(T1, T2)>
+    internal sealed class TupleFormatter<T1, T2> : IValueFormatter<(T1, T2)>
     {
         public string Format((T1, T2) value) =>
             $"({FormatElement(value.Item1)}, {FormatElement(value.Item2)})";

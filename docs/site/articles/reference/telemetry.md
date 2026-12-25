@@ -21,8 +21,8 @@ Root span — one per property test run.
 |---|---|---|
 | `conjecture.seed` | `string` | Hex seed used for generation (e.g. `"0x00000000DEADBEEF"`), or `"random"` when no seed was pinned |
 | `conjecture.max_examples` | `int` | Value of `ConjectureSettings.MaxExamples` |
-| `test.name` | `string` | Test method name. Set by framework adapters; `null` when not configured |
-| `test.class.name` | `string` | Test class name. Set by framework adapters; `null` when not configured |
+| `test.name` | `string` | Test method name. Set by framework adapters; `null` for `Property.ForAll` |
+| `test.class.name` | `string` | Test class name. Set by framework adapters; `null` for `Property.ForAll` |
 | `test.status` | `string` | `"pass"` or `"fail"` — set immediately before the span is stopped |
 
 #### `PropertyTest.Generation`

@@ -13,13 +13,13 @@ namespace Conjecture.Generators.Tests;
 public sealed class GenerateForGeneratorTests
 {
     [Fact]
-    public void Record_WithPrimitiveFields_EmitsGenerateForRegistryFile()
+    public void Record_WithPrimitiveFields_EmitsStrategyRegistrationFile()
     {
         (var trees, _, _) = RunGenerator(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Name);");
 
         var tree = trees.FirstOrDefault(
-            t => t.FilePath.EndsWith("GenerateForRegistry.g.cs", StringComparison.OrdinalIgnoreCase));
+            t => t.FilePath.EndsWith("StrategyRegistration.g.cs", StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(tree);
     }
 
@@ -28,7 +28,7 @@ public sealed class GenerateForGeneratorTests
     {
         var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Name);",
-            "GenerateForRegistry.g.cs");
+            "StrategyRegistration.g.cs");
 
         Assert.Contains("[ModuleInitializer]", text);
     }
@@ -38,7 +38,7 @@ public sealed class GenerateForGeneratorTests
     {
         var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Name);",
-            "GenerateForRegistry.g.cs");
+            "StrategyRegistration.g.cs");
 
         Assert.Contains("typeof(global::MyApp.Order)", text);
     }
@@ -48,7 +48,7 @@ public sealed class GenerateForGeneratorTests
     {
         var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Name);",
-            "GenerateForRegistry.g.cs");
+            "StrategyRegistration.g.cs");
 
         Assert.Contains("OrderArbitrary", text);
     }
@@ -58,7 +58,7 @@ public sealed class GenerateForGeneratorTests
     {
         var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial struct Point { public int X { get; init; } public int Y { get; init; } }",
-            "GenerateForRegistry.g.cs");
+            "StrategyRegistration.g.cs");
 
         Assert.Contains("typeof(global::MyApp.Point)", text);
         Assert.Contains("PointArbitrary", text);
@@ -69,7 +69,7 @@ public sealed class GenerateForGeneratorTests
     {
         var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial class Box { public Box(int Width, int Height) {} }",
-            "GenerateForRegistry.g.cs");
+            "StrategyRegistration.g.cs");
 
         Assert.Contains("typeof(global::MyApp.Box)", text);
         Assert.Contains("BoxArbitrary", text);
@@ -80,7 +80,7 @@ public sealed class GenerateForGeneratorTests
     {
         var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(int Id); [Arbitrary] public partial record Product(string Name);",
-            "GenerateForRegistry.g.cs");
+            "StrategyRegistration.g.cs");
 
         Assert.Contains("typeof(global::MyApp.Order)", text);
         Assert.Contains("typeof(global::MyApp.Product)", text);
@@ -93,14 +93,14 @@ public sealed class GenerateForGeneratorTests
             "namespace MyApp; public class Plain { public int X { get; set; } }");
 
         var tree = trees.FirstOrDefault(
-            t => t.FilePath.EndsWith("GenerateForRegistry.g.cs", StringComparison.OrdinalIgnoreCase));
+            t => t.FilePath.EndsWith("StrategyRegistration.g.cs", StringComparison.OrdinalIgnoreCase));
         Assert.Null(tree);
     }
 
     [Fact]
     public void Record_WithPrimitiveFields_GeneratedCodeCompilesWithoutErrors()
     {
-        // Include a hand-written OrderArbitrary so the GenerateForRegistry.g.cs reference compiles independently of ArbitraryGenerator.
+        // Include a hand-written OrderArbitrary so the StrategyRegistration.g.cs reference compiles independently of ArbitraryGenerator.
         var source = """
             using Conjecture.Core;
             namespace MyApp;

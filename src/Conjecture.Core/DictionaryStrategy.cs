@@ -36,7 +36,7 @@ internal sealed class DictionaryStrategy<TKey, TValue>(
             if (attempt == MaxAttemptsPerElement)
             {
                 data.MarkInvalid();
-                throw new UnsatisfiedAssumptionException();
+                throw new UnsatisfiedAssumptionException("Couldn't find enough distinct keys for the dictionary.");
             }
         }
         return dict;

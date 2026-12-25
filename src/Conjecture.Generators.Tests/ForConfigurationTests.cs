@@ -8,6 +8,7 @@ using System.Linq;
 using System.Linq.Expressions;
 
 using Conjecture.Core;
+using Conjecture.Generated;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -140,7 +141,7 @@ public sealed class ForConfigurationTests
         Assert.NotNull(strategy);
     }
 
-    // ── GenerateForRegistry.ResolveWithOverrides ─────────────────────────────────
+    // ── StrategyRegistry.ResolveWithOverrides ─────────────────────────────────
 
     [Fact]
     public void ResolveWithOverrides_UnregisteredType_ThrowsInvalidOperationException()
@@ -148,7 +149,7 @@ public sealed class ForConfigurationTests
         ForConfiguration<UnregisteredType> cfg = new();
 
         Assert.Throws<InvalidOperationException>(
-            () => GenerateForRegistry.ResolveWithOverrides(cfg));
+            () => StrategyRegistry.ResolveWithOverrides(cfg));
     }
 
     // ── Generator emission: CreateWithOverrides ──────────────────────────────

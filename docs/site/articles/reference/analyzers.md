@@ -29,7 +29,7 @@ public bool Good(int value) => value >= 0;
 **Severity:** Warning  
 **Target:** `.Where()` predicates likely to reject most generated values.
 
-High rejection rates cause poor performance and risk `UnsatisfiedAssumptionException`.
+A filter that rejects most values makes the test slow, and Conjecture may stop it.
 
 ```csharp
 // Triggers CON101:

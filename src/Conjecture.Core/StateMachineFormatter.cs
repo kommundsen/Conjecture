@@ -13,7 +13,7 @@ namespace Conjecture.Core;
 /// step-sequence showing the exact commands that led to an invariant violation.
 /// </summary>
 /// <typeparam name="TState">The type representing the system's state.</typeparam>
-public sealed class StateMachineFormatter<TState> : IStrategyFormatter<StateMachineRun<TState>>
+internal sealed class StateMachineFormatter<TState> : IValueFormatter<StateMachineRun<TState>>
 {
     /// <inheritdoc/>
     public string Format(StateMachineRun<TState> value)

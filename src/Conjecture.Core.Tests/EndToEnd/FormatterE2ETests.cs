@@ -182,7 +182,7 @@ public class FormatterE2ETests
         public int Y => y;
     }
 
-    private sealed class CustomPointFormatter : IStrategyFormatter<CustomPoint>
+    private sealed class CustomPointFormatter : IValueFormatter<CustomPoint>
     {
         public string Format(CustomPoint value) => $"Point({value.X}, {value.Y})";
     }
@@ -192,7 +192,7 @@ public class FormatterE2ETests
         public override string ToString() => name;
     }
 
-    private sealed class NamedThingFormatter : IStrategyFormatter<NamedThing>
+    private sealed class NamedThingFormatter : IValueFormatter<NamedThing>
     {
         public string Format(NamedThing value) => $"[NamedThing: {value}]";
     }

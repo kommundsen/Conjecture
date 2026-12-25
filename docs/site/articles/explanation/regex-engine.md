@@ -86,8 +86,7 @@ The filter budget is shared with any other `Assume` calls in the same property.
 
 > [!WARNING]
 > If a pattern combines complex lookaround with a narrow character class, the filter may exhaust
-> its budget before finding a satisfying string. The test will then fail with an
-> `UnsatisfiedAssumptionException`. Simplify the lookaround or widen the adjacent character class
+> its budget before finding a satisfying string. That example is then skipped. Simplify the lookaround or widen the adjacent character class
 > to resolve this.
 
 ## Unicode categories and the ASCII default

@@ -16,7 +16,7 @@ internal sealed class CON104Analyzer : DiagnosticAnalyzer
     internal static readonly DiagnosticDescriptor Rule = new(
         id: "CON104",
         title: "Assume.That(false) always skips the example",
-        messageFormat: "Assume.That(false) always throws UnsatisfiedAssumptionException, causing every example to be filtered",
+        messageFormat: "Assume.That(false) rejects every example, so the property is never tested",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,

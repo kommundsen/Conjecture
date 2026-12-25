@@ -66,7 +66,7 @@ public sealed class StateMachineAsyncTests
     [Fact]
     public async Task ForAll_InvariantFails_ReportsTheSmallestStepsAndSeed()
     {
-        var ex = await Assert.ThrowsAsync<ConjectureException>(
+        var ex = await Assert.ThrowsAsync<PropertyFailedException>(
             () => Property.ForAll(new CounterMachine(invariantLimit: 1), settings: Settings()));
 
         Assert.Contains("  [0] \"add 1\" → state=1", ex.Message);
@@ -79,7 +79,7 @@ public sealed class StateMachineAsyncTests
     [Fact]
     public async Task ForAll_CommandFails_ReportsTheCommandWithoutAState()
     {
-        var ex = await Assert.ThrowsAsync<ConjectureException>(
+        var ex = await Assert.ThrowsAsync<PropertyFailedException>(
             () => Property.ForAll(new CounterMachine(commandLimit: 1), settings: Settings()));
 
         Assert.Equal(" ✗[1] \"add 1\"", ex.Message.Split(Environment.NewLine)[^2]);

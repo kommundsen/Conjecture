@@ -100,7 +100,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
     }
 
     [Fact]
-    public void Generator_WithPropertyMethodHavingTimeProviderParam_EmittedCodeRegistersWithConjectureStrategyRegistrar()
+    public void Generator_WithPropertyMethodHavingTimeProviderParam_EmittedCodeRegistersWithStrategyRegistry()
     {
         var source = """
             using Conjecture.Xunit.V3;
@@ -116,7 +116,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
 
         var text = GetGeneratedText(source, "ConjectureStrategyRegistry.g.cs");
 
-        Assert.Contains("global::Conjecture.Core.ConjectureStrategyRegistrar.Register", text);
+        Assert.Contains("global::Conjecture.Generated.StrategyRegistry.RegisterParameterResolver", text);
     }
 
     [Fact]
@@ -220,7 +220,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
         }
 
         return CSharpCompilation.Create(
-            assemblyName: "TestAssembly",
+            assemblyName: "Conjecture.Generators.Tests", // Core shows its internal IPropertyTest to this name
             syntaxTrees: trees,
             references: references,
             options: new CSharpCompilationOptions(

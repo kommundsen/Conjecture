@@ -63,7 +63,7 @@ Strategy<int> absInts = Strategy.Integers<int>().Select(Math.Abs);
 Strategy<int> evens = Strategy.Integers<int>(0, 1000).Where(n => n % 2 == 0);
 ```
 
-> **Warning:** Don't make `Where` predicates too restrictive. If most generated values are rejected, Conjecture throws `UnsatisfiedAssumptionException`. Prefer constraining the input range instead.
+> **Warning:** Don't make `Where` predicates too restrictive. Conjecture gives up on an example when `Where` rejects too many values, and stops the test when that happens too often. Prefer constraining the input range instead.
 
 ### `SelectMany` — Dependent Generation
 

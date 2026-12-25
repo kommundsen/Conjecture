@@ -1,6 +1,5 @@
 #nullable enable
 Conjecture.Core.ConjectureException
-Conjecture.Core.ConjectureException.ConjectureException(string! message) -> void
 Conjecture.Core.Assume
 static Conjecture.Core.Assume.That(bool condition) -> void
 Conjecture.Core.ConjectureSettings
@@ -8,11 +7,8 @@ Conjecture.Core.ConjectureSettings.MaxExamples.get -> int
 Conjecture.Core.ConjectureSettings.MaxExamples.init -> void
 Conjecture.Core.ConjectureSettings.Seed.get -> ulong?
 Conjecture.Core.ConjectureSettings.Seed.init -> void
-Conjecture.Core.UnsatisfiedAssumptionException
-Conjecture.Core.UnsatisfiedAssumptionException.UnsatisfiedAssumptionException() -> void
 Conjecture.Core.Strategy<T>
 Conjecture.Core.Strategy<T>.Label.get -> string?
-Conjecture.Core.Strategy<T>.Strategy(string? label = null) -> void
 Conjecture.Core.StrategyExtensions
 Conjecture.Core.StrategyExtensions.extension<T>(Conjecture.Core.Strategy<T>!)
 Conjecture.Core.StrategyExtensions.extension<T>(Conjecture.Core.Strategy<T>!).Select<TResult>(System.Func<T, TResult>! selector) -> Conjecture.Core.Strategy<TResult>!
@@ -24,7 +20,6 @@ Conjecture.Core.StrategyExtensions.extension<T>(Conjecture.Core.Strategy<T>!).Zi
 Conjecture.Core.StrategyExtensions.extension<T>(Conjecture.Core.Strategy<T>!).WithLabel(string! label) -> Conjecture.Core.Strategy<T>!
 Conjecture.Core.StrategyExtensions.extension<T>(Conjecture.Core.Strategy<T>!).OrNull() -> Conjecture.Core.Strategy<T?>!
 Conjecture.Core.FormatterRegistry
-Conjecture.Core.BuiltInFormatters
 Conjecture.Core.ConjectureSettings.Deadline.get -> System.TimeSpan?
 Conjecture.Core.ConjectureSettings.Deadline.init -> void
 Conjecture.Core.ConjectureSettings.MaxUnsatisfiedRatio.get -> int
@@ -70,9 +65,6 @@ Conjecture.Core.StateMachineRun<TState>.Steps.get -> System.Collections.Generic.
 Conjecture.Core.StateMachineRun<TState>.FailureStepIndex.get -> int?
 Conjecture.Core.StateMachineRun<TState>.FinalState.get -> TState
 Conjecture.Core.StateMachineRun<TState>.Passed.get -> bool
-Conjecture.Core.StateMachineFormatter<TState>
-Conjecture.Core.StateMachineFormatter<TState>.StateMachineFormatter() -> void
-Conjecture.Core.StateMachineFormatter<TState>.Format(Conjecture.Core.StateMachineRun<TState>! value) -> string!
 Conjecture.Core.Target
 static Conjecture.Core.Target.Maximize(double observation, string! label = "default") -> void
 static Conjecture.Core.Target.Minimize(double observation, string! label = "default") -> void
@@ -93,27 +85,13 @@ Conjecture.Core.StrategyExtensionProperties.extension<T>(Conjecture.Core.Strateg
 Conjecture.Core.StrategyExtensionProperties.extension<T>(Conjecture.Core.Strategy<System.Collections.Generic.List<T>!>!).NonEmpty.get -> Conjecture.Core.Strategy<System.Collections.Generic.List<T>!>!
 Conjecture.Core.StrategyExtensionProperties.extension<T>(Conjecture.Core.Strategy<T>!)
 static Conjecture.Core.StrategyExtensionProperties.extension<T>(Conjecture.Core.Strategy<T>!).operator |(Conjecture.Core.Strategy<T>! left, Conjecture.Core.Strategy<T>! right) -> Conjecture.Core.Strategy<T>!
-Conjecture.Core.ConjectureStrategyRegistrar
-static Conjecture.Core.ConjectureStrategyRegistrar.Register(System.Func<System.Type!, object?>! strategyFactory) -> void
 Conjecture.Core.ConjectureObservability
-Conjecture.Core.PartialConstructorContext
-Conjecture.Core.ConjectureSettings.TestClassName.get -> string?
-Conjecture.Core.ConjectureSettings.TestClassName.init -> void
-Conjecture.Core.ConjectureSettings.TestName.get -> string?
-Conjecture.Core.ConjectureSettings.TestName.init -> void
 static Conjecture.Core.ConjectureObservability.ActivitySource.get -> System.Diagnostics.ActivitySource!
 static Conjecture.Core.ConjectureObservability.Meter.get -> System.Diagnostics.Metrics.Meter!
 Conjecture.Core.ForConfiguration<T>
 Conjecture.Core.ForConfiguration<T>.ForConfiguration() -> void
 Conjecture.Core.ForConfiguration<T>.Override<TProp>(System.Linq.Expressions.Expression<System.Func<T, TProp>!>! selector, Conjecture.Core.Strategy<TProp>! strategy) -> Conjecture.Core.ForConfiguration<T>!
 Conjecture.Core.ForConfiguration<T>.TryGet<TProp>(string! propertyName) -> Conjecture.Core.Strategy<TProp>?
-Conjecture.Core.GenerateForRegistry
-static Conjecture.Core.GenerateForRegistry.IsRegistered(System.Type! type) -> bool
-static Conjecture.Core.GenerateForRegistry.Register(System.Type! type, System.Func<Conjecture.Core.IStrategyProvider!>! factory) -> void
-static Conjecture.Core.GenerateForRegistry.Register(System.Type! type, System.Func<Conjecture.Core.IStrategyProvider!>! factory, Conjecture.Core.Strategy<object?>! boxedStrategy) -> void
-static Conjecture.Core.GenerateForRegistry.RegisterOverride(System.Type! type, System.Func<object!, object!>! factory) -> void
-static Conjecture.Core.GenerateForRegistry.ResolveBoxed(System.Type! type) -> Conjecture.Core.Strategy<object?>!
-static Conjecture.Core.GenerateForRegistry.ResolveWithOverrides<T>(Conjecture.Core.ForConfiguration<T>! cfg) -> Conjecture.Core.Strategy<T>!
 Conjecture.Core.FromMethodAttribute
 Conjecture.Core.FromMethodAttribute.FromMethodAttribute(string! methodName) -> void
 Conjecture.Core.FromMethodAttribute.MethodName.get -> string!
@@ -123,8 +101,6 @@ Conjecture.Core.IGenerationContext.Generate<T>(Conjecture.Core.Strategy<T>! stra
 Conjecture.Core.IGenerationContext.Target(double observation, string! label = "default") -> void
 Conjecture.Core.IPAddressKind.Both = Conjecture.Core.IPAddressKind.V4 | Conjecture.Core.IPAddressKind.V6 -> Conjecture.Core.IPAddressKind
 static Conjecture.Core.Strategy.Compose<T>(System.Func<Conjecture.Core.IGenerationContext!, T>! body) -> Conjecture.Core.Strategy<T>!
-static Conjecture.Core.PartialConstructorContext.Current.get -> Conjecture.Core.IGenerationContext!
-static Conjecture.Core.PartialConstructorContext.Use(Conjecture.Core.IGenerationContext! ctx) -> System.IDisposable!
 Conjecture.Core.Strategy
 static Conjecture.Core.Strategy.Booleans() -> Conjecture.Core.Strategy<bool>!
 static Conjecture.Core.Strategy.Arrays<T>(Conjecture.Core.Strategy<T>! inner, int minSize = 0, int maxSize = 100) -> Conjecture.Core.Strategy<T[]!>!
@@ -233,11 +209,3 @@ Conjecture.Core.ConjectureSettings.ExportReproductionOnFailure.init -> void
 Conjecture.Core.ConjectureSettings.ReproductionOutputPath.get -> string!
 Conjecture.Core.ConjectureSettings.ReproductionOutputPath.init -> void
 static Conjecture.Core.ConjectureSettings.From(Conjecture.Core.IPropertyTest! attr, Microsoft.Extensions.Logging.ILogger? logger = null) -> Conjecture.Core.ConjectureSettings!
-static Conjecture.Core.FormatterRegistry.Get<T>() -> Conjecture.Core.IStrategyFormatter<T>?
-static Conjecture.Core.FormatterRegistry.Register<T>(Conjecture.Core.IStrategyFormatter<T>? formatter) -> void
-static Conjecture.Core.BuiltInFormatters.Int32.get -> Conjecture.Core.IStrategyFormatter<int>!
-static Conjecture.Core.BuiltInFormatters.Boolean.get -> Conjecture.Core.IStrategyFormatter<bool>!
-static Conjecture.Core.BuiltInFormatters.Double.get -> Conjecture.Core.IStrategyFormatter<double>!
-static Conjecture.Core.BuiltInFormatters.Single.get -> Conjecture.Core.IStrategyFormatter<float>!
-static Conjecture.Core.BuiltInFormatters.String.get -> Conjecture.Core.IStrategyFormatter<string!>!
-static Conjecture.Core.BuiltInFormatters.ByteArray.get -> Conjecture.Core.IStrategyFormatter<byte[]!>!

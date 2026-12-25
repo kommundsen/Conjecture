@@ -11,7 +11,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Conjecture.Generators;
 
-/// <summary>Incremental source generator that emits <c>GenerateForRegistry.g.cs</c> — a <c>[ModuleInitializer]</c> that registers <c>IStrategyProvider</c> factories for all <c>[Arbitrary]</c> types, enabling <c>Strategy.For&lt;T&gt;()</c>.</summary>
+/// <summary>Incremental source generator that emits <c>StrategyRegistration.g.cs</c> — a <c>[ModuleInitializer]</c> that registers <c>IStrategyProvider</c> factories for all <c>[Arbitrary]</c> types, enabling <c>Strategy.For&lt;T&gt;()</c>.</summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class GenerateForGenerator : IIncrementalGenerator
 {
@@ -74,7 +74,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
             }
 
             var registrySource = EmitRegistry(entries);
-            ctx.AddSource("GenerateForRegistry.g.cs", registrySource);
+            ctx.AddSource("StrategyRegistration.g.cs", registrySource);
 
             foreach ((var model, var _) in generatedModels)
             {
@@ -398,17 +398,17 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
         sb.AppendLine();
         sb.AppendLine("namespace Conjecture.Generated;");
         sb.AppendLine();
-        sb.AppendLine("internal static class GenerateForRegistryInitializer");
+        sb.AppendLine("internal static class StrategyRegistration");
         sb.AppendLine("{");
         sb.AppendLine("    [ModuleInitializer]");
         sb.AppendLine("    internal static void Register()");
         sb.AppendLine("    {");
         foreach ((var typeFqn, var providerFqn) in entries)
         {
-            sb.AppendLine($"        global::Conjecture.Core.GenerateForRegistry.Register(");
+            sb.AppendLine($"        global::Conjecture.Generated.StrategyRegistry.Register(");
             sb.AppendLine($"            typeof(global::{typeFqn}),");
             sb.AppendLine($"            static () => new global::{providerFqn}());");
-            sb.AppendLine($"        global::Conjecture.Core.GenerateForRegistry.RegisterOverride(");
+            sb.AppendLine($"        global::Conjecture.Generated.StrategyRegistry.RegisterOverride(");
             sb.AppendLine($"            typeof(global::{typeFqn}),");
             sb.AppendLine($"            static cfg => (object)new global::{providerFqn}().CreateWithOverrides((global::Conjecture.Core.ForConfiguration<global::{typeFqn}>)cfg));");
         }

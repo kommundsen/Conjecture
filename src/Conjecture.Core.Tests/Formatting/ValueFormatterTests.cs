@@ -5,14 +5,14 @@ using Conjecture.Core;
 
 namespace Conjecture.Core.Tests.Formatting;
 
-public class StrategyFormatterTests
+public class ValueFormatterTests
 {
-    private sealed class IntLiteralFormatter : IStrategyFormatter<int>
+    private sealed class IntLiteralFormatter : IValueFormatter<int>
     {
         public string Format(int value) => value.ToString();
     }
 
-    private sealed class TaggedFormatter : IStrategyFormatter<int>
+    private sealed class TaggedFormatter : IValueFormatter<int>
     {
         public string Format(int value) => $"<{value}>";
     }
@@ -20,7 +20,7 @@ public class StrategyFormatterTests
     [Fact]
     public void Format_PositiveInt_ReturnsExpectedString()
     {
-        IStrategyFormatter<int> formatter = new IntLiteralFormatter();
+        IValueFormatter<int> formatter = new IntLiteralFormatter();
 
         var result = formatter.Format(42);
 
@@ -30,7 +30,7 @@ public class StrategyFormatterTests
     [Fact]
     public void Format_NegativeInt_ReturnsExpectedString()
     {
-        IStrategyFormatter<int> formatter = new IntLiteralFormatter();
+        IValueFormatter<int> formatter = new IntLiteralFormatter();
 
         var result = formatter.Format(-7);
 
@@ -40,7 +40,7 @@ public class StrategyFormatterTests
     [Fact]
     public void Format_Zero_ReturnsExpectedString()
     {
-        IStrategyFormatter<int> formatter = new IntLiteralFormatter();
+        IValueFormatter<int> formatter = new IntLiteralFormatter();
 
         var result = formatter.Format(0);
 
@@ -53,7 +53,7 @@ public class StrategyFormatterTests
     [Sample(-3)]
     public void Format_WithTaggedFormatter_WrapsValueInAngledBrackets(int value)
     {
-        IStrategyFormatter<int> formatter = new TaggedFormatter();
+        IValueFormatter<int> formatter = new TaggedFormatter();
 
         var result = formatter.Format(value);
 
@@ -70,7 +70,7 @@ public class StrategyFormatterTests
         Assert.Equal(99, formatter.LastValue);
     }
 
-    private sealed class CapturingFormatter : IStrategyFormatter<int>
+    private sealed class CapturingFormatter : IValueFormatter<int>
     {
         public int LastValue { get; private set; }
         public string Format(int value) { LastValue = value; return value.ToString(); }

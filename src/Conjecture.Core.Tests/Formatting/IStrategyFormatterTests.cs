@@ -4,7 +4,7 @@
 using Conjecture.Core;
 namespace Conjecture.Core.Tests.Formatting;
 
-public class IStrategyFormatterTests
+public class IValueFormatterTests
 {
     [Fact]
     public void Placeholder_AlwaysPasses()

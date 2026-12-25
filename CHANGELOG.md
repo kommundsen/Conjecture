@@ -12,6 +12,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 - `IStateMachineAsync<TState, TCommand>` for stateful tests of services and databases. Failures list the smallest sequence of commands that still fails (#710)
 - `Property.ForAll` is in `Conjecture.Core`, takes sync, async and `bool` assertions, and keeps the original failure as the inner exception (#710)
+- `PropertyFailedException`, thrown by `Property.ForAll` when the property is false. `ConjectureException` now only means that the run was stopped (#729)
 - `Strategy.Decimals(min, max, scale)` and `Strategy.RoundingModes()` in Core. Unlike `Decimal(…)` in Money, limits between two steps are respected (#711)
 
 ### Fixed
@@ -22,15 +23,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - A failing test with a `[From<T>]` or `[FromMethod]` parameter shows the smallest value that fails. It showed `Replay IR exhausted.` before. An example that such a strategy rejects is skipped, and no longer fails the test (#742)
 - A property that rejects every example now fails. It passed before, without testing anything, so **a test that was green may turn red** (#741)
 - `DeadlineMs` counts each example, as the docs say, and not the whole run. The message names the limit (#741)
+- Traces of `[Property]` tests have the tags `test.name` and `test.class.name`, as the docs already said (#729)
 
 ### Changed
 
+- `IStrategyFormatter<T>` is now `IValueFormatter<T>`. It and `IStrategyProvider<T>` show up in IntelliSense (#729)
+- Generated code registers itself with `Conjecture.Generated.StrategyRegistry`, which replaces `GenerateForRegistry`, `ConjectureStrategyRegistrar` and `PartialConstructorContext`. Rebuild projects that have `[Arbitrary]` types (#729)
 - `[assembly: ConjectureSettings]` also takes `Seed`, `DeadlineMs`, `ExportReproductionOnFailure` and `ReproductionOutputPath` (#727)
 - `Conjecture.Core` now holds everything from Core.Abstractions, Testing.Abstractions and Interactive, so those packages get no new versions. The types from the Abstractions packages moved to the namespace `Conjecture.Core` (#711)
 
 ### Removed
 
 - `MaxStrategyRejections`, which never had any effect. `Where` still gives up after 200 rejected values (#741)
+- Types and members that only Conjecture's own packages used are no longer public: `IPropertyTest`, `IReproductionExport`, `TestOutputLogger`, `BuiltInFormatters`, `StateMachineFormatter<T>`, `UnsatisfiedAssumptionException`, `ConjectureSettings.TestName` and `TestClassName`, and the constructors of `Strategy<T>` and `ConjectureException`. Build strategies with `Strategy.Compose` or LINQ, and reject examples with `Assume.That` (#729)
 - `.conjecture/settings.json`, which never had any effect, and `ConjectureSettings.From` (#727)
 - These packages get no new versions, so that Conjecture can focus on the engine (#701). Published versions keep working, and the code stays available at tag `v0.30.0`:
   - Aspire, Aspire.Abstractions, Aspire.EFCore and Aspire.Http (#703)

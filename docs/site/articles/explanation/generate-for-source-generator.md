@@ -44,14 +44,14 @@ internal sealed class OrderArbitrary : IStrategyProvider<Order>
 }
 ```
 
-**3. Registry wiring.** The generator also emits a `[ModuleInitializer]` that registers both the provider and the override factory with `GenerateForRegistry`:
+**3. Registry wiring.** The generator also emits a `[ModuleInitializer]` that registers both the provider and the override factory with `StrategyRegistry`:
 
 ```csharp
 [ModuleInitializer]
 internal static void RegisterOrderArbitrary()
 {
-    GenerateForRegistry.Register(typeof(Order), static () => new OrderArbitrary());
-    GenerateForRegistry.RegisterOverride(typeof(Order),
+    StrategyRegistry.Register(typeof(Order), static () => new OrderArbitrary());
+    StrategyRegistry.RegisterOverride(typeof(Order),
         static cfg => OrderArbitrary.CreateWithOverrides((ForConfiguration<Order>)cfg));
 }
 ```
@@ -60,9 +60,9 @@ internal static void RegisterOrderArbitrary()
 
 ## How `Strategy.For<T>()` resolves a strategy
 
-`Strategy.For<T>()` delegates to `GenerateForRegistry.Resolve<T>()`, which looks up the registered factory by `typeof(T)` in a `ConcurrentDictionary`. The lookup is O(1) and allocation-free after the first call.
+`Strategy.For<T>()` delegates to `StrategyRegistry.Resolve<T>()`, which looks up the registered factory by `typeof(T)` in a `ConcurrentDictionary`. The lookup is O(1) and allocation-free after the first call.
 
-`Strategy.For<T>(cfg => ...)` takes the override path: it constructs a `ForConfiguration<T>`, runs your callback, then calls `GenerateForRegistry.ResolveWithOverrides<T>(cfg)`, which invokes the override-aware factory. The override factory calls `cfg.TryGet<TProp>(propertyName)` for each parameter — if an override exists it uses it, otherwise it falls back to the default strategy.
+`Strategy.For<T>(cfg => ...)` takes the override path: it constructs a `ForConfiguration<T>`, runs your callback, then calls `StrategyRegistry.ResolveWithOverrides<T>(cfg)`, which invokes the override-aware factory. The override factory calls `cfg.TryGet<TProp>(propertyName)` for each parameter — if an override exists it uses it, otherwise it falls back to the default strategy.
 
 The result is a `Strategy<T>` like any other. It composes, shrinks, and replays exactly as if you had written the `Strategy.Compose` call by hand.
 
@@ -91,7 +91,7 @@ For `[Property]` parameters, `[From<OrderArbitrary>]` is the idiomatic shorthand
 
 ## The registry and AOT
 
-`GenerateForRegistry` is a `public static` class backed by two `ConcurrentDictionary<Type, Func<...>>` fields. Keeping it public allows generated code in user assemblies to call `Register` and `RegisterOverride`. The dictionaries use `Type` as the key rather than a generic type parameter, which is AOT-safe: no `MakeGenericType`, no `MethodInfo.Invoke`, no `Activator.CreateInstance`.
+`StrategyRegistry` is public only because generated code in your assembly has to call it. It has its own namespace, `Conjecture.Generated`, so it doesn't show up next to the types you use. It holds two `ConcurrentDictionary<Type, Func<...>>` fields. The dictionaries use `Type` as the key rather than a generic type parameter, which is AOT-safe: no `MakeGenericType`, no `MethodInfo.Invoke`, no `Activator.CreateInstance`.
 
 The generated factories are `static` lambdas (`static () => new OrderArbitrary()`). `static` lambdas are compiler-lowered to static methods, so they produce no closures and hold no references that would confuse the trimmer.
 

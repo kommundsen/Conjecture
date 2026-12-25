@@ -81,7 +81,7 @@ public class FormatterRegistryBenchmarks
     public string? GetString() => FormatterRegistry.Get<string>()?.Format("hello");
 
     [Benchmark]
-    public IStrategyFormatter<long>? GetUnregistered() => FormatterRegistry.Get<long>();
+    public IValueFormatter<long>? GetUnregistered() => FormatterRegistry.Get<long>();
 }
 
 /// <summary>

@@ -57,9 +57,8 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 
 ### Adapters
 
-- **`[Property]`** — per-framework test attribute (Xunit.V3, NUnit, MSTest). All implement `IPropertyTest`. _Avoid:_ `[Conjecture]`, `[Test]`, `[Theory]`, `[Fact]`.
+- **`[Property]`** — per-framework test attribute (Xunit.V3, NUnit, MSTest). All take the same settings. _Avoid:_ `[Conjecture]`, `[Test]`, `[Theory]`, `[Fact]`.
 - **`[Sample]`** — attribute supplying pre-canned inputs that become Examples when run (e.g. `[Sample(1, 2, 3)]`). _Avoid:_ `[Example]`, `[InlineData]`, `[TestCase]`.
-- **IPropertyTest** — common configuration interface across adapters (`MaxExamples`, `Seed`, `Database`, `DeadlineMs`, `Targeting`, `TargetingProportion`). _Avoid:_ ITest, IConfig, IRunner.
 
 ### Internals
 
