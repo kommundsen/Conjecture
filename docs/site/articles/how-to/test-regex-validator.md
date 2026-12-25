@@ -83,7 +83,7 @@ public bool ProductCode_AcceptsMatchingValues()
 Passing a `Regex` instance ensures that `RegexOptions` set on the compiled regex (such as
 `IgnoreCase`) are carried through to the generator automatically.
 
-## Use well-known pattern shortcuts
+## Use known formats
 
 For common formats, skip the raw pattern and call the named factory method directly:
 
@@ -91,19 +91,19 @@ For common formats, skip the raw pattern and call the named factory method direc
 [PropertyTest]
 public bool EmailService_SendsToMatchingAddresses()
 {
-    string address = Strategy.Email().Sample();
+    string address = Strategy.EmailAddressStrings().Sample();
     return new MailAddress(address) is not null;
 }
 
 [PropertyTest]
-public bool OrderId_MustBeUuid()
+public bool OrderId_MustBeGuid()
 {
-    string id = Strategy.Uuid().Sample();
+    string id = Strategy.GuidStrings().Sample();
     return Guid.TryParse(id, out _);
 }
 ```
 
-Available shortcuts: `Email`, `Url`, `Uuid`, `IsoDate`, `CreditCard` — and `Not*` variants for each.
+See [the list of known formats](../reference/regex-strategies.md#known-formats). For text that isn't in a format, use `Strategy.NotMatching(KnownRegex.Email)`.
 
 ## See also
 

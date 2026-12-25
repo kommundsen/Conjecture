@@ -51,42 +51,34 @@ static Conjecture.Generated.StrategyRegistry.RegisterOverride(System.Type! type,
 static Conjecture.Generated.StrategyRegistry.RegisterParameterResolver(System.Func<System.Type!, object?>! resolver) -> void
 static Conjecture.Generated.StrategyRegistry.UseContext(Conjecture.IGenerationContext! context) -> System.IDisposable!
 Conjecture.KnownRegex
-Conjecture.RegexGenOptions
-Conjecture.RegexGenOptions.RegexGenOptions() -> void
-Conjecture.RegexGenOptions.UnicodeCategories.get -> Conjecture.UnicodeCoverage
-Conjecture.RegexGenOptions.UnicodeCategories.init -> void
+Conjecture.RegexStrategyOptions
+Conjecture.RegexStrategyOptions.RegexStrategyOptions() -> void
+Conjecture.RegexStrategyOptions.UnicodeCoverage.get -> Conjecture.UnicodeCoverage
+Conjecture.RegexStrategyOptions.UnicodeCoverage.init -> void
 Conjecture.UnicodeCoverage
 Conjecture.UnicodeCoverage.Ascii = 0 -> Conjecture.UnicodeCoverage
 Conjecture.UnicodeCoverage.Full = 1 -> Conjecture.UnicodeCoverage
 static Conjecture.KnownRegex.CreditCard.get -> System.Text.RegularExpressions.Regex!
 static Conjecture.KnownRegex.Date.get -> System.Text.RegularExpressions.Regex!
 static Conjecture.KnownRegex.Email.get -> System.Text.RegularExpressions.Regex!
-static Conjecture.KnownRegex.Ipv4.get -> System.Text.RegularExpressions.Regex!
-static Conjecture.KnownRegex.Ipv6.get -> System.Text.RegularExpressions.Regex!
-static Conjecture.KnownRegex.IsoDate.get -> System.Text.RegularExpressions.Regex!
+static Conjecture.KnownRegex.IPv4.get -> System.Text.RegularExpressions.Regex!
+static Conjecture.KnownRegex.IPv6.get -> System.Text.RegularExpressions.Regex!
 static Conjecture.KnownRegex.Time.get -> System.Text.RegularExpressions.Regex!
 static Conjecture.KnownRegex.Url.get -> System.Text.RegularExpressions.Regex!
-static Conjecture.KnownRegex.Uuid.get -> System.Text.RegularExpressions.Regex!
-static Conjecture.Strategy.CreditCard() -> Conjecture.Strategy<string!>!
-static Conjecture.Strategy.Date() -> Conjecture.Strategy<string!>!
-static Conjecture.Strategy.Email() -> Conjecture.Strategy<string!>!
-static Conjecture.Strategy.Ipv4() -> Conjecture.Strategy<string!>!
-static Conjecture.Strategy.Ipv6() -> Conjecture.Strategy<string!>!
-static Conjecture.Strategy.IsoDate() -> Conjecture.Strategy<string!>!
-static Conjecture.Strategy.Matching(string! pattern, Conjecture.RegexGenOptions? options = null) -> Conjecture.Strategy<string!>!
-static Conjecture.Strategy.Matching(System.Text.RegularExpressions.Regex! regex, Conjecture.RegexGenOptions? options = null) -> Conjecture.Strategy<string!>!
-static Conjecture.Strategy.NotCreditCard() -> Conjecture.Strategy<string!>!
-static Conjecture.Strategy.NotEmail() -> Conjecture.Strategy<string!>!
-static Conjecture.Strategy.NotIsoDate() -> Conjecture.Strategy<string!>!
-static Conjecture.Strategy.NotMatching(string! pattern, Conjecture.RegexGenOptions? options = null) -> Conjecture.Strategy<string!>!
-static Conjecture.Strategy.NotMatching(System.Text.RegularExpressions.Regex! regex, Conjecture.RegexGenOptions? options = null) -> Conjecture.Strategy<string!>!
-static Conjecture.Strategy.NotUrl() -> Conjecture.Strategy<string!>!
-static Conjecture.Strategy.NotUuid() -> Conjecture.Strategy<string!>!
-static Conjecture.Strategy.ReDoSHunter(string! pattern, int maxMatchMs = 5) -> Conjecture.Strategy<string!>!
-static Conjecture.Strategy.ReDoSHunter(System.Text.RegularExpressions.Regex! regex, int maxMatchMs = 5) -> Conjecture.Strategy<string!>!
-static Conjecture.Strategy.Time() -> Conjecture.Strategy<string!>!
-static Conjecture.Strategy.Url() -> Conjecture.Strategy<string!>!
-static Conjecture.Strategy.Uuid() -> Conjecture.Strategy<string!>!
+static Conjecture.KnownRegex.Guid.get -> System.Text.RegularExpressions.Regex!
+static Conjecture.Strategy.CreditCardStrings() -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.DateStrings() -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.IPv4Strings() -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.IPv6Strings() -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.Matching(string! pattern, Conjecture.RegexStrategyOptions? options = null) -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.Matching(System.Text.RegularExpressions.Regex! regex, Conjecture.RegexStrategyOptions? options = null) -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.NotMatching(string! pattern, Conjecture.RegexStrategyOptions? options = null) -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.NotMatching(System.Text.RegularExpressions.Regex! regex, Conjecture.RegexStrategyOptions? options = null) -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.ReDoSStrings(string! pattern, int maxMatchMilliseconds = 5) -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.ReDoSStrings(System.Text.RegularExpressions.Regex! regex, int maxMatchMilliseconds = 5) -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.TimeStrings() -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.UrlStrings() -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.GuidStrings() -> Conjecture.Strategy<string!>!
 Conjecture.DateTimeOffsetExtensions
 Conjecture.DateTimeOffsetExtensions.extension(Conjecture.Strategy<System.DateTimeOffset>!)
 Conjecture.DateTimeOffsetExtensions.extension(Conjecture.Strategy<System.DateTimeOffset>!).NearMidnight() -> Conjecture.Strategy<System.DateTimeOffset>!

@@ -15,7 +15,7 @@ internal sealed class NotMatchingStrategy : Strategy<string>
     private readonly Regex regex;
     private readonly MatchingStrategy matchingStrategy;
 
-    internal NotMatchingStrategy(Regex regex, string pattern, RegexGenOptions? options)
+    internal NotMatchingStrategy(Regex regex, string pattern, RegexStrategyOptions? options)
     {
         this.regex = regex;
         var effectiveOptions = options ?? new();

@@ -9,10 +9,10 @@ using System.Text.RegularExpressions;
 
 namespace Conjecture.Internal;
 
-internal sealed class ReDoSHunterStrategy(
+internal sealed class ReDoSStringStrategy(
     RegexNode root,
     Regex regex,
-    int maxMatchMs) : Strategy<string>("redos:hunter")
+    int maxMatchMilliseconds) : Strategy<string>("redos:hunter")
 {
     private const int AdversarialCap = 32;
     private const int InnerCap = 4;
@@ -23,7 +23,7 @@ internal sealed class ReDoSHunterStrategy(
     private readonly Regex timedRegex = new(
         regex.ToString(),
         regex.Options,
-        TimeSpan.FromMilliseconds(maxMatchMs));
+        TimeSpan.FromMilliseconds(maxMatchMilliseconds));
 
     private static Strategy<string>? BuildFallback(RegexNode root, Regex regex)
     {

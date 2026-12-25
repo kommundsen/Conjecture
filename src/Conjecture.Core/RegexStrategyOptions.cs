@@ -4,8 +4,8 @@
 namespace Conjecture;
 
 /// <summary>Options controlling how <c>Strategy.Matching</c> generates strings.</summary>
-public sealed class RegexGenOptions
+public sealed class RegexStrategyOptions
 {
     /// <summary>Gets whether to sample from ASCII or the full BMP for Unicode categories.</summary>
-    public UnicodeCoverage UnicodeCategories { get; init; } = UnicodeCoverage.Ascii;
+    public UnicodeCoverage UnicodeCoverage { get; init; } = UnicodeCoverage.Ascii;
 }

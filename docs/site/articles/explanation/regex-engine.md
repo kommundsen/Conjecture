@@ -105,7 +105,7 @@ By default, Conjecture samples only the ASCII subset of each category:
 | `\w` | `a-z`, `A-Z`, `0-9`, `_` | All Unicode word characters |
 | `\s` | space, tab, `\r`, `\n` | All Unicode whitespace |
 
-Use `RegexGenOptions { UnicodeCategories = UnicodeCoverage.Full }` to opt in to the full range
+Use `RegexStrategyOptions { UnicodeCoverage = UnicodeCoverage.Full }` to opt in to the full range
 when the property genuinely depends on non-ASCII behaviour — for example, testing a Unicode
 normalisation pipeline or a multilingual text classifier.
 

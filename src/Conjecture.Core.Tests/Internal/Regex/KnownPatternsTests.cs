@@ -15,14 +15,14 @@ public class KnownPatternsTests
     [Fact]
     public void Email_AllSamplesMatchEmailRegex()
     {
-        var samples = Strategy.Email().WithSeed(Seed).Sample(SampleSize);
+        var samples = Strategy.EmailAddressStrings().WithSeed(Seed).Sample(SampleSize);
         Assert.All(samples, s => Assert.Matches(KnownRegex.Email, s));
     }
 
     [Fact]
     public void NotEmail_NoSampleMatchesEmailRegex()
     {
-        var samples = Strategy.NotEmail().WithSeed(Seed).Sample(SampleSize);
+        var samples = Strategy.NotMatching(KnownRegex.Email).WithSeed(Seed).Sample(SampleSize);
         Assert.All(samples, s => Assert.DoesNotMatch(KnownRegex.Email, s));
     }
 
@@ -31,47 +31,38 @@ public class KnownPatternsTests
     [Fact]
     public void Url_AllSamplesMatchUrlRegex()
     {
-        var samples = Strategy.Url().WithSeed(Seed).Sample(SampleSize);
+        var samples = Strategy.UrlStrings().WithSeed(Seed).Sample(SampleSize);
         Assert.All(samples, s => Assert.Matches(KnownRegex.Url, s));
     }
 
     [Fact]
     public void NotUrl_NoSampleMatchesUrlRegex()
     {
-        var samples = Strategy.NotUrl().WithSeed(Seed).Sample(SampleSize);
+        var samples = Strategy.NotMatching(KnownRegex.Url).WithSeed(Seed).Sample(SampleSize);
         Assert.All(samples, s => Assert.DoesNotMatch(KnownRegex.Url, s));
     }
 
-    // ── Uuid ──────────────────────────────────────────────────────────────────
+    // ── Guid ──────────────────────────────────────────────────────────────────
 
     [Fact]
-    public void Uuid_AllSamplesMatchUuidRegex()
+    public void Guid_AllSamplesMatchGuidRegex()
     {
-        var samples = Strategy.Uuid().WithSeed(Seed).Sample(SampleSize);
-        Assert.All(samples, s => Assert.Matches(KnownRegex.Uuid, s));
+        var samples = Strategy.GuidStrings().WithSeed(Seed).Sample(SampleSize);
+        Assert.All(samples, s => Assert.Matches(KnownRegex.Guid, s));
     }
 
     [Fact]
-    public void NotUuid_NoSampleMatchesUuidRegex()
+    public void NotGuid_NoSampleMatchesGuidRegex()
     {
-        var samples = Strategy.NotUuid().WithSeed(Seed).Sample(SampleSize);
-        Assert.All(samples, s => Assert.DoesNotMatch(KnownRegex.Uuid, s));
-    }
-
-    // ── IsoDate ───────────────────────────────────────────────────────────────
-
-    [Fact]
-    public void IsoDate_AllSamplesMatchIsoDateRegex()
-    {
-        var samples = Strategy.IsoDate().WithSeed(Seed).Sample(SampleSize);
-        Assert.All(samples, s => Assert.Matches(KnownRegex.IsoDate, s));
+        var samples = Strategy.NotMatching(KnownRegex.Guid).WithSeed(Seed).Sample(SampleSize);
+        Assert.All(samples, s => Assert.DoesNotMatch(KnownRegex.Guid, s));
     }
 
     [Fact]
-    public void NotIsoDate_NoSampleMatchesIsoDateRegex()
+    public void NotDate_NoSampleMatchesDateRegex()
     {
-        var samples = Strategy.NotIsoDate().WithSeed(Seed).Sample(SampleSize);
-        Assert.All(samples, s => Assert.DoesNotMatch(KnownRegex.IsoDate, s));
+        var samples = Strategy.NotMatching(KnownRegex.Date).WithSeed(Seed).Sample(SampleSize);
+        Assert.All(samples, s => Assert.DoesNotMatch(KnownRegex.Date, s));
     }
 
     // ── CreditCard ────────────────────────────────────────────────────────────
@@ -79,24 +70,24 @@ public class KnownPatternsTests
     [Fact]
     public void CreditCard_AllSamplesMatchCreditCardRegex()
     {
-        var samples = Strategy.CreditCard().WithSeed(Seed).Sample(SampleSize);
+        var samples = Strategy.CreditCardStrings().WithSeed(Seed).Sample(SampleSize);
         Assert.All(samples, s => Assert.Matches(KnownRegex.CreditCard, s));
     }
 
     [Fact]
     public void NotCreditCard_NoSampleMatchesCreditCardRegex()
     {
-        var samples = Strategy.NotCreditCard().WithSeed(Seed).Sample(SampleSize);
+        var samples = Strategy.NotMatching(KnownRegex.CreditCard).WithSeed(Seed).Sample(SampleSize);
         Assert.All(samples, s => Assert.DoesNotMatch(KnownRegex.CreditCard, s));
     }
 
-    // ── Ipv4 ──────────────────────────────────────────────────────────────────
+    // ── IPv4 ──────────────────────────────────────────────────────────────────
 
     [Fact]
-    public void Ipv4_AllSamplesMatchIpv4Regex()
+    public void IPv4_AllSamplesMatchIPv4Regex()
     {
-        var samples = Strategy.Ipv4().WithSeed(Seed).Sample(SampleSize);
-        Assert.All(samples, s => Assert.Matches(KnownRegex.Ipv4, s));
+        var samples = Strategy.IPv4Strings().WithSeed(Seed).Sample(SampleSize);
+        Assert.All(samples, s => Assert.Matches(KnownRegex.IPv4, s));
     }
 
     [Theory]
@@ -104,9 +95,9 @@ public class KnownPatternsTests
     [InlineData("255.255.255.255")]
     [InlineData("192.168.1.1")]
     [InlineData("10.0.0.1")]
-    public void Ipv4_KnownValidAddresses_MatchRegex(string address)
+    public void IPv4_KnownValidAddresses_MatchRegex(string address)
     {
-        Assert.Matches(KnownRegex.Ipv4, address);
+        Assert.Matches(KnownRegex.IPv4, address);
     }
 
     [Theory]
@@ -114,18 +105,18 @@ public class KnownPatternsTests
     [InlineData("192.168.1")]
     [InlineData("not-an-ip")]
     [InlineData("192.168.1.1.1")]
-    public void Ipv4_KnownInvalidAddresses_DoNotMatchRegex(string address)
+    public void IPv4_KnownInvalidAddresses_DoNotMatchRegex(string address)
     {
-        Assert.DoesNotMatch(KnownRegex.Ipv4, address);
+        Assert.DoesNotMatch(KnownRegex.IPv4, address);
     }
 
-    // ── Ipv6 ──────────────────────────────────────────────────────────────────
+    // ── IPv6 ──────────────────────────────────────────────────────────────────
 
     [Fact]
-    public void Ipv6_AllSamplesMatchIpv6Regex()
+    public void IPv6_AllSamplesMatchIPv6Regex()
     {
-        var samples = Strategy.Ipv6().WithSeed(Seed).Sample(SampleSize);
-        Assert.All(samples, s => Assert.Matches(KnownRegex.Ipv6, s));
+        var samples = Strategy.IPv6Strings().WithSeed(Seed).Sample(SampleSize);
+        Assert.All(samples, s => Assert.Matches(KnownRegex.IPv6, s));
     }
 
     [Theory]
@@ -133,18 +124,18 @@ public class KnownPatternsTests
     [InlineData("::1")]
     [InlineData("::")]
     [InlineData("fe80::1")]
-    public void Ipv6_KnownValidAddresses_MatchRegex(string address)
+    public void IPv6_KnownValidAddresses_MatchRegex(string address)
     {
-        Assert.Matches(KnownRegex.Ipv6, address);
+        Assert.Matches(KnownRegex.IPv6, address);
     }
 
     [Theory]
     [InlineData("2001:db8::85a3::8a2e")]
     [InlineData("gggg::1")]
     [InlineData("not-an-ipv6")]
-    public void Ipv6_KnownInvalidAddresses_DoNotMatchRegex(string address)
+    public void IPv6_KnownInvalidAddresses_DoNotMatchRegex(string address)
     {
-        Assert.DoesNotMatch(KnownRegex.Ipv6, address);
+        Assert.DoesNotMatch(KnownRegex.IPv6, address);
     }
 
     // ── Date ──────────────────────────────────────────────────────────────────
@@ -152,7 +143,7 @@ public class KnownPatternsTests
     [Fact]
     public void Date_AllSamplesMatchDateRegex()
     {
-        var samples = Strategy.Date().WithSeed(Seed).Sample(SampleSize);
+        var samples = Strategy.DateStrings().WithSeed(Seed).Sample(SampleSize);
         Assert.All(samples, s => Assert.Matches(KnownRegex.Date, s));
     }
 
@@ -181,7 +172,7 @@ public class KnownPatternsTests
     [Fact]
     public void Time_AllSamplesMatchTimeRegex()
     {
-        var samples = Strategy.Time().WithSeed(Seed).Sample(SampleSize);
+        var samples = Strategy.TimeStrings().WithSeed(Seed).Sample(SampleSize);
         Assert.All(samples, s => Assert.Matches(KnownRegex.Time, s));
     }
 

@@ -13,7 +13,7 @@ internal sealed class MatchingStrategy(
     RegexNode root,
     Regex regex,
     RegexOptions regexOptions,
-    RegexGenOptions genOptions) : Strategy<string>
+    RegexStrategyOptions genOptions) : Strategy<string>
 {
     private readonly bool ignoreCase = (regexOptions & RegexOptions.IgnoreCase) != 0;
     private readonly bool singleline = (regexOptions & RegexOptions.Singleline) != 0;
@@ -486,7 +486,7 @@ internal sealed class MatchingStrategy(
 
     private void GenerateUnicodeCategory(IGenerationContext ctx, UnicodeCategory uc, StringBuilder sb)
     {
-        if (genOptions.UnicodeCategories == UnicodeCoverage.Ascii)
+        if (genOptions.UnicodeCoverage == UnicodeCoverage.Ascii)
         {
             var candidates = BuildAsciiCandidatesForGroup(uc.Category, uc.Negated);
             if (candidates.Length == 0)
