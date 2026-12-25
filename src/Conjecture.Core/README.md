@@ -10,13 +10,13 @@ The package bundles Roslyn analyzers, code fixes, and a source generator — no 
 dotnet add package Conjecture.Core
 ```
 
-Add an adapter for your test framework: [`Conjecture.Xunit`](https://www.nuget.org/packages/Conjecture.Xunit), [`Conjecture.Xunit.V3`](https://www.nuget.org/packages/Conjecture.Xunit.V3), [`Conjecture.NUnit`](https://www.nuget.org/packages/Conjecture.NUnit), [`Conjecture.MSTest`](https://www.nuget.org/packages/Conjecture.MSTest), or [`Conjecture.TestingPlatform`](https://www.nuget.org/packages/Conjecture.TestingPlatform).
+Add an adapter for your test framework: [`Conjecture.Xunit.V3`](https://www.nuget.org/packages/Conjecture.Xunit.V3), [`Conjecture.NUnit`](https://www.nuget.org/packages/Conjecture.NUnit), or [`Conjecture.MSTest`](https://www.nuget.org/packages/Conjecture.MSTest).
 
 ## Usage
 
 ```csharp
 using Conjecture.Core;
-using Conjecture.Xunit;
+using Conjecture.Xunit.V3;
 
 public class ListTests
 {
@@ -33,7 +33,7 @@ For parameters where the default type-based strategy isn't right, supply a custo
 
 ```csharp
 using Conjecture.Core;
-using Conjecture.Xunit;
+using Conjecture.Xunit.V3;
 
 public sealed class SmallPositiveInt : IStrategyProvider<int>
 {

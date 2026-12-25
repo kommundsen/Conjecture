@@ -20,11 +20,11 @@ namespace Conjecture.Generators.Tests;
 /// </summary>
 public sealed class PropertyStrategyRegistryGeneratorTests
 {
-    // Stubs Conjecture.Xunit.PropertyAttribute in source — the real assembly is not
+    // Stubs Conjecture.Xunit.V3.PropertyAttribute in source — the real assembly is not
     // referenced by the generator test project, so there is no duplicate-type conflict.
     // Implements IPropertyTest so the generator's interface-based detection fires.
     private const string PropertyAttributeStub = """
-        namespace Conjecture.Xunit
+        namespace Conjecture.Xunit.V3
         {
             [System.AttributeUsage(System.AttributeTargets.Method)]
             public sealed class PropertyAttribute : System.Attribute, global::Conjecture.Abstractions.Testing.IPropertyTest
@@ -44,7 +44,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
     public void Generator_WithPropertyMethodHavingTimeProviderParam_EmitsRegistryFile()
     {
         string source = """
-            using Conjecture.Xunit;
+            using Conjecture.Xunit.V3;
             namespace MyTests
             {
                 public class PropertyTests
@@ -64,7 +64,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
     public void Generator_WithPropertyMethodHavingTimeProviderParam_EmittedCodeContainsTimeProviderResolveArm()
     {
         string source = """
-            using Conjecture.Xunit;
+            using Conjecture.Xunit.V3;
             namespace MyTests
             {
                 public class PropertyTests
@@ -84,7 +84,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
     public void Generator_WithPropertyMethodHavingTimeProviderParam_EmittedCodeContainsModuleInitializer()
     {
         string source = """
-            using Conjecture.Xunit;
+            using Conjecture.Xunit.V3;
             namespace MyTests
             {
                 public class PropertyTests
@@ -104,7 +104,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
     public void Generator_WithPropertyMethodHavingTimeProviderParam_EmittedCodeRegistersWithConjectureStrategyRegistrar()
     {
         string source = """
-            using Conjecture.Xunit;
+            using Conjecture.Xunit.V3;
             namespace MyTests
             {
                 public class PropertyTests
@@ -142,7 +142,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
     public void Generator_WithPropertyMethodHavingOnlyBuiltInParams_EmitsNoRegistryFile()
     {
         string source = """
-            using Conjecture.Xunit;
+            using Conjecture.Xunit.V3;
             namespace MyTests
             {
                 public class PropertyTests
@@ -162,7 +162,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
     public void Generator_WithPropertyMethodHavingTimeProviderParam_OutputCompilationHasNoErrors()
     {
         string source = """
-            using Conjecture.Xunit;
+            using Conjecture.Xunit.V3;
             namespace MyTests
             {
                 public class PropertyTests

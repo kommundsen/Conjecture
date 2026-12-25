@@ -17,6 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
   - JsonSchema, JsonSchema.Abstractions, OpenApi and Protobuf (#706)
   - FSharp and FSharp.Expecto (#707)
   - Mcp, Formatters and LinqPad (#708)
+  - Xunit, for xUnit v2, and TestingPlatform. Use Xunit.V3 instead (#709)
 - `IOutputFormatter`, which only the removed packages used (#708)
 
 ---

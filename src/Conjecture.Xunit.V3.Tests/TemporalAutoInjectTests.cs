@@ -1,9 +1,11 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture.Xunit;
+using Conjecture.Xunit.V3;
 
-namespace Conjecture.Xunit.Tests;
+using Xunit;
+
+namespace Conjecture.Xunit.V3.Tests;
 
 /// <summary>
 /// Verifies that [Property] auto-injects temporal types via the built-in strategy resolver.

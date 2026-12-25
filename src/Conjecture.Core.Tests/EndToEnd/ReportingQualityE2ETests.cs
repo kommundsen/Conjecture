@@ -151,7 +151,7 @@ public class ReportingQualityE2ETests
         string trimmed = StackTraceTrimmer.Trim(result.FailureStackTrace);
 
         Assert.DoesNotContain("Conjecture.Core.Internal", trimmed);
-        Assert.DoesNotContain("Conjecture.Xunit.Internal", trimmed);
+        Assert.DoesNotContain("Conjecture.Xunit.V3.Internal", trimmed);
     }
 
     [Fact]

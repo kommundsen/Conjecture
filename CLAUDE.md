@@ -17,8 +17,6 @@ dotnet test src/ --filter "FullyQualifiedName~Target" --no-build      # safe aft
 dotnet test src/                                                      # full suite (review only)
 ```
 
-A filtered run skips `Conjecture.SelfTests`. Run it with `dotnet test src/Conjecture.SelfTests`.
-
 ## Code Style
 
 `.editorconfig` holds the style rules, and the build enforces most of them as errors. Read it before writing code. The build doesn't catch these two:

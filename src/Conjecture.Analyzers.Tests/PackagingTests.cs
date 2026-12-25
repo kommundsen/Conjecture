@@ -61,7 +61,6 @@ public sealed class PackagingTests
     }
 
     [Theory]
-    [InlineData("Conjecture.Xunit")]
     [InlineData("Conjecture.Xunit.V3")]
     [InlineData("Conjecture.NUnit")]
     [InlineData("Conjecture.MSTest")]

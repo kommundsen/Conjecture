@@ -1,6 +1,6 @@
 # Conjecture.Testing.Abstractions
 
-Test-framework adapter contracts for [Conjecture](https://github.com/kommundsen/Conjecture) property-based testing. Reference this package when building a custom test-framework adapter (e.g. `Conjecture.SomeUnit`). End-user test code should reference an existing adapter — [`Conjecture.Xunit`](https://www.nuget.org/packages/Conjecture.Xunit), [`Conjecture.NUnit`](https://www.nuget.org/packages/Conjecture.NUnit), [`Conjecture.MSTest`](https://www.nuget.org/packages/Conjecture.MSTest), etc. — instead.
+Test-framework adapter contracts for [Conjecture](https://github.com/kommundsen/Conjecture) property-based testing. Reference this package when building a custom test-framework adapter (e.g. `Conjecture.SomeUnit`). End-user test code should reference an existing adapter — [`Conjecture.Xunit.V3`](https://www.nuget.org/packages/Conjecture.Xunit.V3), [`Conjecture.NUnit`](https://www.nuget.org/packages/Conjecture.NUnit), [`Conjecture.MSTest`](https://www.nuget.org/packages/Conjecture.MSTest) — instead.
 
 ## Who is this for?
 

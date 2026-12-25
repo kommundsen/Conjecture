@@ -59,7 +59,7 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 
 ### Adapters
 
-- **`[Property]`** — per-framework test attribute (Xunit, Xunit.V3, NUnit, MSTest, TestingPlatform). All implement `IPropertyTest`. _Avoid:_ `[Conjecture]`, `[Test]`, `[Theory]`, `[Fact]`.
+- **`[Property]`** — per-framework test attribute (Xunit.V3, NUnit, MSTest). All implement `IPropertyTest`. _Avoid:_ `[Conjecture]`, `[Test]`, `[Theory]`, `[Fact]`.
 - **`[Sample]`** — attribute supplying pre-canned inputs that become Examples when run (e.g. `[Sample(1, 2, 3)]`). _Avoid:_ `[Example]`, `[InlineData]`, `[TestCase]`.
 - **IPropertyTest** — common configuration interface across adapters (`MaxExamples`, `Seed`, `Database`, `MaxStrategyRejections`, `DeadlineMs`, `Targeting`, `TargetingProportion`). _Avoid:_ ITest, IConfig, IRunner.
 - **Interaction** — a single discrete action on a domain-specific target (HTTP, messaging, gRPC, database). Implements `IInteraction`; data DTOs use the `*Interaction` postfix (`HttpInteraction`, `MessageInteraction`, `GrpcInteraction`, `DbInteraction`). A Property Example may execute many Interactions in sequence or state-machine order. _Avoid:_ action, step, operation.

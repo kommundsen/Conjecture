@@ -48,8 +48,6 @@ Follow the quadrant guide. Also apply these project-wide conventions:
 
 **Framework tabs** — use whenever showing code that differs across test frameworks:
 ```markdown
-# [xUnit v2](#tab/xunit-v2)
-...code...
 # [xUnit v3](#tab/xunit-v3)
 ...code...
 # [NUnit](#tab/nunit)

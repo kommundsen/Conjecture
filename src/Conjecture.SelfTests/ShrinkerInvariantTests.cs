@@ -3,7 +3,7 @@
 
 using Conjecture.Core;
 using Conjecture.Core.Internal;
-using Conjecture.TestingPlatform;
+using Conjecture.Xunit.V3;
 
 using Xunit;
 

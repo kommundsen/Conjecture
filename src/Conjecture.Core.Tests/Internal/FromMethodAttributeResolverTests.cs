@@ -6,8 +6,9 @@ using System.Reflection;
 using Conjecture.Core;
 using Conjecture.Core.Internal;
 
+using Xunit;
 
-namespace Conjecture.Xunit.Tests;
+namespace Conjecture.Core.Tests.Internal;
 
 public class FromMethodAttributeResolverTests
 {

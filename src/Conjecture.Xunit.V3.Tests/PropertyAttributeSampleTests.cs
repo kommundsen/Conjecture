@@ -5,10 +5,11 @@ using System.Reflection;
 
 using Conjecture.Core;
 using Conjecture.Core.Internal;
-using Conjecture.Xunit;
+using Conjecture.Xunit.V3;
 
+using Xunit;
 
-namespace Conjecture.Xunit.Tests;
+namespace Conjecture.Xunit.V3.Tests;
 
 /// <summary>
 /// Integration tests for [Sample] + [Property] wiring.

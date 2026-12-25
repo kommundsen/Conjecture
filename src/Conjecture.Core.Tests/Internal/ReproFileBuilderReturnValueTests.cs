@@ -3,7 +3,9 @@
 
 using Conjecture.Core.Internal;
 
-namespace Conjecture.Xunit.Tests.Internal;
+using Xunit;
+
+namespace Conjecture.Core.Tests.Internal;
 
 public class ReproFileBuilderReturnValueTests
 {

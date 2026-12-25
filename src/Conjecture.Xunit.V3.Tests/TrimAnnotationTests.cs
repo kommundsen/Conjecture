@@ -5,9 +5,11 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 using Conjecture.Core.Internal;
-using Conjecture.Xunit.Internal;
+using Conjecture.Xunit.V3.Internal;
 
-namespace Conjecture.Xunit.Tests;
+using Xunit;
+
+namespace Conjecture.Xunit.V3.Tests;
 
 public class TrimAnnotationTests
 {
@@ -25,10 +27,10 @@ public class TrimAnnotationTests
     }
 
     [Fact]
-    public void PropertyTestCaseRunner_RunTestAsync_HasRequiresDynamicCode()
+    public void PropertyTestCase_Run_HasRequiresDynamicCode()
     {
-        MethodInfo? method = typeof(PropertyTestCaseRunner)
-            .GetMethod("RunTestAsync", BindingFlags.NonPublic | BindingFlags.Instance);
+        MethodInfo? method = typeof(PropertyTestCase)
+            .GetMethod(nameof(PropertyTestCase.Run));
 
         Assert.NotNull(method);
         RequiresDynamicCodeAttribute? attr =
