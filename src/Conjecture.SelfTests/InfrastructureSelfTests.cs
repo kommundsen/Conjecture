@@ -51,13 +51,11 @@ public class InfrastructureSelfTests
     [Property(MaxExamples = 100)]
     public void SettingsValidation_ValidValues_ConstructSuccessfully(
         [From<PositiveInt>] int maxExamples,
-        [From<NonNegativeInt>] int maxStrategyRejections,
         [From<NonNegativeInt>] int maxUnsatisfiedRatio)
     {
         _ = new ConjectureSettings
         {
             MaxExamples = maxExamples,
-            MaxStrategyRejections = maxStrategyRejections,
             MaxUnsatisfiedRatio = maxUnsatisfiedRatio,
         };
     }

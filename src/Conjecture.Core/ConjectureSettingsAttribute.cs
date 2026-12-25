@@ -42,18 +42,11 @@ public sealed class ConjectureSettingsAttribute : Attribute
         init => overrides.DatabasePath = value;
     }
 
-    /// <summary>Deadline for each test run in milliseconds. 0 means no deadline.</summary>
+    /// <summary>Deadline for each example in milliseconds. 0 means no deadline.</summary>
     public int DeadlineMs
     {
         get => overrides.DeadlineMs ?? 0;
         init => overrides.DeadlineMs = value;
-    }
-
-    /// <summary>Maximum number of times a strategy may reject a value. Defaults to 5.</summary>
-    public int MaxStrategyRejections
-    {
-        get => overrides.MaxStrategyRejections ?? 5;
-        init => overrides.MaxStrategyRejections = value;
     }
 
     /// <summary>Maximum ratio of unsatisfied assumptions. Defaults to 200.</summary>

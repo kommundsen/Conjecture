@@ -16,8 +16,6 @@ internal sealed class SettingsOverrides
 
     internal int? DeadlineMs { get; set; }
 
-    internal int? MaxStrategyRejections { get; set; }
-
     internal int? MaxUnsatisfiedRatio { get; set; }
 
     internal bool? Targeting { get; set; }
@@ -37,7 +35,6 @@ internal sealed class SettingsOverrides
             Database = Database ?? baseline.Database,
             DatabasePath = DatabasePath ?? baseline.DatabasePath,
             Deadline = DeadlineMs is { } deadlineMs ? ToDeadline(deadlineMs) : baseline.Deadline,
-            MaxStrategyRejections = MaxStrategyRejections ?? baseline.MaxStrategyRejections,
             MaxUnsatisfiedRatio = MaxUnsatisfiedRatio ?? baseline.MaxUnsatisfiedRatio,
             Targeting = Targeting ?? baseline.Targeting,
             TargetingProportion = TargetingProportion ?? baseline.TargetingProportion,

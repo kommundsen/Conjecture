@@ -22,13 +22,6 @@ public class ConjectureSettingsExtendedTests
     }
 
     [Fact]
-    public void MaxStrategyRejections_Default_IsFive()
-    {
-        var settings = new ConjectureSettings();
-        Assert.Equal(5, settings.MaxStrategyRejections);
-    }
-
-    [Fact]
     public void MaxUnsatisfiedRatio_Default_Is200()
     {
         var settings = new ConjectureSettings();
@@ -40,15 +33,6 @@ public class ConjectureSettingsExtendedTests
     {
         var settings = new ConjectureSettings();
         Assert.Equal(".conjecture/examples/", settings.DatabasePath);
-    }
-
-    [Property]
-    [Sample(-1)]
-    [Sample(int.MinValue)]
-    public void MaxStrategyRejections_NegativeValue_Throws(int value)
-    {
-        Assume.That(value < 0);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ConjectureSettings { MaxStrategyRejections = value });
     }
 
     [Property]

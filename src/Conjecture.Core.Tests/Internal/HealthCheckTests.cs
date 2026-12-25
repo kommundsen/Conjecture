@@ -27,6 +27,41 @@ public class HealthCheckTests
             }));
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(10)]
+    public async Task Run_EveryExampleRejected_ThrowsWithTheReason(int maxExamples)
+    {
+        ConjectureSettings settings = new() { MaxExamples = maxExamples, Seed = 1UL };
+
+        var ex = await Assert.ThrowsAsync<ConjectureException>(
+            () => TestRunner.Run(settings, static _ => Assume.That(false)));
+
+        Assert.Contains("0 were tested", ex.Message);
+        Assert.Contains("assumption", ex.Message);
+    }
+
+    [Fact]
+    public async Task Run_DeadlineIsPerExample_AllowsALongerRun()
+    {
+        ConjectureSettings settings = new() { MaxExamples = 30, Deadline = TimeSpan.FromMilliseconds(500) };
+
+        var result = await TestRunner.RunAsync(settings, static _ => Task.Delay(25));
+
+        Assert.True(result.Passed);
+    }
+
+    [Fact]
+    public async Task Run_ExampleOverTheDeadline_ThrowsWithTheLimit()
+    {
+        ConjectureSettings settings = new() { MaxExamples = 5, Deadline = TimeSpan.FromMilliseconds(20) };
+
+        var ex = await Assert.ThrowsAsync<ConjectureException>(
+            () => TestRunner.Run(settings, static _ => Thread.Sleep(60)));
+
+        Assert.Contains("20 ms", ex.Message);
+    }
+
     [Fact]
     public async Task Run_UnsatisfiedRatioWithinBudget_Passes()
     {

@@ -45,13 +45,6 @@ public class AssemblySettingsAttributeTests
     }
 
     [Fact]
-    public void Default_MaxStrategyRejections_IsFive()
-    {
-        var attr = new ConjectureSettingsAttribute();
-        Assert.Equal(5, attr.MaxStrategyRejections);
-    }
-
-    [Fact]
     public void Default_MaxUnsatisfiedRatio_Is200()
     {
         var attr = new ConjectureSettingsAttribute();

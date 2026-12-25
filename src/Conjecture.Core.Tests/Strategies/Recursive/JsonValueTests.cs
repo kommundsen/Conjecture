@@ -102,9 +102,8 @@ public class JsonValueTests
     [Sample(0)]
     [Sample(3)]
     [Sample(7)]
-    public void JsonValue_GenerationRespectsMaxDepth(int maxDepth)
+    public void JsonValue_GenerationRespectsMaxDepth([From<Depths>] int maxDepth)
     {
-        Assume.That(maxDepth >= 0 && maxDepth <= 10);
         var strategy = JsonStrategy(maxDepth);
         Assert.All(strategy.WithSeed(1UL).Sample(200), value =>
             Assert.True(JsonDepth(value) <= maxDepth,
@@ -158,5 +157,13 @@ public class JsonValueTests
         };
 
         Assert.Equal(0, itemCount);
+    }
+
+    private sealed class Depths : IStrategyProvider<int>
+    {
+        public Strategy<int> Create()
+        {
+            return Strategy.Integers<int>(0, 10);
+        }
     }
 }

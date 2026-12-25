@@ -36,7 +36,6 @@ public async Task<bool> Api_returns_200(int id)
 | `MaxExamples` | `int` | `100` | Number of examples to generate |
 | `Seed` | `ulong` | not set | Pins the seed. Not set = random |
 | `Database` | `bool` | `true` | Persist and replay failures |
-| `MaxStrategyRejections` | `int` | `5` | Max consecutive `Where()` rejections |
 | `DeadlineMs` | `int` | `0` | `0` = no deadline; otherwise per-example timeout in ms |
 | `Targeting` | `bool` | `true` | Enable hill-climbing phase |
 | `TargetingProportion` | `double` | `0.5` | Fraction of examples spent on targeting |

@@ -27,8 +27,6 @@ Conjecture.Core.FormatterRegistry
 Conjecture.Core.BuiltInFormatters
 Conjecture.Core.ConjectureSettings.Deadline.get -> System.TimeSpan?
 Conjecture.Core.ConjectureSettings.Deadline.init -> void
-Conjecture.Core.ConjectureSettings.MaxStrategyRejections.get -> int
-Conjecture.Core.ConjectureSettings.MaxStrategyRejections.init -> void
 Conjecture.Core.ConjectureSettings.MaxUnsatisfiedRatio.get -> int
 Conjecture.Core.ConjectureSettings.MaxUnsatisfiedRatio.init -> void
 Conjecture.Core.ConjectureSettings.DatabasePath.get -> string!
@@ -37,8 +35,6 @@ Conjecture.Core.ConjectureSettingsAttribute
 Conjecture.Core.ConjectureSettingsAttribute.ConjectureSettingsAttribute() -> void
 Conjecture.Core.ConjectureSettingsAttribute.MaxExamples.get -> int
 Conjecture.Core.ConjectureSettingsAttribute.MaxExamples.init -> void
-Conjecture.Core.ConjectureSettingsAttribute.MaxStrategyRejections.get -> int
-Conjecture.Core.ConjectureSettingsAttribute.MaxStrategyRejections.init -> void
 Conjecture.Core.ConjectureSettingsAttribute.MaxUnsatisfiedRatio.get -> int
 Conjecture.Core.ConjectureSettingsAttribute.MaxUnsatisfiedRatio.init -> void
 Conjecture.Core.ConjectureSettingsAttribute.DatabasePath.get -> string!

@@ -28,22 +28,6 @@ public class PropertyAttributeSettingsTests
     }
 
     [Fact]
-    public void MaxStrategyRejections_DefaultsFive()
-    {
-        PropertyAttribute attr = new();
-
-        Assert.Equal(5, attr.MaxStrategyRejections);
-    }
-
-    [Fact]
-    public void MaxStrategyRejections_CanBeSet()
-    {
-        PropertyAttribute attr = new() { MaxStrategyRejections = 20 };
-
-        Assert.Equal(20, attr.MaxStrategyRejections);
-    }
-
-    [Fact]
     public void DeadlineMs_DefaultsZero()
     {
         PropertyAttribute attr = new();
@@ -64,7 +48,7 @@ public class PropertyAttributeSettingsTests
     {
         ConjectureSettings settings = new()
         {
-            MaxExamples = 10_000,
+            MaxExamples = 10,
             Deadline = TimeSpan.FromMilliseconds(50),
         };
 
@@ -72,7 +56,7 @@ public class PropertyAttributeSettingsTests
             TestRunner.Run(settings, data =>
             {
                 _ = data.NextInteger(0, 100);
-                Thread.Sleep(10);
+                Thread.Sleep(100);
             }));
     }
 }

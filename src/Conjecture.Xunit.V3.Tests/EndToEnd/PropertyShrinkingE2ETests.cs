@@ -142,17 +142,14 @@ public class PropertyShrinkingE2ETests
     }
 
     [Fact]
-    public async Task AssumeFiltersAllInputs_ResultIsPass()
+    public async Task AssumeFiltersAllInputs_Throws()
     {
-        // Assume always fails → all examples discarded → treated as pass (no counterexample found).
         ConjectureSettings settings = new() { MaxExamples = 20, Seed = 1UL };
 
-        var result = await TestRunner.Run(settings, data =>
+        await Assert.ThrowsAsync<ConjectureException>(() => TestRunner.Run(settings, data =>
         {
             data.NextInteger(0, 100);
             Assume.That(false);
-        });
-
-        Assert.True(result.Passed);
+        }));
     }
 }

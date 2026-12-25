@@ -44,14 +44,7 @@ public sealed class PropertyAttribute(
         set => Overrides.Database = value;
     }
 
-    /// <summary>Maximum number of times a strategy may reject a value. Defaults to 5.</summary>
-    public int MaxStrategyRejections
-    {
-        get => Overrides.MaxStrategyRejections ?? 5;
-        set => Overrides.MaxStrategyRejections = value;
-    }
-
-    /// <summary>Deadline for each test run in milliseconds. 0 means no deadline.</summary>
+    /// <summary>Deadline for each example in milliseconds. 0 means no deadline.</summary>
     public int DeadlineMs
     {
         get => Overrides.DeadlineMs ?? 0;

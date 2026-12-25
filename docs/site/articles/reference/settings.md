@@ -19,8 +19,7 @@ Settings are resolved in this order (most specific wins):
 | `Database` | `bool` | `true` | Persist and replay failing examples across runs. |
 | `DatabasePath` | `string` | `".conjecture/examples/"` | Directory for the example database. |
 | `Deadline` | `TimeSpan?` | `null` | Per-example timeout. `null` = no deadline. On the attributes, use `DeadlineMs` (int milliseconds; `0` = no deadline). |
-| `MaxStrategyRejections` | `int` | `5` | Max consecutive rejections by a single `Where()` filter before throwing. Must be ≥ 0. |
-| `MaxUnsatisfiedRatio` | `int` | `200` | Max ratio of skipped-to-valid examples before the test is marked as too flaky. Must be ≥ 0. |
+| `MaxUnsatisfiedRatio` | `int` | `200` | How many examples may be rejected for each one that is tested, before Conjecture stops the test. Must be ≥ 0. |
 | `Targeting` | `bool` | `true` | Enable or disable the targeted testing phase (hill climbing after generation). |
 | `TargetingProportion` | `double` | `0.5` | Fraction of `MaxExamples` reserved for targeting. Must be in `[0.0, 1.0)`. |
 | `Logger` | `ILogger` | `NullLogger.Instance` | Structured logging sink. Adapters auto-wire framework output. |
@@ -38,7 +37,6 @@ Settings are resolved in this order (most specific wins):
 | `MaxExamples` | `int` | `100` | |
 | `Seed` | `ulong` | not set | Not set = random seed |
 | `Database` | `bool` | `true` | |
-| `MaxStrategyRejections` | `int` | `5` | |
 | `DeadlineMs` | `int` | `0` | `0` = no deadline |
 | `Targeting` | `bool` | `true` | |
 | `TargetingProportion` | `double` | `0.5` | |
@@ -97,7 +95,7 @@ public bool Sort_is_fast(List<int> items)
 ### Relaxed filtering — heavy `Assume.That` usage
 
 ```csharp
-[assembly: ConjectureSettings(MaxStrategyRejections = 20, MaxUnsatisfiedRatio = 500)]
+[assembly: ConjectureSettings(MaxExamples = 500, MaxUnsatisfiedRatio = 500)]
 ```
 
 ## See also
