@@ -203,7 +203,7 @@ public static class Property
         var value = strategy.Generate(ConjectureData.ForRecord(result.Counterexample!));
         return CounterexampleFormatter.Format(
             [(strategy.Label ?? "value", (object)value!)],
-            result.Seed!.Value,
+            result.Seed,
             result.ExampleCount,
             result.ShrinkCount,
             result.TargetingScores,

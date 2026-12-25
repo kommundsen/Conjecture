@@ -12,7 +12,7 @@ internal record StateMachineReproContext(
     string SutTypeName,
     IReadOnlyList<(string Label, object? State, Type StateType)> Commands,
     string? ViolatedInvariant,
-    ulong Seed,
+    ulong? Seed,
     int ExampleCount,
     int ShrinkCount,
     TestFramework Framework,

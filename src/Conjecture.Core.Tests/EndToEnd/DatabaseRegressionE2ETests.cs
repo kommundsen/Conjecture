@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Reflection;
+
 using Conjecture;
 using Conjecture.Internal;
 
@@ -148,6 +150,43 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
             shrinkCount: result.ShrinkCount);
 
         Assert.Contains($"0x{result.Seed.Value:X}", msg);
+    }
+
+    [Fact]
+    public async Task FailureMessage_ExampleFromDatabase_NamesNoSeed()
+    {
+        var parameters = GetType()
+            .GetMethod(nameof(SmallNumber), BindingFlags.NonPublic | BindingFlags.Static)!
+            .GetParameters();
+        ConjectureSettings settings = new() { MaxExamples = 50, UseDatabase = true };
+        using ExampleDatabase db = new(dbPath);
+
+        var first = await RunSmallNumber();
+        var second = await RunSmallNumber();
+
+        Assert.NotNull(first.Seed);
+        Assert.False(second.Passed);
+        Assert.Null(second.Seed);
+        var message = TestCaseHelper.BuildFailureMessage(second, parameters);
+        Assert.DoesNotContain("Seed", message);
+        Assert.Contains("Saved by an earlier run. Run the test again to reproduce it.", message);
+
+        Task<TestRunResult> RunSmallNumber()
+        {
+            return TestRunner.Run(
+                settings,
+                data => SmallNumber((int)SharedParameterStrategyResolver.Resolve(parameters, data)[0]),
+                db,
+                "e2e-no-seed-in-message");
+        }
+    }
+
+    private static void SmallNumber(int x)
+    {
+        if (x > 5)
+        {
+            throw new Exception("too large");
+        }
     }
 
     [Fact]

@@ -1,6 +1,8 @@
 # How to reproduce a failure
 
-Every Conjecture failure message includes the seed used to generate the counterexample. Pin it to replay the exact same inputs on every run.
+A Conjecture failure message includes the seed that generated the counterexample. Pin it to replay the exact same inputs on every run.
+
+A message that says `Saved by an earlier run` has no seed. The example comes from the [example database](../explanation/example-database.md), so run the test again to reproduce it.
 
 ## Find the seed in the failure output
 

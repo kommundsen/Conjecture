@@ -61,7 +61,7 @@ internal sealed class AsyncStateMachineRunner<TState, TCommand>(
             message.AppendLine($"{marker}[{i}] {lastFailedSteps[i]}");
         }
 
-        CounterexampleFormatter.AppendReproduceLine(message, result.Seed!.Value, hasAttribute: false);
+        CounterexampleFormatter.AppendReproduceLine(message, result.Seed, hasAttribute: false);
         return message.ToString();
     }
 }

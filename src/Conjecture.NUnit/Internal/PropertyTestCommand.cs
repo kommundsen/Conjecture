@@ -114,7 +114,7 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
                             methodInfo.Name,
                             isAsync,
                             reproParams,
-                            result.Seed!.Value,
+                            result.Seed,
                             result.ExampleCount,
                             result.ShrinkCount,
                             Conjecture.Internal.TestFramework.NUnit,

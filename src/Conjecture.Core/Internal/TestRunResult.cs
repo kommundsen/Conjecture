@@ -8,6 +8,7 @@ internal sealed class TestRunResult
     internal bool Passed { get; }
     internal IReadOnlyList<IRNode>? Counterexample { get; }
     internal IReadOnlyList<IRNode>? OriginalCounterexample { get; }
+    /// <summary><see langword="null"/> when the failure comes from the example database, since no seed produced it.</summary>
     internal ulong? Seed { get; }
     internal int ExampleCount { get; }
     internal int ShrinkCount { get; }
@@ -28,7 +29,7 @@ internal sealed class TestRunResult
 
     internal static TestRunResult Pass(ulong seed, int exampleCount, IReadOnlyDictionary<string, double>? targetingScores = null) =>
         new(true, null, null, seed, exampleCount, 0, null, targetingScores);
-    internal static TestRunResult Fail(IReadOnlyList<IRNode> counterexample, IReadOnlyList<IRNode> originalCounterexample, ulong seed, int exampleCount, int shrinkCount, string? failureStackTrace = null) =>
+    internal static TestRunResult Fail(IReadOnlyList<IRNode> counterexample, IReadOnlyList<IRNode> originalCounterexample, ulong? seed, int exampleCount, int shrinkCount, string? failureStackTrace = null) =>
         new(false, counterexample, originalCounterexample, seed, exampleCount, shrinkCount, failureStackTrace);
     internal static TestRunResult WithExtraExamples(TestRunResult result, int extraCount) =>
         new(result.Passed, result.Counterexample, result.OriginalCounterexample, result.Seed, result.ExampleCount + extraCount, result.ShrinkCount, result.FailureStackTrace, result.TargetingScores);

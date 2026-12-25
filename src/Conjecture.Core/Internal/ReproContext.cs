@@ -10,7 +10,7 @@ internal record ReproContext(
     string MethodName,
     bool IsAsync,
     IEnumerable<(string Name, object? Value, Type Type)> Parameters,
-    ulong Seed,
+    ulong? Seed,
     int ExampleCount,
     int ShrinkCount,
     TestFramework Framework,

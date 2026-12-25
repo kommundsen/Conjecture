@@ -69,7 +69,7 @@ internal static class TestRunner
                     db.Delete(testIdHash);
                     db.Save(testIdHash, SerializeNodes(shrunk));
                     Instruments.DatabaseSavesTotal.Add(1);
-                    return TestRunResult.Fail(shrunk, nodes, 0UL, 1, shrinkCount);
+                    return TestRunResult.Fail(shrunk, nodes, seed: null, 1, shrinkCount);
                 }
             }
 
