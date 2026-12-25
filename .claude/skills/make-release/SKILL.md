@@ -85,7 +85,6 @@ The Release build from step 3/4 produces updated DLLs. Copy them:
 
 ```bash
 cp src/Conjecture.Core/bin/Release/net10.0/Conjecture.Core.dll         src/api-baseline/
-cp src/Conjecture.Xunit/bin/Release/net10.0/Conjecture.Xunit.dll       src/api-baseline/
 cp src/Conjecture.Xunit.V3/bin/Release/net10.0/Conjecture.Xunit.V3.dll src/api-baseline/
 cp src/Conjecture.NUnit/bin/Release/net10.0/Conjecture.NUnit.dll       src/api-baseline/
 cp src/Conjecture.MSTest/bin/Release/net10.0/Conjecture.MSTest.dll     src/api-baseline/

@@ -34,7 +34,7 @@ You are the guide; the reader is learning by following. Every step produces a vi
 **Do:**
 - Start with working code immediately — the reader should be able to run something by the end of the first section
 - Show complete, runnable examples (no `// ...` elisions in the happy path)
-- Use framework tabs when the code differs across xUnit v2/v3, NUnit, MSTest
+- Use framework tabs when the code differs across xUnit v3, NUnit, MSTest
 - Explain *what* just happened after each step, not before
 - Keep scope narrow — one concept per tutorial
 - Number tutorials (`01-`, `02-`, etc.) — they form a sequence

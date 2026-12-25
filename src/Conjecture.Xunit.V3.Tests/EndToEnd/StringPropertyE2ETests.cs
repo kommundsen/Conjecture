@@ -6,8 +6,9 @@ using System.Reflection;
 using Conjecture.Core;
 using Conjecture.Core.Internal;
 
+using Xunit;
 
-namespace Conjecture.Xunit.Tests.EndToEnd;
+namespace Conjecture.Xunit.V3.Tests.EndToEnd;
 
 /// <summary>
 /// End-to-end tests verifying that [Property] with string parameters

@@ -8,8 +8,7 @@ namespace Conjecture.Core.Tests.EndToEnd;
 
 /// <summary>
 /// End-to-end tests for the reproduction-export feature using the public API.
-/// White-box format tests for <c>ReproFileBuilder.Build()</c> live in
-/// <c>Conjecture.Xunit.Tests/Internal/ReproExportIntegrationTests.cs</c>.
+/// Tests of the written file live in <c>Internal/ReproFileBuilderWriteTests.cs</c>.
 /// </summary>
 public sealed class ReproFileExportTests
 {

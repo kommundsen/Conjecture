@@ -1,17 +1,4 @@
 <Project>
-  <!-- Prevent Microsoft.Testing.Platform.MSBuild from generating a second entry point in
-       VSTest/xUnit test projects. These projects already have their own entry point supplied
-       by the test framework runner and do not need the auto-generated
-       MicrosoftTestingPlatformEntryPoint.cs that would otherwise be produced when
-       IsTestingPlatformApplication=true (set transitively by Microsoft.Testing.Platform). -->
-  <Target Name="_SuppressMtpEntryPointForVsTestProjects"
-          BeforeTargets="_CalculateGenerateTestingPlatformEntryPoint"
-          Condition="'$(IsTestProject)' == 'true'">
-    <PropertyGroup>
-      <GenerateTestingPlatformEntryPoint>false</GenerateTestingPlatformEntryPoint>
-    </PropertyGroup>
-  </Target>
-
   <!-- A run without a filter must run tests in every test project. With a filter, most
        projects match nothing, and that is fine. -->
   <PropertyGroup Condition="'$(VSTestTestCaseFilter)' == ''">
@@ -21,17 +8,7 @@
   <!-- `dotnet test` silently skips projects that VSTest can't run. -->
   <Target Name="_RequireRunnableTestProject"
           BeforeTargets="VSTest"
-          Condition="$(MSBuildProjectName.EndsWith('Tests')) and '$(IsTestProject)' != 'true' and '$(RunTestsAsExecutable)' != 'true'">
-    <Error Text="`dotnet test` can't run the tests in $(MSBuildProjectName). Reference Microsoft.NET.Test.Sdk, or set RunTestsAsExecutable to true." />
-  </Target>
-
-  <!-- Projects with their own test runner set RunTestsAsExecutable. VSTest filters don't
-       apply to them, so they only run in an unfiltered `dotnet test`. -->
-  <Target Name="_RunTestsAsExecutable"
-          BeforeTargets="VSTest"
-          Condition="'$(RunTestsAsExecutable)' == 'true' and '$(VSTestTestCaseFilter)' == '' and '$(VSTestListTests)' == ''">
-    <CallTarget Condition="'$(VSTestNoBuild)' != 'true'" Targets="Build" />
-    <Message Importance="high" Text="Running tests in $(TargetPath)" />
-    <Exec Command="&quot;$(DOTNET_HOST_PATH)&quot; &quot;$(TargetPath)&quot;" StandardOutputImportance="high" />
+          Condition="$(MSBuildProjectName.EndsWith('Tests')) and '$(IsTestProject)' != 'true'">
+    <Error Text="`dotnet test` can't run the tests in $(MSBuildProjectName). Reference Microsoft.NET.Test.Sdk." />
   </Target>
 </Project>

@@ -3,9 +3,11 @@
 
 using Conjecture.Core;
 using Conjecture.Core.Internal;
-using Conjecture.Xunit;
+using Conjecture.Xunit.V3;
 
-namespace Conjecture.Xunit.Tests;
+using Xunit;
+
+namespace Conjecture.Xunit.V3.Tests;
 
 /// <summary>
 /// Integration tests for [Property]. The [Property]-decorated methods below ARE the tests —

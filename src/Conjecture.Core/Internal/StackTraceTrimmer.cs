@@ -8,7 +8,7 @@ internal static class StackTraceTrimmer
     private static readonly string[] FilteredPrefixes =
     [
         "Conjecture.Core.Internal.",
-        "Conjecture.Xunit.Internal.",
+        "Conjecture.Xunit.V3.Internal.",
         "System.RuntimeMethodHandle.",
         "System.Reflection.MethodBase.",
         "System.Reflection.MethodInvoker.",

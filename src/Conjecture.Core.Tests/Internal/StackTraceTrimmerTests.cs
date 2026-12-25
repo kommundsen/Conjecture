@@ -29,12 +29,12 @@ public class StackTraceTrimmerTests
     public void Trim_RemovesConjectureXunitInternalFrames()
     {
         string trace = Trace(
-            "Conjecture.Xunit.Internal.PropertyTestCaseRunner.RunTestAsync()",
+            "Conjecture.Xunit.V3.Internal.PropertyTestCaseRunner.RunTestAsync()",
             "MyTests.MyClass.MyTest()");
 
         string result = StackTraceTrimmer.Trim(trace);
 
-        Assert.DoesNotContain("Conjecture.Xunit.Internal", result);
+        Assert.DoesNotContain("Conjecture.Xunit.V3.Internal", result);
         Assert.Contains("MyTests.MyClass.MyTest", result);
     }
 
@@ -113,7 +113,7 @@ public class StackTraceTrimmerTests
     {
         string trace = Trace(
             "Conjecture.Core.Internal.TestRunner.Run(ConjectureData data)",
-            "Conjecture.Xunit.Internal.PropertyTestCaseRunner.RunTestAsync()",
+            "Conjecture.Xunit.V3.Internal.PropertyTestCaseRunner.RunTestAsync()",
             "System.RuntimeMethodHandle.InvokeMethod(Object target, Object[] args)");
 
         string result = StackTraceTrimmer.Trim(trace);
