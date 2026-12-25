@@ -53,12 +53,6 @@
   <Project Path="Conjecture.Messaging.RabbitMq.Tests/Conjecture.Messaging.RabbitMq.Tests.csproj" />
   <Project Path="Conjecture.Grpc/Conjecture.Grpc.csproj" />
   <Project Path="Conjecture.Grpc.Tests/Conjecture.Grpc.Tests.csproj" />
-  <Project Path="Conjecture.AspNetCore/Conjecture.AspNetCore.csproj" />
-  <Project Path="Conjecture.AspNetCore.Tests/Conjecture.AspNetCore.Tests.csproj" />
-  <Project Path="Conjecture.AspNetCore.EFCore/Conjecture.AspNetCore.EFCore.csproj" />
-  <Project Path="Conjecture.AspNetCore.EFCore.Tests/Conjecture.AspNetCore.EFCore.Tests.csproj" />
-  <Project Path="Conjecture.EFCore/Conjecture.EFCore.csproj" />
-  <Project Path="Conjecture.EFCore.Tests/Conjecture.EFCore.Tests.csproj" />
   <Project Path="Conjecture.Core.Abstractions.Tests/Conjecture.Core.Abstractions.Tests.csproj" />
   <Project Path="Conjecture.Testing.Abstractions.Tests/Conjecture.Testing.Abstractions.Tests.csproj" />
   <Project Path="Conjecture.Interactions.Abstractions.Tests/Conjecture.Interactions.Abstractions.Tests.csproj" />
