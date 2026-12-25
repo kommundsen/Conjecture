@@ -1,7 +1,7 @@
 # 0062. Conjecture.Grpc package design
 
 **Date:** 2026-04-26
-**Status:** Accepted
+**Status:** Superseded by [0067](0067-focus-on-six-packages.md)
 
 ## Context
 

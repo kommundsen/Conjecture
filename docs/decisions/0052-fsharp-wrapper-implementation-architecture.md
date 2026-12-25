@@ -1,7 +1,7 @@
 # 0052. F# Wrapper Implementation Architecture
 
 **Date:** 2026-04-18
-**Status:** Accepted
+**Status:** Superseded by [0067](0067-focus-on-six-packages.md)
 
 ## Context
 

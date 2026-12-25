@@ -1,7 +1,7 @@
 # 0060. Schema-Driven Generation Package Layout and Design Choices
 
 **Date:** 2026-04-25
-**Status:** Accepted
+**Status:** Superseded by [0067](0067-focus-on-six-packages.md)
 
 ## Context
 
