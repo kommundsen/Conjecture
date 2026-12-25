@@ -8,6 +8,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+---
+
+## [0.30.0] — 2026-12-25
+
+**Upgrading can turn passing tests red.** Properties that return `false` used to pass on xUnit and Microsoft Testing Platform. If a test fails after the upgrade, its property was already false.
+
 ### Fixed
 
 - Properties that return `false` now fail and shrink. Before, `bool`, `Task<bool>` and `ValueTask<bool>` results were ignored on xUnit v2, xUnit v3 and Microsoft Testing Platform, so false properties passed (#697)
@@ -21,6 +27,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Dependencies
 
 - Updated packages with known vulnerabilities, including SQLite, which every user of `Conjecture.Core` gets (#698)
+- `Microsoft.Data.Sqlite`, `Microsoft.EntityFrameworkCore.*` and `Microsoft.Extensions.*` 10.0.7 → 10.0.16
+- `Microsoft.Testing.Platform` 2.2.2 → 2.5.3
+- `MSTest.TestFramework` 4.1.0 → 4.5.3
+- `Aspire.Hosting` 13.3.0 → 13.6.5, with `YamlDotNet` 18.1.2
+- `Grpc.Net.Client` and `Grpc.AspNetCore` 2.80.0 → 2.83.0
+- `Microsoft.OpenApi` 1.6.29 → 1.6.31
 
 ---
 
