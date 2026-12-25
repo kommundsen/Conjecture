@@ -28,10 +28,6 @@
   <Project Path="Conjecture.Interactive.Tests/Conjecture.Interactive.Tests.csproj" />
   <Project Path="Conjecture.TestingPlatform/Conjecture.TestingPlatform.csproj" />
   <Project Path="Conjecture.TestingPlatform.Tests/Conjecture.TestingPlatform.Tests.csproj" />
-  <Project Path="Conjecture.FSharp/Conjecture.FSharp.fsproj" />
-  <Project Path="Conjecture.FSharp.Tests/Conjecture.FSharp.Tests.fsproj" />
-  <Project Path="Conjecture.FSharp.Expecto/Conjecture.FSharp.Expecto.fsproj" />
-  <Project Path="Conjecture.FSharp.Expecto.Tests/Conjecture.FSharp.Expecto.Tests.fsproj" />
   <Project Path="Conjecture.Money/Conjecture.Money.csproj" />
   <Project Path="Conjecture.Money.Tests/Conjecture.Money.Tests.csproj" />
   <Project Path="Conjecture.Interactions/Conjecture.Interactions.csproj" />
