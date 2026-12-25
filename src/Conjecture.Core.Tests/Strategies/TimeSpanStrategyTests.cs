@@ -14,14 +14,14 @@ public class TimeSpanStrategyTests
     [Fact]
     public void TimeSpans_BoundedRange_ReturnsInRange()
     {
-        TimeSpan min = TimeSpan.FromSeconds(-3600);
-        TimeSpan max = TimeSpan.FromSeconds(3600);
-        Strategy<TimeSpan> strategy = Strategy.TimeSpans(min, max);
-        ConjectureData data = MakeData();
+        var min = TimeSpan.FromSeconds(-3600);
+        var max = TimeSpan.FromSeconds(3600);
+        var strategy = Strategy.TimeSpans(min, max);
+        var data = MakeData();
 
-        for (int i = 0; i < 1000; i++)
+        for (var i = 0; i < 1000; i++)
         {
-            TimeSpan value = strategy.Generate(data);
+            var value = strategy.Generate(data);
             Assert.InRange(value, min, max);
         }
     }
@@ -29,10 +29,10 @@ public class TimeSpanStrategyTests
     [Fact]
     public void TimeSpans_DefaultRange_DoesNotThrow()
     {
-        Strategy<TimeSpan> strategy = Strategy.TimeSpans();
-        ConjectureData data = MakeData();
+        var strategy = Strategy.TimeSpans();
+        var data = MakeData();
 
-        for (int i = 0; i < 100; i++)
+        for (var i = 0; i < 100; i++)
         {
             _ = strategy.Generate(data);
         }
@@ -41,11 +41,11 @@ public class TimeSpanStrategyTests
     [Fact]
     public void TimeSpans_MinEqualsMax_ReturnsConstant()
     {
-        TimeSpan t = TimeSpan.FromMinutes(90);
-        Strategy<TimeSpan> strategy = Strategy.TimeSpans(t, t);
-        ConjectureData data = MakeData();
+        var t = TimeSpan.FromMinutes(90);
+        var strategy = Strategy.TimeSpans(t, t);
+        var data = MakeData();
 
-        for (int i = 0; i < 20; i++)
+        for (var i = 0; i < 20; i++)
         {
             Assert.Equal(t, strategy.Generate(data));
         }
@@ -54,8 +54,8 @@ public class TimeSpanStrategyTests
     [Fact]
     public void TimeSpans_MinGreaterThanMax_Throws()
     {
-        TimeSpan big = TimeSpan.FromHours(10);
-        TimeSpan small = TimeSpan.FromHours(1);
+        var big = TimeSpan.FromHours(10);
+        var small = TimeSpan.FromHours(1);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => Strategy.TimeSpans(big, small));
     }

@@ -20,7 +20,7 @@ internal static class HillClimber
         IRandom? rng = null,
         ILogger? logger = null)
     {
-        ILogger log = logger ?? NullLogger.Instance;
+        var log = logger ?? NullLogger.Instance;
         var bestNodes = nodes.ToList();
         var bestScore = currentScore;
         var remaining = budget;

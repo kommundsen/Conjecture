@@ -34,21 +34,21 @@ internal static class Shrinker
     {
         ShrinkState state = new(nodes, isInteresting);
         Log.ShrinkingStarted(logger, nodes.Count);
-        Stopwatch sw = Stopwatch.StartNew();
+        var sw = Stopwatch.StartNew();
 
         bool outerProgress;
         do
         {
             outerProgress = false;
-            foreach (IShrinkPass[] tier in PassTiers)
+            foreach (var tier in PassTiers)
             {
                 bool tierProgress;
                 do
                 {
                     tierProgress = false;
-                    foreach (IShrinkPass pass in tier)
+                    foreach (var pass in tier)
                     {
-                        bool madeProgress = await pass.TryReduce(state);
+                        var madeProgress = await pass.TryReduce(state);
                         tierProgress |= madeProgress;
                         Instruments.ShrinkPassesTotal.Add(1, new KeyValuePair<string, object?>("pass_name", pass.PassName));
                         Log.ShrinkPassProgress(logger, pass.PassName, madeProgress);

@@ -34,7 +34,7 @@ public sealed class ExampleDatabaseCrudTests : IDisposable
     [Fact]
     public void Load_UnknownKey_ReturnsEmptyList()
     {
-        IReadOnlyList<byte[]> result = db.Load("nonexistent-hash");
+        var result = db.Load("nonexistent-hash");
 
         Assert.Empty(result);
     }
@@ -45,7 +45,7 @@ public sealed class ExampleDatabaseCrudTests : IDisposable
         byte[] buffer = [1, 2, 3, 4];
 
         db.Save("hash-abc", buffer);
-        IReadOnlyList<byte[]> result = db.Load("hash-abc");
+        var result = db.Load("hash-abc");
 
         Assert.Single(result);
         Assert.Equal(buffer, result[0]);
@@ -59,7 +59,7 @@ public sealed class ExampleDatabaseCrudTests : IDisposable
 
         db.Save("hash-multi", buffer1);
         db.Save("hash-multi", buffer2);
-        IReadOnlyList<byte[]> result = db.Load("hash-multi");
+        var result = db.Load("hash-multi");
 
         Assert.Equal(2, result.Count);
         Assert.Contains(result, r => r.SequenceEqual(buffer1));
@@ -74,7 +74,7 @@ public sealed class ExampleDatabaseCrudTests : IDisposable
 
         db.Save("hash-a", bufferA);
         db.Save("hash-b", bufferB);
-        IReadOnlyList<byte[]> result = db.Load("hash-a");
+        var result = db.Load("hash-a");
 
         Assert.Single(result);
         Assert.Equal(bufferA, result[0]);
@@ -87,7 +87,7 @@ public sealed class ExampleDatabaseCrudTests : IDisposable
 
         db.Save("hash-dup", buffer);
         db.Save("hash-dup", buffer);
-        IReadOnlyList<byte[]> result = db.Load("hash-dup");
+        var result = db.Load("hash-dup");
 
         Assert.Single(result);
     }

@@ -33,14 +33,14 @@ internal static class LookaroundStrategy
         negativeFirstCharForbidden = [];
         skipBody = false;
 
-        foreach (RegexNode item in items)
+        foreach (var item in items)
         {
             if (item is not LookaroundAssertion la)
             {
                 continue;
             }
 
-            IReadOnlyList<CharRange> innerReqs = CharRequirementExtractor.ExtractRequired(la.Inner);
+            var innerReqs = CharRequirementExtractor.ExtractRequired(la.Inner);
 
             if (la.IsAhead && la.IsPositive)
             {
@@ -77,15 +77,15 @@ internal static class LookaroundStrategy
         List<IReadOnlyList<CharRange>> requirements,
         bool firstCharConstrained)
     {
-        foreach (IReadOnlyList<CharRange> group in requirements)
+        foreach (var group in requirements)
         {
             if (group.Count == 0)
             {
                 continue;
             }
 
-            bool satisfied = false;
-            for (int i = 0; i < body.Length; i++)
+            var satisfied = false;
+            for (var i = 0; i < body.Length; i++)
             {
                 if (CharRangeHelpers.CharInRanges(body[i], group))
                 {
@@ -96,7 +96,7 @@ internal static class LookaroundStrategy
 
             if (!satisfied)
             {
-                char needed = CharRangeHelpers.SampleFromRanges(group, ctx);
+                var needed = CharRangeHelpers.SampleFromRanges(group, ctx);
                 if (body.Length == 0)
                 {
                     body.Append(needed);
@@ -105,9 +105,9 @@ internal static class LookaroundStrategy
                 {
                     // When the first char is constrained by a forbidden-first rule, insertion at
                     // position 0 would overwrite that constraint; clamp the lower bound to 1.
-                    int minPos = firstCharConstrained ? 1 : 0;
-                    int maxPos = body.Length;
-                    int pos = minPos >= maxPos
+                    var minPos = firstCharConstrained ? 1 : 0;
+                    var maxPos = body.Length;
+                    var pos = minPos >= maxPos
                         ? maxPos
                         : ctx.Generate(Conjecture.Core.Strategy.Integers<int>(minPos, maxPos));
                     body.Insert(pos, needed);
@@ -130,7 +130,7 @@ internal static class LookaroundStrategy
         }
 
         // Build a complement of forbidden, then intersect with allowed.
-        IReadOnlyList<CharRange> complement = CharRangeHelpers.ComplementRanges(forbidden, '\u0000', '\uFFFF');
+        var complement = CharRangeHelpers.ComplementRanges(forbidden, '\u0000', '\uFFFF');
         return CharRangeHelpers.IntersectRangeLists(allowed, complement);
     }
 }

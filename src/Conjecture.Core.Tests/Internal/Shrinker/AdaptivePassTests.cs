@@ -25,9 +25,9 @@ public class AdaptivePassTests
 
         public async ValueTask<bool> TryReduce(ShrinkState state)
         {
-            for (int i = 0; i < state.Nodes.Count; i++)
+            for (var i = 0; i < state.Nodes.Count; i++)
             {
-                IRNode node = state.Nodes[i];
+                var node = state.Nodes[i];
                 if (node.Kind != IRNodeKind.Integer || node.Value == node.Min)
                 {
                     continue;
@@ -50,10 +50,10 @@ public class AdaptivePassTests
         // Single reducible node — inner pass will decrement it; AdaptivePass must return true.
         IRNode[] nodes = [Int(5)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         AdaptivePass pass = new(new IndexAwareReductionPass());
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.Equal(4UL, state.Nodes[0].Value);
@@ -65,10 +65,10 @@ public class AdaptivePassTests
         // Node already at minimum — inner pass can't reduce it.
         IRNode[] nodes = [Int(0)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         AdaptivePass pass = new(new IndexAwareReductionPass());
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
     }
@@ -81,10 +81,10 @@ public class AdaptivePassTests
         IRNode[] nodes = [Int(0), Int(0), Int(5), Int(0), Int(0)];
         static Status InterestingOnlyAtIndex2(IReadOnlyList<IRNode> ns) =>
             ns.Count == 5 && ns[2].Value < 5 ? Status.Interesting : Status.Valid;
-        ShrinkState state = MakeState(nodes, InterestingOnlyAtIndex2);
+        var state = MakeState(nodes, InterestingOnlyAtIndex2);
         AdaptivePass pass = new(new IndexAwareReductionPass());
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.Equal(2, state.LastModifiedIndex);
@@ -97,23 +97,23 @@ public class AdaptivePassTests
         // First run: full scan → tries indices 0 and 1 (fail), then index 2 (success) → 3 calls.
         // Second run: adaptive set {2} tried first → succeeds in 1 isInteresting call.
         IRNode[] nodes = [Int(5), Int(5), Int(10), Int(5), Int(5)];
-        int callCount = 0;
+        var callCount = 0;
         Status CountingPredicate(IReadOnlyList<IRNode> ns)
         {
             callCount++;
             return ns.Count == 5 && ns[2].Value < 10 ? Status.Interesting : Status.Valid;
         }
-        ShrinkState state = MakeState(nodes, CountingPredicate);
+        var state = MakeState(nodes, CountingPredicate);
         AdaptivePass pass = new(new IndexAwareReductionPass());
 
         // First run: full scan is required; should need > 1 call to isInteresting.
-        bool firstProgress = await pass.TryReduce(state);
-        int callsFirstRun = callCount;
+        var firstProgress = await pass.TryReduce(state);
+        var callsFirstRun = callCount;
 
         // Second run: adaptive bias toward index 2 should require fewer calls.
         callCount = 0;
-        bool secondProgress = await pass.TryReduce(state);
-        int callsSecondRun = callCount;
+        var secondProgress = await pass.TryReduce(state);
+        var callsSecondRun = callCount;
 
         Assert.True(firstProgress);
         Assert.True(secondProgress);
@@ -129,10 +129,10 @@ public class AdaptivePassTests
         IRNode[] nodes = [Int(0), Int(0), Int(5), Int(0), Int(0)];
         static Status InterestingOnlyAtIndex2(IReadOnlyList<IRNode> ns) =>
             ns.Count == 5 && ns[2].Value < 5 ? Status.Interesting : Status.Valid;
-        ShrinkState state = MakeState(nodes, InterestingOnlyAtIndex2);
+        var state = MakeState(nodes, InterestingOnlyAtIndex2);
         AdaptivePass pass = new(new IndexAwareReductionPass());
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress, "Full-scan fallback should find the productive index.");
         Assert.Equal(4UL, state.Nodes[2].Value);
@@ -144,7 +144,7 @@ public class AdaptivePassTests
         // Before any call to TryUpdate(candidate, index), LastModifiedIndex should be -1.
         IRNode[] nodes = [Int(5)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
 
         Assert.Equal(-1, state.LastModifiedIndex);
     }
@@ -155,10 +155,10 @@ public class AdaptivePassTests
         // When the inner pass makes no progress, LastModifiedIndex remains -1.
         IRNode[] nodes = [Int(0)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         AdaptivePass pass = new(new IndexAwareReductionPass());
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
         Assert.Equal(-1, state.LastModifiedIndex);

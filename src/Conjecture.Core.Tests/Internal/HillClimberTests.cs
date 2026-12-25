@@ -10,7 +10,7 @@ public class HillClimberTests
     private static Task<(Status, IReadOnlyDictionary<string, double>)> ScoreByValue(
         string label, IReadOnlyList<IRNode> nodes)
     {
-        double score = nodes.Count > 0 ? (double)nodes[0].Value : 0.0;
+        var score = nodes.Count > 0 ? (double)nodes[0].Value : 0.0;
         var dict = new Dictionary<string, double> { [label] = score };
         return Task.FromResult<(Status, IReadOnlyDictionary<string, double>)>((Status.Valid, dict));
     }

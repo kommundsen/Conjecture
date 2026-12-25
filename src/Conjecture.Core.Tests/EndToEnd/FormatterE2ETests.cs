@@ -18,17 +18,17 @@ public class FormatterE2ETests
     [Fact]
     public async Task FailingProperty_ExampleCount_AppearsInFailureMessage()
     {
-        Strategy<int> strategy = Strategy.Integers<int>(0, 100);
+        var strategy = Strategy.Integers<int>(0, 100);
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            int x = strategy.Generate(data);
+            var x = strategy.Generate(data);
             if (x > 5) { throw new Exception("fail"); }
         });
 
         Assert.False(result.Passed);
-        string msg = CounterexampleFormatter.Format(
+        var msg = CounterexampleFormatter.Format(
             [("x", (object)6)],
             seed: result.Seed!.Value,
             exampleCount: result.ExampleCount,
@@ -42,17 +42,17 @@ public class FormatterE2ETests
     [Fact]
     public async Task FailingProperty_ShrinkCount_AppearsInFailureMessage()
     {
-        Strategy<int> strategy = Strategy.Integers<int>(0, 100);
+        var strategy = Strategy.Integers<int>(0, 100);
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 2UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            int x = strategy.Generate(data);
+            var x = strategy.Generate(data);
             if (x > 5) { throw new Exception("fail"); }
         });
 
         Assert.False(result.Passed);
-        string msg = CounterexampleFormatter.Format(
+        var msg = CounterexampleFormatter.Format(
             [("x", (object)6)],
             seed: result.Seed!.Value,
             exampleCount: result.ExampleCount,
@@ -65,12 +65,12 @@ public class FormatterE2ETests
     public async Task FailingProperty_WithLargeInitialValue_ShrinkCountIsPositive()
     {
         // min=50 forces values far above threshold; shrinker must make several passes to reach 50
-        Strategy<int> strategy = Strategy.Integers<int>(50, 100);
+        var strategy = Strategy.Integers<int>(50, 100);
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 3UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            int x = strategy.Generate(data);
+            var x = strategy.Generate(data);
             if (x > 5) { throw new Exception("fail"); }
         });
 
@@ -84,7 +84,7 @@ public class FormatterE2ETests
     public void FailureMessage_IntValue_FormattedAsNumericLiteral()
     {
         // BuiltInFormatters registers int; value must appear as "42", not the type name
-        string msg = CounterexampleFormatter.Format(
+        var msg = CounterexampleFormatter.Format(
             [("x", (object)42)],
             seed: 0UL, exampleCount: 1, shrinkCount: 0);
 
@@ -95,20 +95,20 @@ public class FormatterE2ETests
     [Fact]
     public async Task FailureMessage_WithRunnerResult_IntValuesUseBuiltInFormatter()
     {
-        Strategy<int> strategy = Strategy.Integers<int>(0, 100);
+        var strategy = Strategy.Integers<int>(0, 100);
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 4UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            int x = strategy.Generate(data);
+            var x = strategy.Generate(data);
             if (x > 5) { throw new Exception("fail"); }
         });
 
         Assert.False(result.Passed);
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        int shrunkValue = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunkValue = strategy.Generate(replay);
 
-        string msg = CounterexampleFormatter.Format(
+        var msg = CounterexampleFormatter.Format(
             [("x", (object)shrunkValue)],
             seed: result.Seed!.Value,
             exampleCount: result.ExampleCount,
@@ -126,20 +126,20 @@ public class FormatterE2ETests
         FormatterRegistry.Register<CustomPoint>(new CustomPointFormatter());
         try
         {
-            Strategy<CustomPoint> strategy = Strategy.Just(new CustomPoint(3, 7));
+            var strategy = Strategy.Just(new CustomPoint(3, 7));
             ConjectureSettings settings = new() { MaxExamples = 10, Seed = 5UL };
 
-            TestRunResult result = await TestRunner.Run(settings, data =>
+            var result = await TestRunner.Run(settings, data =>
             {
-                CustomPoint pt = strategy.Generate(data);
+                var pt = strategy.Generate(data);
                 if (pt.X > 0) { throw new Exception("fail"); }
             });
 
             Assert.False(result.Passed);
-            ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-            CustomPoint shrunk = strategy.Generate(replay);
+            var replay = ConjectureData.ForRecord(result.Counterexample!);
+            var shrunk = strategy.Generate(replay);
 
-            string msg = CounterexampleFormatter.Format(
+            var msg = CounterexampleFormatter.Format(
                 [("pt", (object)shrunk)],
                 seed: result.Seed!.Value,
                 exampleCount: result.ExampleCount,
@@ -160,14 +160,14 @@ public class FormatterE2ETests
         FormatterRegistry.Register<NamedThing>(null); // ensure no prior registration
         NamedThing value = new("widget");
         (string, object)[] paramsBefore = [("v", (object)value)];
-        string msgBefore = CounterexampleFormatter.Format(paramsBefore, seed: 0UL, exampleCount: 1, shrinkCount: 0);
+        var msgBefore = CounterexampleFormatter.Format(paramsBefore, seed: 0UL, exampleCount: 1, shrinkCount: 0);
         Assert.Contains("v = widget", msgBefore); // ToString fallback
 
         FormatterRegistry.Register<NamedThing>(new NamedThingFormatter());
         try
         {
             (string, object)[] paramsAfter = [("v", (object)value)];
-            string msgAfter = CounterexampleFormatter.Format(paramsAfter, seed: 0UL, exampleCount: 1, shrinkCount: 0);
+            var msgAfter = CounterexampleFormatter.Format(paramsAfter, seed: 0UL, exampleCount: 1, shrinkCount: 0);
             Assert.Contains("v = [NamedThing: widget]", msgAfter);
         }
         finally

@@ -35,14 +35,14 @@ internal sealed class CON110Analyzer : DiagnosticAnalyzer
 
     private static void AnalyzeMethod(SyntaxNodeAnalysisContext context)
     {
-        MethodDeclarationSyntax method = (MethodDeclarationSyntax)context.Node;
+        var method = (MethodDeclarationSyntax)context.Node;
 
         if (!PropertyAttributeHelper.HasPropertyAttribute(method, context.SemanticModel))
         {
             return;
         }
 
-        SyntaxToken asyncKeyword = method.Modifiers.FirstOrDefault(
+        var asyncKeyword = method.Modifiers.FirstOrDefault(
             static m => m.IsKind(SyntaxKind.AsyncKeyword));
 
         if (asyncKeyword.IsKind(SyntaxKind.None))
@@ -50,13 +50,13 @@ internal sealed class CON110Analyzer : DiagnosticAnalyzer
             return;
         }
 
-        bool hasAwait = method.DescendantNodes().OfType<AwaitExpressionSyntax>().Any();
+        var hasAwait = method.DescendantNodes().OfType<AwaitExpressionSyntax>().Any();
         if (hasAwait)
         {
             return;
         }
 
-        string methodName = method.Identifier.Text;
+        var methodName = method.Identifier.Text;
         context.ReportDiagnostic(Diagnostic.Create(Rule, asyncKeyword.GetLocation(), methodName));
     }
 }

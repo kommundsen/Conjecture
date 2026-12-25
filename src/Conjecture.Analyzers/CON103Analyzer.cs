@@ -42,13 +42,13 @@ internal sealed class CON103Analyzer : DiagnosticAnalyzer
             return;
         }
 
-        string methodName = memberAccess.Name.Identifier.Text;
+        var methodName = memberAccess.Name.Identifier.Text;
         if (methodName is not ("Integers" or "Doubles" or "Floats" or "Strings"))
         {
             return;
         }
 
-        SymbolInfo symbolInfo = context.SemanticModel.GetSymbolInfo(invocation);
+        var symbolInfo = context.SemanticModel.GetSymbolInfo(invocation);
         if (symbolInfo.Symbol is not IMethodSymbol method)
         {
             return;
@@ -59,25 +59,25 @@ internal sealed class CON103Analyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (!StrategyBoundsHelper.TryFindMinMaxArgIndices(invocation, method, out int minIdx, out int maxIdx))
+        if (!StrategyBoundsHelper.TryFindMinMaxArgIndices(invocation, method, out var minIdx, out var maxIdx))
         {
             return;
         }
 
-        SeparatedSyntaxList<ArgumentSyntax> args = invocation.ArgumentList.Arguments;
-        ExpressionSyntax minExpr = args[minIdx].Expression;
-        ExpressionSyntax maxExpr = args[maxIdx].Expression;
+        var args = invocation.ArgumentList.Arguments;
+        var minExpr = args[minIdx].Expression;
+        var maxExpr = args[maxIdx].Expression;
 
-        Optional<object?> minConst = context.SemanticModel.GetConstantValue(minExpr);
-        Optional<object?> maxConst = context.SemanticModel.GetConstantValue(maxExpr);
+        var minConst = context.SemanticModel.GetConstantValue(minExpr);
+        var maxConst = context.SemanticModel.GetConstantValue(maxExpr);
 
         if (!minConst.HasValue || !maxConst.HasValue)
         {
             return;
         }
 
-        if (!TryConvertToDouble(minConst.Value, out double minVal) ||
-            !TryConvertToDouble(maxConst.Value, out double maxVal))
+        if (!TryConvertToDouble(minConst.Value, out var minVal) ||
+            !TryConvertToDouble(maxConst.Value, out var maxVal))
         {
             return;
         }

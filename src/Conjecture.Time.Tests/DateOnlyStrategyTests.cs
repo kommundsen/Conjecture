@@ -13,9 +13,9 @@ public class DateOnlyStrategyTests
     {
         DateOnly min = new(2020, 1, 1);
         DateOnly max = new(2025, 12, 31);
-        Strategy<DateOnly> strategy = Strategy.DateOnlyValues(min, max);
+        var strategy = Strategy.DateOnlyValues(min, max);
 
-        IReadOnlyList<DateOnly> samples = strategy.WithSeed(1UL).Sample(50);
+        var samples = strategy.WithSeed(1UL).Sample(50);
 
         Assert.All(samples, d =>
         {
@@ -27,14 +27,14 @@ public class DateOnlyStrategyTests
     [Fact]
     public void NearMonthBoundary_ValuesAreOnLastOrFirstDay()
     {
-        Strategy<DateOnly> strategy = Strategy.DateOnlyValues().NearMonthBoundary();
+        var strategy = Strategy.DateOnlyValues().NearMonthBoundary();
 
-        IReadOnlyList<DateOnly> samples = strategy.WithSeed(1UL).Sample(50);
+        var samples = strategy.WithSeed(1UL).Sample(50);
 
         Assert.All(samples, d =>
         {
-            bool isFirst = d.Day == 1;
-            bool isLast = d.Day == DateTime.DaysInMonth(d.Year, d.Month);
+            var isFirst = d.Day == 1;
+            var isLast = d.Day == DateTime.DaysInMonth(d.Year, d.Month);
             Assert.True(isFirst || isLast, $"{d} is not a first or last day of the month");
         });
     }
@@ -42,30 +42,30 @@ public class DateOnlyStrategyTests
     [Fact]
     public void NearLeapDay_ValuesAreWithinOneDayOfFeb29()
     {
-        Strategy<DateOnly> strategy = Strategy.DateOnlyValues().NearLeapDay();
+        var strategy = Strategy.DateOnlyValues().NearLeapDay();
 
-        IReadOnlyList<DateOnly> samples = strategy.WithSeed(1UL).Sample(50);
+        var samples = strategy.WithSeed(1UL).Sample(50);
 
         Assert.All(samples, d =>
         {
-            DateTime sampleDt = d.ToDateTime(TimeOnly.MinValue);
-            double minDistance = FindMinDistanceToLeapDay(sampleDt);
+            var sampleDt = d.ToDateTime(TimeOnly.MinValue);
+            var minDistance = FindMinDistanceToLeapDay(sampleDt);
             Assert.True(minDistance <= 1.0, $"{d} is {minDistance} days from the nearest Feb 29");
         });
     }
 
     private static double FindMinDistanceToLeapDay(DateTime dt)
     {
-        double minDays = double.MaxValue;
-        int startYear = dt.Year - 4;
-        int endYear = dt.Year + 4;
+        var minDays = double.MaxValue;
+        var startYear = dt.Year - 4;
+        var endYear = dt.Year + 4;
 
-        for (int y = startYear; y <= endYear; y++)
+        for (var y = startYear; y <= endYear; y++)
         {
             if (DateTime.IsLeapYear(y))
             {
                 DateTime leapDay = new(y, 2, 29);
-                double diff = Math.Abs((dt - leapDay).TotalDays);
+                var diff = Math.Abs((dt - leapDay).TotalDays);
                 if (diff < minDays)
                 {
                     minDays = diff;

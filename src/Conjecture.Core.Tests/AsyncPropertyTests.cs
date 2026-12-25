@@ -13,9 +13,9 @@ public class AsyncPropertyTests
     {
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.RunAsync(settings, async data =>
+        var result = await TestRunner.RunAsync(settings, async data =>
         {
-            int x = Strategy.Integers<int>(0, 10).Generate(data);
+            var x = Strategy.Integers<int>(0, 10).Generate(data);
             await Task.Yield();
             if (x < 0) { throw new Exception("impossible"); }
         });
@@ -29,9 +29,9 @@ public class AsyncPropertyTests
     {
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.RunAsync(settings, async data =>
+        var result = await TestRunner.RunAsync(settings, async data =>
         {
-            int x = Strategy.Integers<int>(0, 100).Generate(data);
+            var x = Strategy.Integers<int>(0, 100).Generate(data);
             await Task.Yield();
             if (x > 5) { throw new Exception("too large"); }
         });
@@ -45,9 +45,9 @@ public class AsyncPropertyTests
     {
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 2UL };
 
-        TestRunResult result = await TestRunner.RunAsync(settings, data =>
+        var result = await TestRunner.RunAsync(settings, data =>
         {
-            int x = Strategy.Integers<int>(0, 10).Generate(data);
+            var x = Strategy.Integers<int>(0, 10).Generate(data);
             return x < 0 ? throw new Exception("impossible") : Task.CompletedTask;
         });
 
@@ -58,20 +58,20 @@ public class AsyncPropertyTests
     [Fact]
     public async Task AsyncProperty_SameSeedAsSyncProperty_ProducesSameValues()
     {
-        ulong seed = 7UL;
+        var seed = 7UL;
         List<int> asyncValues = [];
         List<int> syncValues = [];
 
         await TestRunner.RunAsync(new ConjectureSettings { MaxExamples = 30, Seed = seed }, async data =>
         {
-            int x = Strategy.Integers<int>(0, 100).Generate(data);
+            var x = Strategy.Integers<int>(0, 100).Generate(data);
             asyncValues.Add(x);
             await Task.Yield();
         });
 
         await TestRunner.Run(new ConjectureSettings { MaxExamples = 30, Seed = seed }, data =>
         {
-            int x = Strategy.Integers<int>(0, 100).Generate(data);
+            var x = Strategy.Integers<int>(0, 100).Generate(data);
             syncValues.Add(x);
         });
 
@@ -81,18 +81,18 @@ public class AsyncPropertyTests
     [Fact]
     public async Task AsyncProperty_SameSeed_ProducesSameCounterexample()
     {
-        ulong seed = 42UL;
+        var seed = 42UL;
 
-        TestRunResult first = await TestRunner.RunAsync(new ConjectureSettings { MaxExamples = 100, Seed = seed }, async data =>
+        var first = await TestRunner.RunAsync(new ConjectureSettings { MaxExamples = 100, Seed = seed }, async data =>
         {
-            int x = Strategy.Integers<int>(0, 100).Generate(data);
+            var x = Strategy.Integers<int>(0, 100).Generate(data);
             await Task.Yield();
             if (x > 10) { throw new Exception("too large"); }
         });
 
-        TestRunResult second = await TestRunner.RunAsync(new ConjectureSettings { MaxExamples = 100, Seed = seed }, async data =>
+        var second = await TestRunner.RunAsync(new ConjectureSettings { MaxExamples = 100, Seed = seed }, async data =>
         {
-            int x = Strategy.Integers<int>(0, 100).Generate(data);
+            var x = Strategy.Integers<int>(0, 100).Generate(data);
             await Task.Yield();
             if (x > 10) { throw new Exception("too large"); }
         });

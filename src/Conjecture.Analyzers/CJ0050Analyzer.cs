@@ -36,7 +36,7 @@ internal sealed class CJ0050Analyzer : DiagnosticAnalyzer
 
     private static void AnalyzeInvocation(SyntaxNodeAnalysisContext context)
     {
-        InvocationExpressionSyntax invocation = (InvocationExpressionSyntax)context.Node;
+        var invocation = (InvocationExpressionSyntax)context.Node;
 
         if (invocation.Expression is not MemberAccessExpressionSyntax memberAccess)
         {
@@ -53,7 +53,7 @@ internal sealed class CJ0050Analyzer : DiagnosticAnalyzer
             return;
         }
 
-        ExpressionSyntax argument = invocation.ArgumentList.Arguments[0].Expression;
+        var argument = invocation.ArgumentList.Arguments[0].Expression;
         if (argument is not LambdaExpressionSyntax lambda)
         {
             return;
@@ -64,26 +64,26 @@ internal sealed class CJ0050Analyzer : DiagnosticAnalyzer
             return;
         }
 
-        string? paramName = GetLambdaParamName(lambda);
+        var paramName = GetLambdaParamName(lambda);
         if (paramName is null)
         {
             return;
         }
 
-        ExpressionSyntax? body = GetLambdaBody(lambda);
+        var body = GetLambdaBody(lambda);
         if (body is null)
         {
             return;
         }
 
-        string? propertyName = MatchPattern(body, paramName);
+        var propertyName = MatchPattern(body, paramName);
         if (propertyName is null)
         {
             return;
         }
 
-        string predicateText = argument.ToString();
-        ImmutableDictionary<string, string?> properties = ImmutableDictionary<string, string?>.Empty
+        var predicateText = argument.ToString();
+        var properties = ImmutableDictionary<string, string?>.Empty
             .Add(PropertyNameKey, propertyName);
 
         context.ReportDiagnostic(Diagnostic.Create(
@@ -99,19 +99,19 @@ internal sealed class CJ0050Analyzer : DiagnosticAnalyzer
         InvocationExpressionSyntax invocation,
         MemberAccessExpressionSyntax memberAccess)
     {
-        ITypeSymbol? receiverType = model.GetTypeInfo(memberAccess.Expression).Type;
+        var receiverType = model.GetTypeInfo(memberAccess.Expression).Type;
         if (IsStrategyType(receiverType))
         {
             return true;
         }
 
-        SymbolInfo symbolInfo = model.GetSymbolInfo(memberAccess);
+        var symbolInfo = model.GetSymbolInfo(memberAccess);
         if (symbolInfo.Symbol is IMethodSymbol sym && IsStrategyType(sym.ContainingType))
         {
             return true;
         }
 
-        foreach (ISymbol candidate in symbolInfo.CandidateSymbols)
+        foreach (var candidate in symbolInfo.CandidateSymbols)
         {
             if (candidate is IMethodSymbol cm && IsStrategyType(cm.ContainingType))
             {
@@ -119,7 +119,7 @@ internal sealed class CJ0050Analyzer : DiagnosticAnalyzer
             }
         }
 
-        ITypeSymbol? returnType = model.GetTypeInfo(invocation).Type;
+        var returnType = model.GetTypeInfo(invocation).Type;
         return IsStrategyType(returnType) || IsStrategyTypeSyntactically(invocation);
     }
 
@@ -168,9 +168,9 @@ internal sealed class CJ0050Analyzer : DiagnosticAnalyzer
             return null;
         }
 
-        string leftText = binary.Left.ToString();
-        string rightText = binary.Right.ToString();
-        SyntaxKind op = binary.OperatorToken.Kind();
+        var leftText = binary.Left.ToString();
+        var rightText = binary.Right.ToString();
+        var op = binary.OperatorToken.Kind();
 
         return (leftText, op, rightText) switch
         {

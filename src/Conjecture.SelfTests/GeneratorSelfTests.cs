@@ -32,7 +32,7 @@ public class GeneratorSelfTests
         Strategy<int> xStrategy = new SelfPointArbitrary().Create().Select(p => p.X);
         ConjectureSettings settings = new() { Seed = 2UL, MaxExamples = 20, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data => _ = xStrategy.Generate(data));
+        var result = await TestRunner.Run(settings, data => _ = xStrategy.Generate(data));
 
         Assert.True(result.Passed);
     }
@@ -44,9 +44,9 @@ public class GeneratorSelfTests
             .Where(p => p.X > 0 && p.Y > 0);
         ConjectureSettings settings = new() { Seed = 3UL, MaxExamples = 20, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            SelfPoint p = positivePoints.Generate(data);
+            var p = positivePoints.Generate(data);
             if (p.X <= 0 || p.Y <= 0)
             {
                 throw new InvalidOperationException("filter violated");
@@ -74,9 +74,9 @@ public class GeneratorSelfTests
 
         ConjectureSettings settings = new() { Seed = 5UL, MaxExamples = 20, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            (SelfPoint point, SelfLabel label) = paired.Generate(data);
+            (var point, var label) = paired.Generate(data);
             Assert.NotNull(point);
             Assert.NotNull(label);
         });

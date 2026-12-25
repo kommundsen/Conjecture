@@ -20,7 +20,7 @@ public sealed class ConjectureStrategyRegistrarTests
     {
         ConjectureStrategyRegistrar.Register(static (_, _) => null);
 
-        object? result = ConjectureStrategyRegistrar.TryResolve(typeof(string), null!);
+        var result = ConjectureStrategyRegistrar.TryResolve(typeof(string), null!);
 
         Assert.Null(result);
     }
@@ -31,7 +31,7 @@ public sealed class ConjectureStrategyRegistrarTests
         object expected = new();
         ConjectureStrategyRegistrar.Register((type, _) => type == typeof(int) ? expected : null);
 
-        object? result = ConjectureStrategyRegistrar.TryResolve(typeof(int), null!);
+        var result = ConjectureStrategyRegistrar.TryResolve(typeof(int), null!);
 
         Assert.Equal(expected, result);
     }
@@ -41,7 +41,7 @@ public sealed class ConjectureStrategyRegistrarTests
     {
         ConjectureStrategyRegistrar.Register(static (type, _) => type == typeof(int) ? new object() : null);
 
-        object? result = ConjectureStrategyRegistrar.TryResolve(typeof(string), null!);
+        var result = ConjectureStrategyRegistrar.TryResolve(typeof(string), null!);
 
         Assert.Null(result);
     }

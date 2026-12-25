@@ -62,7 +62,7 @@ public class SplittableRandomTests
     public void Split_ProducesIndependentStream()
     {
         var original = new SplittableRandom(7UL);
-        IRandom split = original.Split();
+        var split = original.Split();
 
         Span<byte> fromOriginal = stackalloc byte[16];
         Span<byte> fromSplit = stackalloc byte[16];

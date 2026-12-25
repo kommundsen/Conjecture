@@ -21,12 +21,12 @@ internal sealed class BigIntegerStrategy(BigInteger min, BigInteger max) : Strat
             return min;
         }
 
-        BigInteger range = max - min;
+        var range = max - min;
 
         // Use interleaved-around-zero encoding when zero is strictly inside [min, max].
-        bool useInterleaved = min < BigInteger.Zero && max > BigInteger.Zero;
+        var useInterleaved = min < BigInteger.Zero && max > BigInteger.Zero;
 
-        BigInteger raw = DrawRaw(data, range);
+        var raw = DrawRaw(data, range);
 
         if (useInterleaved)
         {
@@ -41,14 +41,14 @@ internal sealed class BigIntegerStrategy(BigInteger min, BigInteger max) : Strat
     private static BigInteger DrawRaw(ConjectureData data, BigInteger range)
     {
         // Determine how many bytes are needed to represent range.
-        int byteLen = range.GetByteCount(isUnsigned: true);
+        var byteLen = range.GetByteCount(isUnsigned: true);
 
         // Number of full 8-byte (ulong) chunks needed to cover byteLen bytes.
-        int ulongCount = (byteLen + 7) / 8;
+        var ulongCount = (byteLen + 7) / 8;
 
         if (ulongCount == 1)
         {
-            ulong raw = data.NextInteger(0UL, (ulong)range);
+            var raw = data.NextInteger(0UL, (ulong)range);
             return (BigInteger)raw;
         }
 
@@ -57,7 +57,7 @@ internal sealed class BigIntegerStrategy(BigInteger min, BigInteger max) : Strat
         // lower chunks are bounded by ulong.MaxValue unless the high chunk
         // exactly equals the high bound, in which case they're bounded by
         // their respective parts of range.
-        BigInteger result = DrawMultiChunk(data, range, ulongCount);
+        var result = DrawMultiChunk(data, range, ulongCount);
         return result;
     }
 
@@ -65,20 +65,20 @@ internal sealed class BigIntegerStrategy(BigInteger min, BigInteger max) : Strat
     {
         // We decompose range into ulongCount chunks of 64 bits each (big-endian order).
         // chunk[0] is the most-significant chunk.
-        ulong[] rangeChunks = new ulong[ulongCount];
-        BigInteger remaining = range;
-        for (int i = ulongCount - 1; i >= 0; i--)
+        var rangeChunks = new ulong[ulongCount];
+        var remaining = range;
+        for (var i = ulongCount - 1; i >= 0; i--)
         {
             rangeChunks[i] = (ulong)(remaining & ulong.MaxValue);
             remaining >>= 64;
         }
 
         // Draw each chunk, constraining based on whether higher chunks are at their max.
-        ulong[] drawnChunks = new ulong[ulongCount];
-        bool atMax = true;
-        for (int i = 0; i < ulongCount; i++)
+        var drawnChunks = new ulong[ulongCount];
+        var atMax = true;
+        for (var i = 0; i < ulongCount; i++)
         {
-            ulong chunkMax = atMax ? rangeChunks[i] : ulong.MaxValue;
+            var chunkMax = atMax ? rangeChunks[i] : ulong.MaxValue;
             drawnChunks[i] = data.NextInteger(0UL, chunkMax);
             if (drawnChunks[i] < chunkMax)
             {
@@ -87,8 +87,8 @@ internal sealed class BigIntegerStrategy(BigInteger min, BigInteger max) : Strat
         }
 
         // Reassemble the BigInteger from drawn chunks (big-endian).
-        BigInteger result = BigInteger.Zero;
-        for (int i = 0; i < ulongCount; i++)
+        var result = BigInteger.Zero;
+        for (var i = 0; i < ulongCount; i++)
         {
             result = (result << 64) | (BigInteger)drawnChunks[i];
         }
@@ -103,17 +103,17 @@ internal sealed class BigIntegerStrategy(BigInteger min, BigInteger max) : Strat
             return BigInteger.Zero;
         }
 
-        BigInteger step = (raw + BigInteger.One) >> 1;
-        bool goNegative = !raw.IsEven;
+        var step = (raw + BigInteger.One) >> 1;
+        var goNegative = !raw.IsEven;
 
         if (goNegative)
         {
-            BigInteger candidate = BigInteger.Zero - step;
-            BigInteger stepsBelow = BigInteger.Zero - min;
+            var candidate = BigInteger.Zero - step;
+            var stepsBelow = BigInteger.Zero - min;
             return candidate >= min ? candidate : BigInteger.Zero + (step - stepsBelow);
         }
 
-        BigInteger positiveCandidate = BigInteger.Zero + step;
+        var positiveCandidate = BigInteger.Zero + step;
         return positiveCandidate <= max ? positiveCandidate : BigInteger.Zero - (step - max);
     }
 }

@@ -27,7 +27,7 @@ internal static class ValueRenderer
 
     private static string GetTypeName(Type type)
     {
-        if (TypeAliases.TryGetValue(type, out string? alias))
+        if (TypeAliases.TryGetValue(type, out var alias))
         {
             return alias;
         }
@@ -37,7 +37,7 @@ internal static class ValueRenderer
             return $"{GetTypeName(type.GetElementType()!)}[]";
         }
 
-        Type? nullableUnderlying = Nullable.GetUnderlyingType(type);
+        var nullableUnderlying = Nullable.GetUnderlyingType(type);
         if (nullableUnderlying is not null)
         {
             return $"{GetTypeName(nullableUnderlying)}?";
@@ -48,38 +48,38 @@ internal static class ValueRenderer
             return type.Name;
         }
 
-        string baseName = type.Name[..type.Name.IndexOf('`')];
-        string args = string.Join(", ", type.GetGenericArguments().Select(GetTypeName));
+        var baseName = type.Name[..type.Name.IndexOf('`')];
+        var args = string.Join(", ", type.GetGenericArguments().Select(GetTypeName));
         return $"{baseName}<{args}>";
     }
 
     [RequiresUnreferencedCode("JSON serialization of arbitrary types requires type metadata at runtime.")]
     internal static string RenderLiteral(string paramName, object? value, Type type)
     {
-        string typeName = GetTypeName(type);
+        var typeName = GetTypeName(type);
 
         if (value is null)
         {
             return $"var {paramName} = ({typeName})null!;";
         }
 
-        Func<object, string>? formatter = FormatterRegistry.GetUntyped(type);
+        var formatter = FormatterRegistry.GetUntyped(type);
         if (formatter is not null)
         {
-            string formatted = formatter(value);
+            var formatted = formatter(value);
             return $"var {paramName} = {formatted};";
         }
 
         try
         {
-            string json = JsonSerializer.Serialize(value, type);
+            var json = JsonSerializer.Serialize(value, type);
             return $"var {paramName} = JsonSerializer.Deserialize<{typeName}>(\"\"\"{json}\"\"\");";
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException)
         {
-            string line1 = $"// WARNING: {type.Name} cannot be serialized.";
-            string line2 = $"// Value was: {value}";
-            string line3 = $"var {paramName} = default({typeName})!;";
+            var line1 = $"// WARNING: {type.Name} cannot be serialized.";
+            var line2 = $"// Value was: {value}";
+            var line3 = $"var {paramName} = default({typeName})!;";
             return $"{line1}\n{line2}\n{line3}";
         }
     }

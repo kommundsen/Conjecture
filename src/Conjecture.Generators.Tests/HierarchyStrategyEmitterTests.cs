@@ -17,8 +17,8 @@ public sealed class HierarchyStrategyEmitterTests
     [Fact]
     public void TwoCaseHierarchy_EmittedCodeContainsCreateMethod()
     {
-        HierarchyTypeModel model = BuildTwoCaseHierarchyModel();
-        string emitted = HierarchyStrategyEmitter.Emit(model);
+        var model = BuildTwoCaseHierarchyModel();
+        var emitted = HierarchyStrategyEmitter.Emit(model);
 
         Assert.Contains("Create()", emitted);
     }
@@ -26,8 +26,8 @@ public sealed class HierarchyStrategyEmitterTests
     [Fact]
     public void TwoCaseHierarchy_EmittedCodeDoesNotContainGetStrategyMethod()
     {
-        HierarchyTypeModel model = BuildTwoCaseHierarchyModel();
-        string emitted = HierarchyStrategyEmitter.Emit(model);
+        var model = BuildTwoCaseHierarchyModel();
+        var emitted = HierarchyStrategyEmitter.Emit(model);
 
         Assert.DoesNotContain("GetStrategy()", emitted);
     }
@@ -37,8 +37,8 @@ public sealed class HierarchyStrategyEmitterTests
     [Fact]
     public void TwoCaseHierarchy_ImplementsIStrategyProviderInterface()
     {
-        HierarchyTypeModel model = BuildTwoCaseHierarchyModel();
-        string emitted = HierarchyStrategyEmitter.Emit(model);
+        var model = BuildTwoCaseHierarchyModel();
+        var emitted = HierarchyStrategyEmitter.Emit(model);
 
         Assert.Contains("global::Conjecture.Core.IStrategyProvider<global::Animal>", emitted);
     }
@@ -46,8 +46,8 @@ public sealed class HierarchyStrategyEmitterTests
     [Fact]
     public void TwoCaseHierarchy_CreateReturnsStrategyOfBaseType()
     {
-        HierarchyTypeModel model = BuildTwoCaseHierarchyModel();
-        string emitted = HierarchyStrategyEmitter.Emit(model);
+        var model = BuildTwoCaseHierarchyModel();
+        var emitted = HierarchyStrategyEmitter.Emit(model);
 
         Assert.Contains("global::Conjecture.Core.Strategy<global::Animal> Create()", emitted);
     }
@@ -57,8 +57,8 @@ public sealed class HierarchyStrategyEmitterTests
     [Fact]
     public void TwoCaseHierarchy_UsesGenerateOneOf()
     {
-        HierarchyTypeModel model = BuildTwoCaseHierarchyModel();
-        string emitted = HierarchyStrategyEmitter.Emit(model);
+        var model = BuildTwoCaseHierarchyModel();
+        var emitted = HierarchyStrategyEmitter.Emit(model);
 
         Assert.Contains("global::Conjecture.Core.Strategy.OneOf(", emitted);
     }
@@ -66,18 +66,18 @@ public sealed class HierarchyStrategyEmitterTests
     [Fact]
     public void TwoCaseHierarchy_ContainsTwoSelectProjections()
     {
-        HierarchyTypeModel model = BuildTwoCaseHierarchyModel();
-        string emitted = HierarchyStrategyEmitter.Emit(model);
+        var model = BuildTwoCaseHierarchyModel();
+        var emitted = HierarchyStrategyEmitter.Emit(model);
 
-        int selectCount = CountOccurrences(emitted, ".Select(");
+        var selectCount = CountOccurrences(emitted, ".Select(");
         Assert.Equal(2, selectCount);
     }
 
     [Fact]
     public void TwoCaseHierarchy_EachSelectProjectionCastsToBaseType()
     {
-        HierarchyTypeModel model = BuildTwoCaseHierarchyModel();
-        string emitted = HierarchyStrategyEmitter.Emit(model);
+        var model = BuildTwoCaseHierarchyModel();
+        var emitted = HierarchyStrategyEmitter.Emit(model);
 
         Assert.Contains("(global::Animal)", emitted);
     }
@@ -85,8 +85,8 @@ public sealed class HierarchyStrategyEmitterTests
     [Fact]
     public void TwoCaseHierarchy_SelectProjectionUsesStaticLambda()
     {
-        HierarchyTypeModel model = BuildTwoCaseHierarchyModel();
-        string emitted = HierarchyStrategyEmitter.Emit(model);
+        var model = BuildTwoCaseHierarchyModel();
+        var emitted = HierarchyStrategyEmitter.Emit(model);
 
         Assert.Contains("static x =>", emitted);
     }
@@ -96,22 +96,22 @@ public sealed class HierarchyStrategyEmitterTests
     [Fact]
     public void ThreeCaseHierarchy_ContainsThreeSelectProjections()
     {
-        HierarchyTypeModel model = BuildThreeCaseHierarchyModel();
-        string emitted = HierarchyStrategyEmitter.Emit(model);
+        var model = BuildThreeCaseHierarchyModel();
+        var emitted = HierarchyStrategyEmitter.Emit(model);
 
-        int selectCount = CountOccurrences(emitted, ".Select(");
+        var selectCount = CountOccurrences(emitted, ".Select(");
         Assert.Equal(3, selectCount);
     }
 
     [Fact]
     public void ThreeCaseHierarchy_ContainsThreeProviderInstantiations()
     {
-        HierarchyTypeModel model = BuildThreeCaseHierarchyModel();
-        string emitted = HierarchyStrategyEmitter.Emit(model);
+        var model = BuildThreeCaseHierarchyModel();
+        var emitted = HierarchyStrategyEmitter.Emit(model);
 
-        int dogProviderCount = CountOccurrences(emitted, "new DogArbitrary()");
-        int catProviderCount = CountOccurrences(emitted, "new CatArbitrary()");
-        int birdProviderCount = CountOccurrences(emitted, "new BirdArbitrary()");
+        var dogProviderCount = CountOccurrences(emitted, "new DogArbitrary()");
+        var catProviderCount = CountOccurrences(emitted, "new CatArbitrary()");
+        var birdProviderCount = CountOccurrences(emitted, "new BirdArbitrary()");
 
         Assert.Equal(1, dogProviderCount);
         Assert.Equal(1, catProviderCount);
@@ -123,8 +123,8 @@ public sealed class HierarchyStrategyEmitterTests
     [Fact]
     public void GenericBaseType_ClassNameIncludesTypeParameters()
     {
-        HierarchyTypeModel model = BuildGenericHierarchyModel();
-        string emitted = HierarchyStrategyEmitter.Emit(model);
+        var model = BuildGenericHierarchyModel();
+        var emitted = HierarchyStrategyEmitter.Emit(model);
 
         Assert.Contains("class ContainerArbitrary<T>", emitted);
     }
@@ -132,8 +132,8 @@ public sealed class HierarchyStrategyEmitterTests
     [Fact]
     public void GenericBaseType_InterfaceIncludesTypeParameters()
     {
-        HierarchyTypeModel model = BuildGenericHierarchyModel();
-        string emitted = HierarchyStrategyEmitter.Emit(model);
+        var model = BuildGenericHierarchyModel();
+        var emitted = HierarchyStrategyEmitter.Emit(model);
 
         Assert.Contains("global::Conjecture.Core.IStrategyProvider<global::Container<T>>", emitted);
     }
@@ -141,8 +141,8 @@ public sealed class HierarchyStrategyEmitterTests
     [Fact]
     public void GenericBaseType_CreateReturnTypeIncludesTypeParameters()
     {
-        HierarchyTypeModel model = BuildGenericHierarchyModel();
-        string emitted = HierarchyStrategyEmitter.Emit(model);
+        var model = BuildGenericHierarchyModel();
+        var emitted = HierarchyStrategyEmitter.Emit(model);
 
         Assert.Contains("global::Conjecture.Core.Strategy<global::Container<T>> Create()", emitted);
     }
@@ -152,8 +152,8 @@ public sealed class HierarchyStrategyEmitterTests
     [Fact]
     public void TwoCaseHierarchy_ContainsAutoGeneratedComment()
     {
-        HierarchyTypeModel model = BuildTwoCaseHierarchyModel();
-        string emitted = HierarchyStrategyEmitter.Emit(model);
+        var model = BuildTwoCaseHierarchyModel();
+        var emitted = HierarchyStrategyEmitter.Emit(model);
 
         Assert.Contains("// <auto-generated/>", emitted);
     }
@@ -161,8 +161,8 @@ public sealed class HierarchyStrategyEmitterTests
     [Fact]
     public void TwoCaseHierarchy_ContainsNullableEnable()
     {
-        HierarchyTypeModel model = BuildTwoCaseHierarchyModel();
-        string emitted = HierarchyStrategyEmitter.Emit(model);
+        var model = BuildTwoCaseHierarchyModel();
+        var emitted = HierarchyStrategyEmitter.Emit(model);
 
         Assert.Contains("#nullable enable", emitted);
     }
@@ -170,8 +170,8 @@ public sealed class HierarchyStrategyEmitterTests
     [Fact]
     public void TwoCaseHierarchy_ContainsCorrectNamespace()
     {
-        HierarchyTypeModel model = BuildTwoCaseHierarchyModel();
-        string emitted = HierarchyStrategyEmitter.Emit(model);
+        var model = BuildTwoCaseHierarchyModel();
+        var emitted = HierarchyStrategyEmitter.Emit(model);
 
         Assert.Contains("namespace Zoo;", emitted);
     }
@@ -179,8 +179,8 @@ public sealed class HierarchyStrategyEmitterTests
     [Fact]
     public void TwoCaseHierarchy_ClassIsInternalSealed()
     {
-        HierarchyTypeModel model = BuildTwoCaseHierarchyModel();
-        string emitted = HierarchyStrategyEmitter.Emit(model);
+        var model = BuildTwoCaseHierarchyModel();
+        var emitted = HierarchyStrategyEmitter.Emit(model);
 
         Assert.Contains("internal sealed class", emitted);
     }
@@ -190,8 +190,8 @@ public sealed class HierarchyStrategyEmitterTests
     [Fact]
     public void TwoCaseHierarchy_EmittedCodeCompiles()
     {
-        HierarchyTypeModel model = BuildTwoCaseHierarchyModel();
-        string emitted = HierarchyStrategyEmitter.Emit(model);
+        var model = BuildTwoCaseHierarchyModel();
+        var emitted = HierarchyStrategyEmitter.Emit(model);
         const string stubs = """
             using Conjecture.Core;
             public abstract class Animal { }
@@ -205,8 +205,8 @@ public sealed class HierarchyStrategyEmitterTests
             }
             """;
 
-        Compilation compilation = CompileEmittedCode(emitted, stubs);
-        IEnumerable<Diagnostic> errors = compilation.GetDiagnostics()
+        var compilation = CompileEmittedCode(emitted, stubs);
+        var errors = compilation.GetDiagnostics()
             .Where(static d => d.Severity == DiagnosticSeverity.Error);
 
         Assert.Empty(errors);
@@ -215,8 +215,8 @@ public sealed class HierarchyStrategyEmitterTests
     [Fact]
     public void ThreeCaseHierarchy_EmittedCodeCompiles()
     {
-        HierarchyTypeModel model = BuildThreeCaseHierarchyModel();
-        string emitted = HierarchyStrategyEmitter.Emit(model);
+        var model = BuildThreeCaseHierarchyModel();
+        var emitted = HierarchyStrategyEmitter.Emit(model);
         const string stubs = """
             using Conjecture.Core;
             public abstract class Animal { }
@@ -234,8 +234,8 @@ public sealed class HierarchyStrategyEmitterTests
             }
             """;
 
-        Compilation compilation = CompileEmittedCode(emitted, stubs);
-        IEnumerable<Diagnostic> errors = compilation.GetDiagnostics()
+        var compilation = CompileEmittedCode(emitted, stubs);
+        var errors = compilation.GetDiagnostics()
             .Where(static d => d.Severity == DiagnosticSeverity.Error);
 
         Assert.Empty(errors);
@@ -244,8 +244,8 @@ public sealed class HierarchyStrategyEmitterTests
     [Fact]
     public void GenericBaseType_EmittedCodeCompiles()
     {
-        HierarchyTypeModel model = BuildGenericHierarchyModel();
-        string emitted = HierarchyStrategyEmitter.Emit(model);
+        var model = BuildGenericHierarchyModel();
+        var emitted = HierarchyStrategyEmitter.Emit(model);
         const string stubs = """
             using Conjecture.Core;
             public abstract class Container<T> { }
@@ -259,8 +259,8 @@ public sealed class HierarchyStrategyEmitterTests
             }
             """;
 
-        Compilation compilation = CompileEmittedCode(emitted, stubs);
-        IEnumerable<Diagnostic> errors = compilation.GetDiagnostics()
+        var compilation = CompileEmittedCode(emitted, stubs);
+        var errors = compilation.GetDiagnostics()
             .Where(static d => d.Severity == DiagnosticSeverity.Error);
 
         Assert.Empty(errors);
@@ -271,7 +271,7 @@ public sealed class HierarchyStrategyEmitterTests
     [Fact]
     public void EmptySubtypes_ThrowsArgumentException()
     {
-        ImmutableArray<SubtypeModel> subtypes = ImmutableArray<SubtypeModel>.Empty;
+        var subtypes = ImmutableArray<SubtypeModel>.Empty;
 
         HierarchyTypeModel model = new(
             FullyQualifiedName: "Animal",
@@ -286,7 +286,7 @@ public sealed class HierarchyStrategyEmitterTests
     [Fact]
     public void EmptyNamespace_DoesNotEmitNamespaceDeclaration()
     {
-        ImmutableArray<SubtypeModel> subtypes = ImmutableArray.Create(
+        var subtypes = ImmutableArray.Create(
             new SubtypeModel(FullyQualifiedName: "DogArbitrary", ProviderTypeName: "DogArbitrary"),
             new SubtypeModel(FullyQualifiedName: "CatArbitrary", ProviderTypeName: "CatArbitrary"));
 
@@ -297,10 +297,10 @@ public sealed class HierarchyStrategyEmitterTests
             TypeParameters: ImmutableArray<string>.Empty,
             Subtypes: subtypes);
 
-        string emitted = HierarchyStrategyEmitter.Emit(model);
+        var emitted = HierarchyStrategyEmitter.Emit(model);
 
         // Verify no namespace declaration line exists
-        int namespaceLineCount = CountOccurrences(emitted, "\nnamespace ");
+        var namespaceLineCount = CountOccurrences(emitted, "\nnamespace ");
         Assert.Equal(0, namespaceLineCount);
     }
 
@@ -308,7 +308,7 @@ public sealed class HierarchyStrategyEmitterTests
 
     private static HierarchyTypeModel BuildTwoCaseHierarchyModel()
     {
-        ImmutableArray<SubtypeModel> subtypes = ImmutableArray.Create(
+        var subtypes = ImmutableArray.Create(
             new SubtypeModel(FullyQualifiedName: "DogArbitrary", ProviderTypeName: "DogArbitrary"),
             new SubtypeModel(FullyQualifiedName: "CatArbitrary", ProviderTypeName: "CatArbitrary"));
 
@@ -322,7 +322,7 @@ public sealed class HierarchyStrategyEmitterTests
 
     private static HierarchyTypeModel BuildThreeCaseHierarchyModel()
     {
-        ImmutableArray<SubtypeModel> subtypes = ImmutableArray.Create(
+        var subtypes = ImmutableArray.Create(
             new SubtypeModel(FullyQualifiedName: "DogArbitrary", ProviderTypeName: "DogArbitrary"),
             new SubtypeModel(FullyQualifiedName: "CatArbitrary", ProviderTypeName: "CatArbitrary"),
             new SubtypeModel(FullyQualifiedName: "BirdArbitrary", ProviderTypeName: "BirdArbitrary"));
@@ -337,7 +337,7 @@ public sealed class HierarchyStrategyEmitterTests
 
     private static HierarchyTypeModel BuildGenericHierarchyModel()
     {
-        ImmutableArray<SubtypeModel> subtypes = ImmutableArray.Create(
+        var subtypes = ImmutableArray.Create(
             new SubtypeModel(FullyQualifiedName: "ListContainerArbitrary", ProviderTypeName: "ListContainerArbitrary"),
             new SubtypeModel(FullyQualifiedName: "ArrayContainerArbitrary", ProviderTypeName: "ArrayContainerArbitrary"));
 
@@ -351,7 +351,7 @@ public sealed class HierarchyStrategyEmitterTests
 
     private static Compilation CompileEmittedCode(string emittedCode, string? stubCode = null)
     {
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
 
         System.Collections.Generic.List<Microsoft.CodeAnalysis.SyntaxTree> syntaxTrees =
             [CSharpSyntaxTree.ParseText(emittedCode)];
@@ -361,7 +361,7 @@ public sealed class HierarchyStrategyEmitterTests
             syntaxTrees.Add(CSharpSyntaxTree.ParseText(stubCode));
         }
 
-        CSharpCompilation compilation = CSharpCompilation.Create(
+        var compilation = CSharpCompilation.Create(
             assemblyName: "TestAssembly",
             syntaxTrees: syntaxTrees,
             references:
@@ -379,8 +379,8 @@ public sealed class HierarchyStrategyEmitterTests
 
     private static int CountOccurrences(string text, string pattern)
     {
-        int count = 0;
-        int index = 0;
+        var count = 0;
+        var index = 0;
         while ((index = text.IndexOf(pattern, index, StringComparison.Ordinal)) != -1)
         {
             count++;

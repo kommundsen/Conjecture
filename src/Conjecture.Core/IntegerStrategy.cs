@@ -26,15 +26,15 @@ internal sealed class IntegerStrategy<T>(T min, T max) : Strategy<T> where T : I
 
         // Unsigned span of [min, max]. For signed full-range types the subtraction
         // wraps in two's-complement, yielding the correct unsigned width.
-        T range = max - min;
+        var range = max - min;
 
         // Use an interleaved-around-zero encoding only when zero is strictly
         // inside [min, max] (both negative and positive values are reachable).
         // This drives the shrinker toward 0. For all-positive or all-negative
         // ranges, min + raw is used so raw = 0 maps to min (the shrinker target).
-        bool useInterleaved = T.IsNegative(min) && T.IsPositive(max);
+        var useInterleaved = T.IsNegative(min) && T.IsPositive(max);
 
-        T raw = DrawRaw(data, range);
+        var raw = DrawRaw(data, range);
 
         return useInterleaved
             ? InterleavedDecodeAroundZero(raw)
@@ -45,27 +45,27 @@ internal sealed class IntegerStrategy<T>(T min, T max) : Strategy<T> where T : I
     {
         if (Is128Bit)
         {
-            T rangeHigh = range >>> 64;
+            var rangeHigh = range >>> 64;
             if (rangeHigh != T.Zero)
             {
-                T highMask = T.CreateTruncating(ulong.MaxValue);
+                var highMask = T.CreateTruncating(ulong.MaxValue);
                 return Draw128(data, rangeHigh, range & highMask);
             }
         }
 
-        ulong raw = data.NextInteger(0UL, ulong.CreateTruncating(range));
+        var raw = data.NextInteger(0UL, ulong.CreateTruncating(range));
         return T.CreateTruncating(raw);
     }
 
     // Draws uniformly from [0, rangeHigh * 2^64 + rangeLow] using two IR nodes.
     private static T Draw128(ConjectureData data, T rangeHigh, T rangeLow)
     {
-        ulong highUl = ulong.CreateTruncating(rangeHigh);
-        ulong lowUl = ulong.CreateTruncating(rangeLow);
+        var highUl = ulong.CreateTruncating(rangeHigh);
+        var lowUl = ulong.CreateTruncating(rangeLow);
 
-        ulong drawnHigh = data.NextInteger(0UL, highUl);
+        var drawnHigh = data.NextInteger(0UL, highUl);
 
-        ulong drawnLow = drawnHigh < highUl
+        var drawnLow = drawnHigh < highUl
             ? data.NextInteger(0UL, ulong.MaxValue)
             : data.NextInteger(0UL, lowUl);
 
@@ -79,17 +79,17 @@ internal sealed class IntegerStrategy<T>(T min, T max) : Strategy<T> where T : I
             return T.Zero;
         }
 
-        T step = (raw + T.One) >>> 1;
-        bool goNegative = T.IsOddInteger(raw);
+        var step = (raw + T.One) >>> 1;
+        var goNegative = T.IsOddInteger(raw);
 
         if (goNegative)
         {
-            T candidate = T.Zero - step;
-            T stepsBelow = T.Zero - min;
+            var candidate = T.Zero - step;
+            var stepsBelow = T.Zero - min;
             return candidate >= min ? candidate : T.Zero + (step - stepsBelow);
         }
 
-        T positiveCandidate = T.Zero + step;
+        var positiveCandidate = T.Zero + step;
         return positiveCandidate <= max ? positiveCandidate : T.Zero - (step - max);
     }
 }

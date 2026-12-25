@@ -54,7 +54,7 @@ public class StateMachineStrategyTests
     public void Generate_WithEmptyCommandMachine_ReturnsZeroSteps()
     {
         StateMachineStrategy<EmptyCommandMachine, int, string> strategy = new(maxSteps: 10);
-        StateMachineRun<int> run = strategy.Generate(MakeData());
+        var run = strategy.Generate(MakeData());
         Assert.Empty(run.Steps);
     }
 
@@ -62,7 +62,7 @@ public class StateMachineStrategyTests
     public void Generate_WithEmptyCommandMachine_Passes()
     {
         StateMachineStrategy<EmptyCommandMachine, int, string> strategy = new(maxSteps: 10);
-        StateMachineRun<int> run = strategy.Generate(MakeData());
+        var run = strategy.Generate(MakeData());
         Assert.True(run.Passed);
     }
 
@@ -77,7 +77,7 @@ public class StateMachineStrategyTests
     public void Generate_WithAlwaysFailInvariant_ExceptionMessageContainsStepIndex()
     {
         StateMachineStrategy<AlwaysFailMachine, int, string> strategy = new(maxSteps: 10);
-        Exception ex = Assert.ThrowsAny<Exception>(() => strategy.Generate(MakeData()));
+        var ex = Assert.ThrowsAny<Exception>(() => strategy.Generate(MakeData()));
         Assert.Contains("step", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -85,7 +85,7 @@ public class StateMachineStrategyTests
     public void Generate_WithMaxStepsZero_ReturnsZeroSteps()
     {
         StateMachineStrategy<CounterMachine, int, string> strategy = new(maxSteps: 0);
-        StateMachineRun<int> run = strategy.Generate(MakeData());
+        var run = strategy.Generate(MakeData());
         Assert.Empty(run.Steps);
     }
 
@@ -93,7 +93,7 @@ public class StateMachineStrategyTests
     public void Generate_CommandLabel_IsToStringOfCommand()
     {
         StateMachineStrategy<CounterMachine, int, string> strategy = new(maxSteps: 5);
-        StateMachineRun<int> run = strategy.Generate(MakeData());
+        var run = strategy.Generate(MakeData());
         if (run.Steps.Count > 0)
         {
             // string formatter wraps in quotes; "inc".ToString() goes through FormatterRegistry
@@ -105,10 +105,10 @@ public class StateMachineStrategyTests
     public void Generate_InsertsCommandStartSentinelBeforeEachStep()
     {
         StateMachineStrategy<CounterMachine, int, string> strategy = new(maxSteps: 5);
-        ConjectureData data = MakeData();
-        StateMachineRun<int> run = strategy.Generate(data);
-        int sentinelCount = 0;
-        foreach (IRNode node in data.IRNodes)
+        var data = MakeData();
+        var run = strategy.Generate(data);
+        var sentinelCount = 0;
+        foreach (var node in data.IRNodes)
         {
             if (node.Kind == IRNodeKind.CommandStart)
             {
@@ -122,9 +122,9 @@ public class StateMachineStrategyTests
     public void Generate_CommandStartSentinelHasValueZero()
     {
         StateMachineStrategy<CounterMachine, int, string> strategy = new(maxSteps: 5);
-        ConjectureData data = MakeData();
+        var data = MakeData();
         strategy.Generate(data);
-        foreach (IRNode node in data.IRNodes)
+        foreach (var node in data.IRNodes)
         {
             if (node.Kind == IRNodeKind.CommandStart)
             {
@@ -137,8 +137,8 @@ public class StateMachineStrategyTests
     public void Generate_StepsAreInExecutionOrder()
     {
         StateMachineStrategy<CounterMachine, int, string> strategy = new(maxSteps: 5);
-        StateMachineRun<int> run = strategy.Generate(MakeData());
-        for (int i = 1; i < run.Steps.Count; i++)
+        var run = strategy.Generate(MakeData());
+        for (var i = 1; i < run.Steps.Count; i++)
         {
             Assert.True(run.Steps[i].State > run.Steps[i - 1].State);
         }

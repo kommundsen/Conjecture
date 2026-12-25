@@ -19,9 +19,8 @@ dotnet test src/                                                      # full sui
 
 ## Code Style
 
-`.editorconfig` holds the style rules, and the build enforces most of them as errors. Read it before writing code. The build doesn't catch these two:
+`.editorconfig` holds the style rules, and the build enforces most of them as errors. Read it before writing code. The build doesn't catch this one:
 
-- Use `var`. Older code still has explicit types until #722 converts it: leave those alone in unrelated changes.
 - Use expression bodies for properties that only return a value.
 
 ## Project Structure

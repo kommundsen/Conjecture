@@ -38,7 +38,7 @@ public sealed class StateMachineReportingTests
     {
         _ = new StateMachineStrategy<AlwaysFailReportingMachine, int, string>();
 
-        IStrategyFormatter<StateMachineRun<int>>? formatter = FormatterRegistry.Get<StateMachineRun<int>>();
+        var formatter = FormatterRegistry.Get<StateMachineRun<int>>();
         Assert.IsNotNull(formatter);
     }
 
@@ -49,9 +49,9 @@ public sealed class StateMachineReportingTests
 
         List<ExecutedStep<int>> steps = [new ExecutedStep<int>(1, "cmd")];
         StateMachineRun<int> run = new(steps, 0, 0);
-        IStrategyFormatter<StateMachineRun<int>>? formatter = FormatterRegistry.Get<StateMachineRun<int>>();
+        var formatter = FormatterRegistry.Get<StateMachineRun<int>>();
         Assert.IsNotNull(formatter);
-        string formatted = formatter!.Format(run);
+        var formatted = formatter!.Format(run);
         Assert.IsTrue(formatted.Contains("state = InitialState();"), $"Expected step sequence in: {formatted}");
         Assert.IsTrue(formatted.Contains("// \u2190 fails here"), $"Expected failure annotation in: {formatted}");
     }
@@ -59,12 +59,12 @@ public sealed class StateMachineReportingTests
     [TestMethod]
     public async Task StatefulProperty_FailureMessage_ContainsSeedReproductionLine()
     {
-        TestRunResult result = await TestRunner.Run(
+        var result = await TestRunner.Run(
             new ConjectureSettings { MaxExamples = 1, Seed = 0xCAFEUL, Database = false },
             data => _ = Strategy.StateMachine<AlwaysFailReportingMachine, int, string>(maxSteps: 3).Generate(data));
 
         Assert.IsFalse(result.Passed);
-        string message = TestCaseHelper.BuildFailureMessage(result, []);
+        var message = TestCaseHelper.BuildFailureMessage(result, []);
         Assert.IsTrue(
             message.Contains("Reproduce with: [Property(Seed = 0xCAFE)]"),
             $"Expected seed reproduction line in: {message}");
@@ -73,7 +73,7 @@ public sealed class StateMachineReportingTests
     [TestMethod]
     public async Task StatefulProperty_ShrinkCount_IsReportedInResult()
     {
-        TestRunResult result = await TestRunner.Run(
+        var result = await TestRunner.Run(
             new ConjectureSettings { MaxExamples = 50, Seed = 1UL, Database = false },
             data => _ = Strategy.StateMachine<FailsAtThreeReportingMachine, int, string>(maxSteps: 20).Generate(data));
 

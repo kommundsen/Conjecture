@@ -11,13 +11,13 @@ public class RecurringEventStrategyTests
     [Fact]
     public void RecurringEvents_OccurrencesAreWithinWindow()
     {
-        TimeZoneInfo zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
-        Strategy<RecurringEventSample> strategy = Strategy.RecurringEvents(
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+        var strategy = Strategy.RecurringEvents(
             static current => current + TimeSpan.FromHours(1),
             zone,
             TimeSpan.FromHours(24));
 
-        IReadOnlyList<RecurringEventSample> samples = strategy.WithSeed(1UL).Sample(20);
+        var samples = strategy.WithSeed(1UL).Sample(20);
 
         Assert.All(samples, sample => Assert.All(sample.Occurrences, occ => Assert.True(
                     occ >= sample.WindowStart && occ <= sample.WindowEnd,
@@ -27,17 +27,17 @@ public class RecurringEventStrategyTests
     [Fact]
     public void RecurringEvents_OccurrencesAreMonotonicallyIncreasing()
     {
-        TimeZoneInfo zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
-        Strategy<RecurringEventSample> strategy = Strategy.RecurringEvents(
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+        var strategy = Strategy.RecurringEvents(
             static current => current + TimeSpan.FromHours(1),
             zone,
             TimeSpan.FromHours(24));
 
-        IReadOnlyList<RecurringEventSample> samples = strategy.WithSeed(1UL).Sample(20);
+        var samples = strategy.WithSeed(1UL).Sample(20);
 
         Assert.All(samples, sample =>
         {
-            for (int i = 1; i < sample.Occurrences.Count; i++)
+            for (var i = 1; i < sample.Occurrences.Count; i++)
             {
                 Assert.True(
                     sample.Occurrences[i] > sample.Occurrences[i - 1],
@@ -49,22 +49,22 @@ public class RecurringEventStrategyTests
     [Fact]
     public void RecurringEvents_WithHourlySchedule_OccurrencesAreOneHourApart()
     {
-        TimeZoneInfo zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
-        Strategy<RecurringEventSample> strategy = Strategy.RecurringEvents(
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+        var strategy = Strategy.RecurringEvents(
             static current => current + TimeSpan.FromHours(1),
             zone,
             TimeSpan.FromHours(24));
 
-        RecurringEventSample sample = strategy.WithSeed(1UL).Sample();
+        var sample = strategy.WithSeed(1UL).Sample();
 
         if (sample.Occurrences.Count < 2)
         {
             return;
         }
 
-        for (int i = 1; i < sample.Occurrences.Count; i++)
+        for (var i = 1; i < sample.Occurrences.Count; i++)
         {
-            TimeSpan gap = sample.Occurrences[i] - sample.Occurrences[i - 1];
+            var gap = sample.Occurrences[i] - sample.Occurrences[i - 1];
             Assert.Equal(TimeSpan.FromHours(1), gap);
         }
     }
@@ -72,23 +72,23 @@ public class RecurringEventStrategyTests
     [Fact]
     public void NearDstTransition_WindowOverlapsDstChange()
     {
-        TimeZoneInfo zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
-        Strategy<RecurringEventSample> strategy = Strategy.RecurringEvents(
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+        var strategy = Strategy.RecurringEvents(
                 static current => current + TimeSpan.FromHours(1),
                 zone,
                 TimeSpan.FromHours(24))
             .NearDstTransition();
 
-        IReadOnlyList<RecurringEventSample> samples = strategy.WithSeed(1UL).Sample(20);
+        var samples = strategy.WithSeed(1UL).Sample(20);
 
         Assert.All(samples, sample =>
         {
-            bool hasTransition = false;
-            TimeZoneInfo.AdjustmentRule[] rules = sample.Zone.GetAdjustmentRules();
-            foreach (TimeZoneInfo.AdjustmentRule rule in rules)
+            var hasTransition = false;
+            var rules = sample.Zone.GetAdjustmentRules();
+            foreach (var rule in rules)
             {
                 // Check spring-forward transition
-                DateTimeOffset springForward = GetTransitionOffset(rule.DaylightTransitionStart, sample.WindowStart.Year, sample.Zone);
+                var springForward = GetTransitionOffset(rule.DaylightTransitionStart, sample.WindowStart.Year, sample.Zone);
                 if (springForward >= sample.WindowStart && springForward <= sample.WindowEnd)
                 {
                     hasTransition = true;
@@ -96,7 +96,7 @@ public class RecurringEventStrategyTests
                 }
 
                 // Check fall-back transition
-                DateTimeOffset fallBack = GetTransitionOffset(rule.DaylightTransitionEnd, sample.WindowStart.Year, sample.Zone);
+                var fallBack = GetTransitionOffset(rule.DaylightTransitionEnd, sample.WindowStart.Year, sample.Zone);
                 if (fallBack >= sample.WindowStart && fallBack <= sample.WindowEnd)
                 {
                     hasTransition = true;
@@ -111,13 +111,13 @@ public class RecurringEventStrategyTests
     [Fact]
     public void RecurringEvents_EmptyOccurrences_WhenNextOccurrenceAlwaysReturnsNull()
     {
-        TimeZoneInfo zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
-        Strategy<RecurringEventSample> strategy = Strategy.RecurringEvents(
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+        var strategy = Strategy.RecurringEvents(
             static _ => (DateTimeOffset?)null,
             zone,
             TimeSpan.FromHours(24));
 
-        IReadOnlyList<RecurringEventSample> samples = strategy.WithSeed(1UL).Sample(20);
+        var samples = strategy.WithSeed(1UL).Sample(20);
 
         Assert.All(samples, sample => Assert.Empty(sample.Occurrences));
     }
@@ -127,7 +127,7 @@ public class RecurringEventStrategyTests
         int year,
         TimeZoneInfo zone)
     {
-        DateTime transitionDate = GetTransitionDate(transition, year);
+        var transitionDate = GetTransitionDate(transition, year);
         return new DateTimeOffset(transitionDate, zone.GetUtcOffset(transitionDate));
     }
 
@@ -139,9 +139,9 @@ public class RecurringEventStrategyTests
         }
 
         // Floating date: find the Nth occurrence of DayOfWeek in the month
-        int startDay = transition.Week == 5 ? DateTime.DaysInMonth(year, transition.Month) : 1;
+        var startDay = transition.Week == 5 ? DateTime.DaysInMonth(year, transition.Month) : 1;
         DateTime candidate = new(year, transition.Month, startDay);
-        int daysUntil = ((int)transition.DayOfWeek - (int)candidate.DayOfWeek + 7) % 7;
+        var daysUntil = ((int)transition.DayOfWeek - (int)candidate.DayOfWeek + 7) % 7;
         candidate = candidate.AddDays(daysUntil);
         if (transition.Week < 5)
         {

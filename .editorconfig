@@ -92,6 +92,7 @@ dotnet_diagnostic.IDE0073.severity = error  # File header
 dotnet_diagnostic.IDE1006.severity = error
 
 # Enforce suggestion-level rules at build time
+dotnet_diagnostic.IDE0007.severity = error  # var
 dotnet_diagnostic.IDE0011.severity = error  # Braces
 dotnet_diagnostic.IDE0016.severity = error  # Throw expressions
 dotnet_diagnostic.IDE0017.severity = error  # Object initializers
@@ -143,7 +144,7 @@ dotnet_diagnostic.IDE1005.severity = error  # Conditional delegate call
 #### C# Coding Conventions ####
 [*.cs]
 
-# var preferences (#722 converts the older code and makes this an error)
+# var preferences
 csharp_style_var_elsewhere = true:suggestion
 csharp_style_var_for_built_in_types = true:suggestion
 csharp_style_var_when_type_is_apparent = true:suggestion

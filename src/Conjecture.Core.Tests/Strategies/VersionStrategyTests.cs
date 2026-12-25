@@ -18,11 +18,11 @@ public class VersionStrategyTests
     [Fact]
     public void Versions_Generates_Components_Within_Bounds()
     {
-        Strategy<Version> strategy = Strategy.Versions(maxMajor: 5, maxMinor: 3, maxBuild: 7, maxRevision: 2);
+        var strategy = Strategy.Versions(maxMajor: 5, maxMinor: 3, maxBuild: 7, maxRevision: 2);
 
-        for (int i = 0; i < 200; i++)
+        for (var i = 0; i < 200; i++)
         {
-            Version v = strategy.Generate(MakeData((ulong)i));
+            var v = strategy.Generate(MakeData((ulong)i));
             Assert.InRange(v.Major, 0, 5);
             Assert.InRange(v.Minor, 0, 3);
             Assert.InRange(v.Build, 0, 7);
@@ -35,19 +35,19 @@ public class VersionStrategyTests
     [Fact]
     public async Task Versions_Shrinks_Toward_Zero_Components()
     {
-        Strategy<Version> strategy = Strategy.Versions();
+        var strategy = Strategy.Versions();
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, Database = false };
         Version zero = new(0, 0, 0, 0);
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
             _ = strategy.Generate(data);
             throw new Exception("always fails");
         });
 
         Assert.False(result.Passed);
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        Version shrunk = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunk = strategy.Generate(replay);
         Assert.Equal(zero, shrunk);
     }
 
@@ -56,7 +56,7 @@ public class VersionStrategyTests
     [Fact]
     public void Versions_NegativeMaxMajor_ThrowsWithCorrectParamName()
     {
-        ArgumentOutOfRangeException ex = Assert.Throws<ArgumentOutOfRangeException>(
+        var ex = Assert.Throws<ArgumentOutOfRangeException>(
             () => Strategy.Versions(maxMajor: -1));
         Assert.Equal("maxMajor", ex.ParamName);
     }
@@ -64,7 +64,7 @@ public class VersionStrategyTests
     [Fact]
     public void Versions_NegativeMaxMinor_ThrowsWithCorrectParamName()
     {
-        ArgumentOutOfRangeException ex = Assert.Throws<ArgumentOutOfRangeException>(
+        var ex = Assert.Throws<ArgumentOutOfRangeException>(
             () => Strategy.Versions(maxMinor: -1));
         Assert.Equal("maxMinor", ex.ParamName);
     }
@@ -72,7 +72,7 @@ public class VersionStrategyTests
     [Fact]
     public void Versions_NegativeMaxBuild_ThrowsWithCorrectParamName()
     {
-        ArgumentOutOfRangeException ex = Assert.Throws<ArgumentOutOfRangeException>(
+        var ex = Assert.Throws<ArgumentOutOfRangeException>(
             () => Strategy.Versions(maxBuild: -1));
         Assert.Equal("maxBuild", ex.ParamName);
     }
@@ -80,7 +80,7 @@ public class VersionStrategyTests
     [Fact]
     public void Versions_NegativeMaxRevision_ThrowsWithCorrectParamName()
     {
-        ArgumentOutOfRangeException ex = Assert.Throws<ArgumentOutOfRangeException>(
+        var ex = Assert.Throws<ArgumentOutOfRangeException>(
             () => Strategy.Versions(maxRevision: -1));
         Assert.Equal("maxRevision", ex.ParamName);
     }
@@ -90,11 +90,11 @@ public class VersionStrategyTests
     [Fact]
     public void Versions_Default_Resolves_Via_For_Version()
     {
-        Strategy<Version> strategy = Strategy.For<Version>();
+        var strategy = Strategy.For<Version>();
 
-        for (int i = 0; i < 50; i++)
+        for (var i = 0; i < 50; i++)
         {
-            Version v = strategy.Generate(MakeData((ulong)i));
+            var v = strategy.Generate(MakeData((ulong)i));
             Assert.NotNull(v);
             Assert.True(v.Major >= 0);
             Assert.True(v.Minor >= 0);

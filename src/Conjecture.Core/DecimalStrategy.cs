@@ -20,11 +20,11 @@ internal sealed class DecimalStrategy : Strategy<decimal>
 
     internal override decimal Generate(ConjectureData data)
     {
-        int lo = (int)(data.NextInteger(0UL, (ulong)int.MaxValue));
-        int mid = (int)(data.NextInteger(0UL, (ulong)int.MaxValue));
-        int hi = (int)(data.NextInteger(0UL, (ulong)int.MaxValue));
-        bool isNegative = data.NextInteger(0UL, 1UL) == 1UL;
-        byte scale = (byte)data.NextInteger(0UL, 28UL);
+        var lo = (int)(data.NextInteger(0UL, (ulong)int.MaxValue));
+        var mid = (int)(data.NextInteger(0UL, (ulong)int.MaxValue));
+        var hi = (int)(data.NextInteger(0UL, (ulong)int.MaxValue));
+        var isNegative = data.NextInteger(0UL, 1UL) == 1UL;
+        var scale = (byte)data.NextInteger(0UL, 28UL);
         decimal value = new(lo, mid, hi, isNegative, scale);
         return min.HasValue && max.HasValue ? Math.Clamp(value, min.Value, max.Value) : value;
     }

@@ -12,20 +12,20 @@ internal static class PropertyAttributeHelper
 {
     internal static bool HasPropertyAttribute(MethodDeclarationSyntax method, SemanticModel model)
     {
-        INamedTypeSymbol? markerInterface =
+        var markerInterface =
             model.Compilation.GetTypeByMetadataName("Conjecture.Core.IPropertyTest");
 
-        foreach (AttributeListSyntax attrList in method.AttributeLists)
+        foreach (var attrList in method.AttributeLists)
         {
-            foreach (AttributeSyntax attr in attrList.Attributes)
+            foreach (var attr in attrList.Attributes)
             {
-                SymbolInfo info = model.GetSymbolInfo(attr);
-                ISymbol? symbol = info.Symbol ?? info.CandidateSymbols.FirstOrDefault();
-                INamedTypeSymbol? attrType = symbol?.ContainingType;
+                var info = model.GetSymbolInfo(attr);
+                var symbol = info.Symbol ?? info.CandidateSymbols.FirstOrDefault();
+                var attrType = symbol?.ContainingType;
 
                 if (attrType is not null && markerInterface is not null)
                 {
-                    foreach (INamedTypeSymbol iface in attrType.AllInterfaces)
+                    foreach (var iface in attrType.AllInterfaces)
                     {
                         if (SymbolEqualityComparer.Default.Equals(iface, markerInterface))
                         {
@@ -39,7 +39,7 @@ internal static class PropertyAttributeHelper
                 }
 
                 // Fallback: match by name when the type is not fully resolvable
-                string name = attr.Name.ToString();
+                var name = attr.Name.ToString();
                 if (name is "Property" or "PropertyAttribute")
                 {
                     return true;
@@ -61,19 +61,19 @@ internal static class PropertyAttributeHelper
 
     internal static bool HasFromAttribute(ParameterSyntax parameter, SemanticModel model)
     {
-        foreach (AttributeListSyntax attrList in parameter.AttributeLists)
+        foreach (var attrList in parameter.AttributeLists)
         {
-            foreach (AttributeSyntax attr in attrList.Attributes)
+            foreach (var attr in attrList.Attributes)
             {
-                SymbolInfo info = model.GetSymbolInfo(attr);
-                ISymbol? symbol = info.Symbol ?? info.CandidateSymbols.FirstOrDefault();
+                var info = model.GetSymbolInfo(attr);
+                var symbol = info.Symbol ?? info.CandidateSymbols.FirstOrDefault();
                 if (symbol?.ContainingType?.MetadataName == "FromAttribute`1")
                 {
                     return true;
                 }
 
                 // Fallback: name-based when attribute is unresolvable
-                string name = attr.Name.ToString();
+                var name = attr.Name.ToString();
                 if (name.StartsWith("From<", System.StringComparison.Ordinal) || name == "From")
                 {
                     return true;
@@ -86,9 +86,9 @@ internal static class PropertyAttributeHelper
 
     internal static bool HasArbitraryAttribute(ITypeSymbol typeSymbol)
     {
-        foreach (AttributeData attr in typeSymbol.GetAttributes())
+        foreach (var attr in typeSymbol.GetAttributes())
         {
-            INamedTypeSymbol? attrClass = attr.AttributeClass;
+            var attrClass = attr.AttributeClass;
             if (attrClass?.Name is "ArbitraryAttribute" or "Arbitrary" &&
                 attrClass.ContainingNamespace?.ToDisplayString() == "Conjecture.Core")
             {
@@ -105,11 +105,11 @@ internal static class PropertyAttributeHelper
     /// </summary>
     internal static string? TryGetFromStrategyTypeName(ParameterSyntax parameter)
     {
-        foreach (AttributeListSyntax attrList in parameter.AttributeLists)
+        foreach (var attrList in parameter.AttributeLists)
         {
-            foreach (AttributeSyntax attr in attrList.Attributes)
+            foreach (var attr in attrList.Attributes)
             {
-                string name = attr.Name.ToString();
+                var name = attr.Name.ToString();
                 if (name.StartsWith("From<", System.StringComparison.Ordinal) && name.EndsWith(">"))
                 {
                     return name.Substring(5, name.Length - 6);

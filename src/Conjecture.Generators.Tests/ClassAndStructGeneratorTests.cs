@@ -15,7 +15,7 @@ public sealed class ClassAndStructGeneratorTests
     [Fact]
     public void Class_WithConstructor_GeneratesConstructorBasedStrategy()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial class Box { public Box(int Width, int Height) {} }",
             "Box.g.cs");
 
@@ -26,7 +26,7 @@ public sealed class ClassAndStructGeneratorTests
     [Fact]
     public void Struct_WithInitProperties_GeneratesObjectInitializerStrategy()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial struct Point { public int X { get; init; } public int Y { get; init; } }",
             "Point.g.cs");
 
@@ -38,7 +38,7 @@ public sealed class ClassAndStructGeneratorTests
     [Fact]
     public void Class_WithMultipleConstructors_UsesConstructorWithMostParameters()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial class Box { public Box(int W) {} public Box(int W, int H) {} }",
             "Box.g.cs");
 
@@ -48,7 +48,7 @@ public sealed class ClassAndStructGeneratorTests
     [Fact]
     public void Class_WithOnlyPrivateConstructor_EmitsCon200Diagnostic()
     {
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(
+        var diagnostics = GetGeneratorDiagnostics(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial class Singleton { private Singleton() {} }");
 
         Assert.Contains(diagnostics, d => d.Id == "CON200");
@@ -56,8 +56,8 @@ public sealed class ClassAndStructGeneratorTests
 
     private static string GetGeneratedText(string source, string fileName)
     {
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(source);
-        SyntaxTree? tree = trees.FirstOrDefault(
+        (var trees, _, _) = RunGenerator(source);
+        var tree = trees.FirstOrDefault(
             t => t.FilePath.EndsWith(fileName, StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(tree);
         return tree.GetText().ToString();
@@ -65,14 +65,14 @@ public sealed class ClassAndStructGeneratorTests
 
     private static ImmutableArray<Diagnostic> GetGeneratorDiagnostics(string source)
     {
-        (_, _, ImmutableArray<Diagnostic> diagnostics) = RunGenerator(source);
+        (_, _, var diagnostics) = RunGenerator(source);
         return diagnostics;
     }
 
     private static int CountOccurrences(string text, string pattern)
     {
-        int count = 0;
-        int index = 0;
+        var count = 0;
+        var index = 0;
         while ((index = text.IndexOf(pattern, index, StringComparison.Ordinal)) >= 0)
         {
             count++;
@@ -84,8 +84,8 @@ public sealed class ClassAndStructGeneratorTests
 
     private static (ImmutableArray<SyntaxTree> GeneratedTrees, Compilation Output, ImmutableArray<Diagnostic> GeneratorDiagnostics) RunGenerator(string source)
     {
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
-        CSharpCompilation inputCompilation = CSharpCompilation.Create(
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var inputCompilation = CSharpCompilation.Create(
             assemblyName: "TestAssembly",
             syntaxTrees: [CSharpSyntaxTree.ParseText(source)],
             references:
@@ -99,7 +99,7 @@ public sealed class ClassAndStructGeneratorTests
                 nullableContextOptions: NullableContextOptions.Enable));
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
-        GeneratorDriverRunResult result = driver.RunGenerators(inputCompilation).GetRunResult();
+        var result = driver.RunGenerators(inputCompilation).GetRunResult();
 
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);
         return (result.GeneratedTrees, outputCompilation, result.Diagnostics);

@@ -35,11 +35,11 @@ public class PropertyAttributeSampleTests
     [Fact]
     public void BuildSampleFailureMessage_ContainsParamNamesAndArgValues()
     {
-        ParameterInfo[] parameters = GetParams(nameof(TwoIntHelper));
+        var parameters = GetParams(nameof(TwoIntHelper));
         SampleAttribute example = new(3, 7);
         Exception failure = new InvalidOperationException("bad value");
 
-        string message = TestCaseHelper.BuildSampleFailureMessage(example, parameters, failure);
+        var message = TestCaseHelper.BuildSampleFailureMessage(example, parameters, failure);
 
         Assert.Contains("x =", message);
         Assert.Contains("y =", message);
@@ -50,11 +50,11 @@ public class PropertyAttributeSampleTests
     [Fact]
     public void BuildSampleFailureMessage_IndicatesExplicitExample()
     {
-        ParameterInfo[] parameters = GetParams(nameof(TwoIntHelper));
+        var parameters = GetParams(nameof(TwoIntHelper));
         SampleAttribute example = new(0, 0);
         Exception failure = new("fail");
 
-        string message = TestCaseHelper.BuildSampleFailureMessage(example, parameters, failure);
+        var message = TestCaseHelper.BuildSampleFailureMessage(example, parameters, failure);
 
         Assert.Contains("explicit", message, StringComparison.OrdinalIgnoreCase);
     }
@@ -62,11 +62,11 @@ public class PropertyAttributeSampleTests
     [Fact]
     public void BuildSampleFailureMessage_ContainsInnerExceptionMessage()
     {
-        ParameterInfo[] parameters = GetParams(nameof(TwoIntHelper));
+        var parameters = GetParams(nameof(TwoIntHelper));
         SampleAttribute example = new(1, 2);
         Exception failure = new InvalidOperationException("specific failure reason");
 
-        string message = TestCaseHelper.BuildSampleFailureMessage(example, parameters, failure);
+        var message = TestCaseHelper.BuildSampleFailureMessage(example, parameters, failure);
 
         Assert.Contains("specific failure reason", message);
     }
@@ -76,10 +76,10 @@ public class PropertyAttributeSampleTests
     [Fact]
     public void ValidateSampleArgs_WrongCount_ThrowsArgumentException()
     {
-        ParameterInfo[] twoParams = GetParams(nameof(TwoIntHelper));
+        var twoParams = GetParams(nameof(TwoIntHelper));
         SampleAttribute wrongCount = new(1); // 1 arg for 2-param method
 
-        ArgumentException ex = Assert.Throws<ArgumentException>(
+        var ex = Assert.Throws<ArgumentException>(
             () => TestCaseHelper.ValidateSampleArgs(wrongCount, twoParams));
 
         Assert.Contains("2", ex.Message);
@@ -88,7 +88,7 @@ public class PropertyAttributeSampleTests
     [Fact]
     public void ValidateSampleArgs_CorrectCount_DoesNotThrow()
     {
-        ParameterInfo[] twoParams = GetParams(nameof(TwoIntHelper));
+        var twoParams = GetParams(nameof(TwoIntHelper));
         SampleAttribute correct = new(1, 2);
 
         // Should not throw
@@ -98,7 +98,7 @@ public class PropertyAttributeSampleTests
     [Fact]
     public void ValidateSampleArgs_ExtraArgs_ThrowsArgumentException()
     {
-        ParameterInfo[] twoParams = GetParams(nameof(TwoIntHelper));
+        var twoParams = GetParams(nameof(TwoIntHelper));
         SampleAttribute tooMany = new(1, 2, 3); // 3 args for 2-param method
 
         Assert.Throws<ArgumentException>(
@@ -114,11 +114,11 @@ public class PropertyAttributeSampleTests
         // ExampleCount in the failure result = 2 (explicit) + 1 (generated that failed) = 3
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL };
 
-        TestRunResult generated = await TestRunner.Run(settings, _ =>
+        var generated = await TestRunner.Run(settings, _ =>
             throw new Exception("always fails"));
 
         // Simulate: 2 explicit examples ran before the generated run
-        TestRunResult withExplicit = TestRunResult.WithExtraExamples(generated, extraCount: 2);
+        var withExplicit = TestRunResult.WithExtraExamples(generated, extraCount: 2);
 
         Assert.False(withExplicit.Passed);
         Assert.Equal(generated.ExampleCount + 2, withExplicit.ExampleCount);

@@ -33,35 +33,35 @@ public class ParameterStrategyResolverExtendedTests
     [Fact]
     public void Resolve_StringParam_ReturnsString()
     {
-        object[] args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(StringParamMethod)), MakeData());
+        var args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(StringParamMethod)), MakeData());
         Assert.IsType<string>(args[0]);
     }
 
     [Fact]
     public void Resolve_FloatParam_ReturnsFloat()
     {
-        object[] args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(FloatParamMethod)), MakeData());
+        var args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(FloatParamMethod)), MakeData());
         Assert.IsType<float>(args[0]);
     }
 
     [Fact]
     public void Resolve_DoubleParam_ReturnsDouble()
     {
-        object[] args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(DoubleParamMethod)), MakeData());
+        var args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(DoubleParamMethod)), MakeData());
         Assert.IsType<double>(args[0]);
     }
 
     [Fact]
     public void Resolve_ListIntParam_ReturnsListOfInt()
     {
-        object[] args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(ListIntParamMethod)), MakeData());
+        var args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(ListIntParamMethod)), MakeData());
         Assert.IsType<List<int>>(args[0]);
     }
 
     [Fact]
     public void Resolve_EnumParam_ReturnsValidEnumValue()
     {
-        object[] args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(DayOfWeekParamMethod)), MakeData());
+        var args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(DayOfWeekParamMethod)), MakeData());
         Assert.IsType<DayOfWeek>(args[0]);
         Assert.Contains((DayOfWeek)args[0], Enum.GetValues<DayOfWeek>());
     }
@@ -69,12 +69,12 @@ public class ParameterStrategyResolverExtendedTests
     [Fact]
     public void Resolve_NullableIntParam_CanReturnNull()
     {
-        ParameterInfo[] parameters = ParamsOf(nameof(NullableIntParamMethod));
-        bool seenNull = false;
+        var parameters = ParamsOf(nameof(NullableIntParamMethod));
+        var seenNull = false;
 
-        for (int i = 0; i < 200 && !seenNull; i++)
+        for (var i = 0; i < 200 && !seenNull; i++)
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, MakeData((ulong)i));
+            var args = SharedParameterStrategyResolver.Resolve(parameters, MakeData((ulong)i));
             if (args[0] is null) { seenNull = true; }
         }
 
@@ -84,12 +84,12 @@ public class ParameterStrategyResolverExtendedTests
     [Fact]
     public void Resolve_NullableIntParam_CanReturnNonNullInt()
     {
-        ParameterInfo[] parameters = ParamsOf(nameof(NullableIntParamMethod));
-        bool seenNonNull = false;
+        var parameters = ParamsOf(nameof(NullableIntParamMethod));
+        var seenNonNull = false;
 
-        for (int i = 0; i < 200 && !seenNonNull; i++)
+        for (var i = 0; i < 200 && !seenNonNull; i++)
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, MakeData((ulong)i));
+            var args = SharedParameterStrategyResolver.Resolve(parameters, MakeData((ulong)i));
             if (args[0] is not null)
             {
                 Assert.IsType<int>(args[0]);
@@ -103,7 +103,7 @@ public class ParameterStrategyResolverExtendedTests
     [Fact]
     public void Resolve_UnsupportedType_ThrowsNotSupportedExceptionWithTypeName()
     {
-        NotSupportedException ex = Assert.Throws<NotSupportedException>(
+        var ex = Assert.Throws<NotSupportedException>(
             () => SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(GuidParamMethod)), MakeData()));
         Assert.Contains("Guid", ex.Message);
     }

@@ -64,7 +64,7 @@ public class ExprTreeTests
 
     private static Strategy<Expr> ExprStrategy(int maxDepth)
     {
-        Strategy<Expr> baseCase = Strategy.Integers<int>(0, 10).Select(n => (Expr)new Literal(n));
+        var baseCase = Strategy.Integers<int>(0, 10).Select(n => (Expr)new Literal(n));
         return Strategy.Recursive<Expr>(
             baseCase,
             self => Strategy.OneOf(
@@ -81,7 +81,7 @@ public class ExprTreeTests
     public void ExprTree_AllGeneratedTrees_HaveDepthAtMostMaxDepth(int maxDepth)
     {
         Assume.That(maxDepth >= 0 && maxDepth <= 10);
-        Strategy<Expr> strategy = ExprStrategy(maxDepth);
+        var strategy = ExprStrategy(maxDepth);
         Assert.All(strategy.WithSeed(1UL).Sample(200), expr =>
             Assert.True(ExprDepth(expr) <= maxDepth,
                 $"Generated tree depth {ExprDepth(expr)} exceeds maxDepth {maxDepth}"));
@@ -91,11 +91,11 @@ public class ExprTreeTests
     public async Task ExprTree_FaultyEval_FindsCounterexample()
     {
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL };
-        Strategy<Expr> strategy = ExprStrategy(maxDepth: 5);
+        var strategy = ExprStrategy(maxDepth: 5);
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            Expr expr = strategy.Generate(data);
+            var expr = strategy.Generate(data);
             if (FaultyEval(expr) < 0)
             {
                 throw new InvalidOperationException($"FaultyEval({expr.GetType().Name}) < 0");
@@ -112,8 +112,8 @@ public class ExprTreeTests
         // Reducing the depth-selection node to 0 always yields a failing Literal(negative),
         // so the shrinker reaches depth 0 without needing to restructure multiple IR nodes.
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL };
-        Strategy<Expr> signedBase = Strategy.Integers<int>(-10, 10).Select(n => (Expr)new Literal(n));
-        Strategy<Expr> signedStrategy = Strategy.Recursive<Expr>(
+        var signedBase = Strategy.Integers<int>(-10, 10).Select(n => (Expr)new Literal(n));
+        var signedStrategy = Strategy.Recursive<Expr>(
             signedBase,
             self => Strategy.OneOf(
                 signedBase,
@@ -122,9 +122,9 @@ public class ExprTreeTests
             maxDepth: 5);
         int? lastFailingDepth = null;
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            Expr expr = signedStrategy.Generate(data);
+            var expr = signedStrategy.Generate(data);
             if (Eval(expr) < 0)
             {
                 lastFailingDepth = ExprDepth(expr);
@@ -142,11 +142,11 @@ public class ExprTreeTests
     public async Task ExprTree_WithMaxDepth20_DoesNotStackOverflow()
     {
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 7UL };
-        Strategy<Expr> strategy = ExprStrategy(maxDepth: 20);
+        var strategy = ExprStrategy(maxDepth: 20);
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            Expr expr = strategy.Generate(data);
+            var expr = strategy.Generate(data);
             _ = Eval(expr);
         });
 

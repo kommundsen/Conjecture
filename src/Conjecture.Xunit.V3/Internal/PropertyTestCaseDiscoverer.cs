@@ -15,22 +15,22 @@ internal sealed class PropertyTestCaseDiscoverer : IXunitTestCaseDiscoverer
         IXunitTestMethod testMethod,
         IFactAttribute factAttribute)
     {
-        IPropertyTest propTest = (IPropertyTest)factAttribute;
-        PropertyAttribute attr = (PropertyAttribute)factAttribute;
+        var propTest = (IPropertyTest)factAttribute;
+        var attr = (PropertyAttribute)factAttribute;
 
-        int maxExamples = propTest.MaxExamples > 0 ? propTest.MaxExamples : 100;
+        var maxExamples = propTest.MaxExamples > 0 ? propTest.MaxExamples : 100;
         ulong? seed = propTest.Seed != 0UL ? propTest.Seed : null;
-        bool database = propTest.Database;
-        int maxStrategyRejections = propTest.MaxStrategyRejections > 0 ? propTest.MaxStrategyRejections : 5;
-        int deadlineMs = propTest.DeadlineMs;
-        bool targeting = propTest.Targeting;
-        double targetingProportion = propTest.TargetingProportion;
-        IReproductionExport? reproExport = factAttribute as IReproductionExport;
-        bool exportReproductionOnFailure = reproExport?.ExportReproductionOnFailure ?? false;
-        string reproductionOutputPath = reproExport?.ReproductionOutputPath ?? ".conjecture/repros/";
+        var database = propTest.Database;
+        var maxStrategyRejections = propTest.MaxStrategyRejections > 0 ? propTest.MaxStrategyRejections : 5;
+        var deadlineMs = propTest.DeadlineMs;
+        var targeting = propTest.Targeting;
+        var targetingProportion = propTest.TargetingProportion;
+        var reproExport = factAttribute as IReproductionExport;
+        var exportReproductionOnFailure = reproExport?.ExportReproductionOnFailure ?? false;
+        var reproductionOutputPath = reproExport?.ReproductionOutputPath ?? ".conjecture/repros/";
 
-        string displayName = testMethod.GetDisplayName(attr.DisplayName ?? testMethod.Method.Name, null, null, null);
-        string uniqueID = testMethod.UniqueID;
+        var displayName = testMethod.GetDisplayName(attr.DisplayName ?? testMethod.Method.Name, null, null, null);
+        var uniqueID = testMethod.UniqueID;
 
         IReadOnlyCollection<IXunitTestCase> testCases = [new PropertyTestCase(
             testMethod,

@@ -21,19 +21,19 @@ internal sealed class RuneStrategy(Rune min, Rune max) : Strategy<Rune>
             return min;
         }
 
-        int minVal = min.Value;
-        int maxVal = max.Value;
+        var minVal = min.Value;
+        var maxVal = max.Value;
 
         // Count valid (non-surrogate) codepoints in [minVal, maxVal].
-        int surrogatesInRange = SurrogatesInRange(minVal, maxVal);
-        int validCount = maxVal - minVal + 1 - surrogatesInRange;
+        var surrogatesInRange = SurrogatesInRange(minVal, maxVal);
+        var validCount = maxVal - minVal + 1 - surrogatesInRange;
 
         // Draw an offset in [0, validCount - 1]; raw=0 maps to minVal (shrink target).
-        ulong raw = data.NextInteger(0UL, (ulong)(validCount - 1));
-        int offset = (int)raw;
+        var raw = data.NextInteger(0UL, (ulong)(validCount - 1));
+        var offset = (int)raw;
 
         // Map offset back to a valid codepoint, skipping the surrogate gap.
-        int codepoint = minVal + offset;
+        var codepoint = minVal + offset;
         if (surrogatesInRange > 0 && codepoint >= SurrogateFirst)
         {
             codepoint += surrogatesInRange;
@@ -45,8 +45,8 @@ internal sealed class RuneStrategy(Rune min, Rune max) : Strategy<Rune>
     private static int SurrogatesInRange(int lo, int hi)
     {
         // Number of surrogate codepoints in [lo, hi].
-        int overlapLo = Math.Max(lo, SurrogateFirst);
-        int overlapHi = Math.Min(hi, SurrogateLast);
+        var overlapLo = Math.Max(lo, SurrogateFirst);
+        var overlapHi = Math.Min(hi, SurrogateLast);
         return overlapHi >= overlapLo ? overlapHi - overlapLo + 1 : 0;
     }
 }

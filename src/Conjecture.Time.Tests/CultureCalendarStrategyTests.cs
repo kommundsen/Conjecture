@@ -20,16 +20,16 @@ public class CultureCalendarStrategyTests
     [Fact]
     public void CulturesByCalendar_HijriCalendar_All_Use_Hijri()
     {
-        bool anyHijri = CultureInfo.GetCultures(CultureTypes.SpecificCultures)
+        var anyHijri = CultureInfo.GetCultures(CultureTypes.SpecificCultures)
             .Any(static c => c.Calendar.GetType() == typeof(HijriCalendar));
         if (!anyHijri)
         {
             Assert.Skip("Platform has no specific cultures with HijriCalendar as default; skipping.");
         }
 
-        Strategy<CultureInfo> strategy = Strategy.CulturesByCalendar<HijriCalendar>();
+        var strategy = Strategy.CulturesByCalendar<HijriCalendar>();
 
-        IReadOnlyList<CultureInfo> samples = strategy.WithSeed(1UL).Sample(50);
+        var samples = strategy.WithSeed(1UL).Sample(50);
 
         Assert.All(samples, static culture =>
             Assert.Equal(typeof(HijriCalendar), culture.Calendar.GetType()));
@@ -38,16 +38,16 @@ public class CultureCalendarStrategyTests
     [Fact]
     public void CulturesByCalendar_JapaneseCalendar_All_Use_Japanese()
     {
-        bool anyJapanese = CultureInfo.GetCultures(CultureTypes.SpecificCultures)
+        var anyJapanese = CultureInfo.GetCultures(CultureTypes.SpecificCultures)
             .Any(static c => c.Calendar.GetType() == typeof(JapaneseCalendar));
         if (!anyJapanese)
         {
             Assert.Skip("Platform has no specific cultures with JapaneseCalendar as default; skipping.");
         }
 
-        Strategy<CultureInfo> strategy = Strategy.CulturesByCalendar<JapaneseCalendar>();
+        var strategy = Strategy.CulturesByCalendar<JapaneseCalendar>();
 
-        IReadOnlyList<CultureInfo> samples = strategy.WithSeed(1UL).Sample(50);
+        var samples = strategy.WithSeed(1UL).Sample(50);
 
         Assert.All(samples, static culture =>
             Assert.Equal(typeof(JapaneseCalendar), culture.Calendar.GetType()));
@@ -56,22 +56,22 @@ public class CultureCalendarStrategyTests
     [Fact]
     public void CulturesByCalendar_GregorianCalendar_Includes_EnUS()
     {
-        Strategy<CultureInfo> strategy = Strategy.CulturesByCalendar<GregorianCalendar>();
+        var strategy = Strategy.CulturesByCalendar<GregorianCalendar>();
 
         // The number of cultures depends on the host. 20 draws per culture make a miss practically impossible.
-        int cultureCount = CultureInfo.GetCultures(CultureTypes.SpecificCultures).Length;
-        IReadOnlyList<CultureInfo> samples = strategy.WithSeed(1UL).Sample(cultureCount * 20);
+        var cultureCount = CultureInfo.GetCultures(CultureTypes.SpecificCultures).Length;
+        var samples = strategy.WithSeed(1UL).Sample(cultureCount * 20);
 
-        bool found = samples.Any(static c => c.Name == "en-US");
+        var found = samples.Any(static c => c.Name == "en-US");
         Assert.True(found, $"en-US was not found among {samples.Count} samples from CulturesByCalendar<GregorianCalendar>");
     }
 
     [Fact]
     public void CulturesNonGregorian_None_Use_GregorianCalendar()
     {
-        Strategy<CultureInfo> strategy = Strategy.CulturesNonGregorian();
+        var strategy = Strategy.CulturesNonGregorian();
 
-        IReadOnlyList<CultureInfo> samples = strategy.WithSeed(1UL).Sample(50);
+        var samples = strategy.WithSeed(1UL).Sample(50);
 
         Assert.All(samples, static culture =>
             Assert.NotEqual(typeof(GregorianCalendar), culture.Calendar.GetType()));
@@ -82,15 +82,15 @@ public class CultureCalendarStrategyTests
     {
         // For Gregorian cultures, Calendar.AddMonths should agree with DateTime.AddMonths
         // because Gregorian months align with the DateTime epoch.
-        Strategy<(DateTime, CultureInfo)> strategy =
+        var strategy =
             Strategy.Tuples(Strategy.DateTimes(), Strategy.CulturesByCalendar<GregorianCalendar>());
 
         IReadOnlyList<(DateTime Dt, CultureInfo Culture)> samples = strategy.WithSeed(42UL).Sample(50);
 
         Assert.All(samples, pair =>
         {
-            DateTime viaCalendar = pair.Culture.Calendar.AddMonths(pair.Dt, 1);
-            DateTime viaDt = pair.Dt.AddMonths(1);
+            var viaCalendar = pair.Culture.Calendar.AddMonths(pair.Dt, 1);
+            var viaDt = pair.Dt.AddMonths(1);
             Assert.Equal(viaDt, viaCalendar);
         });
     }
@@ -104,19 +104,19 @@ public class CultureCalendarStrategyTests
         // different from DateTime.AddMonths (different month numbering / era).
         // Either outcome is evidence that non-Gregorian semantics differ from DateTime.
         // DateTime.AddMonths always succeeds for valid DateTimes — that difference is the spec.
-        Exception? calendarEx = Record.Exception(() => pair.Culture.Calendar.AddMonths(pair.Dt, 1));
+        var calendarEx = Record.Exception(() => pair.Culture.Calendar.AddMonths(pair.Dt, 1));
 
         if (calendarEx is not null)
         {
             // Calendar threw (out of supported range) — DateTime.AddMonths must not throw.
-            Exception? dtEx = Record.Exception(() => pair.Dt.AddMonths(1));
+            var dtEx = Record.Exception(() => pair.Dt.AddMonths(1));
             Assert.Null(dtEx);
         }
         else
         {
             // Calendar succeeded — the property holds regardless of whether months agree.
             // Identity (AddMonths 0) must always equal the original DateTime.
-            DateTime identity = pair.Culture.Calendar.AddMonths(pair.Dt, 0);
+            var identity = pair.Culture.Calendar.AddMonths(pair.Dt, 0);
             Assert.Equal(pair.Dt, identity);
         }
     }
@@ -126,9 +126,9 @@ public class CultureCalendarStrategyTests
     {
         // DummyCalendar is guaranteed not to be the default calendar of any .NET culture,
         // so the filter yields zero results. Construction or first use should throw.
-        Exception? ex = Record.Exception(static () =>
+        var ex = Record.Exception(static () =>
         {
-            Strategy<CultureInfo> strategy = Strategy.CulturesByCalendar<DummyCalendar>();
+            var strategy = Strategy.CulturesByCalendar<DummyCalendar>();
             _ = strategy.WithSeed(1UL).Sample();
         });
 

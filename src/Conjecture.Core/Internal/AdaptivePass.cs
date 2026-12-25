@@ -17,7 +17,7 @@ internal sealed class AdaptivePass(IShrinkPass inner) : IShrinkPass
         if (productiveIndices.Count > 0)
         {
             int[] snapshot = [.. productiveIndices];
-            foreach (int i in snapshot)
+            foreach (var i in snapshot)
             {
                 if (await TryReduceAt(state, i))
                 {
@@ -27,7 +27,7 @@ internal sealed class AdaptivePass(IShrinkPass inner) : IShrinkPass
             }
         }
 
-        bool progress = await inner.TryReduce(state);
+        var progress = await inner.TryReduce(state);
         if (progress && state.LastModifiedIndex >= 0)
         {
             productiveIndices.Add(state.LastModifiedIndex);
@@ -41,7 +41,7 @@ internal sealed class AdaptivePass(IShrinkPass inner) : IShrinkPass
         {
             return false;
         }
-        IRNode node = state.Nodes[index];
+        var node = state.Nodes[index];
         if (node.Value <= node.Min)
         {
             return false;

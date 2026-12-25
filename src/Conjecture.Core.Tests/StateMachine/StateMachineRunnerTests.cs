@@ -47,7 +47,7 @@ public class StateMachineRunnerTests
     public void Execute_EmptyCommandList_ReturnsPassed()
     {
         CounterMachine machine = new();
-        (StateMachineRun<int> run, _) = StateMachineRunner.Execute(machine, []);
+        (var run, _) = StateMachineRunner.Execute(machine, []);
         Assert.True(run.Passed);
     }
 
@@ -55,7 +55,7 @@ public class StateMachineRunnerTests
     public void Execute_EmptyCommandList_ReturnsZeroSteps()
     {
         CounterMachine machine = new();
-        (StateMachineRun<int> run, _) = StateMachineRunner.Execute(machine, []);
+        (var run, _) = StateMachineRunner.Execute(machine, []);
         Assert.Empty(run.Steps);
     }
 
@@ -63,7 +63,7 @@ public class StateMachineRunnerTests
     public void Execute_ThreePassingCommands_ReturnsPassed()
     {
         CounterMachine machine = new();
-        (StateMachineRun<int> run, _) = StateMachineRunner.Execute(machine, ["inc", "inc", "inc"]);
+        (var run, _) = StateMachineRunner.Execute(machine, ["inc", "inc", "inc"]);
         Assert.True(run.Passed);
     }
 
@@ -71,7 +71,7 @@ public class StateMachineRunnerTests
     public void Execute_ThreePassingCommands_ReturnsThreeSteps()
     {
         CounterMachine machine = new();
-        (StateMachineRun<int> run, _) = StateMachineRunner.Execute(machine, ["inc", "inc", "inc"]);
+        (var run, _) = StateMachineRunner.Execute(machine, ["inc", "inc", "inc"]);
         Assert.Equal(3, run.Steps.Count);
     }
 
@@ -79,7 +79,7 @@ public class StateMachineRunnerTests
     public void Execute_ThreePassingCommands_StepsHaveCorrectPostCommandStates()
     {
         CounterMachine machine = new();
-        (StateMachineRun<int> run, _) = StateMachineRunner.Execute(machine, ["inc", "inc", "inc"]);
+        (var run, _) = StateMachineRunner.Execute(machine, ["inc", "inc", "inc"]);
         Assert.Equal(new[] { 1, 2, 3 }, run.Steps.Select(s => s.State));
     }
 
@@ -87,7 +87,7 @@ public class StateMachineRunnerTests
     public void Execute_InvariantFailsAtStepOne_DoesNotPass()
     {
         FailAtStepMachine machine = new(failAtStep: 1);
-        (StateMachineRun<int> run, _) = StateMachineRunner.Execute(machine, ["inc", "inc", "inc"]);
+        (var run, _) = StateMachineRunner.Execute(machine, ["inc", "inc", "inc"]);
         Assert.False(run.Passed);
     }
 
@@ -95,7 +95,7 @@ public class StateMachineRunnerTests
     public void Execute_InvariantFailsAtStepOne_FailureStepIndexIsOne()
     {
         FailAtStepMachine machine = new(failAtStep: 1);
-        (StateMachineRun<int> run, _) = StateMachineRunner.Execute(machine, ["inc", "inc", "inc"]);
+        (var run, _) = StateMachineRunner.Execute(machine, ["inc", "inc", "inc"]);
         Assert.Equal(1, run.FailureStepIndex);
     }
 
@@ -103,7 +103,7 @@ public class StateMachineRunnerTests
     public void Execute_InvariantFailsAtStepOne_StepsCountIsTwo()
     {
         FailAtStepMachine machine = new(failAtStep: 1);
-        (StateMachineRun<int> run, _) = StateMachineRunner.Execute(machine, ["inc", "inc", "inc"]);
+        (var run, _) = StateMachineRunner.Execute(machine, ["inc", "inc", "inc"]);
         Assert.Equal(2, run.Steps.Count);
     }
 
@@ -111,17 +111,17 @@ public class StateMachineRunnerTests
     public void Execute_AnyExceptionTypeFromInvariant_TreatedAsFailure()
     {
         NonStandardExceptionMachine machine = new();
-        (StateMachineRun<int> run, _) = StateMachineRunner.Execute(machine, ["cmd"]);
+        (var run, _) = StateMachineRunner.Execute(machine, ["cmd"]);
         Assert.False(run.Passed);
     }
 
     [Fact]
     public void Execute_CommandsAfterFailureNotExecuted()
     {
-        int commandsExecuted = 0;
+        var commandsExecuted = 0;
         FailAtStepMachine machine = new(failAtStep: 0);
         // Step 0 fails invariant; remaining two commands should not run
-        (StateMachineRun<int> run, _) = StateMachineRunner.Execute(machine, ["inc", "inc", "inc"]);
+        (var run, _) = StateMachineRunner.Execute(machine, ["inc", "inc", "inc"]);
         _ = commandsExecuted; // suppress warning
         Assert.Single(run.Steps);
     }

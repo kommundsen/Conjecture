@@ -24,7 +24,7 @@ public class SampleAttributeTests
     [Fact]
     public void SampleAttribute_AllowsMultipleOnMethod()
     {
-        AttributeUsageAttribute usage = typeof(SampleAttribute)
+        var usage = typeof(SampleAttribute)
             .GetCustomAttributes(typeof(AttributeUsageAttribute), inherit: false)
             .Cast<AttributeUsageAttribute>()
             .Single();
@@ -84,10 +84,10 @@ public class SampleAttributeTests
     [Fact]
     public void MultipleAttributes_OnMethod_AllRecorded()
     {
-        System.Reflection.MethodInfo method = typeof(SampleAttributeTests)
+        var method = typeof(SampleAttributeTests)
             .GetMethod(nameof(AnnotatedMethod), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
 
-        SampleAttribute[] attrs = method
+        var attrs = method
             .GetCustomAttributes(typeof(SampleAttribute), inherit: false)
             .Cast<SampleAttribute>()
             .ToArray();
@@ -98,10 +98,10 @@ public class SampleAttributeTests
     [Fact]
     public void MultipleAttributes_OnMethod_ArgumentsMatchDeclarationOrder()
     {
-        System.Reflection.MethodInfo method = typeof(SampleAttributeTests)
+        var method = typeof(SampleAttributeTests)
             .GetMethod(nameof(AnnotatedMethod), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
 
-        SampleAttribute[] attrs = method
+        var attrs = method
             .GetCustomAttributes(typeof(SampleAttribute), inherit: false)
             .Cast<SampleAttribute>()
             .OrderBy(a => (int)a.Arguments[0]!)

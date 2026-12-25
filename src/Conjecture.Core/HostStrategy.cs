@@ -11,10 +11,10 @@ internal sealed class HostStrategy(int minLabels, int maxLabels) : Strategy<stri
 {
     internal override string Generate(ConjectureData data)
     {
-        int labelCount = (int)data.NextStringLength((ulong)minLabels, (ulong)maxLabels);
+        var labelCount = (int)data.NextStringLength((ulong)minLabels, (ulong)maxLabels);
         StringBuilder sb = new();
 
-        for (int i = 0; i < labelCount - 1; i++)
+        for (var i = 0; i < labelCount - 1; i++)
         {
             if (i > 0)
             {
@@ -36,10 +36,10 @@ internal sealed class HostStrategy(int minLabels, int maxLabels) : Strategy<stri
 
     private static void AppendAlphanumericLabel(ConjectureData data, StringBuilder sb)
     {
-        int len = (int)data.NextStringLength(1UL, 6UL);
-        for (int i = 0; i < len; i++)
+        var len = (int)data.NextStringLength(1UL, 6UL);
+        for (var i = 0; i < len; i++)
         {
-            bool isDigit = i > 0 && data.NextBoolean();
+            var isDigit = i > 0 && data.NextBoolean();
             sb.Append(isDigit
                 ? (char)data.NextStringChar('0', '9')
                 : (char)data.NextStringChar('a', 'z'));
@@ -48,8 +48,8 @@ internal sealed class HostStrategy(int minLabels, int maxLabels) : Strategy<stri
 
     private static void AppendTldLabel(ConjectureData data, StringBuilder sb)
     {
-        int len = (int)data.NextStringLength(2UL, 6UL);
-        for (int i = 0; i < len; i++)
+        var len = (int)data.NextStringLength(2UL, 6UL);
+        for (var i = 0; i < len; i++)
         {
             sb.Append((char)data.NextStringChar('a', 'z'));
         }

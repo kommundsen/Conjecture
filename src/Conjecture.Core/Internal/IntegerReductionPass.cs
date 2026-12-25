@@ -12,10 +12,10 @@ internal sealed class IntegerReductionPass : IShrinkPass
 
     public async ValueTask<bool> TryReduce(ShrinkState state)
     {
-        bool progress = false;
-        for (int i = 0; i < state.Nodes.Count; i++)
+        var progress = false;
+        for (var i = 0; i < state.Nodes.Count; i++)
         {
-            IRNode node = state.Nodes[i];
+            var node = state.Nodes[i];
             if (!node.IsIntegerLike)
             {
                 continue;
@@ -29,8 +29,8 @@ internal sealed class IntegerReductionPass : IShrinkPass
             ulong lo = node.Min, hi = node.Value;
             while (lo < hi)
             {
-                ulong mid = lo + (hi - lo) / 2;
-                IRNode[] candidate = ShrinkHelper.Replace(state.Nodes, i, node.WithValue(mid));
+                var mid = lo + (hi - lo) / 2;
+                var candidate = ShrinkHelper.Replace(state.Nodes, i, node.WithValue(mid));
                 if (await state.TryUpdate(candidate))
                 {
                     hi = mid;

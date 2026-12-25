@@ -15,7 +15,7 @@ public sealed class ArbitraryGeneratorHierarchyTests
     [Fact]
     public void AbstractBaseWithTwoConcreteSubtypes_GeneratesSourceFileForEachBase()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
 
             namespace MyApp;
@@ -30,9 +30,9 @@ public sealed class ArbitraryGeneratorHierarchyTests
             public partial class Cat : Animal { }
             """;
 
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(source);
+        (var trees, _, _) = RunGenerator(source);
 
-        SyntaxTree? animalTree = trees.FirstOrDefault(
+        var animalTree = trees.FirstOrDefault(
             t => t.FilePath.EndsWith("Animal.g.cs", StringComparison.OrdinalIgnoreCase));
 
         Assert.NotNull(animalTree);
@@ -41,7 +41,7 @@ public sealed class ArbitraryGeneratorHierarchyTests
     [Fact]
     public void AbstractBaseWithTwoConcreteSubtypes_EmitsStrategyUsingBothSubtypeProviders()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
 
             namespace MyApp;
@@ -56,7 +56,7 @@ public sealed class ArbitraryGeneratorHierarchyTests
             public partial class Cat : Animal { }
             """;
 
-        string text = GetGeneratedText(source, "Animal.g.cs");
+        var text = GetGeneratedText(source, "Animal.g.cs");
 
         Assert.Contains("DogArbitrary", text);
         Assert.Contains("CatArbitrary", text);
@@ -65,7 +65,7 @@ public sealed class ArbitraryGeneratorHierarchyTests
     [Fact]
     public void ConcreteArbitraryType_StillGeneratesViaExistingPipeline()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
 
             namespace MyApp;
@@ -74,7 +74,7 @@ public sealed class ArbitraryGeneratorHierarchyTests
             public partial class Point { public Point(int X, int Y) { } }
             """;
 
-        string text = GetGeneratedText(source, "Point.g.cs");
+        var text = GetGeneratedText(source, "Point.g.cs");
 
         Assert.Contains("new MyApp.Point(", text);
         Assert.Contains("ctx.Generate(", text);
@@ -83,7 +83,7 @@ public sealed class ArbitraryGeneratorHierarchyTests
     [Fact]
     public void AbstractBaseWithNoConcreteSubtypes_EmitsCon302Diagnostic()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
 
             namespace MyApp;
@@ -92,7 +92,7 @@ public sealed class ArbitraryGeneratorHierarchyTests
             public abstract partial class Animal { }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
+        var diagnostics = GetGeneratorDiagnostics(source);
 
         Assert.Contains(diagnostics, d => d.Id == "CON302");
     }
@@ -100,7 +100,7 @@ public sealed class ArbitraryGeneratorHierarchyTests
     [Fact]
     public void AbstractBaseWithOnlyAbstractSubtype_EmitsCon302Diagnostic()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
 
             namespace MyApp;
@@ -112,7 +112,7 @@ public sealed class ArbitraryGeneratorHierarchyTests
             public abstract partial class Mammal : Animal { }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
+        var diagnostics = GetGeneratorDiagnostics(source);
 
         Assert.Contains(diagnostics, d => d.Id == "CON302");
     }
@@ -120,7 +120,7 @@ public sealed class ArbitraryGeneratorHierarchyTests
     [Fact]
     public void MultipleAbstractBases_GeneratesSeparateSourceFilesForEach()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
 
             namespace MyApp;
@@ -138,11 +138,11 @@ public sealed class ArbitraryGeneratorHierarchyTests
             public partial class Red : Color { }
             """;
 
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(source);
+        (var trees, _, _) = RunGenerator(source);
 
-        SyntaxTree? shapeTree = trees.FirstOrDefault(
+        var shapeTree = trees.FirstOrDefault(
             t => t.FilePath.EndsWith("Shape.g.cs", StringComparison.OrdinalIgnoreCase));
-        SyntaxTree? colorTree = trees.FirstOrDefault(
+        var colorTree = trees.FirstOrDefault(
             t => t.FilePath.EndsWith("Color.g.cs", StringComparison.OrdinalIgnoreCase));
 
         Assert.NotNull(shapeTree);
@@ -152,7 +152,7 @@ public sealed class ArbitraryGeneratorHierarchyTests
     [Fact]
     public void ConcreteAndAbstractTypes_GeneratesBothConcretePipelineAndHierarchyPipeline()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
 
             namespace MyApp;
@@ -167,11 +167,11 @@ public sealed class ArbitraryGeneratorHierarchyTests
             public partial class Dog : Animal { }
             """;
 
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(source);
+        (var trees, _, _) = RunGenerator(source);
 
-        SyntaxTree? pointTree = trees.FirstOrDefault(
+        var pointTree = trees.FirstOrDefault(
             t => t.FilePath.EndsWith("Point.g.cs", StringComparison.OrdinalIgnoreCase));
-        SyntaxTree? animalTree = trees.FirstOrDefault(
+        var animalTree = trees.FirstOrDefault(
             t => t.FilePath.EndsWith("Animal.g.cs", StringComparison.OrdinalIgnoreCase));
 
         Assert.NotNull(pointTree);
@@ -180,8 +180,8 @@ public sealed class ArbitraryGeneratorHierarchyTests
 
     private static string GetGeneratedText(string source, string fileName)
     {
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(source);
-        SyntaxTree? tree = trees.FirstOrDefault(
+        (var trees, _, _) = RunGenerator(source);
+        var tree = trees.FirstOrDefault(
             t => t.FilePath.EndsWith(fileName, StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(tree);
         return tree.GetText().ToString();
@@ -189,14 +189,14 @@ public sealed class ArbitraryGeneratorHierarchyTests
 
     private static ImmutableArray<Diagnostic> GetGeneratorDiagnostics(string source)
     {
-        (_, _, ImmutableArray<Diagnostic> diagnostics) = RunGenerator(source);
+        (_, _, var diagnostics) = RunGenerator(source);
         return diagnostics;
     }
 
     private static (ImmutableArray<SyntaxTree> GeneratedTrees, Compilation Output, ImmutableArray<Diagnostic> GeneratorDiagnostics) RunGenerator(string source)
     {
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
-        CSharpCompilation inputCompilation = CSharpCompilation.Create(
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var inputCompilation = CSharpCompilation.Create(
             assemblyName: "TestAssembly",
             syntaxTrees: [CSharpSyntaxTree.ParseText(source)],
             references:
@@ -210,7 +210,7 @@ public sealed class ArbitraryGeneratorHierarchyTests
                 nullableContextOptions: NullableContextOptions.Enable));
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
-        GeneratorDriverRunResult result = driver.RunGenerators(inputCompilation).GetRunResult();
+        var result = driver.RunGenerators(inputCompilation).GetRunResult();
 
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);
         return (result.GeneratedTrees, outputCompilation, result.Diagnostics);

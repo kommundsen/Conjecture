@@ -20,7 +20,7 @@ public class SettingsLoggerTests
     [Fact]
     public void Settings_WithLogger_StoresProvidedLogger()
     {
-        ILogger logger = NullLoggerFactory.Instance.CreateLogger("test");
+        var logger = NullLoggerFactory.Instance.CreateLogger("test");
         ConjectureSettings settings = new() { Logger = logger };
         Assert.Same(logger, settings.Logger);
     }
@@ -28,10 +28,10 @@ public class SettingsLoggerTests
     [Fact]
     public void SettingsAttribute_Apply_PreservesBaselineLogger()
     {
-        ILogger baseline = NullLoggerFactory.Instance.CreateLogger("baseline");
+        var baseline = NullLoggerFactory.Instance.CreateLogger("baseline");
         ConjectureSettings baselineSettings = new() { Logger = baseline };
         ConjectureSettingsAttribute attr = new();
-        ConjectureSettings result = attr.Apply(baselineSettings);
+        var result = attr.Apply(baselineSettings);
         Assert.Same(baseline, result.Logger);
     }
 }

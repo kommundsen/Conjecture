@@ -53,16 +53,16 @@ public sealed class XunitV3ReportingTests : IDisposable
     public async Task BuildFailureMessage_ContainsFalsifyingExampleText()
     {
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 1UL };
-        ParameterInfo[] parameters = Params(nameof(PropertyWithInt));
+        var parameters = Params(nameof(PropertyWithInt));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            int x = Strategy.Integers<int>().Generate(data);
+            var x = Strategy.Integers<int>().Generate(data);
             if (x > 5) { throw new Exception("fail"); }
         });
 
         Assert.False(result.Passed);
-        string message = TestCaseHelper.BuildFailureMessage(result, parameters);
+        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.Contains("Falsifying example", message);
     }
 
@@ -73,17 +73,17 @@ public sealed class XunitV3ReportingTests : IDisposable
         // Seed 42: Strategy.Integers<int>() draws large ints; x > 5 ensures the initial failure
         // is some large value that shrinks to 6 — extremely unlikely to already be minimal.
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 42UL };
-        ParameterInfo[] parameters = Params(nameof(PropertyWithInt));
+        var parameters = Params(nameof(PropertyWithInt));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            int x = Strategy.Integers<int>().Generate(data);
+            var x = Strategy.Integers<int>().Generate(data);
             if (x > 5) { throw new Exception("fail"); }
         });
 
         Assert.False(result.Passed);
         Assert.True(result.ShrinkCount > 0, "Expected shrinking to occur; initial failing value should not be minimal.");
-        string message = TestCaseHelper.BuildFailureMessage(result, parameters);
+        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.Contains("Falsifying example", message);
         Assert.Contains("Minimal counterexample", message);
     }
@@ -93,9 +93,9 @@ public sealed class XunitV3ReportingTests : IDisposable
     public async Task Database_FailingRun_BufferSavedToDatabase()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
-        MethodInfo method = typeof(XunitV3ReportingTests)
+        var method = typeof(XunitV3ReportingTests)
             .GetMethod(nameof(Database_FailingRun_BufferSavedToDatabase))!;
-        string testId = TestCaseHelper.ComputeTestId(method);
+        var testId = TestCaseHelper.ComputeTestId(method);
 
         await TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);
 
@@ -107,10 +107,10 @@ public sealed class XunitV3ReportingTests : IDisposable
     public async Task Database_SecondRun_ReplaysStoredBuffer()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
-        MethodInfo method = typeof(XunitV3ReportingTests)
+        var method = typeof(XunitV3ReportingTests)
             .GetMethod(nameof(Database_SecondRun_ReplaysStoredBuffer))!;
-        string testId = TestCaseHelper.ComputeTestId(method);
-        bool replayInvoked = false;
+        var testId = TestCaseHelper.ComputeTestId(method);
+        var replayInvoked = false;
 
         await TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);
 

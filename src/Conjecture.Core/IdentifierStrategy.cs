@@ -15,14 +15,14 @@ internal sealed class IdentifierStrategy(
 {
     internal override string Generate(ConjectureData data)
     {
-        int prefixLen = (int)data.NextStringLength((ulong)minPrefixLength, (ulong)maxPrefixLength);
+        var prefixLen = (int)data.NextStringLength((ulong)minPrefixLength, (ulong)maxPrefixLength);
         StringBuilder sb = new();
-        for (int i = 0; i < prefixLen; i++)
+        for (var i = 0; i < prefixLen; i++)
         {
             sb.Append((char)data.NextStringChar('a', 'z'));
         }
-        int digitLen = (int)data.NextStringLength((ulong)minDigits, (ulong)maxDigits);
-        for (int i = 0; i < digitLen; i++)
+        var digitLen = (int)data.NextStringLength((ulong)minDigits, (ulong)maxDigits);
+        for (var i = 0; i < digitLen; i++)
         {
             sb.Append((char)data.NextStringChar('0', '9'));
         }

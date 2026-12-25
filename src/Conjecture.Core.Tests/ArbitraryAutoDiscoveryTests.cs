@@ -52,17 +52,17 @@ public class ArbitraryAutoDiscoveryTests
     [Fact]
     public void Resolve_PersonParam_WithArbitraryProvider_ReturnsPerson()
     {
-        object[] args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(PersonParam)), MakeData());
+        var args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(PersonParam)), MakeData());
         Assert.IsType<Person>(args[0]);
     }
 
     [Fact]
     public void Resolve_PersonParam_AutoDiscoveredValues_AreWithinProviderRange()
     {
-        for (int i = 0; i < 30; i++)
+        for (var i = 0; i < 30; i++)
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(PersonParam)), MakeData((ulong)i));
-            Person person = Assert.IsType<Person>(args[0]);
+            var args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(PersonParam)), MakeData((ulong)i));
+            var person = Assert.IsType<Person>(args[0]);
             Assert.NotNull(person.Name);
             Assert.InRange(person.Age, 0, 120);
         }
@@ -73,8 +73,8 @@ public class ArbitraryAutoDiscoveryTests
     [Fact]
     public void Resolve_ExplicitFromAttribute_TakesPrecedenceOverAutoDiscovery()
     {
-        object[] args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(FromSentinelPerson)), MakeData());
-        Person person = Assert.IsType<Person>(args[0]);
+        var args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(FromSentinelPerson)), MakeData());
+        var person = Assert.IsType<Person>(args[0]);
         Assert.Equal("SENTINEL", person.Name);
         Assert.Equal(-999, person.Age);
     }
@@ -84,7 +84,7 @@ public class ArbitraryAutoDiscoveryTests
     [Fact]
     public void Resolve_IntParam_NoArbitraryProvider_FallsThroughToTypeInference()
     {
-        object[] args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(IntParam)), MakeData());
+        var args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(IntParam)), MakeData());
         Assert.IsType<int>(args[0]);
     }
 
@@ -93,12 +93,12 @@ public class ArbitraryAutoDiscoveryTests
     [Fact]
     public void Resolve_PersonParam_AutoDiscovery_IsDeterministicAcrossReplays()
     {
-        ParameterInfo[] parameters = ParamsOf(nameof(PersonParam));
-        object[] first = SharedParameterStrategyResolver.Resolve(parameters, MakeData(7UL));
-        object[] second = SharedParameterStrategyResolver.Resolve(parameters, MakeData(7UL));
+        var parameters = ParamsOf(nameof(PersonParam));
+        var first = SharedParameterStrategyResolver.Resolve(parameters, MakeData(7UL));
+        var second = SharedParameterStrategyResolver.Resolve(parameters, MakeData(7UL));
 
-        Person p1 = Assert.IsType<Person>(first[0]);
-        Person p2 = Assert.IsType<Person>(second[0]);
+        var p1 = Assert.IsType<Person>(first[0]);
+        var p2 = Assert.IsType<Person>(second[0]);
         Assert.Equal(p1, p2);
     }
 }

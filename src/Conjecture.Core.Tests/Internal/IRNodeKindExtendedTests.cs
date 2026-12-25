@@ -42,7 +42,7 @@ public class IRNodeKindExtendedTests
     [Fact]
     public void ForFloat64_SetsKindValueMinMax()
     {
-        IRNode node = IRNode.ForFloat64(42UL, 0UL, 100UL);
+        var node = IRNode.ForFloat64(42UL, 0UL, 100UL);
 
         Assert.Equal(IRNodeKind.Float64, node.Kind);
         Assert.Equal(42UL, node.Value);
@@ -53,7 +53,7 @@ public class IRNodeKindExtendedTests
     [Fact]
     public void ForFloat32_SetsKindValueMinMax()
     {
-        IRNode node = IRNode.ForFloat32(7UL, 1UL, 50UL);
+        var node = IRNode.ForFloat32(7UL, 1UL, 50UL);
 
         Assert.Equal(IRNodeKind.Float32, node.Kind);
         Assert.Equal(7UL, node.Value);
@@ -64,7 +64,7 @@ public class IRNodeKindExtendedTests
     [Fact]
     public void ForStringLength_SetsKindValueMinMax()
     {
-        IRNode node = IRNode.ForStringLength(10UL, 0UL, 64UL);
+        var node = IRNode.ForStringLength(10UL, 0UL, 64UL);
 
         Assert.Equal(IRNodeKind.StringLength, node.Kind);
         Assert.Equal(10UL, node.Value);
@@ -75,7 +75,7 @@ public class IRNodeKindExtendedTests
     [Fact]
     public void ForStringChar_SetsKindValueMinMax()
     {
-        IRNode node = IRNode.ForStringChar(97UL, 32UL, 126UL);
+        var node = IRNode.ForStringChar(97UL, 32UL, 126UL);
 
         Assert.Equal(IRNodeKind.StringChar, node.Kind);
         Assert.Equal(97UL, node.Value);

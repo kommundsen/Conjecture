@@ -9,7 +9,7 @@ internal sealed class CharStrategy : Strategy<char>
 {
     internal override char Generate(ConjectureData data)
     {
-        ulong raw = data.NextInteger(0UL, char.MaxValue);
+        var raw = data.NextInteger(0UL, char.MaxValue);
         return (char)raw;
     }
 }

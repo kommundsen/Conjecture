@@ -16,11 +16,11 @@ public class TrimAnnotationTests
     [Fact]
     public void SharedParameterStrategyResolver_Resolve_HasRequiresUnreferencedCode()
     {
-        MethodInfo? method = typeof(SharedParameterStrategyResolver)
+        var method = typeof(SharedParameterStrategyResolver)
             .GetMethod("Resolve", BindingFlags.NonPublic | BindingFlags.Static);
 
         Assert.NotNull(method);
-        RequiresUnreferencedCodeAttribute? attr =
+        var attr =
             method.GetCustomAttribute<RequiresUnreferencedCodeAttribute>();
 
         Assert.NotNull(attr);
@@ -29,11 +29,11 @@ public class TrimAnnotationTests
     [Fact]
     public void PropertyTestCase_Run_HasRequiresDynamicCode()
     {
-        MethodInfo? method = typeof(PropertyTestCase)
+        var method = typeof(PropertyTestCase)
             .GetMethod(nameof(PropertyTestCase.Run));
 
         Assert.NotNull(method);
-        RequiresDynamicCodeAttribute? attr =
+        var attr =
             method.GetCustomAttribute<RequiresDynamicCodeAttribute>();
 
         Assert.NotNull(attr);

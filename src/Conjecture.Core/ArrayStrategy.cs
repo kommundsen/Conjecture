@@ -12,9 +12,9 @@ internal sealed class ArrayStrategy<T>(Strategy<T> inner, int minSize, int maxSi
 
     internal override T[] Generate(ConjectureData data)
     {
-        int size = (int)data.NextInteger(ulongMinSize, ulongMaxSize);
-        T[] array = new T[size];
-        for (int i = 0; i < size; i++)
+        var size = (int)data.NextInteger(ulongMinSize, ulongMaxSize);
+        var array = new T[size];
+        for (var i = 0; i < size; i++)
         {
             array[i] = inner.Generate(data);
         }

@@ -40,12 +40,12 @@ public class FromAttributeResolverTests
     [Fact]
     public void Resolve_FromAttribute_UsesProviderStrategy()
     {
-        ParameterInfo[] parameters = ParamsOf(nameof(FromPositiveInts));
+        var parameters = ParamsOf(nameof(FromPositiveInts));
 
-        for (int i = 0; i < 50; i++)
+        for (var i = 0; i < 50; i++)
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, MakeData((ulong)i));
-            int value = Assert.IsType<int>(args[0]);
+            var args = SharedParameterStrategyResolver.Resolve(parameters, MakeData((ulong)i));
+            var value = Assert.IsType<int>(args[0]);
             Assert.True(value >= 1, $"Expected positive int from provider, got {value}");
         }
     }
@@ -53,8 +53,8 @@ public class FromAttributeResolverTests
     [Fact]
     public void Resolve_FromAttribute_InstantiatesProviderAndDrawsValue()
     {
-        ParameterInfo[] parameters = ParamsOf(nameof(FromPositiveInts));
-        object[] args = SharedParameterStrategyResolver.Resolve(parameters, MakeData());
+        var parameters = ParamsOf(nameof(FromPositiveInts));
+        var args = SharedParameterStrategyResolver.Resolve(parameters, MakeData());
 
         Assert.Single(args);
         Assert.IsType<int>(args[0]);
@@ -63,9 +63,9 @@ public class FromAttributeResolverTests
     [Fact]
     public void Resolve_TypeMismatch_ThrowsInvalidOperationException()
     {
-        ParameterInfo[] parameters = ParamsOf(nameof(WrongType));
+        var parameters = ParamsOf(nameof(WrongType));
 
-        InvalidOperationException ex = Assert.Throws<InvalidOperationException>(
+        var ex = Assert.Throws<InvalidOperationException>(
             () => SharedParameterStrategyResolver.Resolve(parameters, MakeData()));
 
         Assert.Contains("string", ex.Message, StringComparison.OrdinalIgnoreCase);
@@ -75,8 +75,8 @@ public class FromAttributeResolverTests
     [Fact]
     public void Resolve_NoFromAttribute_FallsBackToTypeInference()
     {
-        ParameterInfo[] parameters = ParamsOf(nameof(PlainInt));
-        object[] args = SharedParameterStrategyResolver.Resolve(parameters, MakeData());
+        var parameters = ParamsOf(nameof(PlainInt));
+        var args = SharedParameterStrategyResolver.Resolve(parameters, MakeData());
 
         Assert.Single(args);
         Assert.IsType<int>(args[0]);
@@ -85,11 +85,11 @@ public class FromAttributeResolverTests
     [Fact]
     public void Resolve_MixedParams_FromAndInferred_BothResolved()
     {
-        ParameterInfo[] parameters = ParamsOf(nameof(MixedParams));
-        object[] args = SharedParameterStrategyResolver.Resolve(parameters, MakeData());
+        var parameters = ParamsOf(nameof(MixedParams));
+        var args = SharedParameterStrategyResolver.Resolve(parameters, MakeData());
 
         Assert.Equal(2, args.Length);
-        int n = Assert.IsType<int>(args[0]);
+        var n = Assert.IsType<int>(args[0]);
         Assert.IsType<string>(args[1]);
         Assert.True(n >= 1, $"Expected positive int from [From<>], got {n}");
     }

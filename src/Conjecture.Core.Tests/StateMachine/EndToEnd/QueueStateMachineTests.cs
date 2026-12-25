@@ -92,7 +92,7 @@ public class QueueStateMachineTests
                 return state;
             }
 
-            int peeked = state.Queue.Count > 1
+            var peeked = state.Queue.Count > 1
                 ? state.Queue.Peek() + 1   // Bug: returns front + 1, not front
                 : state.Queue.Peek();       // Correct when only one element
             return new(new Queue<int>(state.Queue), peeked);
@@ -210,7 +210,7 @@ public class QueueStateMachineTests
     public async Task BuggyQueue_WithPlantedBug_FindsFailureWithin100Examples()
     {
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL, Database = false };
-        TestRunResult result = await TestRunner.Run(settings,
+        var result = await TestRunner.Run(settings,
             data => _ = Strategy.StateMachine<BuggyQueueMachine, QueueState, QueueCommand>().Generate(data));
         Assert.False(result.Passed);
     }
@@ -219,7 +219,7 @@ public class QueueStateMachineTests
     public async Task BuggyQueue_ShrunkCounterexample_IsMinimal()
     {
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL, Database = false };
-        TestRunResult result = await TestRunner.Run(settings,
+        var result = await TestRunner.Run(settings,
             data => _ = Strategy.StateMachine<BuggyQueueMachine, QueueState, QueueCommand>().Generate(data));
         Assert.False(result.Passed);
         Assert.NotNull(result.Counterexample);
@@ -236,7 +236,7 @@ public class QueueStateMachineTests
         // A single-element queue is unaffected (bug only fires when Count > 1),
         // so no 2-step sequence can trigger the invariant.
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL, Database = false };
-        TestRunResult result = await TestRunner.Run(settings,
+        var result = await TestRunner.Run(settings,
             data => _ = Strategy.StateMachine<BuggyQueueMachine, QueueState, QueueCommand>().Generate(data));
         Assert.False(result.Passed);
         Assert.NotNull(result.Counterexample);
@@ -247,7 +247,7 @@ public class QueueStateMachineTests
     public async Task CorrectQueue_NoBug_PassesAllExamples()
     {
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 3UL, Database = false };
-        TestRunResult result = await TestRunner.Run(settings,
+        var result = await TestRunner.Run(settings,
             data => _ = Strategy.StateMachine<CorrectQueueMachine, QueueState, QueueCommand>().Generate(data));
         Assert.True(result.Passed);
         Assert.Null(result.Counterexample);
@@ -259,7 +259,7 @@ public class QueueStateMachineTests
         // StateAwareQueueMachine only yields Dequeue/Peek when Count > 0. A passing
         // result confirms the engine respects state-dependent command availability.
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 2UL, Database = false };
-        TestRunResult result = await TestRunner.Run(settings,
+        var result = await TestRunner.Run(settings,
             data => _ = Strategy.StateMachine<StateAwareQueueMachine, QueueState, QueueCommand>().Generate(data));
         Assert.True(result.Passed);
     }

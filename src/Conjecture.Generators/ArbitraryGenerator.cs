@@ -15,17 +15,17 @@ public sealed class ArbitraryGenerator : IIncrementalGenerator
     /// <inheritdoc/>
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        IncrementalValuesProvider<INamedTypeSymbol> types = context.SyntaxProvider
+        var types = context.SyntaxProvider
             .ForAttributeWithMetadataName(
                 "Conjecture.Core.ArbitraryAttribute",
                 predicate: static (node, _) => node is TypeDeclarationSyntax,
                 transform: static (ctx, _) => (INamedTypeSymbol)ctx.TargetSymbol);
 
-        IncrementalValueProvider<ImmutableDictionary<string, string>> registry =
+        var registry =
             context.CompilationProvider.Select(static (compilation, _) => ProviderRegistry.Build(compilation));
 
         // Concrete pipeline: filter out abstract types
-        IncrementalValuesProvider<INamedTypeSymbol> concreteTypes = types
+        var concreteTypes = types
             .Where(static symbol => !symbol.IsAbstract);
 
         IncrementalValuesProvider<(INamedTypeSymbol Symbol, ImmutableDictionary<string, string> Registry)> concreteCombined =
@@ -33,11 +33,11 @@ public sealed class ArbitraryGenerator : IIncrementalGenerator
 
         context.RegisterSourceOutput(concreteCombined, static (ctx, item) =>
         {
-            (INamedTypeSymbol symbol, ImmutableDictionary<string, string> reg) = item;
-            (TypeModel? model, ImmutableArray<Diagnostic> diagnostics) = TypeModelExtractor.Extract(symbol, reg);
+            (var symbol, var reg) = item;
+            (var model, var diagnostics) = TypeModelExtractor.Extract(symbol, reg);
 
-            bool hasError = false;
-            foreach (Diagnostic d in diagnostics)
+            var hasError = false;
+            foreach (var d in diagnostics)
             {
                 ctx.ReportDiagnostic(d);
                 if (d.Severity == DiagnosticSeverity.Error)
@@ -51,29 +51,29 @@ public sealed class ArbitraryGenerator : IIncrementalGenerator
                 return;
             }
 
-            string source = StrategyEmitter.Emit(model!);
-            string hintName = model!.IsPartial ? model.TypeName + ".g" : model.TypeName + "Arbitrary.g";
+            var source = StrategyEmitter.Emit(model!);
+            var hintName = model!.IsPartial ? model.TypeName + ".g" : model.TypeName + "Arbitrary.g";
             ctx.AddSource(hintName, source);
         });
 
         // Hierarchy pipeline: only abstract types
-        IncrementalValuesProvider<INamedTypeSymbol> abstractTypes = types
+        var abstractTypes = types
             .Where(static symbol => symbol.IsAbstract);
 
-        IncrementalValueProvider<ImmutableArray<INamedTypeSymbol>> allArbitrarySymbols = types.Collect();
+        var allArbitrarySymbols = types.Collect();
 
-        IncrementalValueProvider<Compilation> compilationProvider = context.CompilationProvider;
+        var compilationProvider = context.CompilationProvider;
 
         IncrementalValuesProvider<((INamedTypeSymbol BaseSymbol, ImmutableArray<INamedTypeSymbol> AllSymbols) Left, Compilation Right)> hierarchyCombined =
             abstractTypes.Combine(allArbitrarySymbols).Combine(compilationProvider);
 
         context.RegisterSourceOutput(hierarchyCombined, static (ctx, item) =>
         {
-            ((INamedTypeSymbol baseSymbol, ImmutableArray<INamedTypeSymbol> allSymbols), Compilation compilation) = item;
-            (HierarchyTypeModel? model, ImmutableArray<Diagnostic> diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, allSymbols, compilation);
+            ((var baseSymbol, var allSymbols), var compilation) = item;
+            (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, allSymbols, compilation);
 
-            bool hasHierarchyError = false;
-            foreach (Diagnostic d in diagnostics)
+            var hasHierarchyError = false;
+            foreach (var d in diagnostics)
             {
                 ctx.ReportDiagnostic(d);
                 if (d.Severity == DiagnosticSeverity.Error)
@@ -87,7 +87,7 @@ public sealed class ArbitraryGenerator : IIncrementalGenerator
                 return;
             }
 
-            string source = HierarchyStrategyEmitter.Emit(model);
+            var source = HierarchyStrategyEmitter.Emit(model);
             ctx.AddSource(model.TypeName + ".g", source);
         });
     }

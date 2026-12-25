@@ -88,7 +88,7 @@ internal sealed class PropertyTestCase : XunitTestCase, ISelfExecutingXunitTestC
     {
         base.Deserialize(info);
         MaxExamples = info.GetValue<int>("MaxExamples");
-        string? seedStr = info.GetValue<string?>("Seed");
+        var seedStr = info.GetValue<string?>("Seed");
         Seed = seedStr is not null ? ulong.Parse(seedStr) : null;
         Database = info.GetValue<bool>("Database");
         MaxStrategyRejections = info.GetValue<int>("MaxStrategyRejections");
@@ -115,12 +115,12 @@ internal sealed class PropertyTestCase : XunitTestCase, ISelfExecutingXunitTestC
 
         XunitTest test = new(this, TestMethod, null, null, null, null, null, TestCaseDisplayName, 0, traits, null, Array.Empty<object?>());
 
-        string assemblyID = TestMethod.TestClass.TestCollection.TestAssembly.UniqueID;
-        string collectionID = TestMethod.TestClass.TestCollection.UniqueID;
-        string? classID = TestMethod.TestClass.UniqueID;
-        string? methodID = TestMethod.UniqueID;
-        string caseID = UniqueID;
-        string testID = test.UniqueID;
+        var assemblyID = TestMethod.TestClass.TestCollection.TestAssembly.UniqueID;
+        var collectionID = TestMethod.TestClass.TestCollection.UniqueID;
+        var classID = TestMethod.TestClass.UniqueID;
+        var methodID = TestMethod.UniqueID;
+        var caseID = UniqueID;
+        var testID = test.UniqueID;
 
         if (!messageBus.QueueMessage(new TestStarting
         {
@@ -140,13 +140,13 @@ internal sealed class PropertyTestCase : XunitTestCase, ISelfExecutingXunitTestC
             cancellationTokenSource.Cancel();
         }
 
-        Stopwatch sw = Stopwatch.StartNew();
+        var sw = Stopwatch.StartNew();
         Exception? failure = null;
         TestRunResult? result = null;
 
         try
         {
-            MethodInfo methodInfo = TestMethod.Method;
+            var methodInfo = TestMethod.Method;
             object? testInstance;
             ILogger logger = NullLogger.Instance;
             if (constructorArguments is { Length: > 0 })
@@ -175,25 +175,25 @@ internal sealed class PropertyTestCase : XunitTestCase, ISelfExecutingXunitTestC
                 ReproductionOutputPath = ReproductionOutputPath,
             };
 
-            string dbPath = Path.Combine(settings.DatabasePath, "conjecture.db");
-            string testIdHash = TestCaseHelper.ComputeTestId(methodInfo);
+            var dbPath = Path.Combine(settings.DatabasePath, "conjecture.db");
+            var testIdHash = TestCaseHelper.ComputeTestId(methodInfo);
 
-            ParameterInfo[] methodParams = methodInfo.GetParameters();
+            var methodParams = methodInfo.GetParameters();
 
-            SampleAttribute[] sampleAttrs = methodInfo
+            var sampleAttrs = methodInfo
                 .GetCustomAttributes(typeof(SampleAttribute), inherit: false)
                 .Cast<SampleAttribute>()
                 .ToArray();
 
-            foreach (SampleAttribute sa in sampleAttrs)
+            foreach (var sa in sampleAttrs)
             {
                 TestCaseHelper.ValidateSampleArgs(sa, methodParams);
             }
 
-            int explicitCount = 0;
+            var explicitCount = 0;
             Exception? explicitFailure = null;
 
-            foreach (SampleAttribute sa in sampleAttrs)
+            foreach (var sa in sampleAttrs)
             {
                 try
                 {
@@ -219,12 +219,12 @@ internal sealed class PropertyTestCase : XunitTestCase, ISelfExecutingXunitTestC
                 result = TestCaseHelper.IsAsyncReturnType(methodInfo.ReturnType)
                     ? await TestRunner.RunAsync(settings, async data =>
                     {
-                        object[] args = SharedParameterStrategyResolver.Resolve(methodParams, data);
+                        var args = SharedParameterStrategyResolver.Resolve(methodParams, data);
                         await TestCaseHelper.InvokeAsync(methodInfo, testInstance, args);
                     }, db, testIdHash)
                     : await TestRunner.Run(settings, data =>
                     {
-                        object[] args = SharedParameterStrategyResolver.Resolve(methodParams, data);
+                        var args = SharedParameterStrategyResolver.Resolve(methodParams, data);
                         TestCaseHelper.InvokeSync(methodInfo, testInstance, args);
                     }, db, testIdHash);
 
@@ -239,8 +239,8 @@ internal sealed class PropertyTestCase : XunitTestCase, ISelfExecutingXunitTestC
                     {
                         try
                         {
-                            ConjectureData replay = ConjectureData.ForRecord(result.Counterexample);
-                            object[] values = SharedParameterStrategyResolver.Resolve(methodParams, replay);
+                            var replay = ConjectureData.ForRecord(result.Counterexample);
+                            var values = SharedParameterStrategyResolver.Resolve(methodParams, replay);
                             IEnumerable<(string Name, object? Value, Type Type)> reproParams = methodParams.Zip(values,
                                 static (p, v) => (p.Name!, (object?)v, p.ParameterType));
                             ReproContext context = new(
@@ -272,7 +272,7 @@ internal sealed class PropertyTestCase : XunitTestCase, ISelfExecutingXunitTestC
         }
 
         sw.Stop();
-        decimal elapsed = (decimal)sw.Elapsed.TotalSeconds;
+        var elapsed = (decimal)sw.Elapsed.TotalSeconds;
 
         if (failure is null)
         {
@@ -337,8 +337,8 @@ internal sealed class PropertyTestCase : XunitTestCase, ISelfExecutingXunitTestC
     // Substitute the pre-initialized TestOutputHelper we created for this test execution.
     private static object?[] ResolveConstructorArguments(object?[] args, ITestOutputHelper outputHelper)
     {
-        object?[] resolved = new object?[args.Length];
-        for (int i = 0; i < args.Length; i++)
+        var resolved = new object?[args.Length];
+        for (var i = 0; i < args.Length; i++)
         {
             resolved[i] = args[i] is Func<ITestOutputHelper> ? outputHelper : args[i];
         }

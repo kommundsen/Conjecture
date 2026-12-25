@@ -23,8 +23,8 @@ internal sealed class NotMatchingStrategy : Strategy<string>
     internal NotMatchingStrategy(DotNetRegex regex, string pattern, RegexGenOptions? options)
     {
         this.regex = regex;
-        RegexGenOptions effectiveOptions = options ?? new();
-        RegexNode root = RegexParser.Parse(pattern, regex.Options);
+        var effectiveOptions = options ?? new();
+        var root = RegexParser.Parse(pattern, regex.Options);
         matchingStrategy = new MatchingStrategy(root, regex, regex.Options, effectiveOptions);
     }
 
@@ -32,21 +32,21 @@ internal sealed class NotMatchingStrategy : Strategy<string>
     {
         return Conjecture.Core.Strategy.Compose<string>(ctx =>
         {
-            string candidate = ctx.Generate(matchingStrategy);
+            var candidate = ctx.Generate(matchingStrategy);
 
-            for (int attempt = 0; attempt < MaxAttempts; attempt++)
+            for (var attempt = 0; attempt < MaxAttempts; attempt++)
             {
-                string mutated = Mutate(ctx, candidate);
+                var mutated = Mutate(ctx, candidate);
                 if (!regex.IsMatch(mutated))
                 {
                     return mutated;
                 }
             }
 
-            Strategy<string> fallback = Conjecture.Core.Strategy.Strings(minLength: 0, maxLength: 32);
-            for (int i = 0; i < FallbackAttempts; i++)
+            var fallback = Conjecture.Core.Strategy.Strings(minLength: 0, maxLength: 32);
+            for (var i = 0; i < FallbackAttempts; i++)
             {
-                string s = ctx.Generate(fallback);
+                var s = ctx.Generate(fallback);
                 if (!regex.IsMatch(s))
                 {
                     return s;
@@ -61,7 +61,7 @@ internal sealed class NotMatchingStrategy : Strategy<string>
     private string Mutate(IGenerationContext ctx, string s)
     {
         Op[] ops = [Op.Insert, Op.Delete, Op.Replace];
-        Op op = ctx.Generate(Conjecture.Core.Strategy.SampledFrom(ops));
+        var op = ctx.Generate(Conjecture.Core.Strategy.SampledFrom(ops));
 
         if (op == Op.Delete && s.Length == 0)
         {
@@ -84,21 +84,21 @@ internal sealed class NotMatchingStrategy : Strategy<string>
 
     private static string DoInsert(IGenerationContext ctx, string s)
     {
-        int index = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0, s.Length));
-        char ch = (char)ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0x20, 0x7E));
+        var index = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0, s.Length));
+        var ch = (char)ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0x20, 0x7E));
         return s.Insert(index, new string(ch, 1));
     }
 
     private static string DoDelete(IGenerationContext ctx, string s)
     {
-        int index = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0, s.Length - 1));
+        var index = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0, s.Length - 1));
         return s.Remove(index, 1);
     }
 
     private static string DoReplace(IGenerationContext ctx, string s)
     {
-        int index = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0, s.Length - 1));
-        int charCode = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0x20, 0x7E));
+        var index = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0, s.Length - 1));
+        var charCode = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0x20, 0x7E));
         if (charCode == s[index])
         {
             charCode ^= 1;
@@ -114,7 +114,7 @@ internal sealed class NotMatchingStrategy : Strategy<string>
             }
         }
 
-        char[] chars = s.ToCharArray();
+        var chars = s.ToCharArray();
         chars[index] = (char)charCode;
         return new string(chars);
     }

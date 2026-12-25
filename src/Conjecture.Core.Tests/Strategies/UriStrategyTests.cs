@@ -15,7 +15,7 @@ public class UriStrategyTests
     [Fact]
     public void Uris_Default_AreAbsolute()
     {
-        Strategy<Uri> strategy = Strategy.Uris();
+        var strategy = Strategy.Uris();
         Assert.All(strategy.WithSeed(42UL).Sample(100), uri =>
         {
             Assert.True(uri.IsAbsoluteUri, $"Expected absolute URI but got: {uri.OriginalString}");
@@ -27,7 +27,7 @@ public class UriStrategyTests
     [Fact]
     public void Uris_Default_SchemeIsHttpOrHttps()
     {
-        Strategy<Uri> strategy = Strategy.Uris();
+        var strategy = Strategy.Uris();
         Assert.All(strategy.WithSeed(42UL).Sample(100), uri =>
         {
             Assert.Contains(uri.Scheme, new[] { "http", "https" });
@@ -39,7 +39,7 @@ public class UriStrategyTests
     [Fact]
     public void Uris_Relative_AreNotAbsolute()
     {
-        Strategy<Uri> strategy = Strategy.Uris(UriKind.Relative);
+        var strategy = Strategy.Uris(UriKind.Relative);
         Assert.All(strategy.WithSeed(42UL).Sample(100), uri =>
         {
             Assert.False(uri.IsAbsoluteUri, $"Expected relative URI but got: {uri.OriginalString}");
@@ -51,11 +51,11 @@ public class UriStrategyTests
     [Fact]
     public void Uris_RelativeOrAbsolute_GeneratesMix()
     {
-        Strategy<Uri> strategy = Strategy.Uris(UriKind.RelativeOrAbsolute);
-        IReadOnlyList<Uri> samples = strategy.WithSeed(99UL).Sample(200);
-        bool hasAbsolute = false;
-        bool hasRelative = false;
-        foreach (Uri uri in samples)
+        var strategy = Strategy.Uris(UriKind.RelativeOrAbsolute);
+        var samples = strategy.WithSeed(99UL).Sample(200);
+        var hasAbsolute = false;
+        var hasRelative = false;
+        foreach (var uri in samples)
         {
             if (uri.IsAbsoluteUri)
             {
@@ -75,7 +75,7 @@ public class UriStrategyTests
     [Fact]
     public void Uris_CustomSchemes_Respected()
     {
-        Strategy<Uri> strategy = Strategy.Uris(schemes: new[] { "ftp", "ws" });
+        var strategy = Strategy.Uris(schemes: new[] { "ftp", "ws" });
         Assert.All(strategy.WithSeed(42UL).Sample(100), uri =>
         {
             Assert.Contains(uri.Scheme, new[] { "ftp", "ws" });
@@ -87,17 +87,17 @@ public class UriStrategyTests
     [Fact]
     public void Uris_AreWellFormed()
     {
-        Strategy<Uri> strategyAbsolute = Strategy.Uris(UriKind.Absolute);
-        Strategy<Uri> strategyRelative = Strategy.Uris(UriKind.Relative);
+        var strategyAbsolute = Strategy.Uris(UriKind.Absolute);
+        var strategyRelative = Strategy.Uris(UriKind.Relative);
         Assert.All(strategyAbsolute.WithSeed(42UL).Sample(100), uri =>
         {
-            UriKind kind = uri.IsAbsoluteUri ? UriKind.Absolute : UriKind.Relative;
+            var kind = uri.IsAbsoluteUri ? UriKind.Absolute : UriKind.Relative;
             Assert.True(Uri.IsWellFormedUriString(uri.OriginalString, kind),
                 $"URI '{uri.OriginalString}' is not well-formed ({kind})");
         });
         Assert.All(strategyRelative.WithSeed(42UL).Sample(100), uri =>
         {
-            UriKind kind = uri.IsAbsoluteUri ? UriKind.Absolute : UriKind.Relative;
+            var kind = uri.IsAbsoluteUri ? UriKind.Absolute : UriKind.Relative;
             Assert.True(Uri.IsWellFormedUriString(uri.OriginalString, kind),
                 $"URI '{uri.OriginalString}' is not well-formed ({kind})");
         });
@@ -108,19 +108,19 @@ public class UriStrategyTests
     [Fact]
     public void Uris_HostFamily_IncludesIPv4_IPv6_AndDns()
     {
-        Strategy<Uri> strategy = Strategy.Uris(UriKind.Absolute);
-        IReadOnlyList<Uri> samples = strategy.WithSeed(7UL).Sample(500);
-        bool hasIPv4 = false;
-        bool hasIPv6Bracketed = false;
-        bool hasDns = false;
-        foreach (Uri uri in samples)
+        var strategy = Strategy.Uris(UriKind.Absolute);
+        var samples = strategy.WithSeed(7UL).Sample(500);
+        var hasIPv4 = false;
+        var hasIPv6Bracketed = false;
+        var hasDns = false;
+        foreach (var uri in samples)
         {
-            string host = uri.Host;
+            var host = uri.Host;
             if (host.Contains('[') && host.Contains(']'))
             {
                 hasIPv6Bracketed = true;
             }
-            else if (System.Net.IPAddress.TryParse(host, out System.Net.IPAddress? addr)
+            else if (System.Net.IPAddress.TryParse(host, out var addr)
                 && addr.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
             {
                 hasIPv4 = true;
@@ -148,8 +148,8 @@ public class UriStrategyTests
     [Fact]
     public void Uris_DefaultResolvesViaForT()
     {
-        Strategy<Uri> strategy = Strategy.For<Uri>();
-        IReadOnlyList<Uri> samples = strategy.WithSeed(42UL).Sample(10);
+        var strategy = Strategy.For<Uri>();
+        var samples = strategy.WithSeed(42UL).Sample(10);
         Assert.Equal(10, samples.Count);
     }
 
@@ -158,9 +158,9 @@ public class UriStrategyTests
     [Fact]
     public void Uris_DeterministicWithSeed()
     {
-        Strategy<Uri> strategy = Strategy.Uris();
-        IReadOnlyList<Uri> results1 = strategy.WithSeed(123UL).Sample(50);
-        IReadOnlyList<Uri> results2 = strategy.WithSeed(123UL).Sample(50);
+        var strategy = Strategy.Uris();
+        var results1 = strategy.WithSeed(123UL).Sample(50);
+        var results2 = strategy.WithSeed(123UL).Sample(50);
         Assert.Equal(results1, results2);
     }
 }

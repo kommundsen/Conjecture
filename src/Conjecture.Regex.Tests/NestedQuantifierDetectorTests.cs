@@ -16,9 +16,9 @@ public sealed class NestedQuantifierDetectorTests
     [InlineData(@"(a|b)+")] // conservative: any alternation under quantifier is flagged
     public void HasNestedQuantifiers_PatternWithNestedQuantifiers_ReturnsTrue(string pattern)
     {
-        RegexNode root = RegexParser.Parse(pattern, RegexOptions.None);
+        var root = RegexParser.Parse(pattern, RegexOptions.None);
 
-        bool result = NestedQuantifierDetector.HasNestedQuantifiers(root);
+        var result = NestedQuantifierDetector.HasNestedQuantifiers(root);
 
         Assert.True(result);
     }
@@ -32,9 +32,9 @@ public sealed class NestedQuantifierDetectorTests
     [InlineData(@"a+|b+")] // sibling quantifiers inside alternation arms, no outer quantifier
     public void HasNestedQuantifiers_PatternWithoutNestedQuantifiers_ReturnsFalse(string pattern)
     {
-        RegexNode root = RegexParser.Parse(pattern, RegexOptions.None);
+        var root = RegexParser.Parse(pattern, RegexOptions.None);
 
-        bool result = NestedQuantifierDetector.HasNestedQuantifiers(root);
+        var result = NestedQuantifierDetector.HasNestedQuantifiers(root);
 
         Assert.False(result);
     }

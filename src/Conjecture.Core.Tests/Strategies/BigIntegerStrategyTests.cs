@@ -15,7 +15,7 @@ public class BigIntegerStrategyTests
     {
         BigInteger min = new(-100);
         BigInteger max = new(100);
-        Strategy<BigInteger> strategy = Strategy.Integers(min, max);
+        var strategy = Strategy.Integers(min, max);
         Assert.All(strategy.WithSeed(42UL).Sample(200), v => Assert.InRange(v, min, max));
     }
 
@@ -24,9 +24,9 @@ public class BigIntegerStrategyTests
     {
         BigInteger min = new(-3);
         BigInteger max = new(3);
-        Strategy<BigInteger> strategy = Strategy.Integers(min, max);
-        IReadOnlyList<BigInteger> samples = strategy.WithSeed(1UL).Sample(500);
-        for (BigInteger expected = min; expected <= max; expected++)
+        var strategy = Strategy.Integers(min, max);
+        var samples = strategy.WithSeed(1UL).Sample(500);
+        for (var expected = min; expected <= max; expected++)
         {
             Assert.Contains(samples, v => v == expected);
         }
@@ -35,20 +35,20 @@ public class BigIntegerStrategyTests
     [Fact]
     public void Integers_BigInteger_LargeRange_ProducesValuesOutsideInt128Range()
     {
-        BigInteger min = BigInteger.Parse("-10000000000000000000000000000000000000000");
-        BigInteger max = BigInteger.Parse("10000000000000000000000000000000000000000");
-        Strategy<BigInteger> strategy = Strategy.Integers(min, max);
-        IReadOnlyList<BigInteger> samples = strategy.WithSeed(1UL).Sample(1000);
-        BigInteger int128Max = (BigInteger)Int128.MaxValue;
-        BigInteger int128Min = (BigInteger)Int128.MinValue;
+        var min = BigInteger.Parse("-10000000000000000000000000000000000000000");
+        var max = BigInteger.Parse("10000000000000000000000000000000000000000");
+        var strategy = Strategy.Integers(min, max);
+        var samples = strategy.WithSeed(1UL).Sample(1000);
+        var int128Max = (BigInteger)Int128.MaxValue;
+        var int128Min = (BigInteger)Int128.MinValue;
         Assert.Contains(samples, v => v > int128Max || v < int128Min);
     }
 
     [Fact]
     public void Integers_BigInteger_MinEqualsMax_ReturnsConstant()
     {
-        BigInteger value = BigInteger.Parse("99999999999999999999");
-        Strategy<BigInteger> strategy = Strategy.Integers(value, value);
+        var value = BigInteger.Parse("99999999999999999999");
+        var strategy = Strategy.Integers(value, value);
         Assert.All(strategy.WithSeed(1UL).Sample(5), v => Assert.Equal(value, v));
     }
 
@@ -57,18 +57,18 @@ public class BigIntegerStrategyTests
     {
         BigInteger min = new(500);
         BigInteger max = new(1000);
-        Strategy<BigInteger> strategy = Strategy.Integers(min, max);
+        var strategy = Strategy.Integers(min, max);
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
             _ = strategy.Generate(data);
             throw new Exception("always fails");
         });
 
         Assert.False(result.Passed);
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        BigInteger shrunk = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunk = strategy.Generate(replay);
         Assert.Equal(min, shrunk);
     }
 
@@ -77,18 +77,18 @@ public class BigIntegerStrategyTests
     {
         BigInteger min = new(-1000);
         BigInteger max = new(-500);
-        Strategy<BigInteger> strategy = Strategy.Integers(min, max);
+        var strategy = Strategy.Integers(min, max);
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
             _ = strategy.Generate(data);
             throw new Exception("always fails");
         });
 
         Assert.False(result.Passed);
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        BigInteger shrunk = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunk = strategy.Generate(replay);
         Assert.Equal(max, shrunk);
     }
 
@@ -97,12 +97,12 @@ public class BigIntegerStrategyTests
     {
         BigInteger min = new(-1000);
         BigInteger max = new(1000);
-        Strategy<BigInteger> strategy = Strategy.Integers(min, max);
+        var strategy = Strategy.Integers(min, max);
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            BigInteger v = strategy.Generate(data);
+            var v = strategy.Generate(data);
             if (v != BigInteger.Zero)
             {
                 throw new Exception("not zero");
@@ -110,8 +110,8 @@ public class BigIntegerStrategyTests
         });
 
         Assert.False(result.Passed);
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        BigInteger shrunk = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunk = strategy.Generate(replay);
         Assert.True(shrunk == BigInteger.One || shrunk == BigInteger.MinusOne, $"Expected shrunk near 0 but got {shrunk}");
     }
 

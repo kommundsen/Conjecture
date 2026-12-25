@@ -15,10 +15,10 @@ public sealed class GenerateForGeneratorTests
     [Fact]
     public void Record_WithPrimitiveFields_EmitsGenerateForRegistryFile()
     {
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(
+        (var trees, _, _) = RunGenerator(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Name);");
 
-        SyntaxTree? tree = trees.FirstOrDefault(
+        var tree = trees.FirstOrDefault(
             t => t.FilePath.EndsWith("GenerateForRegistry.g.cs", StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(tree);
     }
@@ -26,7 +26,7 @@ public sealed class GenerateForGeneratorTests
     [Fact]
     public void Record_WithPrimitiveFields_EmittedCodeContainsModuleInitializer()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Name);",
             "GenerateForRegistry.g.cs");
 
@@ -36,7 +36,7 @@ public sealed class GenerateForGeneratorTests
     [Fact]
     public void Record_WithPrimitiveFields_EmittedCodeRegistersProviderForRecordType()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Name);",
             "GenerateForRegistry.g.cs");
 
@@ -46,7 +46,7 @@ public sealed class GenerateForGeneratorTests
     [Fact]
     public void Record_WithPrimitiveFields_EmittedCodeRegistersArbitraryFactory()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Name);",
             "GenerateForRegistry.g.cs");
 
@@ -56,7 +56,7 @@ public sealed class GenerateForGeneratorTests
     [Fact]
     public void Struct_WithInitProperties_EmitsRegistryEntry()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial struct Point { public int X { get; init; } public int Y { get; init; } }",
             "GenerateForRegistry.g.cs");
 
@@ -67,7 +67,7 @@ public sealed class GenerateForGeneratorTests
     [Fact]
     public void Class_WithConstructorParameters_EmitsRegistryEntry()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial class Box { public Box(int Width, int Height) {} }",
             "GenerateForRegistry.g.cs");
 
@@ -78,7 +78,7 @@ public sealed class GenerateForGeneratorTests
     [Fact]
     public void TwoArbitraryTypes_BothEntriesPresentInRegistry()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(int Id); [Arbitrary] public partial record Product(string Name);",
             "GenerateForRegistry.g.cs");
 
@@ -89,10 +89,10 @@ public sealed class GenerateForGeneratorTests
     [Fact]
     public void TypeWithoutArbitraryAttribute_EmitsNoRegistryFile()
     {
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(
+        (var trees, _, _) = RunGenerator(
             "namespace MyApp; public class Plain { public int X { get; set; } }");
 
-        SyntaxTree? tree = trees.FirstOrDefault(
+        var tree = trees.FirstOrDefault(
             t => t.FilePath.EndsWith("GenerateForRegistry.g.cs", StringComparison.OrdinalIgnoreCase));
         Assert.Null(tree);
     }
@@ -101,7 +101,7 @@ public sealed class GenerateForGeneratorTests
     public void Record_WithPrimitiveFields_GeneratedCodeCompilesWithoutErrors()
     {
         // Include a hand-written OrderArbitrary so the GenerateForRegistry.g.cs reference compiles independently of ArbitraryGenerator.
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public partial record Order(int Id, string Name);
@@ -111,9 +111,9 @@ public sealed class GenerateForGeneratorTests
                     global::Conjecture.Core.Strategy.Compose<Order>(ctx => new Order(0, ""));
             }
             """;
-        (_, Compilation output, _) = RunGenerator(source);
+        (_, var output, _) = RunGenerator(source);
 
-        ImmutableArray<Diagnostic> errors = output.GetDiagnostics()
+        var errors = output.GetDiagnostics()
             .Where(static d => d.Severity == DiagnosticSeverity.Error)
             .ToImmutableArray();
         Assert.Empty(errors);
@@ -121,8 +121,8 @@ public sealed class GenerateForGeneratorTests
 
     private static string GetGeneratedText(string source, string fileName)
     {
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(source);
-        SyntaxTree? tree = trees.FirstOrDefault(
+        (var trees, _, _) = RunGenerator(source);
+        var tree = trees.FirstOrDefault(
             t => t.FilePath.EndsWith(fileName, StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(tree);
         return tree.GetText().ToString();
@@ -130,8 +130,8 @@ public sealed class GenerateForGeneratorTests
 
     private static (ImmutableArray<SyntaxTree> GeneratedTrees, Compilation Output, ImmutableArray<Diagnostic> GeneratorDiagnostics) RunGenerator(string source)
     {
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
-        CSharpCompilation inputCompilation = CSharpCompilation.Create(
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var inputCompilation = CSharpCompilation.Create(
             assemblyName: "TestAssembly",
             syntaxTrees: [CSharpSyntaxTree.ParseText(source)],
             references:
@@ -145,7 +145,7 @@ public sealed class GenerateForGeneratorTests
                 nullableContextOptions: NullableContextOptions.Enable));
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new GenerateForGenerator());
-        GeneratorDriverRunResult result = driver.RunGenerators(inputCompilation).GetRunResult();
+        var result = driver.RunGenerators(inputCompilation).GetRunResult();
 
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);
         return (result.GeneratedTrees, outputCompilation, result.Diagnostics);

@@ -46,12 +46,12 @@ public class FromMethodAttributeResolverTests
     [Fact]
     public void Resolve_StaticFactoryMethod_DrawsFromMethod()
     {
-        ParameterInfo[] parameters = ParamsOf(nameof(WithEvenInts));
+        var parameters = ParamsOf(nameof(WithEvenInts));
 
-        for (int i = 0; i < 20; i++)
+        for (var i = 0; i < 20; i++)
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, MakeData((ulong)i));
-            int value = Assert.IsType<int>(args[0]);
+            var args = SharedParameterStrategyResolver.Resolve(parameters, MakeData((ulong)i));
+            var value = Assert.IsType<int>(args[0]);
             Assert.Equal(0, value % 2);
             Assert.InRange(value, 0, 50);
         }
@@ -62,9 +62,9 @@ public class FromMethodAttributeResolverTests
     [Fact]
     public void Resolve_MissingMethod_ThrowsWithMethodNameInMessage()
     {
-        ParameterInfo[] parameters = ParamsOf(nameof(WithMissingMethod));
+        var parameters = ParamsOf(nameof(WithMissingMethod));
 
-        InvalidOperationException ex = Assert.Throws<InvalidOperationException>(
+        var ex = Assert.Throws<InvalidOperationException>(
             () => SharedParameterStrategyResolver.Resolve(parameters, MakeData()));
 
         Assert.Contains("NoSuchMethod", ex.Message);
@@ -75,9 +75,9 @@ public class FromMethodAttributeResolverTests
     [Fact]
     public void Resolve_NonStaticMethod_ThrowsClearError()
     {
-        ParameterInfo[] parameters = ParamsOf(nameof(WithNonStaticFactory));
+        var parameters = ParamsOf(nameof(WithNonStaticFactory));
 
-        InvalidOperationException ex = Assert.Throws<InvalidOperationException>(
+        var ex = Assert.Throws<InvalidOperationException>(
             () => SharedParameterStrategyResolver.Resolve(parameters, MakeData()));
 
         Assert.Contains("static", ex.Message, StringComparison.OrdinalIgnoreCase);
@@ -88,9 +88,9 @@ public class FromMethodAttributeResolverTests
     [Fact]
     public void Resolve_WrongReturnType_ThrowsClearError()
     {
-        ParameterInfo[] parameters = ParamsOf(nameof(WithWrongReturnType));
+        var parameters = ParamsOf(nameof(WithWrongReturnType));
 
-        InvalidOperationException ex = Assert.Throws<InvalidOperationException>(
+        var ex = Assert.Throws<InvalidOperationException>(
             () => SharedParameterStrategyResolver.Resolve(parameters, MakeData()));
 
         Assert.Contains("Strategy<", ex.Message);

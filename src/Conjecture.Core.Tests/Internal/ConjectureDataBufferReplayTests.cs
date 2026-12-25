@@ -11,9 +11,9 @@ public class ConjectureDataBufferReplayTests
     public void NextBytes_FirstCall_ReturnsExpectedSlice()
     {
         byte[] buffer = [0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08];
-        ConjectureData data = ConjectureData.FromBuffer(buffer);
+        var data = ConjectureData.FromBuffer(buffer);
 
-        byte[] result = data.NextBytes(4);
+        var result = data.NextBytes(4);
 
         Assert.Equal([0x01, 0x02, 0x03, 0x04], result);
     }
@@ -22,10 +22,10 @@ public class ConjectureDataBufferReplayTests
     public void NextBytes_SecondCall_ReturnsNextSlice()
     {
         byte[] buffer = [0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08];
-        ConjectureData data = ConjectureData.FromBuffer(buffer);
+        var data = ConjectureData.FromBuffer(buffer);
 
         data.NextBytes(4);
-        byte[] second = data.NextBytes(4);
+        var second = data.NextBytes(4);
 
         Assert.Equal([0x05, 0x06, 0x07, 0x08], second);
     }
@@ -35,14 +35,14 @@ public class ConjectureDataBufferReplayTests
     {
         byte[] buffer = [0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF];
 
-        ConjectureData first = ConjectureData.FromBuffer(buffer);
-        ConjectureData second = ConjectureData.FromBuffer(buffer);
+        var first = ConjectureData.FromBuffer(buffer);
+        var second = ConjectureData.FromBuffer(buffer);
 
-        byte[] firstA = first.NextBytes(3);
-        byte[] firstB = first.NextBytes(3);
+        var firstA = first.NextBytes(3);
+        var firstB = first.NextBytes(3);
 
-        byte[] secondA = second.NextBytes(3);
-        byte[] secondB = second.NextBytes(3);
+        var secondA = second.NextBytes(3);
+        var secondB = second.NextBytes(3);
 
         Assert.Equal(firstA, secondA);
         Assert.Equal(firstB, secondB);
@@ -52,11 +52,11 @@ public class ConjectureDataBufferReplayTests
     public void NextBytes_AfterBufferExhausted_ReturnsZeros()
     {
         byte[] buffer = [0x01, 0x02];
-        ConjectureData data = ConjectureData.FromBuffer(buffer);
+        var data = ConjectureData.FromBuffer(buffer);
 
         data.NextBytes(2); // consumes all bytes
 
-        byte[] overflow = data.NextBytes(4);
+        var overflow = data.NextBytes(4);
 
         Assert.Equal([0x00, 0x00, 0x00, 0x00], overflow);
     }
@@ -65,11 +65,11 @@ public class ConjectureDataBufferReplayTests
     public void NextBytes_PartiallyExhausted_PadsWithZeros()
     {
         byte[] buffer = [0x11, 0x22, 0x33];
-        ConjectureData data = ConjectureData.FromBuffer(buffer);
+        var data = ConjectureData.FromBuffer(buffer);
 
         data.NextBytes(2); // consumes 0x11, 0x22
 
-        byte[] result = data.NextBytes(4); // only 0x33 remains
+        var result = data.NextBytes(4); // only 0x33 remains
 
         Assert.Equal([0x33, 0x00, 0x00, 0x00], result);
     }
@@ -77,9 +77,9 @@ public class ConjectureDataBufferReplayTests
     [Fact]
     public void NextBytes_EmptyBuffer_AlwaysReturnsZeros()
     {
-        ConjectureData data = ConjectureData.FromBuffer([]);
+        var data = ConjectureData.FromBuffer([]);
 
-        byte[] result = data.NextBytes(3);
+        var result = data.NextBytes(3);
 
         Assert.Equal([0x00, 0x00, 0x00], result);
     }
@@ -87,7 +87,7 @@ public class ConjectureDataBufferReplayTests
     [Fact]
     public void Status_RemainsValid_AfterBufferExhausted()
     {
-        ConjectureData data = ConjectureData.FromBuffer([0x01]);
+        var data = ConjectureData.FromBuffer([0x01]);
 
         data.NextBytes(1);
         data.NextBytes(4); // beyond buffer
@@ -99,7 +99,7 @@ public class ConjectureDataBufferReplayTests
     public void IRNodes_RecordsEachNextBytesCall()
     {
         byte[] buffer = [0x01, 0x02, 0x03, 0x04];
-        ConjectureData data = ConjectureData.FromBuffer(buffer);
+        var data = ConjectureData.FromBuffer(buffer);
 
         data.NextBytes(2);
         data.NextBytes(2);
@@ -115,9 +115,9 @@ public class ConjectureDataBufferReplayTests
         // PrngAdapter.NextUInt64(rng, max=9): threshold = (ulong.MaxValue - 9) % 10 = 6.
         // x=6 >= threshold=6, so result = 6 % 10 = 6; final = 6 + min(0) = 6.
         byte[] buffer = [0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
-        ConjectureData data = ConjectureData.FromBuffer(buffer);
+        var data = ConjectureData.FromBuffer(buffer);
 
-        ulong result = data.NextInteger(min: 0, max: 9);
+        var result = data.NextInteger(min: 0, max: 9);
 
         Assert.Equal(6UL, result);
     }
@@ -126,12 +126,12 @@ public class ConjectureDataBufferReplayTests
     public void FromBuffer_SecondInstanceFromSameArray_StartsFromByteZeroRegardlessOfFirstInstanceCursor()
     {
         byte[] buffer = [0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF, 0x11, 0x22];
-        ConjectureData first = ConjectureData.FromBuffer(buffer);
+        var first = ConjectureData.FromBuffer(buffer);
 
         first.NextBytes(6); // advance first instance's cursor
 
-        ConjectureData second = ConjectureData.FromBuffer(buffer);
-        byte[] secondResult = second.NextBytes(4);
+        var second = ConjectureData.FromBuffer(buffer);
+        var secondResult = second.NextBytes(4);
 
         Assert.Equal([0xAA, 0xBB, 0xCC, 0xDD], secondResult);
     }

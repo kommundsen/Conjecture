@@ -13,7 +13,7 @@ public class TimeGenerateExtensionsTests
     [Fact]
     public void TimeZones_ReturnsStrategy()
     {
-        Strategy<TimeZoneInfo> strategy = Strategy.TimeZones();
+        var strategy = Strategy.TimeZones();
 
         Assert.NotNull(strategy);
     }
@@ -21,11 +21,11 @@ public class TimeGenerateExtensionsTests
     [Fact]
     public void TimeZones_GeneratesOnlySystemZones()
     {
-        Strategy<TimeZoneInfo> strategy = Strategy.TimeZones();
-        System.Collections.ObjectModel.ReadOnlyCollection<TimeZoneInfo> systemZones = TimeZoneInfo.GetSystemTimeZones();
+        var strategy = Strategy.TimeZones();
+        var systemZones = TimeZoneInfo.GetSystemTimeZones();
         System.Collections.Generic.HashSet<string> systemIds = [.. systemZones.Select(static z => z.Id)];
 
-        IReadOnlyList<TimeZoneInfo> samples = strategy.WithSeed(1UL).Sample(20);
+        var samples = strategy.WithSeed(1UL).Sample(20);
 
         Assert.All(samples, z => Assert.Contains(z.Id, systemIds));
     }
@@ -33,9 +33,9 @@ public class TimeGenerateExtensionsTests
     [Fact]
     public void ClockSet_ReturnsArrayOfExactNodeCount()
     {
-        Strategy<FakeTimeProvider[]> strategy = Strategy.ClockSet(3, TimeSpan.FromSeconds(5));
+        var strategy = Strategy.ClockSet(3, TimeSpan.FromSeconds(5));
 
-        FakeTimeProvider[] clocks = strategy.WithSeed(1UL).Sample();
+        var clocks = strategy.WithSeed(1UL).Sample();
 
         Assert.Equal(3, clocks.Length);
     }
@@ -43,16 +43,16 @@ public class TimeGenerateExtensionsTests
     [Fact]
     public void ClockSet_EachClockIsWithinMaxSkewOfOthers()
     {
-        TimeSpan maxSkew = TimeSpan.FromSeconds(1);
-        Strategy<FakeTimeProvider[]> strategy = Strategy.ClockSet(3, maxSkew);
+        var maxSkew = TimeSpan.FromSeconds(1);
+        var strategy = Strategy.ClockSet(3, maxSkew);
 
-        FakeTimeProvider[] clocks = strategy.WithSeed(1UL).Sample();
+        var clocks = strategy.WithSeed(1UL).Sample();
 
-        for (int i = 0; i < clocks.Length; i++)
+        for (var i = 0; i < clocks.Length; i++)
         {
-            for (int j = i + 1; j < clocks.Length; j++)
+            for (var j = i + 1; j < clocks.Length; j++)
             {
-                TimeSpan diff = (clocks[i].GetUtcNow() - clocks[j].GetUtcNow()).Duration();
+                var diff = (clocks[i].GetUtcNow() - clocks[j].GetUtcNow()).Duration();
                 Assert.True(diff <= maxSkew, $"Clock {i} and clock {j} differ by {diff}, exceeding maxSkew {maxSkew}");
             }
         }
@@ -68,12 +68,12 @@ public class TimeGenerateExtensionsTests
     [Fact]
     public void ClockSet_ClocksAreIndependent()
     {
-        Strategy<FakeTimeProvider[]> strategy = Strategy.ClockSet(3, TimeSpan.FromSeconds(5));
+        var strategy = Strategy.ClockSet(3, TimeSpan.FromSeconds(5));
 
-        FakeTimeProvider[] clocks = strategy.WithSeed(1UL).Sample();
+        var clocks = strategy.WithSeed(1UL).Sample();
         _ = clocks[0].GetUtcNow();
-        DateTimeOffset before1 = clocks[1].GetUtcNow();
-        DateTimeOffset before2 = clocks[2].GetUtcNow();
+        var before1 = clocks[1].GetUtcNow();
+        var before2 = clocks[2].GetUtcNow();
 
         clocks[0].Advance(TimeSpan.FromMinutes(10));
 
@@ -84,9 +84,9 @@ public class TimeGenerateExtensionsTests
     [Fact]
     public void ClockSet_EachElementIsFakeTimeProvider()
     {
-        Strategy<FakeTimeProvider[]> strategy = Strategy.ClockSet(2, TimeSpan.FromSeconds(1));
+        var strategy = Strategy.ClockSet(2, TimeSpan.FromSeconds(1));
 
-        FakeTimeProvider[] clocks = strategy.WithSeed(1UL).Sample();
+        var clocks = strategy.WithSeed(1UL).Sample();
 
         Assert.All(clocks, static c => Assert.IsType<FakeTimeProvider>(c));
     }
@@ -94,9 +94,9 @@ public class TimeGenerateExtensionsTests
     [Fact]
     public void IanaZoneIds_AllValuesHaveIanaIds()
     {
-        Strategy<string> strategy = Strategy.IanaZoneIds();
+        var strategy = Strategy.IanaZoneIds();
 
-        IReadOnlyList<string> samples = strategy.WithSeed(1UL).Sample(20);
+        var samples = strategy.WithSeed(1UL).Sample(20);
 
         Assert.All(samples, static id => TimeZoneInfo.FindSystemTimeZoneById(id));
     }
@@ -104,13 +104,13 @@ public class TimeGenerateExtensionsTests
     [Fact]
     public void IanaZoneIds_WithPreferDst_AllZonesSupportDst()
     {
-        Strategy<string> strategy = Strategy.IanaZoneIds(preferDst: true);
+        var strategy = Strategy.IanaZoneIds(preferDst: true);
 
-        IReadOnlyList<string> samples = strategy.WithSeed(1UL).Sample(20);
+        var samples = strategy.WithSeed(1UL).Sample(20);
 
         Assert.All(samples, static id =>
         {
-            TimeZoneInfo tz = TimeZoneInfo.FindSystemTimeZoneById(id);
+            var tz = TimeZoneInfo.FindSystemTimeZoneById(id);
             Assert.True(tz.SupportsDaylightSavingTime, $"Zone '{id}' does not support DST");
         });
     }
@@ -118,13 +118,13 @@ public class TimeGenerateExtensionsTests
     [Fact]
     public void WindowsZoneIds_AllValuesAreWindowsZoneIds()
     {
-        Strategy<string> strategy = Strategy.WindowsZoneIds();
+        var strategy = Strategy.WindowsZoneIds();
 
-        IReadOnlyList<string> samples = strategy.WithSeed(1UL).Sample(20);
+        var samples = strategy.WithSeed(1UL).Sample(20);
 
         Assert.All(samples, static id =>
         {
-            TimeZoneInfo tz = TimeZoneInfo.FindSystemTimeZoneById(id);
+            var tz = TimeZoneInfo.FindSystemTimeZoneById(id);
             Assert.False(tz.HasIanaId, $"Zone '{id}' has an IANA id, expected a Windows-style id");
         });
     }
@@ -132,9 +132,9 @@ public class TimeGenerateExtensionsTests
     [Fact]
     public void TimeZone_WithPreferDst_AllZonesSupportDst()
     {
-        Strategy<TimeZoneInfo> strategy = Strategy.TimeZone(preferDst: true);
+        var strategy = Strategy.TimeZone(preferDst: true);
 
-        IReadOnlyList<TimeZoneInfo> samples = strategy.WithSeed(1UL).Sample(20);
+        var samples = strategy.WithSeed(1UL).Sample(20);
 
         Assert.All(samples, static tz =>
             Assert.True(tz.SupportsDaylightSavingTime, $"Zone '{tz.Id}' does not support DST"));
@@ -143,9 +143,9 @@ public class TimeGenerateExtensionsTests
     [Fact]
     public void IanaZoneIds_ProducesVariety()
     {
-        Strategy<string> strategy = Strategy.IanaZoneIds();
+        var strategy = Strategy.IanaZoneIds();
 
-        IReadOnlyList<string> samples = strategy.WithSeed(1UL).Sample(20);
+        var samples = strategy.WithSeed(1UL).Sample(20);
 
         System.Collections.Generic.HashSet<string> distinct = [.. samples];
         Assert.True(distinct.Count >= 3, $"Expected at least 3 distinct IANA zone IDs, got {distinct.Count}");

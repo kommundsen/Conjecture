@@ -57,10 +57,10 @@ public class MSTestPropertyExecutionTests
     [TestMethod]
     public void ComputeTestId_ReturnsNonNullHash()
     {
-        MethodInfo method = typeof(MSTestPropertyExecutionTests)
+        var method = typeof(MSTestPropertyExecutionTests)
             .GetMethod(nameof(IntParameter_NoAssertion_Passes))!;
 
-        string hash = TestCaseHelper.ComputeTestId(method);
+        var hash = TestCaseHelper.ComputeTestId(method);
 
         Assert.IsNotNull(hash);
         Assert.AreNotEqual(string.Empty, hash);
@@ -69,11 +69,11 @@ public class MSTestPropertyExecutionTests
     [TestMethod]
     public void ComputeTestId_SameMethod_ReturnsSameHash()
     {
-        MethodInfo method = typeof(MSTestPropertyExecutionTests)
+        var method = typeof(MSTestPropertyExecutionTests)
             .GetMethod(nameof(IntParameter_NoAssertion_Passes))!;
 
-        string hash1 = TestCaseHelper.ComputeTestId(method);
-        string hash2 = TestCaseHelper.ComputeTestId(method);
+        var hash1 = TestCaseHelper.ComputeTestId(method);
+        var hash2 = TestCaseHelper.ComputeTestId(method);
 
         Assert.AreEqual(hash1, hash2);
     }
@@ -81,13 +81,13 @@ public class MSTestPropertyExecutionTests
     [TestMethod]
     public void ComputeTestId_DifferentMethods_ReturnDifferentHashes()
     {
-        MethodInfo method1 = typeof(MSTestPropertyExecutionTests)
+        var method1 = typeof(MSTestPropertyExecutionTests)
             .GetMethod(nameof(IntParameter_NoAssertion_Passes))!;
-        MethodInfo method2 = typeof(MSTestPropertyExecutionTests)
+        var method2 = typeof(MSTestPropertyExecutionTests)
             .GetMethod(nameof(AsyncTaskReturn_NoAssertion_Passes))!;
 
-        string hash1 = TestCaseHelper.ComputeTestId(method1);
-        string hash2 = TestCaseHelper.ComputeTestId(method2);
+        var hash1 = TestCaseHelper.ComputeTestId(method1);
+        var hash2 = TestCaseHelper.ComputeTestId(method2);
 
         Assert.AreNotEqual(hash1, hash2);
     }
@@ -98,7 +98,7 @@ public class MSTestPropertyExecutionTests
     public async Task FailingPredicate_ProducesFailingResult()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL };
-        TestRunResult result = await TestRunner.Run(settings, _ =>
+        var result = await TestRunner.Run(settings, _ =>
             throw new InvalidOperationException("always fails"));
 
         Assert.IsFalse(result.Passed);
@@ -110,15 +110,15 @@ public class MSTestPropertyExecutionTests
     {
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 42UL };
 
-        TestRunResult run1 = await TestRunner.Run(settings, data =>
+        var run1 = await TestRunner.Run(settings, data =>
         {
-            ulong v = data.NextInteger(0, 100);
+            var v = data.NextInteger(0, 100);
             if (v > 70) { throw new Exception("fail"); }
         });
 
-        TestRunResult run2 = await TestRunner.Run(settings, data =>
+        var run2 = await TestRunner.Run(settings, data =>
         {
-            ulong v = data.NextInteger(0, 100);
+            var v = data.NextInteger(0, 100);
             if (v > 70) { throw new Exception("fail"); }
         });
 
@@ -130,7 +130,7 @@ public class MSTestPropertyExecutionTests
     [TestMethod]
     public async Task MaxExamples5_RunsExactly5Times()
     {
-        int count = 0;
+        var count = 0;
         ConjectureSettings settings = new() { MaxExamples = 5, Seed = 1UL };
         await TestRunner.Run(settings, _ => count++);
         Assert.AreEqual(5, count);
@@ -152,16 +152,16 @@ public class MSTestPropertyExecutionTests
     public async Task BuildFailureMessage_IntParam_ContainsParamNameAndValue()
     {
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 1UL };
-        ParameterInfo[] parameters = Params(nameof(PropertyWithInt));
+        var parameters = Params(nameof(PropertyWithInt));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            int x = Strategy.Integers<int>().Generate(data);
+            var x = Strategy.Integers<int>().Generate(data);
             if (x > 5) { throw new Exception("fail"); }
         });
 
         Assert.IsFalse(result.Passed);
-        string message = TestCaseHelper.BuildFailureMessage(result, parameters);
+        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.IsTrue(message.Contains("x ="), $"Expected 'x =' in: {message}");
     }
 
@@ -169,16 +169,16 @@ public class MSTestPropertyExecutionTests
     public async Task BuildFailureMessage_ContainsSeedReproductionLine()
     {
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 0xDEADBEEFUL };
-        ParameterInfo[] parameters = Params(nameof(PropertyWithInt));
+        var parameters = Params(nameof(PropertyWithInt));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            int x = Strategy.Integers<int>().Generate(data);
+            var x = Strategy.Integers<int>().Generate(data);
             if (x > 5) { throw new Exception("fail"); }
         });
 
         Assert.IsFalse(result.Passed);
-        string message = TestCaseHelper.BuildFailureMessage(result, parameters);
+        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.IsTrue(
             message.Contains("Reproduce with: [Property(Seed = 0xDEADBEEF)]"),
             $"Expected seed line in: {message}");
@@ -188,9 +188,9 @@ public class MSTestPropertyExecutionTests
     public async Task BuildFailureMessage_MultipleParams_ContainsAllParamNames()
     {
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 7UL };
-        ParameterInfo[] parameters = Params(nameof(PropertyWithIntAndBool));
+        var parameters = Params(nameof(PropertyWithIntAndBool));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
             _ = Strategy.Integers<int>().Generate(data);
             _ = Strategy.Booleans().Generate(data);
@@ -198,7 +198,7 @@ public class MSTestPropertyExecutionTests
         });
 
         Assert.IsFalse(result.Passed);
-        string message = TestCaseHelper.BuildFailureMessage(result, parameters);
+        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.IsTrue(message.Contains("x ="), $"Expected 'x =' in: {message}");
         Assert.IsTrue(message.Contains("flag ="), $"Expected 'flag =' in: {message}");
     }

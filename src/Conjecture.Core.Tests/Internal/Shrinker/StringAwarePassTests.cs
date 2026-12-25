@@ -29,19 +29,19 @@ public class StringAwarePassTests
         IRNode[] nodes = [Len(2), Ch('b'), Ch('c')];
         static Status ConsistentAndShorter(IReadOnlyList<IRNode> ns)
         {
-            int charCount = 0;
+            var charCount = 0;
             ulong declared = 0;
-            foreach (IRNode n in ns)
+            foreach (var n in ns)
             {
                 if (n.Kind == IRNodeKind.StringLength) { declared = n.Value; }
                 else if (n.Kind == IRNodeKind.StringChar) { charCount++; }
             }
             return charCount == (int)declared && declared < 2 ? Status.Interesting : Status.Valid;
         }
-        ShrinkState state = MakeState(nodes, ConsistentAndShorter);
+        var state = MakeState(nodes, ConsistentAndShorter);
         StringAwarePass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.Equal(1UL, state.Nodes.First(n => n.Kind == IRNodeKind.StringLength).Value);
@@ -59,7 +59,7 @@ public class StringAwarePassTests
             ns.First(n => n.Kind == IRNodeKind.StringLength).Value == 0
                 ? Status.Interesting
                 : Status.Valid;
-        ShrinkState state = MakeState(nodes, InterestingWhenEmpty);
+        var state = MakeState(nodes, InterestingWhenEmpty);
         StringAwarePass pass = new();
 
         while (await pass.TryReduce(state)) { }
@@ -79,10 +79,10 @@ public class StringAwarePassTests
             ns.Any(n => n.Kind == IRNodeKind.StringChar && n.Value == 'a')
                 ? Status.Interesting
                 : Status.Valid;
-        ShrinkState state = MakeState(nodes, InterestingWhenA);
+        var state = MakeState(nodes, InterestingWhenA);
         StringAwarePass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.Equal((ulong)'a', state.Nodes.First(n => n.Kind == IRNodeKind.StringChar).Value);
@@ -97,10 +97,10 @@ public class StringAwarePassTests
             ns.Any(n => n.Kind == IRNodeKind.StringChar && n.Value == 32)
                 ? Status.Interesting
                 : Status.Valid;
-        ShrinkState state = MakeState(nodes, InterestingWhenSpace);
+        var state = MakeState(nodes, InterestingWhenSpace);
         StringAwarePass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.Equal(32UL, state.Nodes.First(n => n.Kind == IRNodeKind.StringChar).Value);
@@ -118,10 +118,10 @@ public class StringAwarePassTests
             ns.Any(n => n.Kind == IRNodeKind.StringChar && n.Value == 'a')
                 ? Status.Interesting
                 : Status.Valid;
-        ShrinkState state = MakeState(nodes, CountingPredicate);
+        var state = MakeState(nodes, CountingPredicate);
         StringAwarePass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.Contains(state.Nodes, n => n.Kind == IRNodeKind.StringChar && n.Value == 'a');
@@ -134,10 +134,10 @@ public class StringAwarePassTests
     {
         IRNode[] nodes = [IRNode.ForInteger(10, 0, 100), IRNode.ForInteger(20, 0, 100)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         StringAwarePass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
     }
@@ -148,10 +148,10 @@ public class StringAwarePassTests
         // StringLength(0) with no char nodes — nothing left to simplify.
         IRNode[] nodes = [Len(0)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         StringAwarePass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
     }
@@ -167,10 +167,10 @@ public class StringAwarePassTests
             ns.Count == 2 && ns[0].Value == 1 && ns[1].Value == 'a'
                 ? Status.Interesting
                 : Status.Valid;
-        ShrinkState state = MakeState(nodes, OnlyOriginal);
+        var state = MakeState(nodes, OnlyOriginal);
         StringAwarePass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
     }

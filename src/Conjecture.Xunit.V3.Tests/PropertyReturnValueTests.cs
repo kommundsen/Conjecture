@@ -21,7 +21,7 @@ public class PropertyReturnValueTests
     [InlineData(nameof(Fixture.ValueTaskThrowsLate))]
     public async Task FalseOrThrowingProperty_FailsAndShrinks(string methodName)
     {
-        string? failure = await RunAsync(methodName);
+        var failure = await RunAsync(methodName);
 
         Assert.Contains("x = 1000", failure);
     }
@@ -32,7 +32,7 @@ public class PropertyReturnValueTests
     [InlineData(nameof(Fixture.ReturnsNumber))]
     public async Task HoldingProperty_Passes(string methodName)
     {
-        string? failure = await RunAsync(methodName);
+        var failure = await RunAsync(methodName);
 
         Assert.Null(failure);
     }
@@ -42,7 +42,7 @@ public class PropertyReturnValueTests
     [InlineData(nameof(Fixture.SampleValueTaskOfBool))]
     public async Task SampleReturningFalse_FailsWithTheSample(string methodName)
     {
-        string? failure = await RunAsync(methodName);
+        var failure = await RunAsync(methodName);
 
         Assert.Contains("x = 5000", failure);
     }
@@ -54,7 +54,7 @@ public class PropertyReturnValueTests
         XunitTestClass testClass = new(typeof(Fixture), collection);
         XunitTestMethod method = new(testClass, typeof(Fixture).GetMethod(methodName)!, []);
         PropertyAttribute attribute = new() { Seed = 1UL, Database = false };
-        IReadOnlyCollection<IXunitTestCase> cases = await new PropertyTestCaseDiscoverer()
+        var cases = await new PropertyTestCaseDiscoverer()
             .Discover(null!, method, attribute);
         CapturingMessageBus bus = new();
         using CancellationTokenSource cancellation = new();

@@ -48,11 +48,11 @@ internal sealed class ReDoSHunterStrategy(
             Dictionary<string, string> namedCaptures = [];
             RegexNodeGenerator.GenerateNode(ctx, root, sb, captures, namedCaptures, SelectCount);
             sb.Append('\x00');
-            string candidate = sb.ToString();
+            var candidate = sb.ToString();
 
-            int hits = 0;
+            var hits = 0;
             Stopwatch sw = new();
-            for (int trial = 0; trial < Trials; trial++)
+            for (var trial = 0; trial < Trials; trial++)
             {
                 sw.Restart();
                 try
@@ -78,7 +78,7 @@ internal sealed class ReDoSHunterStrategy(
 
     private static int SelectCount(IGenerationContext ctx, Quantifier q)
     {
-        bool isAdversarial = q.Inner switch
+        var isAdversarial = q.Inner switch
         {
             Quantifier => true,
             Alternation => true,
@@ -86,8 +86,8 @@ internal sealed class ReDoSHunterStrategy(
             _ => false,
         };
 
-        int cap = isAdversarial ? AdversarialCap : InnerCap;
-        int maxCount = q.Max ?? (q.Min + cap);
+        var cap = isAdversarial ? AdversarialCap : InnerCap;
+        var maxCount = q.Max ?? (q.Min + cap);
 
         return ctx.Generate(Conjecture.Core.Strategy.Integers<int>(q.Min, maxCount));
     }
@@ -106,7 +106,7 @@ internal sealed class ReDoSHunterStrategy(
 
     private static bool ContainsQuantifierOrAlternationInList(IReadOnlyList<RegexNode> items)
     {
-        foreach (RegexNode item in items)
+        foreach (var item in items)
         {
             if (ContainsQuantifierOrAlternation(item))
             {

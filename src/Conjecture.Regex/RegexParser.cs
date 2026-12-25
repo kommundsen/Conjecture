@@ -37,7 +37,7 @@ internal static class RegexParser
 
         private char Consume()
         {
-            char ch = pat[pos];
+            var ch = pat[pos];
             pos++;
             return ch;
         }
@@ -62,7 +62,7 @@ internal static class RegexParser
 
             while (!AtEnd && Current != '|' && Current != ')')
             {
-                RegexNode atom = ParseAtomWithQuantifier();
+                var atom = ParseAtomWithQuantifier();
                 items.Add(atom);
             }
 
@@ -71,7 +71,7 @@ internal static class RegexParser
 
         private RegexNode ParseAtomWithQuantifier()
         {
-            RegexNode atom = ParseAtom();
+            var atom = ParseAtom();
             return TryParseQuantifier(atom);
         }
 
@@ -109,7 +109,7 @@ internal static class RegexParser
                     return inner;
             }
 
-            bool lazy = !AtEnd && Current == '?';
+            var lazy = !AtEnd && Current == '?';
             if (lazy)
             {
                 pos++;
@@ -121,7 +121,7 @@ internal static class RegexParser
         private (int min, int? max) ParseBraceQuantifier()
         {
             pos++;
-            int min = ParseInt();
+            var min = ParseInt();
 
             if (!AtEnd && Current == '}')
             {
@@ -137,14 +137,14 @@ internal static class RegexParser
                 return (min, null);
             }
 
-            int max = ParseInt();
+            var max = ParseInt();
             pos++;
             return (min, max);
         }
 
         private int ParseInt()
         {
-            int start = pos;
+            var start = pos;
             while (!AtEnd && char.IsDigit(Current))
             {
                 pos++;
@@ -160,7 +160,7 @@ internal static class RegexParser
                 throw new InvalidOperationException("Unexpected end of pattern");
             }
 
-            char ch = Current;
+            var ch = Current;
 
             if (ch == '(')
             {
@@ -212,18 +212,18 @@ internal static class RegexParser
                     pos++;
                     if (!AtEnd && (Current == '=' || Current == '!'))
                     {
-                        bool isPositive = Current == '=';
+                        var isPositive = Current == '=';
                         pos++;
-                        RegexNode inner = ParseAlternation();
+                        var inner = ParseAlternation();
                         pos++;
                         return new LookaroundAssertion(inner, false, isPositive);
                     }
                     else
                     {
-                        string name = ParseGroupName('>');
+                        var name = ParseGroupName('>');
                         captureCounter++;
-                        int captureIdx = captureCounter;
-                        RegexNode inner = ParseAlternation();
+                        var captureIdx = captureCounter;
+                        var inner = ParseAlternation();
                         pos++;
                         return new Group(inner, captureIdx, name);
                     }
@@ -232,7 +232,7 @@ internal static class RegexParser
                 if (!AtEnd && Current == '=')
                 {
                     pos++;
-                    RegexNode inner = ParseAlternation();
+                    var inner = ParseAlternation();
                     pos++;
                     return new LookaroundAssertion(inner, true, true);
                 }
@@ -240,7 +240,7 @@ internal static class RegexParser
                 if (!AtEnd && Current == '!')
                 {
                     pos++;
-                    RegexNode inner = ParseAlternation();
+                    var inner = ParseAlternation();
                     pos++;
                     return new LookaroundAssertion(inner, true, false);
                 }
@@ -250,27 +250,27 @@ internal static class RegexParser
                     pos++;
                 }
 
-                RegexNode ncInner = ParseAlternation();
+                var ncInner = ParseAlternation();
                 pos++;
                 return ncInner;
             }
 
             captureCounter++;
-            int idx = captureCounter;
-            RegexNode groupInner = ParseAlternation();
+            var idx = captureCounter;
+            var groupInner = ParseAlternation();
             pos++;
             return new Group(groupInner, idx, null);
         }
 
         private string ParseGroupName(char terminator)
         {
-            int start = pos;
+            var start = pos;
             while (!AtEnd && Current != terminator)
             {
                 pos++;
             }
 
-            string name = pat[start..pos];
+            var name = pat[start..pos];
             pos++;
             return name;
         }
@@ -279,7 +279,7 @@ internal static class RegexParser
         {
             pos++;
 
-            bool negated = !AtEnd && Current == '^';
+            var negated = !AtEnd && Current == '^';
             if (negated)
             {
                 pos++;
@@ -292,22 +292,22 @@ internal static class RegexParser
                 if (Current == '\\')
                 {
                     pos++;
-                    char escaped = Consume();
-                    IReadOnlyList<CharRange>? shorthandRanges = GetShorthandRanges(escaped);
+                    var escaped = Consume();
+                    var shorthandRanges = GetShorthandRanges(escaped);
                     if (shorthandRanges is not null)
                     {
-                        foreach (CharRange r in shorthandRanges)
+                        foreach (var r in shorthandRanges)
                         {
                             ranges.Add(r);
                         }
                     }
                     else
                     {
-                        char low = UnescapeChar(escaped);
+                        var low = UnescapeChar(escaped);
                         if (!AtEnd && Current == '-' && pos + 1 < pat.Length && pat[pos + 1] != ']')
                         {
                             pos++;
-                            char next = Consume();
+                            var next = Consume();
                             ranges.Add(new CharRange(low, next));
                         }
                         else
@@ -318,11 +318,11 @@ internal static class RegexParser
                 }
                 else
                 {
-                    char low = Consume();
+                    var low = Consume();
                     if (!AtEnd && Current == '-' && pos + 1 < pat.Length && pat[pos + 1] != ']')
                     {
                         pos++;
-                        char high = Consume();
+                        var high = Consume();
                         ranges.Add(new CharRange(low, high));
                     }
                     else
@@ -345,7 +345,7 @@ internal static class RegexParser
                 throw new InvalidOperationException("Unexpected end after backslash");
             }
 
-            char ch = Consume();
+            var ch = Consume();
 
             if (ch == 'b')
             {
@@ -389,15 +389,15 @@ internal static class RegexParser
 
             if (ch == 'p' || ch == 'P')
             {
-                bool negated = ch == 'P';
+                var negated = ch == 'P';
                 pos++;
-                int start = pos;
+                var start = pos;
                 while (!AtEnd && Current != '}')
                 {
                     pos++;
                 }
 
-                string category = pat[start..pos];
+                var category = pat[start..pos];
                 pos++;
                 return new UnicodeCategory(category, negated);
             }
@@ -405,13 +405,13 @@ internal static class RegexParser
             if (ch == 'k')
             {
                 pos++;
-                string name = ParseGroupName('>');
+                var name = ParseGroupName('>');
                 return new NamedBackreference(name);
             }
 
             if (char.IsDigit(ch))
             {
-                int index = ch - '0';
+                var index = ch - '0';
                 return new Backreference(index);
             }
 

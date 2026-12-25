@@ -11,7 +11,7 @@ internal sealed class IPAddressStrategy(IPAddressKind kind) : Strategy<IPAddress
 {
     internal override IPAddress Generate(ConjectureData data)
     {
-        bool generateV4 = kind switch
+        var generateV4 = kind switch
         {
             IPAddressKind.V4 => true,
             IPAddressKind.V6 => false,
@@ -24,7 +24,7 @@ internal sealed class IPAddressStrategy(IPAddressKind kind) : Strategy<IPAddress
     private static IPAddress GenerateAddress(ConjectureData data, int byteCount)
     {
         Span<byte> bytes = stackalloc byte[byteCount];
-        for (int i = 0; i < byteCount; i++)
+        for (var i = 0; i < byteCount; i++)
         {
             bytes[i] = (byte)data.NextInteger(0UL, 255UL);
         }

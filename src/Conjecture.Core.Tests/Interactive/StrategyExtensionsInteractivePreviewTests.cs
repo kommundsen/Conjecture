@@ -13,34 +13,34 @@ public class StrategyExtensionsInteractivePreviewTests
     [Fact]
     public void Preview_DefaultCount_Returns20Values()
     {
-        Strategy<int> strategy = Strategy.Integers<int>(1, 1000);
+        var strategy = Strategy.Integers<int>(1, 1000);
 
-        string text = strategy.Preview();
+        var text = strategy.Preview();
 
         // 20 values separated by ", " means 19 commas.
-        int commaCount = CountOccurrences(text, ", ");
+        var commaCount = CountOccurrences(text, ", ");
         Assert.Equal(19, commaCount);
     }
 
     [Fact]
     public void Preview_CountAbove100_IsCappedAt100()
     {
-        Strategy<int> strategy = Strategy.Integers<int>(1, 1000);
+        var strategy = Strategy.Integers<int>(1, 1000);
 
-        string text = strategy.Preview(150);
+        var text = strategy.Preview(150);
 
         // 100 values = 99 ", " separators on the first line.
-        string valuesLine = text.Split('\n')[0];
-        int commaCount = CountOccurrences(valuesLine, ", ");
+        var valuesLine = text.Split('\n')[0];
+        var commaCount = CountOccurrences(valuesLine, ", ");
         Assert.Equal(99, commaCount);
     }
 
     [Fact]
     public void Preview_CountAbove100_IncludesTruncationNotice()
     {
-        Strategy<int> strategy = Strategy.Integers<int>(1, 1000);
+        var strategy = Strategy.Integers<int>(1, 1000);
 
-        string text = strategy.Preview(150);
+        var text = strategy.Preview(150);
 
         Assert.Contains("capped", text, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("100", text);
@@ -49,10 +49,10 @@ public class StrategyExtensionsInteractivePreviewTests
     [Fact]
     public void Preview_SameSeedTwice_ProducesIdenticalOutput()
     {
-        Strategy<int> strategy = Strategy.Integers<int>(1, 1000);
+        var strategy = Strategy.Integers<int>(1, 1000);
 
-        string first = strategy.Preview(seed: 42UL);
-        string second = strategy.Preview(seed: 42UL);
+        var first = strategy.Preview(seed: 42UL);
+        var second = strategy.Preview(seed: 42UL);
 
         Assert.Equal(first, second);
     }
@@ -60,9 +60,9 @@ public class StrategyExtensionsInteractivePreviewTests
     [Fact]
     public void Preview_ReturnsCommaSeparatedValues()
     {
-        Strategy<int> strategy = Strategy.Just(7);
+        var strategy = Strategy.Just(7);
 
-        string text = strategy.Preview();
+        var text = strategy.Preview();
 
         Assert.Contains("7", text);
         Assert.Contains(", ", text);
@@ -73,33 +73,33 @@ public class StrategyExtensionsInteractivePreviewTests
     [Fact]
     public void SampleTable_DefaultCount_Returns10Values()
     {
-        Strategy<int> strategy = Strategy.Integers<int>(1, 1000);
+        var strategy = Strategy.Integers<int>(1, 1000);
 
-        string text = strategy.SampleTable();
+        var text = strategy.SampleTable();
 
         // Header line + separator line + 10 data lines = 12 lines total.
-        string[] lines = text.Split('\n');
+        var lines = text.Split('\n');
         Assert.Equal(12, lines.Length);
     }
 
     [Fact]
     public void SampleTable_CountAbove50_IsCappedAt50()
     {
-        Strategy<int> strategy = Strategy.Integers<int>(1, 1000);
+        var strategy = Strategy.Integers<int>(1, 1000);
 
-        string text = strategy.SampleTable(60);
+        var text = strategy.SampleTable(60);
 
         // Header + separator + 50 data lines + capped notice = 53 lines.
-        string[] lines = text.Split('\n');
+        var lines = text.Split('\n');
         Assert.Equal(53, lines.Length);
     }
 
     [Fact]
     public void SampleTable_ContainsTableHeaderAndSeparator()
     {
-        Strategy<int> strategy = Strategy.Just(99);
+        var strategy = Strategy.Just(99);
 
-        string text = strategy.SampleTable();
+        var text = strategy.SampleTable();
 
         Assert.Contains("│", text);
         Assert.Contains("─", text);
@@ -111,8 +111,8 @@ public class StrategyExtensionsInteractivePreviewTests
 
     private static int CountOccurrences(string source, string token)
     {
-        int count = 0;
-        int index = 0;
+        var count = 0;
+        var index = 0;
         while ((index = source.IndexOf(token, index, StringComparison.OrdinalIgnoreCase)) >= 0)
         {
             count++;

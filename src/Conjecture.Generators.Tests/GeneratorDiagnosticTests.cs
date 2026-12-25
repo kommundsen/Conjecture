@@ -17,13 +17,13 @@ public sealed class GeneratorDiagnosticTests
     [Fact]
     public void NoAccessibleConstructor_EmitsCon200()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public partial class Hidden { private Hidden() { } }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
+        var diagnostics = GetGeneratorDiagnostics(source);
 
         Assert.Contains(diagnostics, d => d.Id == DiagnosticDescriptors.Con200.Id);
     }
@@ -31,14 +31,14 @@ public sealed class GeneratorDiagnosticTests
     [Fact]
     public void NoAccessibleConstructor_Con200IsError()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public partial class Hidden { private Hidden() { } }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
-        Diagnostic? hyp200 = diagnostics.FirstOrDefault(d => d.Id == DiagnosticDescriptors.Con200.Id);
+        var diagnostics = GetGeneratorDiagnostics(source);
+        var hyp200 = diagnostics.FirstOrDefault(d => d.Id == DiagnosticDescriptors.Con200.Id);
 
         Assert.NotNull(hyp200);
         Assert.Equal(DiagnosticSeverity.Error, hyp200.Severity);
@@ -47,13 +47,13 @@ public sealed class GeneratorDiagnosticTests
     [Fact]
     public void NoAccessibleConstructor_NoSourceGenerated()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public partial class Hidden { private Hidden() { } }
             """;
 
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(source);
+        (var trees, _, _) = RunGenerator(source);
 
         Assert.Empty(trees);
     }
@@ -63,13 +63,13 @@ public sealed class GeneratorDiagnosticTests
     [Fact]
     public void NonPartialType_EmitsCon201()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public class Solid { public Solid(int x) { } }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
+        var diagnostics = GetGeneratorDiagnostics(source);
 
         Assert.Contains(diagnostics, d => d.Id == DiagnosticDescriptors.Con201.Id);
     }
@@ -77,14 +77,14 @@ public sealed class GeneratorDiagnosticTests
     [Fact]
     public void NonPartialType_Con201IsError()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public class Solid { public Solid(int x) { } }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
-        Diagnostic? hyp201 = diagnostics.FirstOrDefault(d => d.Id == DiagnosticDescriptors.Con201.Id);
+        var diagnostics = GetGeneratorDiagnostics(source);
+        var hyp201 = diagnostics.FirstOrDefault(d => d.Id == DiagnosticDescriptors.Con201.Id);
 
         Assert.NotNull(hyp201);
         Assert.Equal(DiagnosticSeverity.Error, hyp201.Severity);
@@ -93,13 +93,13 @@ public sealed class GeneratorDiagnosticTests
     [Fact]
     public void NonPartialType_NoSourceGenerated()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public class Solid { public Solid(int x) { } }
             """;
 
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(source);
+        (var trees, _, _) = RunGenerator(source);
 
         Assert.Empty(trees);
     }
@@ -109,14 +109,14 @@ public sealed class GeneratorDiagnosticTests
     [Fact]
     public void UnsupportedMemberType_EmitsCon202()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             public class Custom {}
             [Arbitrary] public partial record W(Custom Item);
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
+        var diagnostics = GetGeneratorDiagnostics(source);
 
         Assert.Contains(diagnostics, d => d.Id == DiagnosticDescriptors.Con202.Id);
     }
@@ -124,15 +124,15 @@ public sealed class GeneratorDiagnosticTests
     [Fact]
     public void UnsupportedMemberType_Con202IsWarning()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             public class Custom {}
             [Arbitrary] public partial record W(Custom Item);
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
-        Diagnostic? hyp202 = diagnostics.FirstOrDefault(d => d.Id == DiagnosticDescriptors.Con202.Id);
+        var diagnostics = GetGeneratorDiagnostics(source);
+        var hyp202 = diagnostics.FirstOrDefault(d => d.Id == DiagnosticDescriptors.Con202.Id);
 
         Assert.NotNull(hyp202);
         Assert.Equal(DiagnosticSeverity.Warning, hyp202.Severity);
@@ -143,13 +143,13 @@ public sealed class GeneratorDiagnosticTests
     [Fact]
     public void ValidRecord_ProducesNoDiagnostics()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public partial record Point(int X, int Y);
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
+        var diagnostics = GetGeneratorDiagnostics(source);
 
         Assert.Empty(diagnostics);
     }
@@ -157,13 +157,13 @@ public sealed class GeneratorDiagnosticTests
     [Fact]
     public void ValidClass_ProducesNoDiagnostics()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public partial class Box { public Box(int value) { } }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
+        var diagnostics = GetGeneratorDiagnostics(source);
 
         Assert.Empty(diagnostics);
     }
@@ -172,14 +172,14 @@ public sealed class GeneratorDiagnosticTests
 
     private static ImmutableArray<Diagnostic> GetGeneratorDiagnostics(string source)
     {
-        (_, _, ImmutableArray<Diagnostic> diagnostics) = RunGenerator(source);
+        (_, _, var diagnostics) = RunGenerator(source);
         return diagnostics;
     }
 
     private static (ImmutableArray<SyntaxTree> GeneratedTrees, Compilation Output, ImmutableArray<Diagnostic> GeneratorDiagnostics) RunGenerator(string source)
     {
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
-        CSharpCompilation inputCompilation = CSharpCompilation.Create(
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var inputCompilation = CSharpCompilation.Create(
             assemblyName: "TestAssembly",
             syntaxTrees: [CSharpSyntaxTree.ParseText(source)],
             references:
@@ -194,7 +194,7 @@ public sealed class GeneratorDiagnosticTests
                 nullableContextOptions: NullableContextOptions.Enable));
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
-        GeneratorDriverRunResult result = driver.RunGenerators(inputCompilation).GetRunResult();
+        var result = driver.RunGenerators(inputCompilation).GetRunResult();
 
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);
         return (result.GeneratedTrees, outputCompilation, result.Diagnostics);

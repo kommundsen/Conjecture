@@ -38,11 +38,11 @@ public class FloatingPointPropertyE2ETests
     [Fact]
     public async Task DoubleParameter_PassingProperty_RunsMaxExamplesWithoutException()
     {
-        int count = 0;
+        var count = 0;
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 1UL };
-        ParameterInfo[] parameters = Params(nameof(DoubleMethod));
+        var parameters = Params(nameof(DoubleMethod));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
             SharedParameterStrategyResolver.Resolve(parameters, data);
             count++;
@@ -58,11 +58,11 @@ public class FloatingPointPropertyE2ETests
     [Fact]
     public async Task FloatParameter_PassingProperty_RunsMaxExamplesWithoutException()
     {
-        int count = 0;
+        var count = 0;
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 2UL };
-        ParameterInfo[] parameters = Params(nameof(FloatMethod));
+        var parameters = Params(nameof(FloatMethod));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
             SharedParameterStrategyResolver.Resolve(parameters, data);
             count++;
@@ -78,15 +78,15 @@ public class FloatingPointPropertyE2ETests
     [Fact]
     public async Task DoubleParameter_CanProduceNaN_OverManySamples()
     {
-        ParameterInfo[] parameters = Params(nameof(DoubleMethod));
-        bool foundNaN = false;
+        var parameters = Params(nameof(DoubleMethod));
+        var foundNaN = false;
 
         for (ulong seed = 0; seed < 10_000 && !foundNaN; seed++)
         {
             ConjectureSettings settings = new() { MaxExamples = 1, Seed = seed };
             await TestRunner.Run(settings, data =>
             {
-                object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
+                var args = SharedParameterStrategyResolver.Resolve(parameters, data);
                 if (double.IsNaN((double)args[0])) { foundNaN = true; }
             });
         }
@@ -97,15 +97,15 @@ public class FloatingPointPropertyE2ETests
     [Fact]
     public async Task FloatParameter_CanProduceNaN_OverManySamples()
     {
-        ParameterInfo[] parameters = Params(nameof(FloatMethod));
-        bool foundNaN = false;
+        var parameters = Params(nameof(FloatMethod));
+        var foundNaN = false;
 
         for (ulong seed = 0; seed < 10_000 && !foundNaN; seed++)
         {
             ConjectureSettings settings = new() { MaxExamples = 1, Seed = seed };
             await TestRunner.Run(settings, data =>
             {
-                object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
+                var args = SharedParameterStrategyResolver.Resolve(parameters, data);
                 if (float.IsNaN((float)args[0])) { foundNaN = true; }
             });
         }
@@ -119,12 +119,12 @@ public class FloatingPointPropertyE2ETests
     public async Task DoubleParameter_FailingProperty_ProducesCounterexample()
     {
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 3UL };
-        ParameterInfo[] parameters = Params(nameof(DoubleMethod));
+        var parameters = Params(nameof(DoubleMethod));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            double d = (double)args[0];
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var d = (double)args[0];
             // Fails when value is finite and > 0 — should find a counterexample quickly.
             if (double.IsFinite(d) && d > 0) { throw new Exception("positive finite"); }
         });
@@ -139,17 +139,17 @@ public class FloatingPointPropertyE2ETests
     public async Task DoubleParameter_FailureMessage_ContainsParamNameAndSeed()
     {
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 5UL };
-        ParameterInfo[] parameters = Params(nameof(DoubleMethod));
+        var parameters = Params(nameof(DoubleMethod));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            double d = (double)args[0];
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var d = (double)args[0];
             if (double.IsFinite(d) && d > 0) { throw new Exception("positive finite"); }
         });
 
         Assert.False(result.Passed);
-        string message = TestCaseHelper.BuildFailureMessage(result, parameters);
+        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.Contains("d =", message);
         Assert.Contains("Reproduce with: [Property(Seed = 0x5)]", message);
     }

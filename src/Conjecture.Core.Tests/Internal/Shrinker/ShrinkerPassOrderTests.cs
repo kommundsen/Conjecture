@@ -14,7 +14,7 @@ public class ShrinkerPassOrderTests
     // grouping passes by priority tier (0 = cheap, 2 = expensive).
     private static IShrinkPass[][] GetPassTiers()
     {
-        FieldInfo? field = typeof(Core.Internal.Shrinker)
+        var field = typeof(Core.Internal.Shrinker)
             .GetField("PassTiers", BindingFlags.NonPublic | BindingFlags.Static);
         Assert.NotNull(field);
         return (IShrinkPass[][])field!.GetValue(null)!;
@@ -23,8 +23,8 @@ public class ShrinkerPassOrderTests
     [Fact]
     public void PassRegistration_AllTwelvePassTypes_ArePresent()
     {
-        IShrinkPass[][] tiers = GetPassTiers();
-        List<IShrinkPass> all = tiers.SelectMany(t => t).ToList();
+        var tiers = GetPassTiers();
+        var all = tiers.SelectMany(t => t).ToList();
 
         Assert.Equal(12, all.Count);
         Assert.Contains(all, static p => p is ZeroBlocksPass);
@@ -44,10 +44,10 @@ public class ShrinkerPassOrderTests
     [Fact]
     public void TierStructure_TierZeroContainsExactlyFourCheapPasses()
     {
-        IShrinkPass[][] tiers = GetPassTiers();
+        var tiers = GetPassTiers();
         Assert.True(tiers.Length >= 3, $"Expected ≥ 3 tiers, got {tiers.Length}.");
 
-        IShrinkPass[] tier0 = tiers[0];
+        var tier0 = tiers[0];
         Assert.Equal(4, tier0.Length);
         Assert.Contains(tier0, p => p is ZeroBlocksPass);
         Assert.Contains(tier0, p => p is DeleteBlocksPass);
@@ -59,10 +59,10 @@ public class ShrinkerPassOrderTests
     public void TierStructure_TierTwoContainsExpensivePasses()
     {
         // Tier 2: FloatSimplification, StringAware, Adaptive — expensive specialised passes.
-        IShrinkPass[][] tiers = GetPassTiers();
+        var tiers = GetPassTiers();
         Assert.True(tiers.Length >= 3, $"Expected ≥ 3 tiers, got {tiers.Length}.");
 
-        IShrinkPass[] tier2 = tiers[2];
+        var tier2 = tiers[2];
         Assert.Contains(tier2, p => p is FloatSimplificationPass);
         Assert.Contains(tier2, p => p is StringAwarePass);
         Assert.Contains(tier2, p => p is AdaptivePass);
@@ -83,17 +83,17 @@ public class ShrinkerPassOrderTests
         };
         static Status IsInteresting(IReadOnlyList<IRNode> ns)
         {
-            ConjectureData data = ConjectureData.ForRecord(ns);
+            var data = ConjectureData.ForRecord(ns);
             try
             {
-                ulong a = data.NextInteger(0, 10);
-                ulong b = data.NextInteger(0, 10);
+                var a = data.NextInteger(0, 10);
+                var b = data.NextInteger(0, 10);
                 return a + b >= 10 ? Status.Interesting : Status.Valid;
             }
             catch { return Status.Overrun; }
         }
 
-        (IReadOnlyList<IRNode> result, int shrinkCount) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var shrinkCount) = await Core.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(IsInteresting(n)));
 
         Assert.Equal(Status.Interesting, IsInteresting(result));
@@ -108,28 +108,28 @@ public class ShrinkerPassOrderTests
     {
         // With all 12 passes active across 3 tiers, the loop must still terminate
         // and the final result must remain interesting.
-        ulong bigFloat = Unsafe.BitCast<double, ulong>(1e6);
+        var bigFloat = Unsafe.BitCast<double, ulong>(1e6);
         var nodes = new[] { IRNode.ForFloat64(bigFloat, 0UL, ulong.MaxValue) };
 
         static Status IsInteresting(IReadOnlyList<IRNode> ns)
         {
-            ConjectureData data = ConjectureData.ForRecord(ns);
+            var data = ConjectureData.ForRecord(ns);
             try
             {
-                ulong raw = data.NextFloat64(0UL, ulong.MaxValue);
-                double v = Unsafe.BitCast<ulong, double>(raw);
+                var raw = data.NextFloat64(0UL, ulong.MaxValue);
+                var v = Unsafe.BitCast<ulong, double>(raw);
                 return v > 1.0 ? Status.Interesting : Status.Valid;
             }
             catch { return Status.Overrun; }
         }
 
-        (IReadOnlyList<IRNode> result, int _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(IsInteresting(n)));
 
         Assert.Equal(Status.Interesting, IsInteresting(result));
         // The shrunken float must be smaller than the starting value.
-        ulong resultBits = result[0].Value;
-        double resultVal = Unsafe.BitCast<ulong, double>(resultBits);
+        var resultBits = result[0].Value;
+        var resultVal = Unsafe.BitCast<ulong, double>(resultBits);
         Assert.True(resultVal < 1e6, $"Expected value < 1e6 after shrinking, got {resultVal}.");
     }
 }

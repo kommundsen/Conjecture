@@ -10,9 +10,9 @@ public static class AllocationBudgetValidator
         IReadOnlyDictionary<string, (long Actual, long Budget)> methods)
     {
         List<(string Method, string Message)> failures = [];
-        foreach (KeyValuePair<string, (long Actual, long Budget)> entry in methods)
+        foreach (var entry in methods)
         {
-            long limit = baseline + entry.Value.Budget;
+            var limit = baseline + entry.Value.Budget;
             if (entry.Value.Actual > limit)
             {
                 failures.Add((entry.Key, $"{entry.Key} exceeded allocation budget: actual={entry.Value.Actual}, limit={limit}"));

@@ -21,9 +21,9 @@ public static class TextHistogram
             return string.Empty;
         }
 
-        double min = values[0];
-        double max = values[0];
-        foreach (double v in values)
+        var min = values[0];
+        var max = values[0];
+        foreach (var v in values)
         {
             if (v < min)
             {
@@ -36,14 +36,14 @@ public static class TextHistogram
             }
         }
 
-        double effectiveMax = min == max ? min + 1.0 : max;
+        var effectiveMax = min == max ? min + 1.0 : max;
 
-        int[] counts = new int[bucketCount];
-        double range = effectiveMax - min;
+        var counts = new int[bucketCount];
+        var range = effectiveMax - min;
 
-        foreach (double v in values)
+        foreach (var v in values)
         {
-            int bucket = (int)((v - min) / range * bucketCount);
+            var bucket = (int)((v - min) / range * bucketCount);
             if (bucket >= bucketCount)
             {
                 bucket = bucketCount - 1;
@@ -52,8 +52,8 @@ public static class TextHistogram
             counts[bucket]++;
         }
 
-        int maxCount = 0;
-        foreach (int c in counts)
+        var maxCount = 0;
+        foreach (var c in counts)
         {
             if (c > maxCount)
             {
@@ -62,24 +62,24 @@ public static class TextHistogram
         }
 
         // Determine label width for alignment.
-        string maxLabel = FormatRange(
+        var maxLabel = FormatRange(
             min + (bucketCount - 1) * range / bucketCount,
             min + bucketCount * range / bucketCount);
-        int labelWidth = maxLabel.Length;
+        var labelWidth = maxLabel.Length;
 
         StringBuilder sb = new();
-        for (int i = 0; i < bucketCount; i++)
+        for (var i = 0; i < bucketCount; i++)
         {
-            double bucketMin = min + i * range / bucketCount;
-            double bucketMax = min + (i + 1) * range / bucketCount;
-            string label = FormatRange(bucketMin, bucketMax);
+            var bucketMin = min + i * range / bucketCount;
+            var bucketMax = min + (i + 1) * range / bucketCount;
+            var label = FormatRange(bucketMin, bucketMax);
 
             sb.Append(label.PadLeft(labelWidth));
             sb.Append(" │");
 
             if (counts[i] > 0 && maxCount > 0)
             {
-                int barLen = (int)Math.Ceiling((double)counts[i] / maxCount * MaxBarWidth);
+                var barLen = (int)Math.Ceiling((double)counts[i] / maxCount * MaxBarWidth);
                 sb.Append(new string('█', barLen));
             }
 

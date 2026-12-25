@@ -14,10 +14,10 @@ internal sealed class WhereStrategy<T>(Strategy<T> source, Func<T, bool> predica
 
     internal override T Generate(ConjectureData data)
     {
-        for (int i = 0; i < MaxAttempts; i++)
+        for (var i = 0; i < MaxAttempts; i++)
         {
-            int snapshot = data.NodeCount;
-            T value = source.Generate(data);
+            var snapshot = data.NodeCount;
+            var value = source.Generate(data);
             if (predicate(value))
             {
                 return value;

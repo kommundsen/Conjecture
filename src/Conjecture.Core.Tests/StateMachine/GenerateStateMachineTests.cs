@@ -24,40 +24,40 @@ public class GenerateStateMachineTests
     [Fact]
     public void StateMachine_ReturnsStrategyOfStateMachineRun()
     {
-        Strategy<StateMachineRun<int>> strategy = Strategy.StateMachine<CounterMachine, int, string>();
+        var strategy = Strategy.StateMachine<CounterMachine, int, string>();
         Assert.NotNull(strategy);
     }
 
     [Fact]
     public void StateMachine_DefaultMaxSteps_GeneratesRun()
     {
-        Strategy<StateMachineRun<int>> strategy = Strategy.StateMachine<CounterMachine, int, string>();
-        StateMachineRun<int> run = strategy.Generate(MakeData());
+        var strategy = Strategy.StateMachine<CounterMachine, int, string>();
+        var run = strategy.Generate(MakeData());
         Assert.NotNull(run);
     }
 
     [Fact]
     public void StateMachine_WithMaxStepsBound_StepsDoNotExceedBound()
     {
-        Strategy<StateMachineRun<int>> strategy = Strategy.StateMachine<CounterMachine, int, string>(maxSteps: 3);
-        StateMachineRun<int> run = strategy.Generate(MakeData());
+        var strategy = Strategy.StateMachine<CounterMachine, int, string>(maxSteps: 3);
+        var run = strategy.Generate(MakeData());
         Assert.True(run.Steps.Count <= 3);
     }
 
     [Fact]
     public void StateMachine_WithMaxStepsZero_ProducesEmptyRun()
     {
-        Strategy<StateMachineRun<int>> strategy = Strategy.StateMachine<CounterMachine, int, string>(maxSteps: 0);
-        StateMachineRun<int> run = strategy.Generate(MakeData());
+        var strategy = Strategy.StateMachine<CounterMachine, int, string>(maxSteps: 0);
+        var run = strategy.Generate(MakeData());
         Assert.Empty(run.Steps);
     }
 
     [Fact]
     public void StateMachine_ComposesWithGenerateCompose()
     {
-        Strategy<int> derived = Strategy.Compose(ctx =>
+        var derived = Strategy.Compose(ctx =>
             ctx.Generate(Strategy.StateMachine<CounterMachine, int, string>(maxSteps: 5)).Steps.Count);
-        int count = derived.Generate(MakeData());
+        var count = derived.Generate(MakeData());
         Assert.True(count >= 0);
     }
 }

@@ -21,12 +21,12 @@ public class RuneStrategyTests
     [Fact]
     public void Runes_NeverProducesSurrogate()
     {
-        Strategy<Rune> strategy = Strategy.Runes();
-        ConjectureData data = MakeData();
+        var strategy = Strategy.Runes();
+        var data = MakeData();
 
-        for (int i = 0; i < 10_000; i++)
+        for (var i = 0; i < 10_000; i++)
         {
-            Rune value = strategy.Generate(data);
+            var value = strategy.Generate(data);
             Assert.False(
                 value.Value >= 0xD800 && value.Value <= 0xDFFF,
                 $"Surrogate codepoint U+{value.Value:X4} produced");
@@ -38,14 +38,14 @@ public class RuneStrategyTests
     [Fact]
     public void Runes_ProducesValuesAcrossPlanes()
     {
-        Strategy<Rune> strategy = Strategy.Runes();
-        ConjectureData data = MakeData(0UL);
-        bool foundBmp = false;
-        bool foundSupplementary = false;
+        var strategy = Strategy.Runes();
+        var data = MakeData(0UL);
+        var foundBmp = false;
+        var foundSupplementary = false;
 
-        for (int i = 0; i < 10_000; i++)
+        for (var i = 0; i < 10_000; i++)
         {
-            Rune value = strategy.Generate(data);
+            var value = strategy.Generate(data);
             if (value.Value <= 0xFFFF)
             {
                 foundBmp = true;
@@ -73,12 +73,12 @@ public class RuneStrategyTests
     {
         Rune min = new(0x0041);  // 'A'
         Rune max = new(0x007A);  // 'z'
-        Strategy<Rune> strategy = Strategy.Runes(min, max);
-        ConjectureData data = MakeData();
+        var strategy = Strategy.Runes(min, max);
+        var data = MakeData();
 
-        for (int i = 0; i < 1_000; i++)
+        for (var i = 0; i < 1_000; i++)
         {
-            Rune value = strategy.Generate(data);
+            var value = strategy.Generate(data);
             Assert.InRange(value.Value, min.Value, max.Value);
         }
     }
@@ -88,12 +88,12 @@ public class RuneStrategyTests
     {
         Rune min = new(0xD000);
         Rune max = new(0xE000);
-        Strategy<Rune> strategy = Strategy.Runes(min, max);
-        ConjectureData data = MakeData();
+        var strategy = Strategy.Runes(min, max);
+        var data = MakeData();
 
-        for (int i = 0; i < 10_000; i++)
+        for (var i = 0; i < 10_000; i++)
         {
-            Rune value = strategy.Generate(data);
+            var value = strategy.Generate(data);
             Assert.False(
                 value.Value >= 0xD800 && value.Value <= 0xDFFF,
                 $"Surrogate codepoint U+{value.Value:X4} produced in straddled range");
@@ -106,10 +106,10 @@ public class RuneStrategyTests
     public void Runes_MinEqualsMax_YieldsConstant()
     {
         Rune only = new(0x1F600);  // U+1F600 GRINNING FACE
-        Strategy<Rune> strategy = Strategy.Runes(only, only);
-        ConjectureData data = MakeData();
+        var strategy = Strategy.Runes(only, only);
+        var data = MakeData();
 
-        for (int i = 0; i < 20; i++)
+        for (var i = 0; i < 20; i++)
         {
             Assert.Equal(only, strategy.Generate(data));
         }
@@ -120,18 +120,18 @@ public class RuneStrategyTests
     [Fact]
     public async Task Runes_FailingProperty_ShrinksTowardRuneZero()
     {
-        Strategy<Rune> strategy = Strategy.Runes();
+        var strategy = Strategy.Runes();
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            Rune value = strategy.Generate(data);
+            var value = strategy.Generate(data);
             throw new Exception($"always fails: U+{value.Value:X4}");
         });
 
         Assert.False(result.Passed);
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        Rune shrunk = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunk = strategy.Generate(replay);
         Assert.Equal(new Rune(0), shrunk);
     }
 
@@ -140,11 +140,11 @@ public class RuneStrategyTests
     [Fact]
     public void ForRune_ResolvesAndProducesValues()
     {
-        Strategy<Rune> strategy = Strategy.For<Rune>();
+        var strategy = Strategy.For<Rune>();
 
-        for (int i = 0; i < 50; i++)
+        for (var i = 0; i < 50; i++)
         {
-            Rune value = strategy.Generate(MakeData((ulong)i));
+            var value = strategy.Generate(MakeData((ulong)i));
             Assert.False(
                 value.Value >= 0xD800 && value.Value <= 0xDFFF,
                 $"Strategy.For<Rune>() produced surrogate U+{value.Value:X4}");
@@ -165,7 +165,7 @@ public class RuneStrategyTests
     [Fact]
     public void Resolve_RuneParam_ReturnsRune()
     {
-        object[] args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(RuneParamMethod)), MakeData());
+        var args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(RuneParamMethod)), MakeData());
         Assert.IsType<Rune>(args[0]);
     }
 }

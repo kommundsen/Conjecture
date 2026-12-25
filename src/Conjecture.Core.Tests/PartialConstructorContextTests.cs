@@ -18,7 +18,7 @@ public class PartialConstructorContextTests
     {
         IGenerationContext ctx = new StubGenerationContext();
 
-        using IDisposable scope = PartialConstructorContext.Use(ctx);
+        using var scope = PartialConstructorContext.Use(ctx);
 
         Assert.Equal(ctx, PartialConstructorContext.Current);
     }
@@ -27,7 +27,7 @@ public class PartialConstructorContextTests
     public void Current_AfterUseScopeDisposed_ThrowsInvalidOperationException()
     {
         IGenerationContext ctx = new StubGenerationContext();
-        IDisposable scope = PartialConstructorContext.Use(ctx);
+        var scope = PartialConstructorContext.Use(ctx);
 
         scope.Dispose();
 
@@ -40,8 +40,8 @@ public class PartialConstructorContextTests
         IGenerationContext outer = new StubGenerationContext();
         IGenerationContext inner = new StubGenerationContext();
 
-        using IDisposable outerScope = PartialConstructorContext.Use(outer);
-        using IDisposable innerScope = PartialConstructorContext.Use(inner);
+        using var outerScope = PartialConstructorContext.Use(outer);
+        using var innerScope = PartialConstructorContext.Use(inner);
 
         Assert.Equal(inner, PartialConstructorContext.Current);
     }
@@ -52,8 +52,8 @@ public class PartialConstructorContextTests
         IGenerationContext outer = new StubGenerationContext();
         IGenerationContext inner = new StubGenerationContext();
 
-        using IDisposable outerScope = PartialConstructorContext.Use(outer);
-        IDisposable innerScope = PartialConstructorContext.Use(inner);
+        using var outerScope = PartialConstructorContext.Use(outer);
+        var innerScope = PartialConstructorContext.Use(inner);
 
         innerScope.Dispose();
 
@@ -66,7 +66,7 @@ public class PartialConstructorContextTests
         // Task is started BEFORE the scope is opened — it must not see the context
         // set later by the parent. This verifies sibling-task isolation: AsyncLocal
         // values do not flow backwards to tasks already in flight.
-        Task<bool> taskStartedBeforeScope = Task.Run(static async () =>
+        var taskStartedBeforeScope = Task.Run(static async () =>
         {
             await Task.Yield();
             try
@@ -81,9 +81,9 @@ public class PartialConstructorContextTests
         });
 
         IGenerationContext ctx = new StubGenerationContext();
-        using IDisposable scope = PartialConstructorContext.Use(ctx);
+        using var scope = PartialConstructorContext.Use(ctx);
 
-        bool threwOutsideScope = await taskStartedBeforeScope;
+        var threwOutsideScope = await taskStartedBeforeScope;
         Assert.True(threwOutsideScope);
     }
 
@@ -95,9 +95,9 @@ public class PartialConstructorContextTests
         // This test distinguishes AsyncLocal from [ThreadStatic] behaviour.
         IGenerationContext ctx = new StubGenerationContext();
 
-        using IDisposable scope = PartialConstructorContext.Use(ctx);
+        using var scope = PartialConstructorContext.Use(ctx);
 
-        IGenerationContext contextSeenInsideTask = await Task.Run(() =>
+        var contextSeenInsideTask = await Task.Run(() =>
             // Capture inside the task — no static capture so lambda is not static.
             PartialConstructorContext.Current);
 

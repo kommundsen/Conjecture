@@ -14,16 +14,16 @@ public class ShrinkQualityAdvancedTests
     [Fact]
     public async Task Shrink_FloatAboveOne_ShrinksToJustAboveOne()
     {
-        ulong largeBits = Unsafe.BitCast<double, ulong>(1e200);
+        var largeBits = Unsafe.BitCast<double, ulong>(1e200);
         IRNode[] nodes = [IRNode.ForFloat64(largeBits, 0UL, ulong.MaxValue)];
 
         static Status FloatAboveOne(IReadOnlyList<IRNode> ns)
         {
-            ConjectureData data = ConjectureData.ForRecord(ns);
+            var data = ConjectureData.ForRecord(ns);
             try
             {
-                ulong raw = data.NextFloat64(0UL, ulong.MaxValue);
-                double v = Unsafe.BitCast<ulong, double>(raw);
+                var raw = data.NextFloat64(0UL, ulong.MaxValue);
+                var v = Unsafe.BitCast<ulong, double>(raw);
                 return v > 1.0 ? Status.Interesting : Status.Valid;
             }
             catch
@@ -32,11 +32,11 @@ public class ShrinkQualityAdvancedTests
             }
         }
 
-        (IReadOnlyList<IRNode> result, int _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(FloatAboveOne(n)));
 
-        ulong resultBits = result[0].Value;
-        double resultValue = Unsafe.BitCast<ulong, double>(resultBits);
+        var resultBits = result[0].Value;
+        var resultValue = Unsafe.BitCast<ulong, double>(resultBits);
 
         Assert.Equal(Status.Interesting, FloatAboveOne(result));
         Assert.False(double.IsNaN(resultValue), "Shrunken float must not be NaN.");
@@ -65,12 +65,12 @@ public class ShrinkQualityAdvancedTests
 
         static Status ContainsError(IReadOnlyList<IRNode> ns)
         {
-            ConjectureData data = ConjectureData.ForRecord(ns);
+            var data = ConjectureData.ForRecord(ns);
             try
             {
-                int length = (int)data.NextStringLength(0, 20);
-                char[] chars = new char[length];
-                for (int i = 0; i < length; i++)
+                var length = (int)data.NextStringLength(0, 20);
+                var chars = new char[length];
+                for (var i = 0; i < length; i++)
                 {
                     chars[i] = (char)data.NextStringChar(32, 126);
                 }
@@ -82,13 +82,13 @@ public class ShrinkQualityAdvancedTests
             }
         }
 
-        (IReadOnlyList<IRNode> result, int _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(ContainsError(n)));
 
-        ConjectureData replay = ConjectureData.ForRecord(result);
-        int shrunkenLength = (int)replay.NextStringLength(0, 20);
-        char[] shrunkenChars = new char[shrunkenLength];
-        for (int i = 0; i < shrunkenLength; i++)
+        var replay = ConjectureData.ForRecord(result);
+        var shrunkenLength = (int)replay.NextStringLength(0, 20);
+        var shrunkenChars = new char[shrunkenLength];
+        for (var i = 0; i < shrunkenLength; i++)
         {
             shrunkenChars[i] = (char)replay.NextStringChar(32, 126);
         }
@@ -113,12 +113,12 @@ public class ShrinkQualityAdvancedTests
 
         static Status SumOver100(IReadOnlyList<IRNode> ns)
         {
-            ConjectureData data = ConjectureData.ForRecord(ns);
+            var data = ConjectureData.ForRecord(ns);
             try
             {
-                int size = (int)data.NextInteger(0, 10);
+                var size = (int)data.NextInteger(0, 10);
                 ulong sum = 0;
-                for (int i = 0; i < size; i++)
+                for (var i = 0; i < size; i++)
                 {
                     sum += data.NextInteger(0, 200);
                 }
@@ -130,13 +130,13 @@ public class ShrinkQualityAdvancedTests
             }
         }
 
-        (IReadOnlyList<IRNode> result, int _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(SumOver100(n)));
 
-        ConjectureData replay = ConjectureData.ForRecord(result);
-        int shrunkenSize = (int)replay.NextInteger(0, 10);
+        var replay = ConjectureData.ForRecord(result);
+        var shrunkenSize = (int)replay.NextInteger(0, 10);
         ulong shrunkenSum = 0;
-        for (int i = 0; i < shrunkenSize; i++)
+        for (var i = 0; i < shrunkenSize; i++)
         {
             shrunkenSum += replay.NextInteger(0, 200);
         }
@@ -160,11 +160,11 @@ public class ShrinkQualityAdvancedTests
 
         static Status AGreaterThanB(IReadOnlyList<IRNode> ns)
         {
-            ConjectureData data = ConjectureData.ForRecord(ns);
+            var data = ConjectureData.ForRecord(ns);
             try
             {
-                ulong a = data.NextInteger(0, 200);
-                ulong b = data.NextInteger(0, 200);
+                var a = data.NextInteger(0, 200);
+                var b = data.NextInteger(0, 200);
                 return a > b ? Status.Interesting : Status.Valid;
             }
             catch
@@ -173,7 +173,7 @@ public class ShrinkQualityAdvancedTests
             }
         }
 
-        (IReadOnlyList<IRNode> result, int _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(AGreaterThanB(n)));
 
         Assert.Equal(Status.Interesting, AGreaterThanB(result));
@@ -200,15 +200,15 @@ public class ShrinkQualityAdvancedTests
 
         static Status InnerSumOver3(IReadOnlyList<IRNode> ns)
         {
-            ConjectureData data = ConjectureData.ForRecord(ns);
+            var data = ConjectureData.ForRecord(ns);
             try
             {
-                int outerSize = (int)data.NextInteger(0, 5);
-                for (int i = 0; i < outerSize; i++)
+                var outerSize = (int)data.NextInteger(0, 5);
+                for (var i = 0; i < outerSize; i++)
                 {
-                    int innerSize = (int)data.NextInteger(0, 5);
+                    var innerSize = (int)data.NextInteger(0, 5);
                     ulong innerSum = 0;
-                    for (int j = 0; j < innerSize; j++)
+                    for (var j = 0; j < innerSize; j++)
                     {
                         innerSum += data.NextInteger(0, 10);
                     }
@@ -225,14 +225,14 @@ public class ShrinkQualityAdvancedTests
             }
         }
 
-        (IReadOnlyList<IRNode> result, int _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(InnerSumOver3(n)));
 
-        ConjectureData replay = ConjectureData.ForRecord(result);
-        int outerSize = (int)replay.NextInteger(0, 5);
-        int firstInnerSize = (int)replay.NextInteger(0, 5);
+        var replay = ConjectureData.ForRecord(result);
+        var outerSize = (int)replay.NextInteger(0, 5);
+        var firstInnerSize = (int)replay.NextInteger(0, 5);
         ulong firstInnerSum = 0;
-        for (int i = 0; i < firstInnerSize; i++)
+        for (var i = 0; i < firstInnerSize; i++)
         {
             firstInnerSum += replay.NextInteger(0, 10);
         }

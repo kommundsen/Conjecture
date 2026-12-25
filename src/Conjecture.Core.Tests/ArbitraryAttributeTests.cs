@@ -31,7 +31,7 @@ public class ArbitraryAttributeTests
     [Fact]
     public void ArbitraryAttribute_TargetsClassAndStruct()
     {
-        AttributeUsageAttribute usage = typeof(ArbitraryAttribute)
+        var usage = typeof(ArbitraryAttribute)
             .GetCustomAttributes(typeof(AttributeUsageAttribute), inherit: false)
             .Cast<AttributeUsageAttribute>()
             .Single();
@@ -43,7 +43,7 @@ public class ArbitraryAttributeTests
     [Fact]
     public void ArbitraryAttribute_DoesNotAllowMultiple()
     {
-        AttributeUsageAttribute usage = typeof(ArbitraryAttribute)
+        var usage = typeof(ArbitraryAttribute)
             .GetCustomAttributes(typeof(AttributeUsageAttribute), inherit: false)
             .Cast<AttributeUsageAttribute>()
             .Single();
@@ -54,7 +54,7 @@ public class ArbitraryAttributeTests
     [Fact]
     public void ArbitraryAttribute_IsMarker_NoConstructorParameters()
     {
-        System.Reflection.ConstructorInfo[] ctors = typeof(ArbitraryAttribute)
+        var ctors = typeof(ArbitraryAttribute)
             .GetConstructors();
 
         Assert.Single(ctors);
@@ -64,7 +64,7 @@ public class ArbitraryAttributeTests
     [Fact]
     public void ArbitraryAttribute_CanApplyToRecord()
     {
-        ArbitraryAttribute[] attrs = typeof(AnnotatedRecord)
+        var attrs = typeof(AnnotatedRecord)
             .GetCustomAttributes(typeof(ArbitraryAttribute), inherit: false)
             .Cast<ArbitraryAttribute>()
             .ToArray();
@@ -75,7 +75,7 @@ public class ArbitraryAttributeTests
     [Fact]
     public void ArbitraryAttribute_CanApplyToClass()
     {
-        ArbitraryAttribute[] attrs = typeof(AnnotatedClass)
+        var attrs = typeof(AnnotatedClass)
             .GetCustomAttributes(typeof(ArbitraryAttribute), inherit: false)
             .Cast<ArbitraryAttribute>()
             .ToArray();
@@ -86,7 +86,7 @@ public class ArbitraryAttributeTests
     [Fact]
     public void ArbitraryAttribute_CanApplyToStruct()
     {
-        ArbitraryAttribute[] attrs = typeof(AnnotatedStruct)
+        var attrs = typeof(AnnotatedStruct)
             .GetCustomAttributes(typeof(ArbitraryAttribute), inherit: false)
             .Cast<ArbitraryAttribute>()
             .ToArray();

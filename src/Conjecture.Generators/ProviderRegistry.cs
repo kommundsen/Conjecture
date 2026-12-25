@@ -21,7 +21,7 @@ internal static class ProviderRegistry
     /// </summary>
     internal static ImmutableDictionary<string, string> Build(Compilation compilation)
     {
-        INamedTypeSymbol? openInterface =
+        var openInterface =
             compilation.GetTypeByMetadataName("Conjecture.Core.IStrategyProvider`1");
 
         if (openInterface is null)
@@ -29,12 +29,12 @@ internal static class ProviderRegistry
             return ImmutableDictionary<string, string>.Empty;
         }
 
-        ImmutableDictionary<string, string>.Builder builder =
+        var builder =
             ImmutableDictionary.CreateBuilder<string, string>(StringComparer.Ordinal);
 
         CollectFromNamespace(compilation.Assembly.GlobalNamespace, openInterface, builder);
 
-        foreach (MetadataReference reference in compilation.References)
+        foreach (var reference in compilation.References)
         {
             if (compilation.GetAssemblyOrModuleSymbol(reference) is IAssemblySymbol assembly)
             {
@@ -50,7 +50,7 @@ internal static class ProviderRegistry
         INamedTypeSymbol openInterface,
         ImmutableDictionary<string, string>.Builder builder)
     {
-        foreach (INamedTypeSymbol type in ns.GetTypeMembers())
+        foreach (var type in ns.GetTypeMembers())
         {
             if (!type.Name.EndsWith("Arbitrary", StringComparison.Ordinal))
             {
@@ -62,7 +62,7 @@ internal static class ProviderRegistry
                 continue;
             }
 
-            foreach (INamedTypeSymbol iface in type.AllInterfaces)
+            foreach (var iface in type.AllInterfaces)
             {
                 if (!iface.IsGenericType)
                 {
@@ -74,9 +74,9 @@ internal static class ProviderRegistry
                     continue;
                 }
 
-                ITypeSymbol targetType = iface.TypeArguments[0];
-                string targetFqn = targetType.ToDisplayString(TypeModelExtractor.TypeNameFormat);
-                string providerFqn = type.ToDisplayString(TypeModelExtractor.TypeNameFormat);
+                var targetType = iface.TypeArguments[0];
+                var targetFqn = targetType.ToDisplayString(TypeModelExtractor.TypeNameFormat);
+                var providerFqn = type.ToDisplayString(TypeModelExtractor.TypeNameFormat);
 
                 if (!builder.ContainsKey(targetFqn))
                 {
@@ -87,7 +87,7 @@ internal static class ProviderRegistry
             }
         }
 
-        foreach (INamespaceSymbol subNamespace in ns.GetNamespaceMembers())
+        foreach (var subNamespace in ns.GetNamespaceMembers())
         {
             CollectFromNamespace(subNamespace, openInterface, builder);
         }

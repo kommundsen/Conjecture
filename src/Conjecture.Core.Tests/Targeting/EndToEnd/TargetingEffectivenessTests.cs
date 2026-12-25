@@ -31,15 +31,15 @@ public class TargetingEffectivenessTests
                 TargetingProportion = 0.9,
             };
 
-            TestRunResult targetingResult = await TestRunner.Run(targetingSettings, data =>
+            var targetingResult = await TestRunner.Run(targetingSettings, data =>
             {
-                List<int> xs = ListStrategy.Generate(data);
+                var xs = ListStrategy.Generate(data);
                 Target.Maximize(xs.Count);
             });
 
             targetingTotal += targetingResult.TargetingScores!["default"];
 
-            int baselineMax = 0;
+            var baselineMax = 0;
             ConjectureSettings baselineSettings = new()
             {
                 MaxExamples = 5,
@@ -49,7 +49,7 @@ public class TargetingEffectivenessTests
 
             await TestRunner.Run(baselineSettings, data =>
             {
-                List<int> xs = ListStrategy.Generate(data);
+                var xs = ListStrategy.Generate(data);
                 baselineMax = Math.Max(baselineMax, xs.Count);
             });
 
@@ -73,9 +73,9 @@ public class TargetingEffectivenessTests
             TargetingProportion = 0.5,
         };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            List<int> xs = ListStrategy.Generate(data);
+            var xs = ListStrategy.Generate(data);
             Target.Minimize(xs.Count);
         });
 
@@ -90,8 +90,8 @@ public class TargetingEffectivenessTests
         // Bug triggered only when xs.Count >= 99 (≈2% per draw from {0..100}).
         // Targeting: 9 gen + 81 targeting steps → climbs to 99+ reliably.
         // Random: 10 examples at 2% → finds in ≈18% of seeds on average.
-        int targetingFinds = 0;
-        int randomFinds = 0;
+        var targetingFinds = 0;
+        var randomFinds = 0;
 
         for (ulong seed = 0; seed < 10; seed++)
         {
@@ -103,9 +103,9 @@ public class TargetingEffectivenessTests
                 TargetingProportion = 0.9,
             };
 
-            TestRunResult targetingResult = await TestRunner.Run(targetingSettings, data =>
+            var targetingResult = await TestRunner.Run(targetingSettings, data =>
             {
-                List<int> xs = ListStrategy.Generate(data);
+                var xs = ListStrategy.Generate(data);
                 Target.Maximize(xs.Count);
                 if (xs.Count >= 99)
                 {
@@ -125,9 +125,9 @@ public class TargetingEffectivenessTests
                 Targeting = false,
             };
 
-            TestRunResult randomResult = await TestRunner.Run(randomSettings, data =>
+            var randomResult = await TestRunner.Run(randomSettings, data =>
             {
-                List<int> xs = ListStrategy.Generate(data);
+                var xs = ListStrategy.Generate(data);
                 if (xs.Count >= 99)
                 {
                     throw new InvalidOperationException("xs too large");
@@ -157,9 +157,9 @@ public class TargetingEffectivenessTests
             TargetingProportion = 0.5,
         };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            List<int> xs = ListStrategy.Generate(data);
+            var xs = ListStrategy.Generate(data);
             Target.Maximize(xs.Count);
             if (xs.Count > 50)
             {
@@ -180,9 +180,9 @@ public class TargetingEffectivenessTests
             TargetingProportion = settings.TargetingProportion,
         };
 
-        TestRunResult replayResult = await TestRunner.Run(replaySettings, data =>
+        var replayResult = await TestRunner.Run(replaySettings, data =>
         {
-            List<int> xs = ListStrategy.Generate(data);
+            var xs = ListStrategy.Generate(data);
             Target.Maximize(xs.Count);
             if (xs.Count > 50)
             {

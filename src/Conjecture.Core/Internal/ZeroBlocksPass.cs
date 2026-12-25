@@ -12,13 +12,13 @@ internal sealed class ZeroBlocksPass : IShrinkPass
 
     public async ValueTask<bool> TryReduce(ShrinkState state)
     {
-        bool progress = false;
+        var progress = false;
         // Right-to-left: early-drawn nodes (low indices) survive zeroing last, so they
         // remain non-minimum when later passes try to shrink the length/count node that
         // controls how many of them are consumed. This is essential for collection shrinking.
-        for (int i = state.Nodes.Count - 1; i >= 0; i--)
+        for (var i = state.Nodes.Count - 1; i >= 0; i--)
         {
-            IRNode node = state.Nodes[i];
+            var node = state.Nodes[i];
             if (!node.IsIntegerLike)
             {
                 continue;
@@ -29,7 +29,7 @@ internal sealed class ZeroBlocksPass : IShrinkPass
                 continue;
             }
 
-            IRNode[] candidate = ShrinkHelper.Replace(state.Nodes, i, node.WithValue(node.Min));
+            var candidate = ShrinkHelper.Replace(state.Nodes, i, node.WithValue(node.Min));
             if (await state.TryUpdate(candidate))
             {
                 progress = true;

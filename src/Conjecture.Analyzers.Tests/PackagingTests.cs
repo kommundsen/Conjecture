@@ -33,9 +33,9 @@ public sealed class PackagingTests
     [Fact]
     public void AnalyzersCsproj_TargetsNetstandard20()
     {
-        XDocument doc = LoadCsproj(AnalyzersCsproj());
+        var doc = LoadCsproj(AnalyzersCsproj());
 
-        string? tfm = GetProperty(doc, "TargetFramework");
+        var tfm = GetProperty(doc, "TargetFramework");
 
         Assert.Equal("netstandard2.0", tfm);
     }
@@ -43,9 +43,9 @@ public sealed class PackagingTests
     [Fact]
     public void AnalyzersCsproj_IsRoslynComponentTrue()
     {
-        XDocument doc = LoadCsproj(AnalyzersCsproj());
+        var doc = LoadCsproj(AnalyzersCsproj());
 
-        string? value = GetProperty(doc, "IsRoslynComponent");
+        var value = GetProperty(doc, "IsRoslynComponent");
 
         Assert.Equal("true", value, ignoreCase: true);
     }
@@ -53,9 +53,9 @@ public sealed class PackagingTests
     [Fact]
     public void AnalyzersCsproj_IncludeBuildOutputFalse()
     {
-        XDocument doc = LoadCsproj(AnalyzersCsproj());
+        var doc = LoadCsproj(AnalyzersCsproj());
 
-        string? value = GetProperty(doc, "IncludeBuildOutput");
+        var value = GetProperty(doc, "IncludeBuildOutput");
 
         Assert.Equal("false", value, ignoreCase: true);
     }
@@ -66,17 +66,17 @@ public sealed class PackagingTests
     [InlineData("Conjecture.MSTest")]
     public void AdapterProject_DoesNotReferenceAnalyzersWithoutPrivateAssets(string projectName)
     {
-        XDocument doc = LoadCsproj(AdapterCsproj(projectName));
+        var doc = LoadCsproj(AdapterCsproj(projectName));
 
         // Any ProjectReference to Conjecture.Analyzers must have PrivateAssets="all"
-        IEnumerable<XElement> analyzerRefs = doc
+        var analyzerRefs = doc
             .Descendants("ProjectReference")
             .Where(e => (string?)e.Attribute("Include") is string inc &&
                         inc.Contains("Conjecture.Analyzers"));
 
-        foreach (XElement refEl in analyzerRefs)
+        foreach (var refEl in analyzerRefs)
         {
-            string? privateAssets = (string?)refEl.Attribute("PrivateAssets")
+            var privateAssets = (string?)refEl.Attribute("PrivateAssets")
                 ?? refEl.Element("PrivateAssets")?.Value;
             Assert.Equal("all", privateAssets, ignoreCase: true);
         }

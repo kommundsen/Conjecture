@@ -16,12 +16,12 @@ public class TimeOnlyStrategyTests
     {
         TimeOnly min = new(6, 0, 0);
         TimeOnly max = new(18, 0, 0);
-        Strategy<TimeOnly> strategy = Strategy.TimeOnlyValues(min, max);
-        ConjectureData data = MakeData();
+        var strategy = Strategy.TimeOnlyValues(min, max);
+        var data = MakeData();
 
-        for (int i = 0; i < 1000; i++)
+        for (var i = 0; i < 1000; i++)
         {
-            TimeOnly value = strategy.Generate(data);
+            var value = strategy.Generate(data);
             Assert.InRange(value, min, max);
         }
     }
@@ -29,10 +29,10 @@ public class TimeOnlyStrategyTests
     [Fact]
     public void TimeOnlyValues_DefaultRange_DoesNotThrow()
     {
-        Strategy<TimeOnly> strategy = Strategy.TimeOnlyValues();
-        ConjectureData data = MakeData();
+        var strategy = Strategy.TimeOnlyValues();
+        var data = MakeData();
 
-        for (int i = 0; i < 100; i++)
+        for (var i = 0; i < 100; i++)
         {
             _ = strategy.Generate(data);
         }
@@ -42,10 +42,10 @@ public class TimeOnlyStrategyTests
     public void TimeOnlyValues_MinEqualsMax_ReturnsConstant()
     {
         TimeOnly t = new(14, 30, 0);
-        Strategy<TimeOnly> strategy = Strategy.TimeOnlyValues(t, t);
-        ConjectureData data = MakeData();
+        var strategy = Strategy.TimeOnlyValues(t, t);
+        var data = MakeData();
 
-        for (int i = 0; i < 20; i++)
+        for (var i = 0; i < 20; i++)
         {
             Assert.Equal(t, strategy.Generate(data));
         }

@@ -86,7 +86,7 @@ public class StateMachineBenchmarks
     [Benchmark]
     public StateMachineRun<int> StateMachineGeneration_Passing()
     {
-        ConjectureData data = ConjectureData.ForGeneration(rng.Split());
+        var data = ConjectureData.ForGeneration(rng.Split());
         return passingStrategy.Generate(data);
     }
 
@@ -94,7 +94,7 @@ public class StateMachineBenchmarks
     [Benchmark]
     public bool StateMachineGeneration_Failing()
     {
-        ConjectureData data = ConjectureData.ForGeneration(rng.Split());
+        var data = ConjectureData.ForGeneration(rng.Split());
         try
         {
             failingShortStrategy.Generate(data);

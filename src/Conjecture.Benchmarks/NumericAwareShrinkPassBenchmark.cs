@@ -39,7 +39,7 @@ public class NumericAwareShrinkPassBenchmarks
     {
         await TestRunner.Run(settings, data =>
         {
-            string s = Strategy.Strings(minLength: 10, maxLength: 10).Generate(data);
+            var s = Strategy.Strings(minLength: 10, maxLength: 10).Generate(data);
             if (s.Contains('z')) { throw new Exception("fail"); }
         });
     }
@@ -54,10 +54,10 @@ public class NumericAwareShrinkPassBenchmarks
     [Benchmark]
     public async Task ShrinkNumericString()
     {
-        Strategy<string> strategy = Strategy.NumericStrings(minDigits: 1, maxDigits: 4);
+        var strategy = Strategy.NumericStrings(minDigits: 1, maxDigits: 4);
         await TestRunner.Run(settings, data =>
         {
-            string s = strategy.Generate(data);
+            var s = strategy.Generate(data);
             if (s.Length > 0 && s[^1] > '0') { throw new Exception("fail"); }
         });
     }

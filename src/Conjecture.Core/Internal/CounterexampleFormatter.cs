@@ -11,7 +11,7 @@ internal static class CounterexampleFormatter
     internal static string Format(IEnumerable<(string name, object value)> parameters, ulong seed)
     {
         StringBuilder sb = new();
-        foreach ((string name, object value) in parameters)
+        foreach ((var name, var value) in parameters)
         {
             sb.AppendLine($"{name} = {value}");
         }
@@ -25,7 +25,7 @@ internal static class CounterexampleFormatter
         StringBuilder sb = new();
         sb.AppendLine($"Falsifying example found after {exampleCount} examples");
         sb.AppendLine($"Shrunk {shrinkCount} times from original");
-        foreach ((string name, object value) in parameters)
+        foreach ((var name, var value) in parameters)
         {
             sb.AppendLine($"{name} = {FormatValue(value)}");
         }
@@ -45,7 +45,7 @@ internal static class CounterexampleFormatter
     {
         StringBuilder sb = new();
         sb.AppendLine($"Falsifying example found after {exampleCount} examples (shrunk {shrinkCount} times)");
-        foreach ((string name, object value) in originalParameters)
+        foreach ((var name, var value) in originalParameters)
         {
             sb.AppendLine($"{name} = {FormatValue(value)}");
         }
@@ -53,7 +53,7 @@ internal static class CounterexampleFormatter
         if (shrinkCount > 0)
         {
             sb.AppendLine("Minimal counterexample:");
-            foreach ((string name, object value) in shrunkParameters)
+            foreach ((var name, var value) in shrunkParameters)
             {
                 sb.AppendLine($"{name} = {FormatValue(value)}");
             }
@@ -68,7 +68,7 @@ internal static class CounterexampleFormatter
     {
         StringBuilder sb = new();
         sb.AppendLine("Explicit example failed:");
-        foreach ((string name, object? value) in parameters)
+        foreach ((var name, var value) in parameters)
         {
             sb.AppendLine($"  {name} = {FormatValue(value)}");
         }
@@ -85,7 +85,7 @@ internal static class CounterexampleFormatter
         }
 
         sb.AppendLine("Target scores:");
-        foreach (string label in scores.Keys.OrderBy(k => k, StringComparer.Ordinal))
+        foreach (var label in scores.Keys.OrderBy(k => k, StringComparer.Ordinal))
         {
             sb.AppendLine($"  {label} = {scores[label].ToString("F4", CultureInfo.InvariantCulture)}");
         }
@@ -104,7 +104,7 @@ internal static class CounterexampleFormatter
             return "null";
         }
 
-        Func<object, string>? fmt = FormatterRegistry.GetUntyped(value.GetType());
+        var fmt = FormatterRegistry.GetUntyped(value.GetType());
         return fmt is not null ? fmt(value) : value.ToString() ?? "null";
     }
 }

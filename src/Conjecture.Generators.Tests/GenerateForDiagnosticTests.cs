@@ -17,7 +17,7 @@ public sealed class GenerateForDiagnosticTests
     [Fact]
     public void InterfaceTypeArgument_EmitsCon310()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             public interface IShape { }
@@ -27,7 +27,7 @@ public sealed class GenerateForDiagnosticTests
             }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
+        var diagnostics = GetGeneratorDiagnostics(source);
 
         Assert.Contains(diagnostics, d => d.Id == DiagnosticDescriptors.Con310.Id);
     }
@@ -35,7 +35,7 @@ public sealed class GenerateForDiagnosticTests
     [Fact]
     public void InterfaceTypeArgument_Con310IsError()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             public interface IShape { }
@@ -45,8 +45,8 @@ public sealed class GenerateForDiagnosticTests
             }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
-        Diagnostic? con310 = diagnostics.FirstOrDefault(d => d.Id == DiagnosticDescriptors.Con310.Id);
+        var diagnostics = GetGeneratorDiagnostics(source);
+        var con310 = diagnostics.FirstOrDefault(d => d.Id == DiagnosticDescriptors.Con310.Id);
 
         Assert.NotNull(con310);
         Assert.Equal(DiagnosticSeverity.Error, con310.Severity);
@@ -55,7 +55,7 @@ public sealed class GenerateForDiagnosticTests
     [Fact]
     public void InterfaceTypeArgument_NoCodeGenerated()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             public interface IShape { }
@@ -65,9 +65,9 @@ public sealed class GenerateForDiagnosticTests
             }
             """;
 
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(source);
+        (var trees, _, _) = RunGenerator(source);
 
-        bool hasRegistry = trees.Any(
+        var hasRegistry = trees.Any(
             t => t.FilePath.EndsWith("GenerateForRegistry.g.cs", StringComparison.OrdinalIgnoreCase));
         Assert.False(hasRegistry);
     }
@@ -75,7 +75,7 @@ public sealed class GenerateForDiagnosticTests
     [Fact]
     public void InterfaceTypeArgument_DiagnosticPointsToCallSite()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             public interface IShape { }
@@ -85,8 +85,8 @@ public sealed class GenerateForDiagnosticTests
             }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
-        Diagnostic? con310 = diagnostics.FirstOrDefault(d => d.Id == DiagnosticDescriptors.Con310.Id);
+        var diagnostics = GetGeneratorDiagnostics(source);
+        var con310 = diagnostics.FirstOrDefault(d => d.Id == DiagnosticDescriptors.Con310.Id);
 
         Assert.NotNull(con310);
         Assert.NotEqual(Location.None, con310.Location);
@@ -97,7 +97,7 @@ public sealed class GenerateForDiagnosticTests
     [Fact]
     public void AbstractTypeWithNoArbitrarySubtypes_EmitsCon311()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             public abstract class AbstractBase { }
@@ -108,7 +108,7 @@ public sealed class GenerateForDiagnosticTests
             }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
+        var diagnostics = GetGeneratorDiagnostics(source);
 
         Assert.Contains(diagnostics, d => d.Id == DiagnosticDescriptors.Con311.Id);
     }
@@ -116,7 +116,7 @@ public sealed class GenerateForDiagnosticTests
     [Fact]
     public void AbstractTypeWithNoArbitrarySubtypes_Con311IsError()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             public abstract class AbstractBase { }
@@ -127,8 +127,8 @@ public sealed class GenerateForDiagnosticTests
             }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
-        Diagnostic? con311 = diagnostics.FirstOrDefault(d => d.Id == DiagnosticDescriptors.Con311.Id);
+        var diagnostics = GetGeneratorDiagnostics(source);
+        var con311 = diagnostics.FirstOrDefault(d => d.Id == DiagnosticDescriptors.Con311.Id);
 
         Assert.NotNull(con311);
         Assert.Equal(DiagnosticSeverity.Error, con311.Severity);
@@ -137,7 +137,7 @@ public sealed class GenerateForDiagnosticTests
     [Fact]
     public void AbstractTypeWithNoArbitrarySubtypes_DiagnosticPointsToCallSite()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             public abstract class AbstractBase { }
@@ -148,8 +148,8 @@ public sealed class GenerateForDiagnosticTests
             }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
-        Diagnostic? con311 = diagnostics.FirstOrDefault(d => d.Id == DiagnosticDescriptors.Con311.Id);
+        var diagnostics = GetGeneratorDiagnostics(source);
+        var con311 = diagnostics.FirstOrDefault(d => d.Id == DiagnosticDescriptors.Con311.Id);
 
         Assert.NotNull(con311);
         Assert.NotEqual(Location.None, con311.Location);
@@ -160,7 +160,7 @@ public sealed class GenerateForDiagnosticTests
     [Fact]
     public void ConcreteTypeWithNoArbitraryAndNoProvider_EmitsCon312()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             public class Order { public int Id { get; set; } }
@@ -170,7 +170,7 @@ public sealed class GenerateForDiagnosticTests
             }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
+        var diagnostics = GetGeneratorDiagnostics(source);
 
         Assert.Contains(diagnostics, d => d.Id == DiagnosticDescriptors.Con312.Id);
     }
@@ -178,7 +178,7 @@ public sealed class GenerateForDiagnosticTests
     [Fact]
     public void ConcreteTypeWithNoArbitraryAndNoProvider_Con312IsError()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             public class Order { public int Id { get; set; } }
@@ -188,8 +188,8 @@ public sealed class GenerateForDiagnosticTests
             }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
-        Diagnostic? con312 = diagnostics.FirstOrDefault(d => d.Id == DiagnosticDescriptors.Con312.Id);
+        var diagnostics = GetGeneratorDiagnostics(source);
+        var con312 = diagnostics.FirstOrDefault(d => d.Id == DiagnosticDescriptors.Con312.Id);
 
         Assert.NotNull(con312);
         Assert.Equal(DiagnosticSeverity.Error, con312.Severity);
@@ -198,7 +198,7 @@ public sealed class GenerateForDiagnosticTests
     [Fact]
     public void ConcreteTypeWithNoArbitraryAndNoProvider_DiagnosticPointsToCallSite()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             public class Order { public int Id { get; set; } }
@@ -208,8 +208,8 @@ public sealed class GenerateForDiagnosticTests
             }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
-        Diagnostic? con312 = diagnostics.FirstOrDefault(d => d.Id == DiagnosticDescriptors.Con312.Id);
+        var diagnostics = GetGeneratorDiagnostics(source);
+        var con312 = diagnostics.FirstOrDefault(d => d.Id == DiagnosticDescriptors.Con312.Id);
 
         Assert.NotNull(con312);
         Assert.NotEqual(Location.None, con312.Location);
@@ -220,7 +220,7 @@ public sealed class GenerateForDiagnosticTests
     [Fact]
     public void ArbitraryDecoratedType_ProducesNoCon310Con311Con312()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public partial record Order(int Id, string Name);
@@ -230,7 +230,7 @@ public sealed class GenerateForDiagnosticTests
             }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
+        var diagnostics = GetGeneratorDiagnostics(source);
 
         Assert.DoesNotContain(diagnostics, d => d.Id == DiagnosticDescriptors.Con310.Id);
         Assert.DoesNotContain(diagnostics, d => d.Id == DiagnosticDescriptors.Con311.Id);
@@ -240,7 +240,7 @@ public sealed class GenerateForDiagnosticTests
     [Fact]
     public void ArbitraryDecoratedType_RegistryEntryEmitted()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public partial record Order(int Id, string Name);
@@ -250,9 +250,9 @@ public sealed class GenerateForDiagnosticTests
             }
             """;
 
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(source);
+        (var trees, _, _) = RunGenerator(source);
 
-        bool hasRegistry = trees.Any(
+        var hasRegistry = trees.Any(
             t => t.FilePath.EndsWith("GenerateForRegistry.g.cs", StringComparison.OrdinalIgnoreCase));
         Assert.True(hasRegistry);
     }
@@ -262,7 +262,7 @@ public sealed class GenerateForDiagnosticTests
     [Fact]
     public void AbstractTypeWithNestedArbitrarySubtype_NoCon311()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             using System.Threading;
 
@@ -285,8 +285,8 @@ public sealed class GenerateForDiagnosticTests
             }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
-        Diagnostic? con311 = diagnostics.FirstOrDefault(d => d.Id == DiagnosticDescriptors.Con311.Id);
+        var diagnostics = GetGeneratorDiagnostics(source);
+        var con311 = diagnostics.FirstOrDefault(d => d.Id == DiagnosticDescriptors.Con311.Id);
 
         Assert.Null(con311);
     }
@@ -295,14 +295,14 @@ public sealed class GenerateForDiagnosticTests
 
     private static ImmutableArray<Diagnostic> GetGeneratorDiagnostics(string source)
     {
-        (_, _, ImmutableArray<Diagnostic> diagnostics) = RunGenerator(source);
+        (_, _, var diagnostics) = RunGenerator(source);
         return diagnostics;
     }
 
     private static (ImmutableArray<SyntaxTree> GeneratedTrees, Compilation Output, ImmutableArray<Diagnostic> GeneratorDiagnostics) RunGenerator(string source)
     {
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
-        CSharpCompilation inputCompilation = CSharpCompilation.Create(
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var inputCompilation = CSharpCompilation.Create(
             assemblyName: "TestAssembly",
             syntaxTrees: [CSharpSyntaxTree.ParseText(source)],
             references:
@@ -317,7 +317,7 @@ public sealed class GenerateForDiagnosticTests
                 nullableContextOptions: NullableContextOptions.Enable));
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new GenerateForGenerator());
-        GeneratorDriverRunResult result = driver.RunGenerators(inputCompilation).GetRunResult();
+        var result = driver.RunGenerators(inputCompilation).GetRunResult();
 
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);
         return (result.GeneratedTrees, outputCompilation, result.Diagnostics);

@@ -29,7 +29,7 @@ public class HillClimberLoggingTests
     private static Task<(Status, IReadOnlyDictionary<string, double>)> EvalByValue(
         IReadOnlyList<IRNode> nodes)
     {
-        double score = (double)nodes[0].Value;
+        var score = (double)nodes[0].Value;
         return Task.FromResult<(Status, IReadOnlyDictionary<string, double>)>(
             (Status.Valid, new Dictionary<string, double> { ["score"] = score }));
     }
@@ -47,7 +47,7 @@ public class HillClimberLoggingTests
     [Fact]
     public async Task Climb_WithNullLogger_DoesNotThrow()
     {
-        (IReadOnlyList<IRNode> result, double finalScore) =
+        (var result, var finalScore) =
             await HillClimber.Climb(SingleIntNode(5UL), 5.0, "score", EvalByValue, budget: 4);
 
         Assert.True(finalScore >= 5.0);

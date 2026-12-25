@@ -33,12 +33,12 @@ public class InfrastructureSelfTests
     [Property(MaxExamples = 30)]
     public void DatabaseRoundTrip_SaveThenLoad_ReturnsSameBuffer([From<RandomBuffer>] byte[] buffer)
     {
-        string tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        var tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         try
         {
             using ExampleDatabase db = new(Path.Combine(tempDir, "conjecture.db"));
             db.Save("key", buffer);
-            IReadOnlyList<byte[]> loaded = db.Load("key");
+            var loaded = db.Load("key");
             Assert.Single(loaded);
             Assert.Equal(buffer, loaded[0]);
         }
@@ -71,17 +71,17 @@ public class InfrastructureSelfTests
 
         static void Predicate(ConjectureData data)
         {
-            ulong v = data.NextInteger(0, 1000);
+            var v = data.NextInteger(0, 1000);
             if (v > 10)
             {
                 throw new InvalidOperationException("too big");
             }
         }
 
-        TestRunResult result = await TestRunner.Run(settings, Predicate);
+        var result = await TestRunner.Run(settings, Predicate);
         Assert.False(result.Passed);
 
-        (IReadOnlyList<IRNode> _, int independentCount) = await ShrinkEngine.ShrinkAsync(
+        (var _, var independentCount) = await ShrinkEngine.ShrinkAsync(
             result.OriginalCounterexample!,
             nodes => new ValueTask<Status>(SelfTestHelpers.Replay(nodes, Predicate)));
 

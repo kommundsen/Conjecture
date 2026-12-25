@@ -11,7 +11,7 @@ internal sealed class SelectManyDirectStrategy<TSource, TResult>(
 {
     internal override TResult Generate(ConjectureData data)
     {
-        TSource s = source.Generate(data);
+        var s = source.Generate(data);
         return directGenerator(s, data);
     }
 }

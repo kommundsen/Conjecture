@@ -48,10 +48,10 @@ internal static class CharRequirementExtractor
     private static IReadOnlyList<CharRange> ExtractUnion(IReadOnlyList<RegexNode> items)
     {
         List<CharRange> result = [];
-        foreach (RegexNode item in items)
+        foreach (var item in items)
         {
-            IReadOnlyList<CharRange> reqs = ExtractRequired(item);
-            foreach (CharRange r in reqs)
+            var reqs = ExtractRequired(item);
+            foreach (var r in reqs)
             {
                 result.Add(r);
             }
@@ -68,10 +68,10 @@ internal static class CharRequirementExtractor
         }
 
         // Start with the requirements of the first arm, then keep only chars present in ALL arms.
-        IReadOnlyList<CharRange> common = ExtractRequired(arms[0]);
-        for (int i = 1; i < arms.Count; i++)
+        var common = ExtractRequired(arms[0]);
+        for (var i = 1; i < arms.Count; i++)
         {
-            IReadOnlyList<CharRange> armReqs = ExtractRequired(arms[i]);
+            var armReqs = ExtractRequired(arms[i]);
             common = CharRangeHelpers.IntersectRangeLists(common, armReqs);
             if (common.Count == 0)
             {
@@ -94,22 +94,22 @@ internal static class CharRequirementExtractor
 
         // Sort and check coverage of [0, 0xFFFF].
         List<(int Lo, int Hi)> sorted = [];
-        foreach (CharRange r in ranges)
+        foreach (var r in ranges)
         {
             sorted.Add((r.Low, r.High));
         }
 
         sorted.Sort(static (a, b) => a.Lo.CompareTo(b.Lo));
 
-        int cursor = 0;
-        foreach ((int lo, int hi) in sorted)
+        var cursor = 0;
+        foreach ((var lo, var hi) in sorted)
         {
             if (lo > cursor)
             {
                 return false;
             }
 
-            int next = hi + 1;
+            var next = hi + 1;
             if (next > cursor)
             {
                 cursor = next;

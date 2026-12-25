@@ -41,7 +41,7 @@ public class ShrinkerHotPathBenchmarks
     {
         await TestRunner.Run(settings, data =>
         {
-            int n = Strategy.Integers<int>(0, 100).Generate(data);
+            var n = Strategy.Integers<int>(0, 100).Generate(data);
             if (n > 50)
             {
                 throw new Exception("fail");
@@ -55,8 +55,8 @@ public class ShrinkerHotPathBenchmarks
     {
         await TestRunner.Run(settings, data =>
         {
-            List<int> xs = collectionStrategy.Generate(data);
-            foreach (int x in xs)
+            var xs = collectionStrategy.Generate(data);
+            foreach (var x in xs)
             {
                 if (x > 90)
                 {
@@ -77,7 +77,7 @@ public class ShrinkerHotPathBenchmarks
     {
         await TestRunner.Run(settings, data =>
         {
-            int n = Strategy.Integers<int>(0, 100).Generate(data);
+            var n = Strategy.Integers<int>(0, 100).Generate(data);
             Thread.SpinWait(1000);
             if (n > 50)
             {

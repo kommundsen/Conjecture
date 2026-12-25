@@ -27,7 +27,7 @@ internal static class NestedQuantifierDetector
 
     private static bool ContainsNestedQuantifierInList(IReadOnlyList<RegexNode> items, bool insideQuantifier)
     {
-        foreach (RegexNode item in items)
+        foreach (var item in items)
         {
             if (ContainsNestedQuantifier(item, insideQuantifier))
             {

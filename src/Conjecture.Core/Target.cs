@@ -18,7 +18,7 @@ public static class Target
     /// <param name="label">Identifies this observation label. Multiple labels are targeted independently.</param>
     public static void Maximize(double observation, string label = "default")
     {
-        ConjectureData data = CurrentData.Value
+        var data = CurrentData.Value
             ?? throw new InvalidOperationException("Target.Maximize can only be called inside a property test body.");
         data.RecordObservation(label, observation);
     }

@@ -17,12 +17,12 @@ public class VersionStringStrategyTests
     [Fact]
     public void VersionStrings_MatchesDotSeparatedThreeComponentPattern()
     {
-        Strategy<string> strategy = Strategy.VersionStrings();
+        var strategy = Strategy.VersionStrings();
         _ = MakeData();
 
-        for (int i = 0; i < 50; i++)
+        for (var i = 0; i < 50; i++)
         {
-            string value = strategy.Generate(MakeData((ulong)i));
+            var value = strategy.Generate(MakeData((ulong)i));
             Assert.Matches(@"^\d+\.\d+\.\d+$", value);
         }
     }
@@ -32,12 +32,12 @@ public class VersionStringStrategyTests
     [Fact]
     public void VersionStrings_MajorComponentDoesNotExceedMaxMajor()
     {
-        Strategy<string> strategy = Strategy.VersionStrings(maxMajor: 3);
+        var strategy = Strategy.VersionStrings(maxMajor: 3);
 
-        for (int i = 0; i < 100; i++)
+        for (var i = 0; i < 100; i++)
         {
-            string value = strategy.Generate(MakeData((ulong)i));
-            int major = int.Parse(value.Split('.')[0]);
+            var value = strategy.Generate(MakeData((ulong)i));
+            var major = int.Parse(value.Split('.')[0]);
             Assert.InRange(major, 0, 3);
         }
     }
@@ -45,12 +45,12 @@ public class VersionStringStrategyTests
     [Fact]
     public void VersionStrings_MinorComponentDoesNotExceedMaxMinor()
     {
-        Strategy<string> strategy = Strategy.VersionStrings(maxMinor: 5);
+        var strategy = Strategy.VersionStrings(maxMinor: 5);
 
-        for (int i = 0; i < 100; i++)
+        for (var i = 0; i < 100; i++)
         {
-            string value = strategy.Generate(MakeData((ulong)i));
-            int minor = int.Parse(value.Split('.')[1]);
+            var value = strategy.Generate(MakeData((ulong)i));
+            var minor = int.Parse(value.Split('.')[1]);
             Assert.InRange(minor, 0, 5);
         }
     }
@@ -58,12 +58,12 @@ public class VersionStringStrategyTests
     [Fact]
     public void VersionStrings_PatchComponentDoesNotExceedMaxPatch()
     {
-        Strategy<string> strategy = Strategy.VersionStrings(maxPatch: 2);
+        var strategy = Strategy.VersionStrings(maxPatch: 2);
 
-        for (int i = 0; i < 100; i++)
+        for (var i = 0; i < 100; i++)
         {
-            string value = strategy.Generate(MakeData((ulong)i));
-            int patch = int.Parse(value.Split('.')[2]);
+            var value = strategy.Generate(MakeData((ulong)i));
+            var patch = int.Parse(value.Split('.')[2]);
             Assert.InRange(patch, 0, 2);
         }
     }
@@ -81,15 +81,15 @@ public class VersionStringStrategyTests
         // Nodes: [Len(1,0,max), Char('0',ord('0'),ord('9'))] × 3
 
         List<IRNode> nodes = [];
-        for (int i = 0; i < 3; i++)
+        for (var i = 0; i < 3; i++)
         {
             nodes.Add(IRNode.ForStringLength(1UL, 0UL, 9UL));
             nodes.Add(IRNode.ForStringChar((ulong)'0', (ulong)'0', (ulong)'9'));
         }
 
-        Strategy<string> strategy = Strategy.VersionStrings();
-        ConjectureData data = ConjectureData.ForRecord(nodes);
-        string result = strategy.Generate(data);
+        var strategy = Strategy.VersionStrings();
+        var data = ConjectureData.ForRecord(nodes);
+        var result = strategy.Generate(data);
 
         Assert.Equal("0.0.0", result);
     }

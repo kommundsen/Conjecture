@@ -15,13 +15,13 @@ internal sealed class NumericStringStrategy(
 {
     internal override string Generate(ConjectureData data)
     {
-        int len = (int)data.NextStringLength((ulong)minDigits, (ulong)maxDigits);
+        var len = (int)data.NextStringLength((ulong)minDigits, (ulong)maxDigits);
         StringBuilder sb = new();
         if (prefix is not null)
         {
             sb.Append(prefix);
         }
-        for (int i = 0; i < len; i++)
+        for (var i = 0; i < len; i++)
         {
             sb.Append((char)data.NextStringChar('0', '9'));
         }

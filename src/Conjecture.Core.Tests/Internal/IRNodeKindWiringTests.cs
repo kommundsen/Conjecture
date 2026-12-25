@@ -39,7 +39,7 @@ public sealed class IRNodeKindWiringTests : IDisposable
     public void FloatingPointStrategy_Double_Bounded_RecordsFloat64Nodes()
     {
         FloatingPointStrategy<double> strategy = new(0.0, 1.0);
-        ConjectureData data = MakeData();
+        var data = MakeData();
 
         strategy.Generate(data);
 
@@ -50,7 +50,7 @@ public sealed class IRNodeKindWiringTests : IDisposable
     public void FloatingPointStrategy_Double_Bounded_NoIntegerNodes()
     {
         FloatingPointStrategy<double> strategy = new(0.0, 1.0);
-        ConjectureData data = MakeData();
+        var data = MakeData();
 
         strategy.Generate(data);
 
@@ -61,7 +61,7 @@ public sealed class IRNodeKindWiringTests : IDisposable
     public void FloatingPointStrategy_Float_Bounded_RecordsFloat32Nodes()
     {
         FloatingPointStrategy<float> strategy = new(0f, 1f);
-        ConjectureData data = MakeData();
+        var data = MakeData();
 
         strategy.Generate(data);
 
@@ -72,7 +72,7 @@ public sealed class IRNodeKindWiringTests : IDisposable
     public void FloatingPointStrategy_Float_Bounded_NoIntegerNodes()
     {
         FloatingPointStrategy<float> strategy = new(0f, 1f);
-        ConjectureData data = MakeData();
+        var data = MakeData();
 
         strategy.Generate(data);
 
@@ -83,7 +83,7 @@ public sealed class IRNodeKindWiringTests : IDisposable
     public void StringStrategy_RecordsStringLengthNode()
     {
         StringStrategy strategy = new(minLength: 1, maxLength: 5);
-        ConjectureData data = MakeData();
+        var data = MakeData();
 
         strategy.Generate(data);
 
@@ -94,7 +94,7 @@ public sealed class IRNodeKindWiringTests : IDisposable
     public void StringStrategy_RecordsExactlyOneLengthNode()
     {
         StringStrategy strategy = new(minLength: 2, maxLength: 5);
-        ConjectureData data = MakeData();
+        var data = MakeData();
 
         strategy.Generate(data);
 
@@ -105,9 +105,9 @@ public sealed class IRNodeKindWiringTests : IDisposable
     public void StringStrategy_CharNodeCountMatchesStringLength()
     {
         StringStrategy strategy = new(minLength: 2, maxLength: 5);
-        ConjectureData data = MakeData();
+        var data = MakeData();
 
-        string result = strategy.Generate(data);
+        var result = strategy.Generate(data);
 
         Assert.Equal(result.Length, data.IRNodes.Count(n => n.Kind == IRNodeKind.StringChar));
     }
@@ -116,7 +116,7 @@ public sealed class IRNodeKindWiringTests : IDisposable
     public void StringStrategy_NoIntegerNodes()
     {
         StringStrategy strategy = new(minLength: 1, maxLength: 5);
-        ConjectureData data = MakeData();
+        var data = MakeData();
 
         strategy.Generate(data);
 

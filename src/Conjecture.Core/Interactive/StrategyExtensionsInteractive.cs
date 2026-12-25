@@ -22,12 +22,12 @@ public static class StrategyExtensionsInteractive
         /// <summary>Renders up to <paramref name="count"/> sampled values as a comma-separated string.</summary>
         public string Preview(int count = 20, ulong? seed = null)
         {
-            bool capped = count > PreviewMaxCount;
-            int effective = capped ? PreviewMaxCount : count;
-            IReadOnlyList<T> samples = seed is { } s ? strategy.WithSeed(s).Sample(effective) : strategy.Sample(effective);
+            var capped = count > PreviewMaxCount;
+            var effective = capped ? PreviewMaxCount : count;
+            var samples = seed is { } s ? strategy.WithSeed(s).Sample(effective) : strategy.Sample(effective);
 
             StringBuilder sb = new();
-            for (int i = 0; i < samples.Count; i++)
+            for (var i = 0; i < samples.Count; i++)
             {
                 if (i > 0)
                 {
@@ -53,15 +53,15 @@ public static class StrategyExtensionsInteractive
         /// <summary>Renders up to <paramref name="count"/> sampled values in a two-column text table.</summary>
         public string SampleTable(int count = 10, ulong? seed = null)
         {
-            bool capped = count > SampleTableMaxCount;
-            int effective = capped ? SampleTableMaxCount : count;
-            IReadOnlyList<T> samples = seed is { } s ? strategy.WithSeed(s).Sample(effective) : strategy.Sample(effective);
+            var capped = count > SampleTableMaxCount;
+            var effective = capped ? SampleTableMaxCount : count;
+            var samples = seed is { } s ? strategy.WithSeed(s).Sample(effective) : strategy.Sample(effective);
 
             // Compute column widths.
-            int indexWidth = Math.Max(1, samples.Count.ToString().Length);
-            int valueWidth = 5; // minimum "Value" header length
-            string[] values = new string[samples.Count];
-            for (int i = 0; i < samples.Count; i++)
+            var indexWidth = Math.Max(1, samples.Count.ToString().Length);
+            var valueWidth = 5; // minimum "Value" header length
+            var values = new string[samples.Count];
+            for (var i = 0; i < samples.Count; i++)
             {
                 values[i] = samples[i]?.ToString() ?? "";
                 if (values[i].Length > valueWidth)
@@ -77,7 +77,7 @@ public static class StrategyExtensionsInteractive
             sb.Append(new string('─', indexWidth + 2));
             sb.Append('┼');
             sb.Append(new string('─', valueWidth + 2));
-            for (int i = 0; i < samples.Count; i++)
+            for (var i = 0; i < samples.Count; i++)
             {
                 sb.AppendLine();
                 sb.Append(i.ToString().PadLeft(indexWidth + 2));
@@ -102,8 +102,8 @@ public static class StrategyExtensionsInteractive
         public ShrinkTraceResult<T> ShrinkTrace(ulong seed, Func<T, bool> failingProperty)
         {
             SplittableRandom rng = new(seed);
-            ConjectureData initialData = ConjectureData.ForGeneration(rng.Split());
-            T initialValue = strategy.Generate(initialData);
+            var initialData = ConjectureData.ForGeneration(rng.Split());
+            var initialValue = strategy.Generate(initialData);
 
             if (!failingProperty(initialValue))
             {
@@ -116,8 +116,8 @@ public static class StrategyExtensionsInteractive
             {
                 try
                 {
-                    ConjectureData data = ConjectureData.ForRecord(nodes);
-                    T value = strategy.Generate(data);
+                    var data = ConjectureData.ForRecord(nodes);
+                    var value = strategy.Generate(data);
                     if (data.Status == Status.Overrun)
                     {
                         return ValueTask.FromResult(Status.Overrun);
@@ -144,10 +144,10 @@ public static class StrategyExtensionsInteractive
             Shrinker.ShrinkAsync(initialData.IRNodes, IsInteresting).GetAwaiter().GetResult();
 
             // Compute column widths.
-            int stepWidth = Math.Max(4, steps.Count.ToString().Length); // "Step" header
-            int valueWidth = 5; // "Value" header
-            string[] rendered = new string[steps.Count];
-            for (int i = 0; i < steps.Count; i++)
+            var stepWidth = Math.Max(4, steps.Count.ToString().Length); // "Step" header
+            var valueWidth = 5; // "Value" header
+            var rendered = new string[steps.Count];
+            for (var i = 0; i < steps.Count; i++)
             {
                 rendered[i] = steps[i].Value?.ToString() ?? "";
                 if (rendered[i].Length > valueWidth)
@@ -163,7 +163,7 @@ public static class StrategyExtensionsInteractive
             sb.Append(new string('─', stepWidth));
             sb.Append('┼');
             sb.Append(new string('─', valueWidth + 2));
-            for (int i = 0; i < steps.Count; i++)
+            for (var i = 0; i < steps.Count; i++)
             {
                 sb.AppendLine();
                 sb.Append(i.ToString().PadLeft(stepWidth));
@@ -177,9 +177,9 @@ public static class StrategyExtensionsInteractive
         /// <summary>Renders a text histogram of sampled values projected by <paramref name="selector"/>.</summary>
         public string Histogram(Func<T, double> selector, int sampleSize = 1000, int bucketCount = 20, ulong? seed = null)
         {
-            IReadOnlyList<T> samples = seed is { } s ? strategy.WithSeed(s).Sample(sampleSize) : strategy.Sample(sampleSize);
+            var samples = seed is { } s ? strategy.WithSeed(s).Sample(sampleSize) : strategy.Sample(sampleSize);
             List<double> doubles = new(samples.Count);
-            foreach (T value in samples)
+            foreach (var value in samples)
             {
                 doubles.Add(selector(value));
             }
@@ -194,9 +194,9 @@ public static class StrategyExtensionsInteractive
         /// <summary>Renders a text histogram of sampled values from <paramref name="strategy"/>.</summary>
         public string Histogram(int sampleSize = 1000, int bucketCount = 20, ulong? seed = null)
         {
-            IReadOnlyList<T> samples = seed is { } s ? strategy.WithSeed(s).Sample(sampleSize) : strategy.Sample(sampleSize);
+            var samples = seed is { } s ? strategy.WithSeed(s).Sample(sampleSize) : strategy.Sample(sampleSize);
             List<double> doubles = new(samples.Count);
-            foreach (T value in samples)
+            foreach (var value in samples)
             {
                 doubles.Add(Convert.ToDouble(value));
             }

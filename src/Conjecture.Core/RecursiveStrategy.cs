@@ -21,7 +21,7 @@ internal sealed class RecursiveStrategy<T> : Strategy<T>
 
         this.levels = new Strategy<T>[maxDepth + 1];
         this.levels[0] = baseCase;
-        for (int i = 1; i <= maxDepth; i++)
+        for (var i = 1; i <= maxDepth; i++)
         {
             this.levels[i] = recursive(this.levels[i - 1]);
         }
@@ -29,7 +29,7 @@ internal sealed class RecursiveStrategy<T> : Strategy<T>
 
     internal override T Generate(ConjectureData data)
     {
-        int depth = (int)data.NextInteger(0, (ulong)(this.levels.Length - 1));
+        var depth = (int)data.NextInteger(0, (ulong)(this.levels.Length - 1));
         return this.levels[depth].Generate(data);
     }
 }

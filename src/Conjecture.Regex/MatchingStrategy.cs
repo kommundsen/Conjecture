@@ -39,7 +39,7 @@ internal sealed class MatchingStrategy(
 
     private static bool ContainsLookaroundInList(IReadOnlyList<RegexNode> items)
     {
-        foreach (RegexNode item in items)
+        foreach (var item in items)
         {
             if (ContainsLookaround(item))
             {
@@ -56,13 +56,13 @@ internal sealed class MatchingStrategy(
             ? Conjecture.Core.Strategy.Compose<string>(ctx =>
             {
                 const int maxAttempts = 50;
-                for (int attempt = 0; attempt < maxAttempts; attempt++)
+                for (var attempt = 0; attempt < maxAttempts; attempt++)
                 {
                     StringBuilder sb = new();
                     Dictionary<int, string> captures = [];
                     Dictionary<string, string> namedCaptures = [];
                     GenerateNode(ctx, root, sb, captures, namedCaptures);
-                    string candidate = sb.ToString();
+                    var candidate = sb.ToString();
                     if (regex.IsMatch(candidate))
                     {
                         return candidate;
@@ -105,7 +105,7 @@ internal sealed class MatchingStrategy(
 
             case Alternation alt:
                 {
-                    int idx = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0, alt.Arms.Count - 1));
+                    var idx = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0, alt.Arms.Count - 1));
                     GenerateNode(ctx, alt.Arms[idx], sb, captures, namedCaptures);
                     break;
                 }
@@ -116,9 +116,9 @@ internal sealed class MatchingStrategy(
 
             case Group grp:
                 {
-                    int startPos = sb.Length;
+                    var startPos = sb.Length;
                     GenerateNode(ctx, grp.Inner, sb, captures, namedCaptures);
-                    string captured = sb.ToString(startPos, sb.Length - startPos);
+                    var captured = sb.ToString(startPos, sb.Length - startPos);
                     if (grp.CaptureIndex.HasValue)
                     {
                         captures[grp.CaptureIndex.Value] = captured;
@@ -145,11 +145,11 @@ internal sealed class MatchingStrategy(
                 break;
 
             case Backreference br:
-                sb.Append(captures.TryGetValue(br.Index, out string? text) ? text : string.Empty);
+                sb.Append(captures.TryGetValue(br.Index, out var text) ? text : string.Empty);
                 break;
 
             case NamedBackreference nbr:
-                sb.Append(namedCaptures.TryGetValue(nbr.Name, out string? namedText) ? namedText : string.Empty);
+                sb.Append(namedCaptures.TryGetValue(nbr.Name, out var namedText) ? namedText : string.Empty);
                 break;
 
             case LookaroundAssertion:
@@ -170,20 +170,20 @@ internal sealed class MatchingStrategy(
     {
         LookaroundStrategy.AnalyzeSequence(
             seq.Items,
-            out List<IReadOnlyList<CharRange>> positiveReqs,
-            out List<IReadOnlyList<CharRange>> negativeFirstCharForbidden,
-            out bool skipBody);
+            out var positiveReqs,
+            out var negativeFirstCharForbidden,
+            out var skipBody);
 
         // Emit any positive-lookbehind prefixes so IsMatch can find the required preceding char.
-        foreach (RegexNode item in seq.Items)
+        foreach (var item in seq.Items)
         {
             if (item is LookaroundAssertion { IsAhead: false, IsPositive: true } posLb)
             {
-                IReadOnlyList<CharRange> reqs = CharRequirementExtractor.ExtractRequired(posLb.Inner);
+                var reqs = CharRequirementExtractor.ExtractRequired(posLb.Inner);
                 if (reqs.Count > 0)
                 {
                     // Prepend a char that satisfies the lookbehind requirement.
-                    char prefix = CharRangeHelpers.SampleFromRanges(reqs, ctx);
+                    var prefix = CharRangeHelpers.SampleFromRanges(reqs, ctx);
                     sb.Append(prefix);
                 }
 
@@ -193,16 +193,16 @@ internal sealed class MatchingStrategy(
 
         // Collect negative-lookahead forbidden-first-char constraints.
         List<CharRange> combinedForbidden = [];
-        foreach (IReadOnlyList<CharRange> forbidden in negativeFirstCharForbidden)
+        foreach (var forbidden in negativeFirstCharForbidden)
         {
-            foreach (CharRange r in forbidden)
+            foreach (var r in forbidden)
             {
                 combinedForbidden.Add(r);
             }
         }
 
-        bool firstCharConstrained = combinedForbidden.Count > 0;
-        bool firstBodyChar = firstCharConstrained;
+        var firstCharConstrained = combinedForbidden.Count > 0;
+        var firstBodyChar = firstCharConstrained;
 
         if (skipBody)
         {
@@ -211,8 +211,8 @@ internal sealed class MatchingStrategy(
         }
 
         // Normal path: emit body nodes, applying first-char constraint where needed.
-        int bodyStart = sb.Length;
-        foreach (RegexNode item in seq.Items)
+        var bodyStart = sb.Length;
+        foreach (var item in seq.Items)
         {
             if (item is LookaroundAssertion)
             {
@@ -261,9 +261,9 @@ internal sealed class MatchingStrategy(
                 // The first iteration of the quantifier must obey the constraint.
                 GenerateNodeWithForbiddenFirst(ctx, q.Inner, sb, captures, namedCaptures, forbidden);
                 // Remaining repetitions are unconstrained.
-                int maxCount = q.Max ?? (q.Min + 16);
-                int count = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(q.Min, maxCount));
-                for (int i = 1; i < count; i++)
+                var maxCount = q.Max ?? (q.Min + 16);
+                var count = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(q.Min, maxCount));
+                for (var i = 1; i < count; i++)
                 {
                     GenerateNode(ctx, q.Inner, sb, captures, namedCaptures);
                 }
@@ -272,9 +272,9 @@ internal sealed class MatchingStrategy(
 
             case Group grp:
                 {
-                    int startPos = sb.Length;
+                    var startPos = sb.Length;
                     GenerateNodeWithForbiddenFirst(ctx, grp.Inner, sb, captures, namedCaptures, forbidden);
-                    string captured = sb.ToString(startPos, sb.Length - startPos);
+                    var captured = sb.ToString(startPos, sb.Length - startPos);
                     if (grp.CaptureIndex.HasValue)
                     {
                         captures[grp.CaptureIndex.Value] = captured;
@@ -290,13 +290,13 @@ internal sealed class MatchingStrategy(
 
             case Alternation alt:
                 {
-                    int idx = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0, alt.Arms.Count - 1));
-                    RegexNode chosenArm = alt.Arms[idx];
+                    var idx = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0, alt.Arms.Count - 1));
+                    var chosenArm = alt.Arms[idx];
                     // Recurse into the chosen arm with the forbidden constraint on its first node.
                     if (chosenArm is Sequence armSeq && armSeq.Items.Count > 0)
                     {
                         GenerateNodeWithForbiddenFirst(ctx, armSeq.Items[0], sb, captures, namedCaptures, forbidden);
-                        for (int i = 1; i < armSeq.Items.Count; i++)
+                        for (var i = 1; i < armSeq.Items.Count; i++)
                         {
                             GenerateNode(ctx, armSeq.Items[i], sb, captures, namedCaptures);
                         }
@@ -327,7 +327,7 @@ internal sealed class MatchingStrategy(
         StringBuilder sb,
         List<CharRange> forbidden)
     {
-        IReadOnlyList<CharRange> allowed = cc.Negated
+        var allowed = cc.Negated
             ? CharRangeHelpers.ComplementRanges(cc.Ranges, '\u0000', '\uFFFF')
             : (IReadOnlyList<CharRange>)cc.Ranges;
 
@@ -336,14 +336,14 @@ internal sealed class MatchingStrategy(
             allowed = ExpandCaseInsensitive(allowed);
         }
 
-        IReadOnlyList<CharRange> filtered = LookaroundStrategy.ExcludeForbidden(allowed, forbidden);
+        var filtered = LookaroundStrategy.ExcludeForbidden(allowed, forbidden);
         if (filtered.Count == 0)
         {
             // No valid chars after exclusion — fall back to unconstrained.
             filtered = allowed;
         }
 
-        char ch = CharRangeHelpers.SampleFromRanges(filtered, ctx);
+        var ch = CharRangeHelpers.SampleFromRanges(filtered, ctx);
         sb.Append(ch);
     }
 
@@ -351,7 +351,7 @@ internal sealed class MatchingStrategy(
     {
         if (ignoreCase && char.IsLetter(ch))
         {
-            bool flip = ctx.Generate(Conjecture.Core.Strategy.Booleans());
+            var flip = ctx.Generate(Conjecture.Core.Strategy.Booleans());
             sb.Append(flip ? (char.IsUpper(ch) ? char.ToLower(ch) : char.ToUpper(ch)) : ch);
         }
         else
@@ -362,7 +362,7 @@ internal sealed class MatchingStrategy(
 
     private void GenerateCharClass(IGenerationContext ctx, CharClass cc, StringBuilder sb)
     {
-        IReadOnlyList<CharRange> ranges = cc.Ranges;
+        var ranges = cc.Ranges;
 
         if (ignoreCase)
         {
@@ -371,13 +371,13 @@ internal sealed class MatchingStrategy(
 
         if (cc.Negated)
         {
-            IReadOnlyList<CharRange> complement = CharRangeHelpers.ComplementRanges(ranges, '\u0000', '\uFFFF');
-            char ch = CharRangeHelpers.SampleFromRanges(complement, ctx);
+            var complement = CharRangeHelpers.ComplementRanges(ranges, '\u0000', '\uFFFF');
+            var ch = CharRangeHelpers.SampleFromRanges(complement, ctx);
             sb.Append(ch);
         }
         else
         {
-            char ch = CharRangeHelpers.SampleFromRanges(ranges, ctx);
+            var ch = CharRangeHelpers.SampleFromRanges(ranges, ctx);
             sb.Append(ch);
         }
     }
@@ -385,11 +385,11 @@ internal sealed class MatchingStrategy(
     private static IReadOnlyList<CharRange> ExpandCaseInsensitive(IReadOnlyList<CharRange> ranges)
     {
         List<CharRange> expanded = [.. ranges];
-        foreach (CharRange r in ranges)
+        foreach (var r in ranges)
         {
             // If this is a uniform-case letter range, emit the paired case as a single range.
-            char lo = (char)r.Low;
-            char hi = (char)r.High;
+            var lo = (char)r.Low;
+            var hi = (char)r.High;
             if (lo == hi)
             {
                 // Singleton — expand individually.
@@ -418,7 +418,7 @@ internal sealed class MatchingStrategy(
                 List<char> extras = [];
                 for (int cp = r.Low; cp <= r.High; cp++)
                 {
-                    char c = (char)cp;
+                    var c = (char)cp;
                     if (char.IsLower(c))
                     {
                         extras.Add(char.ToUpper(c));
@@ -431,10 +431,10 @@ internal sealed class MatchingStrategy(
 
                 // Coalesce adjacent extras into ranges.
                 extras.Sort();
-                for (int i = 0; i < extras.Count;)
+                for (var i = 0; i < extras.Count;)
                 {
-                    char start = extras[i];
-                    char end = start;
+                    var start = extras[i];
+                    var end = start;
                     while (i + 1 < extras.Count && extras[i + 1] == end + 1)
                     {
                         i++;
@@ -458,9 +458,9 @@ internal sealed class MatchingStrategy(
         Dictionary<string, string> namedCaptures)
     {
         const int extraSpan = 16;
-        int maxCount = q.Max ?? (q.Min + extraSpan);
-        int count = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(q.Min, maxCount));
-        for (int i = 0; i < count; i++)
+        var maxCount = q.Max ?? (q.Min + extraSpan);
+        var count = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(q.Min, maxCount));
+        for (var i = 0; i < count; i++)
         {
             GenerateNode(ctx, q.Inner, sb, captures, namedCaptures);
         }
@@ -472,13 +472,13 @@ internal sealed class MatchingStrategy(
         {
             // Singleline: dot matches any char including newline.
             // Sample [0x00..0xFF] so '\n' appears with sufficient probability for fixed-seed tests.
-            char c = (char)ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0x00, 0xFF));
+            var c = (char)ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0x00, 0xFF));
             sb.Append(c);
         }
         else
         {
             // Non-singleline: dot matches any char except '\n'; sample full BMP then shift if needed.
-            int cp = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0x00, 0xFFFF));
+            var cp = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0x00, 0xFFFF));
             if (cp == '\n')
             {
                 // Shift deterministically: move to next codepoint, wrapping away from '\n'.
@@ -493,14 +493,14 @@ internal sealed class MatchingStrategy(
     {
         if (genOptions.UnicodeCategories == UnicodeCoverage.Ascii)
         {
-            char[] candidates = BuildAsciiCandidatesForGroup(uc.Category, uc.Negated);
+            var candidates = BuildAsciiCandidatesForGroup(uc.Category, uc.Negated);
             if (candidates.Length == 0)
             {
                 sb.Append('a');
                 return;
             }
 
-            char picked = ctx.Generate(Conjecture.Core.Strategy.SampledFrom(candidates));
+            var picked = ctx.Generate(Conjecture.Core.Strategy.SampledFrom(candidates));
             sb.Append(picked);
         }
         else
@@ -511,14 +511,14 @@ internal sealed class MatchingStrategy(
 
     private static char[] BuildAsciiCandidatesForGroup(string category, bool negated)
     {
-        HashSet<System.Globalization.UnicodeCategory> targetCats = RegexNodeGenerator.MapCategoryGroup(category);
+        var targetCats = RegexNodeGenerator.MapCategoryGroup(category);
         List<char> result = [];
-        for (int i = 0; i < 128; i++)
+        for (var i = 0; i < 128; i++)
         {
-            char c = (char)i;
-            System.Globalization.UnicodeCategory charCat = CharUnicodeInfo.GetUnicodeCategory(c);
-            bool inGroup = targetCats.Contains(charCat);
-            bool matches = negated ? !inGroup : inGroup;
+            var c = (char)i;
+            var charCat = CharUnicodeInfo.GetUnicodeCategory(c);
+            var inGroup = targetCats.Contains(charCat);
+            var matches = negated ? !inGroup : inGroup;
             if (matches)
             {
                 result.Add(c);

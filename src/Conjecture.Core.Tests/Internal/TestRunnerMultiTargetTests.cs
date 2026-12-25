@@ -39,7 +39,7 @@ public class TestRunnerMultiTargetTests
         // (increment always improves), so it never stops early due to no-progress.
         // Round-robin: total test-fn calls ≤ 10(gen) + 10(target) = 20 = MaxExamples.
         // Buggy sequential (each label gets full budget): ~10 + 10 + 10 = 30 calls.
-        int callCount = 0;
+        var callCount = 0;
         var settings = new ConjectureSettings
         {
             MaxExamples = 20,
@@ -73,7 +73,7 @@ public class TestRunnerMultiTargetTests
 
         var result = await TestRunner.Run(settings, data =>
         {
-            for (int i = 0; i < 10; i++)
+            for (var i = 0; i < 10; i++)
             {
                 Target.Maximize((double)data.NextInteger(0, 100), $"label{i}");
             }
@@ -81,7 +81,7 @@ public class TestRunnerMultiTargetTests
 
         Assert.NotNull(result.TargetingScores);
         Assert.Equal(10, result.TargetingScores.Count);
-        for (int i = 0; i < 10; i++)
+        for (var i = 0; i < 10; i++)
         {
             Assert.True(result.TargetingScores.ContainsKey($"label{i}"));
         }

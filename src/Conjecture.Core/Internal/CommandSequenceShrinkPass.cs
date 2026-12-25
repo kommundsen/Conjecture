@@ -14,7 +14,7 @@ internal sealed class CommandSequenceShrinkPass : IShrinkPass
 
     public async ValueTask<bool> TryReduce(ShrinkState state)
     {
-        List<int> sentinels = FindSentinels(state.Nodes);
+        var sentinels = FindSentinels(state.Nodes);
         if (sentinels.Count < 1)
         {
             return false;
@@ -38,51 +38,51 @@ internal sealed class CommandSequenceShrinkPass : IShrinkPass
 
     private static async ValueTask<bool> TryTruncateFromEnd(ShrinkState state, List<int> sentinels)
     {
-        int lengthNodeIdx = sentinels[0] - 1;
+        var lengthNodeIdx = sentinels[0] - 1;
         if (lengthNodeIdx < 0)
         {
             return false;
         }
 
-        ulong currentLength = state.Nodes[lengthNodeIdx].Value;
+        var currentLength = state.Nodes[lengthNodeIdx].Value;
         if (currentLength == 0)
         {
             return false;
         }
 
-        IRNode[] candidate = BuildPrefixCandidate(state.Nodes, sentinels[^1], lengthNodeIdx, currentLength - 1);
+        var candidate = BuildPrefixCandidate(state.Nodes, sentinels[^1], lengthNodeIdx, currentLength - 1);
         return await state.TryUpdate(candidate);
     }
 
     private static async ValueTask<bool> TryBinaryHalve(ShrinkState state, List<int> sentinels)
     {
-        int mid = sentinels.Count / 2;
-        int lengthNodeIdx = sentinels[0] - 1;
+        var mid = sentinels.Count / 2;
+        var lengthNodeIdx = sentinels[0] - 1;
         if (lengthNodeIdx < 0)
         {
             return false;
         }
 
-        IRNode[] candidate = BuildPrefixCandidate(state.Nodes, sentinels[mid], lengthNodeIdx, (ulong)mid);
+        var candidate = BuildPrefixCandidate(state.Nodes, sentinels[mid], lengthNodeIdx, (ulong)mid);
         return await state.TryUpdate(candidate);
     }
 
     private static async ValueTask<bool> TryDeleteOne(ShrinkState state, List<int> sentinels)
     {
-        int lengthNodeIdx = sentinels[0] - 1;
+        var lengthNodeIdx = sentinels[0] - 1;
         if (lengthNodeIdx < 0)
         {
             return false;
         }
 
-        ulong currentLength = state.Nodes[lengthNodeIdx].Value;
+        var currentLength = state.Nodes[lengthNodeIdx].Value;
 
-        for (int i = 0; i < sentinels.Count; i++)
+        for (var i = 0; i < sentinels.Count; i++)
         {
-            int spanStart = sentinels[i];
-            int spanEnd = i + 1 < sentinels.Count ? sentinels[i + 1] : state.Nodes.Count;
-            IRNode[] withoutSpan = ShrinkHelper.WithoutInterval(state.Nodes, spanStart, spanEnd - spanStart);
-            IRNode[] candidate = ShrinkHelper.Replace(withoutSpan, lengthNodeIdx, withoutSpan[lengthNodeIdx].WithValue(currentLength - 1));
+            var spanStart = sentinels[i];
+            var spanEnd = i + 1 < sentinels.Count ? sentinels[i + 1] : state.Nodes.Count;
+            var withoutSpan = ShrinkHelper.WithoutInterval(state.Nodes, spanStart, spanEnd - spanStart);
+            var candidate = ShrinkHelper.Replace(withoutSpan, lengthNodeIdx, withoutSpan[lengthNodeIdx].WithValue(currentLength - 1));
 
             if (await state.TryUpdate(candidate))
             {
@@ -95,8 +95,8 @@ internal sealed class CommandSequenceShrinkPass : IShrinkPass
 
     private static IRNode[] BuildPrefixCandidate(IReadOnlyList<IRNode> nodes, int count, int lengthNodeIdx, ulong newLength)
     {
-        IRNode[] candidate = new IRNode[count];
-        for (int i = 0; i < count; i++)
+        var candidate = new IRNode[count];
+        for (var i = 0; i < count; i++)
         {
             candidate[i] = i == lengthNodeIdx ? nodes[i].WithValue(newLength) : nodes[i];
         }
@@ -106,7 +106,7 @@ internal sealed class CommandSequenceShrinkPass : IShrinkPass
     private static List<int> FindSentinels(IReadOnlyList<IRNode> nodes)
     {
         List<int> sentinels = [];
-        for (int i = 0; i < nodes.Count; i++)
+        for (var i = 0; i < nodes.Count; i++)
         {
             if (nodes[i].Kind == IRNodeKind.CommandStart)
             {

@@ -15,7 +15,7 @@ public sealed class ConstraintAttributeTests
     [Fact]
     public void StrategyRange_OnInt_EmitsBoundedIntegers()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             """
             using System.ComponentModel.DataAnnotations;
             using Conjecture.Core;
@@ -30,7 +30,7 @@ public sealed class ConstraintAttributeTests
     [Fact]
     public void StrategyRange_OnDecimal_EmitsBoundedDecimals()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             """
             using System.ComponentModel.DataAnnotations;
             using Conjecture.Core;
@@ -45,7 +45,7 @@ public sealed class ConstraintAttributeTests
     [Fact]
     public void StringLength_DataAnnotation_EmitsBoundedStrings()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             """
             using System.ComponentModel.DataAnnotations;
             using Conjecture.Core;
@@ -60,7 +60,7 @@ public sealed class ConstraintAttributeTests
     [Fact]
     public void Required_OnNullableReference_EmitsNonNullableString()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             """
             using System.ComponentModel.DataAnnotations;
             using Conjecture.Core;
@@ -77,7 +77,7 @@ public sealed class ConstraintAttributeTests
     [Fact]
     public void StrategyRange_WinsOver_RangeDataAnnotation()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             """
             using System.ComponentModel.DataAnnotations;
             using Conjecture.Core;
@@ -92,7 +92,7 @@ public sealed class ConstraintAttributeTests
     [Fact]
     public void NoConstraintAttribute_EmitsUnboundedPrimitive()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             """
             using Conjecture.Core;
             namespace MyApp;
@@ -105,8 +105,8 @@ public sealed class ConstraintAttributeTests
 
     private static string GetGeneratedText(string source, string fileName)
     {
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(source);
-        SyntaxTree? tree = trees.FirstOrDefault(
+        (var trees, _, _) = RunGenerator(source);
+        var tree = trees.FirstOrDefault(
             t => t.FilePath.EndsWith(fileName, StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(tree);
         return tree.GetText().ToString();
@@ -114,8 +114,8 @@ public sealed class ConstraintAttributeTests
 
     private static (ImmutableArray<SyntaxTree> GeneratedTrees, Compilation Output, ImmutableArray<Diagnostic> GeneratorDiagnostics) RunGenerator(string source)
     {
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
-        CSharpCompilation inputCompilation = CSharpCompilation.Create(
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var inputCompilation = CSharpCompilation.Create(
             assemblyName: "TestAssembly",
             syntaxTrees: [CSharpSyntaxTree.ParseText(source)],
             references:
@@ -130,7 +130,7 @@ public sealed class ConstraintAttributeTests
                 nullableContextOptions: NullableContextOptions.Enable));
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
-        GeneratorDriverRunResult result = driver.RunGenerators(inputCompilation).GetRunResult();
+        var result = driver.RunGenerators(inputCompilation).GetRunResult();
 
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);
         return (result.GeneratedTrees, outputCompilation, result.Diagnostics);

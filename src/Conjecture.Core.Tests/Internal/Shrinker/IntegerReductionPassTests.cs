@@ -21,10 +21,10 @@ public class IntegerReductionPassTests
         IRNode[] nodes = [IRNode.ForInteger(1000, 0, 2000)];
         static Status AtLeastFive(IReadOnlyList<IRNode> ns) =>
             ns[0].Value >= 5 ? Status.Interesting : Status.Valid;
-        ShrinkState state = MakeState(nodes, AtLeastFive);
+        var state = MakeState(nodes, AtLeastFive);
         IntegerReductionPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.Equal(5UL, state.Nodes[0].Value);
@@ -34,10 +34,10 @@ public class IntegerReductionPassTests
     public async Task TryReduce_NodeAtMin_SkipsAndReturnsFalse()
     {
         IRNode[] nodes = [IRNode.ForInteger(0, 0, 100)];
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         IntegerReductionPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
         Assert.Equal(0UL, state.Nodes[0].Value);
@@ -50,10 +50,10 @@ public class IntegerReductionPassTests
         IRNode[] nodes = [IRNode.ForInteger(42, 0, 100)];
         static Status OnlyFortyTwo(IReadOnlyList<IRNode> ns) =>
             ns[0].Value == 42 ? Status.Interesting : Status.Valid;
-        ShrinkState state = MakeState(nodes, OnlyFortyTwo);
+        var state = MakeState(nodes, OnlyFortyTwo);
         IntegerReductionPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
         Assert.Equal(42UL, state.Nodes[0].Value);
@@ -66,13 +66,13 @@ public class IntegerReductionPassTests
         IRNode[] nodes = [IRNode.ForInteger(100, 10, 200)];
         static Status AtLeastTwenty(IReadOnlyList<IRNode> ns) =>
             ns[0].Value >= 20 ? Status.Interesting : Status.Valid;
-        ShrinkState state = MakeState(nodes, AtLeastTwenty);
+        var state = MakeState(nodes, AtLeastTwenty);
         IntegerReductionPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
-        ulong v = state.Nodes[0].Value;
+        var v = state.Nodes[0].Value;
         Assert.True(v >= 20 && v < 100, $"Expected value in [20,100), got {v}");
     }
 
@@ -87,10 +87,10 @@ public class IntegerReductionPassTests
         ];
         static Status Thresholds(IReadOnlyList<IRNode> ns) =>
             ns[0].Value >= 3 && ns[1].Value >= 7 ? Status.Interesting : Status.Valid;
-        ShrinkState state = MakeState(nodes, Thresholds);
+        var state = MakeState(nodes, Thresholds);
         IntegerReductionPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.Equal(3UL, state.Nodes[0].Value);

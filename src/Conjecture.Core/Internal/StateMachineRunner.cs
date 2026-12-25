@@ -15,17 +15,17 @@ internal static class StateMachineRunner
         IStateMachine<TState, TCommand> machine,
         IReadOnlyList<TCommand> commands)
     {
-        TState initialState = machine.InitialState();
-        TState state = initialState;
-        IStrategyFormatter<TCommand>? formatter = FormatterRegistry.Get<TCommand>();
+        var initialState = machine.InitialState();
+        var state = initialState;
+        var formatter = FormatterRegistry.Get<TCommand>();
         List<ExecutedStep<TState>> steps = new(commands.Count);
         int? failureStep = null;
         Exception? invariantException = null;
 
-        for (int i = 0; i < commands.Count; i++)
+        for (var i = 0; i < commands.Count; i++)
         {
             state = machine.RunCommand(state, commands[i]);
-            string label = formatter?.Format(commands[i]!) ?? commands[i]?.ToString() ?? string.Empty;
+            var label = formatter?.Format(commands[i]!) ?? commands[i]?.ToString() ?? string.Empty;
 
             try
             {
@@ -51,9 +51,9 @@ internal static class StateMachineRunner
         StringBuilder sb = new();
         sb.AppendLine($"State machine invariant violated at step {failureStepIndex}.");
         sb.AppendLine("Executed steps:");
-        for (int i = 0; i < steps.Count; i++)
+        for (var i = 0; i < steps.Count; i++)
         {
-            string marker = i == failureStepIndex ? " ✗" : "  ";
+            var marker = i == failureStepIndex ? " ✗" : "  ";
             sb.AppendLine($"{marker}[{i}] {steps[i].CommandLabel} → state={steps[i].State}");
         }
         return sb.ToString().TrimEnd();

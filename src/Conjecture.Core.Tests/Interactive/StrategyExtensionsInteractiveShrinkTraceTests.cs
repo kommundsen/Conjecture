@@ -14,8 +14,8 @@ public class StrategyExtensionsInteractiveShrinkTraceTests
     [Fact]
     public void ShrinkTrace_PropertyPassesOnGeneratedValue_ThrowsArgumentException()
     {
-        Strategy<int> strategy = Strategy.Integers<int>(0, 100);
-        ulong seed = FindSeedProducingValueBelow10(strategy);
+        var strategy = Strategy.Integers<int>(0, 100);
+        var seed = FindSeedProducingValueBelow10(strategy);
 
         // property returns false = value is NOT a counterexample, so nothing to shrink
         Assert.Throws<ArgumentException>(
@@ -25,10 +25,10 @@ public class StrategyExtensionsInteractiveShrinkTraceTests
     [Fact]
     public void ShrinkTrace_NonTrivialShrink_ReturnsAtLeastOneStep()
     {
-        Strategy<int> strategy = Strategy.Integers<int>(0, 100);
-        ulong seed = FindSeedProducingValueAtLeast10(strategy);
+        var strategy = Strategy.Integers<int>(0, 100);
+        var seed = FindSeedProducingValueAtLeast10(strategy);
 
-        ShrinkTraceResult<int> result = strategy.ShrinkTrace(seed, static x => x >= 10);
+        var result = strategy.ShrinkTrace(seed, static x => x >= 10);
 
         Assert.True(result.Steps.Count >= 1, "Expected at least one shrink step.");
     }
@@ -36,22 +36,22 @@ public class StrategyExtensionsInteractiveShrinkTraceTests
     [Fact]
     public void ShrinkTrace_FinalStep_ValueSatisfiesFailingProperty()
     {
-        Strategy<int> strategy = Strategy.Integers<int>(0, 100);
-        ulong seed = FindSeedProducingValueAtLeast10(strategy);
+        var strategy = Strategy.Integers<int>(0, 100);
+        var seed = FindSeedProducingValueAtLeast10(strategy);
 
-        ShrinkTraceResult<int> result = strategy.ShrinkTrace(seed, static x => x >= 10);
+        var result = strategy.ShrinkTrace(seed, static x => x >= 10);
 
-        int finalValue = result.Steps[^1].Value;
+        var finalValue = result.Steps[^1].Value;
         Assert.True(finalValue >= 10, $"Final shrunk value {finalValue} should satisfy the failing property (>= 10).");
     }
 
     [Fact]
     public void ShrinkTrace_TextOutput_ContainsTableStructure()
     {
-        Strategy<int> strategy = Strategy.Integers<int>(0, 100);
-        ulong seed = FindSeedProducingValueAtLeast10(strategy);
+        var strategy = Strategy.Integers<int>(0, 100);
+        var seed = FindSeedProducingValueAtLeast10(strategy);
 
-        ShrinkTraceResult<int> result = strategy.ShrinkTrace(seed, static x => x >= 10);
+        var result = strategy.ShrinkTrace(seed, static x => x >= 10);
 
         Assert.Contains("Step", result.Text);
         Assert.Contains("│", result.Text);
@@ -60,9 +60,9 @@ public class StrategyExtensionsInteractiveShrinkTraceTests
 
     private static ulong FindSeedProducingValueAtLeast10(Strategy<int> strategy)
     {
-        for (ulong seed = 0UL; seed < 10_000UL; seed++)
+        for (var seed = 0UL; seed < 10_000UL; seed++)
         {
-            int value = strategy.WithSeed(seed).Sample();
+            var value = strategy.WithSeed(seed).Sample();
             if (value >= 10)
             {
                 return seed;
@@ -74,9 +74,9 @@ public class StrategyExtensionsInteractiveShrinkTraceTests
 
     private static ulong FindSeedProducingValueBelow10(Strategy<int> strategy)
     {
-        for (ulong seed = 0UL; seed < 10_000UL; seed++)
+        for (var seed = 0UL; seed < 10_000UL; seed++)
         {
-            int value = strategy.WithSeed(seed).Sample();
+            var value = strategy.WithSeed(seed).Sample();
             if (value < 10)
             {
                 return seed;

@@ -17,7 +17,7 @@ public sealed class PartialConstructorEmitterTests
     [Fact]
     public void PartialConstructorType_GeneratedFileContainsArbitraryClass()
     {
-        string text = GetGeneratedText(WidgetSource, "Widget.g.cs");
+        var text = GetGeneratedText(WidgetSource, "Widget.g.cs");
 
         Assert.Contains("class WidgetArbitrary", text);
     }
@@ -25,7 +25,7 @@ public sealed class PartialConstructorEmitterTests
     [Fact]
     public void PartialConstructorType_GeneratedFileContainsPartialTypeBlock()
     {
-        string text = GetGeneratedText(WidgetSource, "Widget.g.cs");
+        var text = GetGeneratedText(WidgetSource, "Widget.g.cs");
 
         Assert.Contains("partial class Widget", text);
     }
@@ -33,7 +33,7 @@ public sealed class PartialConstructorEmitterTests
     [Fact]
     public void PartialConstructorType_GeneratedFileContainsPartialConstructorBody()
     {
-        string text = GetGeneratedText(WidgetSource, "Widget.g.cs");
+        var text = GetGeneratedText(WidgetSource, "Widget.g.cs");
 
         Assert.Contains("partial Widget()", text);
     }
@@ -43,7 +43,7 @@ public sealed class PartialConstructorEmitterTests
     [Fact]
     public void PartialConstructorType_CreateBodyUsesPartialConstructorContextUse()
     {
-        string text = GetGeneratedText(WidgetSource, "Widget.g.cs");
+        var text = GetGeneratedText(WidgetSource, "Widget.g.cs");
 
         Assert.Contains("PartialConstructorContext.Use(ctx)", text);
     }
@@ -51,7 +51,7 @@ public sealed class PartialConstructorEmitterTests
     [Fact]
     public void PartialConstructorType_CreateBodyReturnsNewT()
     {
-        string text = GetGeneratedText(WidgetSource, "Widget.g.cs");
+        var text = GetGeneratedText(WidgetSource, "Widget.g.cs");
 
         Assert.Contains("return new MyApp.Widget()", text);
     }
@@ -61,7 +61,7 @@ public sealed class PartialConstructorEmitterTests
     [Fact]
     public void PartialConstructorType_ConstructorBodyAssignsFirstProperty()
     {
-        string text = GetGeneratedText(WidgetSource, "Widget.g.cs");
+        var text = GetGeneratedText(WidgetSource, "Widget.g.cs");
 
         Assert.Contains("Name =", text);
     }
@@ -69,7 +69,7 @@ public sealed class PartialConstructorEmitterTests
     [Fact]
     public void PartialConstructorType_ConstructorBodyAssignsSecondProperty()
     {
-        string text = GetGeneratedText(WidgetSource, "Widget.g.cs");
+        var text = GetGeneratedText(WidgetSource, "Widget.g.cs");
 
         Assert.Contains("Value =", text);
     }
@@ -77,7 +77,7 @@ public sealed class PartialConstructorEmitterTests
     [Fact]
     public void PartialConstructorType_ConstructorBodyUsesPartialConstructorContextCurrentGenerate()
     {
-        string text = GetGeneratedText(WidgetSource, "Widget.g.cs");
+        var text = GetGeneratedText(WidgetSource, "Widget.g.cs");
 
         Assert.Contains("PartialConstructorContext.Current.Generate(", text);
     }
@@ -85,7 +85,7 @@ public sealed class PartialConstructorEmitterTests
     [Fact]
     public void PartialConstructorType_ConstructorBodyReferencesArbitraryStaticFields()
     {
-        string text = GetGeneratedText(WidgetSource, "Widget.g.cs");
+        var text = GetGeneratedText(WidgetSource, "Widget.g.cs");
 
         Assert.Contains("WidgetArbitrary._s0", text);
         Assert.Contains("WidgetArbitrary._s1", text);
@@ -96,7 +96,7 @@ public sealed class PartialConstructorEmitterTests
     [Fact]
     public void PartialConstructorType_StrategyFieldsAreInternalStaticReadonly()
     {
-        string text = GetGeneratedText(WidgetSource, "Widget.g.cs");
+        var text = GetGeneratedText(WidgetSource, "Widget.g.cs");
 
         Assert.Contains("internal static readonly", text);
     }
@@ -104,7 +104,7 @@ public sealed class PartialConstructorEmitterTests
     [Fact]
     public void PartialConstructorType_StrategyFieldsAreNotPrivate()
     {
-        string text = GetGeneratedText(WidgetSource, "Widget.g.cs");
+        var text = GetGeneratedText(WidgetSource, "Widget.g.cs");
 
         Assert.DoesNotContain("private static readonly", text);
     }
@@ -114,7 +114,7 @@ public sealed class PartialConstructorEmitterTests
     [Fact]
     public void ConstructorModeType_GeneratedFileDoesNotContainPartialConstructorBody()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial class Box { public Box(int Width, int Height) {} }",
             "Box.g.cs");
 
@@ -124,7 +124,7 @@ public sealed class PartialConstructorEmitterTests
     [Fact]
     public void ConstructorModeType_GeneratedFileDoesNotReferencePartialConstructorContext()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial class Box { public Box(int Width, int Height) {} }",
             "Box.g.cs");
 
@@ -136,9 +136,9 @@ public sealed class PartialConstructorEmitterTests
     [Fact]
     public void PartialConstructorType_OutputCompilationHasNoErrors()
     {
-        (_, Compilation output) = RunGenerator(WidgetSource);
+        (_, var output) = RunGenerator(WidgetSource);
 
-        IEnumerable<Diagnostic> errors = output.GetDiagnostics()
+        var errors = output.GetDiagnostics()
             .Where(static d => d.Severity == DiagnosticSeverity.Error);
         Assert.Empty(errors);
     }
@@ -148,7 +148,7 @@ public sealed class PartialConstructorEmitterTests
     [Fact]
     public void ZeroMemberPartialConstructorType_CreateBodyStillUsesPartialConstructorContextUse()
     {
-        string text = GetGeneratedText(EmptyWidgetSource, "EmptyWidget.g.cs");
+        var text = GetGeneratedText(EmptyWidgetSource, "EmptyWidget.g.cs");
 
         Assert.Contains("PartialConstructorContext.Use(ctx)", text);
     }
@@ -156,7 +156,7 @@ public sealed class PartialConstructorEmitterTests
     [Fact]
     public void ZeroMemberPartialConstructorType_CreateBodyStillReturnsNewT()
     {
-        string text = GetGeneratedText(EmptyWidgetSource, "EmptyWidget.g.cs");
+        var text = GetGeneratedText(EmptyWidgetSource, "EmptyWidget.g.cs");
 
         Assert.Contains("return new MyApp.EmptyWidget()", text);
     }
@@ -164,7 +164,7 @@ public sealed class PartialConstructorEmitterTests
     [Fact]
     public void ZeroMemberPartialConstructorType_GeneratedFileDoesNotContainPartialConstructorBody()
     {
-        string text = GetGeneratedText(EmptyWidgetSource, "EmptyWidget.g.cs");
+        var text = GetGeneratedText(EmptyWidgetSource, "EmptyWidget.g.cs");
 
         Assert.DoesNotContain("partial EmptyWidget()", text);
     }
@@ -174,9 +174,9 @@ public sealed class PartialConstructorEmitterTests
     [Fact]
     public void InternalPartialConstructorType_OutputCompilationDoesNotContainCS0262()
     {
-        (_, Compilation output) = RunGenerator(InternalWidgetSource);
+        (_, var output) = RunGenerator(InternalWidgetSource);
 
-        IEnumerable<Diagnostic> cs0262Errors = output.GetDiagnostics()
+        var cs0262Errors = output.GetDiagnostics()
             .Where(static d => d.Severity == DiagnosticSeverity.Error && d.Id == "CS0262");
         Assert.Empty(cs0262Errors);
     }
@@ -184,7 +184,7 @@ public sealed class PartialConstructorEmitterTests
     [Fact]
     public void InternalPartialConstructorType_EmittedPartialBlockDoesNotStartWithPublicPartialClass()
     {
-        string text = GetGeneratedText(InternalWidgetSource, "InternalWidget.g.cs");
+        var text = GetGeneratedText(InternalWidgetSource, "InternalWidget.g.cs");
 
         Assert.DoesNotContain("public partial class InternalWidget", text);
     }
@@ -226,8 +226,8 @@ public sealed class PartialConstructorEmitterTests
 
     private static string GetGeneratedText(string source, string fileName)
     {
-        (ImmutableArray<SyntaxTree> trees, _) = RunGenerator(source);
-        SyntaxTree? tree = trees.FirstOrDefault(
+        (var trees, _) = RunGenerator(source);
+        var tree = trees.FirstOrDefault(
             t => t.FilePath.EndsWith(fileName, StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(tree);
         return tree.GetText().ToString();
@@ -235,8 +235,8 @@ public sealed class PartialConstructorEmitterTests
 
     private static (ImmutableArray<SyntaxTree> GeneratedTrees, Compilation Output) RunGenerator(string source)
     {
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
-        CSharpCompilation inputCompilation = CSharpCompilation.Create(
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var inputCompilation = CSharpCompilation.Create(
             assemblyName: "TestAssembly",
             syntaxTrees: [CSharpSyntaxTree.ParseText(source)],
             references:
@@ -251,7 +251,7 @@ public sealed class PartialConstructorEmitterTests
                 nullableContextOptions: NullableContextOptions.Enable));
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
-        GeneratorDriverRunResult result = driver.RunGenerators(inputCompilation).GetRunResult();
+        var result = driver.RunGenerators(inputCompilation).GetRunResult();
 
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);
         return (result.GeneratedTrees, outputCompilation);

@@ -20,10 +20,10 @@ public class RedistributionPassTests
         // (5, 3) → should find a candidate with left < 5 by shifting magnitude to right.
         IRNode[] nodes = [Int(5), Int(3)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         RedistributionPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.True(state.Nodes[0].Value < 5UL, "Left node value should decrease after redistribution.");
@@ -37,10 +37,10 @@ public class RedistributionPassTests
         IRNode[] nodes = [Int(5), Int(3)];
         static Status OnlyTwoAndSix(IReadOnlyList<IRNode> ns) =>
             ns.Count == 2 && ns[0].Value == 2 && ns[1].Value == 6 ? Status.Interesting : Status.Valid;
-        ShrinkState state = MakeState(nodes, OnlyTwoAndSix);
+        var state = MakeState(nodes, OnlyTwoAndSix);
         RedistributionPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.Equal(2UL, state.Nodes[0].Value);
@@ -53,10 +53,10 @@ public class RedistributionPassTests
         // (0, 5): left is already at min 0 — no shift possible.
         IRNode[] nodes = [Int(0), Int(5)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         RedistributionPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
     }
@@ -67,10 +67,10 @@ public class RedistributionPassTests
         // (5, 10) where max=10: any shift would push right above max — no valid candidate.
         IRNode[] nodes = [Int(5), Int(10)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         RedistributionPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
     }
@@ -82,10 +82,10 @@ public class RedistributionPassTests
         IRNode[] nodes = [Int(5), Int(3)];
         static Status OnlyOriginal(IReadOnlyList<IRNode> ns) =>
             ns.Count == 2 && ns[0].Value == 5 && ns[1].Value == 3 ? Status.Interesting : Status.Valid;
-        ShrinkState state = MakeState(nodes, OnlyOriginal);
+        var state = MakeState(nodes, OnlyOriginal);
         RedistributionPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
     }
@@ -96,10 +96,10 @@ public class RedistributionPassTests
         // Boolean(true) adjacent to Integer(5): not an integer pair — no redistribution.
         IRNode[] nodes = [IRNode.ForBoolean(true), Int(5)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         RedistributionPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
     }
@@ -110,10 +110,10 @@ public class RedistributionPassTests
         // Bytes adjacent to Integer: not an integer pair — no redistribution.
         IRNode[] nodes = [IRNode.ForBytes(5), Int(3)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         RedistributionPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
     }
@@ -124,10 +124,10 @@ public class RedistributionPassTests
         // Integer(5), Boolean(true), Integer(3): the two integers are not adjacent — no redistribution.
         IRNode[] nodes = [Int(5), IRNode.ForBoolean(true), Int(3)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         RedistributionPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
     }

@@ -42,15 +42,15 @@ internal sealed class CON102Analyzer : DiagnosticAnalyzer
             return;
         }
 
-        SyntaxNode? body = (SyntaxNode?)method.Body ?? method.ExpressionBody;
+        var body = (SyntaxNode?)method.Body ?? method.ExpressionBody;
         if (body is null)
         {
             return;
         }
 
-        foreach (SyntaxNode node in body.DescendantNodes())
+        foreach (var node in body.DescendantNodes())
         {
-            string? pattern = GetSyncOverAsyncPattern(node, context.SemanticModel);
+            var pattern = GetSyncOverAsyncPattern(node, context.SemanticModel);
             if (pattern is not null)
             {
                 context.ReportDiagnostic(Diagnostic.Create(Rule, node.GetLocation(), pattern));
@@ -89,7 +89,7 @@ internal sealed class CON102Analyzer : DiagnosticAnalyzer
             return false;
         }
 
-        string fullName = type.ToDisplayString();
+        var fullName = type.ToDisplayString();
         return
             fullName.StartsWith("System.Threading.Tasks.Task", System.StringComparison.Ordinal) ||
             fullName == "System.Threading.Tasks.ValueTask" ||

@@ -27,9 +27,9 @@ public static class DateTimeOffsetExtensions
         {
             return Strategy.Compose<DateTimeOffset>(ctx =>
             {
-                DateTimeOffset base_ = ctx.Generate(s);
+                var base_ = ctx.Generate(s);
                 DateTimeOffset utcDate = new(base_.UtcDateTime.Date, TimeSpan.Zero);
-                long jitterTicks = ctx.Generate(Strategy.Integers<long>(
+                var jitterTicks = ctx.Generate(Strategy.Integers<long>(
                     -TimeSpan.FromMinutes(30).Ticks,
                     TimeSpan.FromMinutes(30).Ticks));
                 return utcDate.AddTicks(jitterTicks);
@@ -41,10 +41,10 @@ public static class DateTimeOffsetExtensions
         {
             return Strategy.Compose<DateTimeOffset>(ctx =>
             {
-                int year = ctx.Generate(Strategy.Integers<int>(1970, 2400));
+                var year = ctx.Generate(Strategy.Integers<int>(1970, 2400));
                 ctx.Assume(DateTime.IsLeapYear(year));
                 DateTimeOffset feb29 = new(year, 2, 29, 0, 0, 0, TimeSpan.Zero);
-                long jitterTicks = ctx.Generate(Strategy.Integers<long>(
+                var jitterTicks = ctx.Generate(Strategy.Integers<long>(
                     -TimeSpan.FromDays(1).Ticks,
                     TimeSpan.FromDays(1).Ticks));
                 return feb29.AddTicks(jitterTicks);
@@ -54,14 +54,14 @@ public static class DateTimeOffsetExtensions
         /// <summary>Returns a strategy that generates values near well-known epoch anchors.</summary>
         public Strategy<DateTimeOffset> NearEpoch()
         {
-            long maxJitter = TimeSpan.FromHours(1).Ticks;
+            var maxJitter = TimeSpan.FromHours(1).Ticks;
 
             return Strategy.Compose<DateTimeOffset>(ctx =>
             {
-                int index = ctx.Generate(Strategy.Integers<int>(0, EpochAnchors.Length - 1));
-                DateTimeOffset anchor = EpochAnchors[index];
-                long jitterTicks = ctx.Generate(Strategy.Integers<long>(-maxJitter, maxJitter));
-                long clampedTicks = Math.Clamp(
+                var index = ctx.Generate(Strategy.Integers<int>(0, EpochAnchors.Length - 1));
+                var anchor = EpochAnchors[index];
+                var jitterTicks = ctx.Generate(Strategy.Integers<long>(-maxJitter, maxJitter));
+                var clampedTicks = Math.Clamp(
                     anchor.Ticks + jitterTicks,
                     DateTimeOffset.MinValue.Ticks,
                     DateTimeOffset.MaxValue.Ticks);
@@ -74,17 +74,17 @@ public static class DateTimeOffsetExtensions
         {
             return Strategy.Compose<DateTimeOffset>(ctx =>
             {
-                TimeZoneInfo resolvedZone = zone ?? PickZoneWithRules(ctx);
-                List<DateTimeOffset> transitions = GetTransitions(resolvedZone);
+                var resolvedZone = zone ?? PickZoneWithRules(ctx);
+                var transitions = GetTransitions(resolvedZone);
 
                 if (transitions.Count == 0)
                 {
                     return ctx.Generate(s.NearEpoch());
                 }
 
-                int index = ctx.Generate(Strategy.Integers<int>(0, transitions.Count - 1));
-                DateTimeOffset transition = transitions[index];
-                long jitterTicks = ctx.Generate(Strategy.Integers<long>(
+                var index = ctx.Generate(Strategy.Integers<int>(0, transitions.Count - 1));
+                var transition = transitions[index];
+                var jitterTicks = ctx.Generate(Strategy.Integers<long>(
                     -TimeSpan.FromHours(1).Ticks,
                     TimeSpan.FromHours(1).Ticks));
                 return transition.AddTicks(jitterTicks);
@@ -110,9 +110,9 @@ public static class DateTimeOffsetExtensions
         {
             return Strategy.Compose<(DateTimeOffset Original, DateTimeOffset Stripped)>(ctx =>
             {
-                DateTimeOffset dto = ctx.Generate(s);
-                int offsetMinutes = ctx.Generate(Strategy.Integers<int>(-840, 840));
-                TimeSpan offset = TimeSpan.FromMinutes(offsetMinutes);
+                var dto = ctx.Generate(s);
+                var offsetMinutes = ctx.Generate(Strategy.Integers<int>(-840, 840));
+                var offset = TimeSpan.FromMinutes(offsetMinutes);
                 DateTimeOffset original = new(dto.Ticks, offset);
                 DateTimeOffset stripped = new(dto.Ticks, TimeSpan.Zero);
                 return (original, stripped);
@@ -127,7 +127,7 @@ public static class DateTimeOffsetExtensions
             return TimeZoneInfo.Utc;
         }
 
-        int index = ctx.Generate(Strategy.Integers<int>(0, ZonesWithDst.Count - 1));
+        var index = ctx.Generate(Strategy.Integers<int>(0, ZonesWithDst.Count - 1));
         return ZonesWithDst[index];
     }
 
@@ -137,7 +137,7 @@ public static class DateTimeOffsetExtensions
     private static List<TimeZoneInfo> BuildZonesWithDst()
     {
         List<TimeZoneInfo> result = [];
-        foreach (TimeZoneInfo tz in TimeZoneInfo.GetSystemTimeZones())
+        foreach (var tz in TimeZoneInfo.GetSystemTimeZones())
         {
             if (tz.GetAdjustmentRules().Length > 0)
             {

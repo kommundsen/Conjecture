@@ -29,11 +29,11 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
     [Fact]
     public async Task AsyncFailingTest_ShrinksToMinimalCounterexample()
     {
-        TestRunResult result = await TestRunner.RunAsync(
+        var result = await TestRunner.RunAsync(
             new ConjectureSettings { MaxExamples = 200, Seed = 1UL },
             async data =>
             {
-                int x = Strategy.Integers<int>(0, 100).Generate(data);
+                var x = Strategy.Integers<int>(0, 100).Generate(data);
                 await Task.Yield();
                 if (x > 5)
                 {
@@ -43,8 +43,8 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
 
         Assert.False(result.Passed);
         Assert.True(result.ShrinkCount > 0);
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        int shrunkValue = Strategy.Integers<int>(0, 100).Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunkValue = Strategy.Integers<int>(0, 100).Generate(replay);
         Assert.Equal(6, shrunkValue);
     }
 
@@ -57,7 +57,7 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
             Deadline = TimeSpan.FromMilliseconds(200),
         };
 
-        Stopwatch sw = Stopwatch.StartNew();
+        var sw = Stopwatch.StartNew();
         await Assert.ThrowsAsync<ConjectureException>(async () =>
             await TestRunner.RunAsync(settings, async _ => await Task.Delay(10_000)));
         sw.Stop();
@@ -70,11 +70,11 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
     public async Task ShrinkingReplays_AreAsyncAware()
     {
         // Real async continuations within shrinking replays must complete correctly
-        TestRunResult result = await TestRunner.RunAsync(
+        var result = await TestRunner.RunAsync(
             new ConjectureSettings { MaxExamples = 200, Seed = 7UL },
             async data =>
             {
-                int x = Strategy.Integers<int>(0, 500).Generate(data);
+                var x = Strategy.Integers<int>(0, 500).Generate(data);
                 await Task.Delay(0); // forces a real thread-pool continuation
                 if (x > 10)
                 {
@@ -84,8 +84,8 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
 
         Assert.False(result.Passed);
         Assert.True(result.ShrinkCount > 0);
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        int shrunkValue = Strategy.Integers<int>(0, 500).Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunkValue = Strategy.Integers<int>(0, 500).Generate(replay);
         Assert.Equal(11, shrunkValue);
     }
 
@@ -93,7 +93,7 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
     public async Task RunAsync_WithDatabase_FailingTest_SavesBufferToDatabase()
     {
         var settings = new ConjectureSettings { MaxExamples = 10, Database = true };
-        string testId = "async-fail-save";
+        var testId = "async-fail-save";
 
         await TestRunner.RunAsync(settings, _ => throw new InvalidOperationException("fail"), db, testId);
 
@@ -104,8 +104,8 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
     public async Task RunAsync_WithDatabase_ReplaysStoredBufferOnSecondRun()
     {
         var settings = new ConjectureSettings { MaxExamples = 10, Database = true };
-        string testId = "async-replay";
-        bool replayInvoked = false;
+        var testId = "async-replay";
+        var replayInvoked = false;
 
         // First run: fails and saves
         await TestRunner.RunAsync(settings, _ => throw new InvalidOperationException("fail"), db, testId);
@@ -130,7 +130,7 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
     public async Task RunAsync_WithDatabase_PassingReplay_ClearsDatabase()
     {
         var settings = new ConjectureSettings { MaxExamples = 10, Database = true };
-        string testId = "async-passing-clears";
+        var testId = "async-passing-clears";
 
         db.Save(testId, [0x00, 0x00, 0x00, 0x00]);
 

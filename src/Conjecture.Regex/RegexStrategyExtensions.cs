@@ -27,22 +27,22 @@ public static class RegexStrategyExtensions
         /// <summary>Returns a strategy that generates strings matching <paramref name="pattern"/>.</summary>
         public static Strategy<string> Matching(string pattern, RegexGenOptions? options = null)
         {
-            DotNetRegex regex = GetOrAddCached(pattern);
+            var regex = GetOrAddCached(pattern);
             return Strategy.Matching(regex, options);
         }
 
         /// <summary>Returns a strategy that generates strings matching <paramref name="regex"/>.</summary>
         public static Strategy<string> Matching(DotNetRegex regex, RegexGenOptions? options = null)
         {
-            RegexGenOptions effectiveOptions = options ?? new();
-            RegexNode root = RegexParser.Parse(regex.ToString(), regex.Options);
+            var effectiveOptions = options ?? new();
+            var root = RegexParser.Parse(regex.ToString(), regex.Options);
             return new MatchingStrategy(root, regex, regex.Options, effectiveOptions);
         }
 
         /// <summary>Returns a strategy that generates strings that do not match <paramref name="pattern"/>.</summary>
         public static Strategy<string> NotMatching(string pattern, RegexGenOptions? options = null)
         {
-            DotNetRegex regex = GetOrAddCached(pattern);
+            var regex = GetOrAddCached(pattern);
             return Strategy.NotMatching(regex, options);
         }
 
@@ -64,7 +64,7 @@ public static class RegexStrategyExtensions
                 return Strategy.Matching(regex).WithLabel("redos:non-backtracking");
             }
 
-            RegexNode root = RegexParser.Parse(regex.ToString(), regex.Options);
+            var root = RegexParser.Parse(regex.ToString(), regex.Options);
             return new ReDoSHunterStrategy(root, regex, maxMatchMs);
         }
 #pragma warning restore RS0026

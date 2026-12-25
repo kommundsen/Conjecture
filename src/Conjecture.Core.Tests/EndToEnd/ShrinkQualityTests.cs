@@ -21,9 +21,9 @@ public class ShrinkQualityTests
         // Threshold = 42. Shrunk value must be exactly 42, not 43 or 0.
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            ulong v = data.NextInteger(0, 10000);
+            var v = data.NextInteger(0, 10000);
             if (v >= 42) { throw new Exception("fail"); }
         });
 
@@ -39,9 +39,9 @@ public class ShrinkQualityTests
     {
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = seed };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            ulong v = data.NextInteger(0, 10000);
+            var v = data.NextInteger(0, 10000);
             if (v >= 100) { throw new Exception("fail"); }
         });
 
@@ -57,16 +57,16 @@ public class ShrinkQualityTests
         // a + b > 100 → minimal sum is 101.
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 3UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            ulong a = data.NextInteger(0, 200);
-            ulong b = data.NextInteger(0, 200);
+            var a = data.NextInteger(0, 200);
+            var b = data.NextInteger(0, 200);
             if (a + b > 100) { throw new Exception("fail"); }
         });
 
         Assert.False(result.Passed);
-        ulong a = result.Counterexample![0].Value;
-        ulong b = result.Counterexample![1].Value;
+        var a = result.Counterexample![0].Value;
+        var b = result.Counterexample![1].Value;
         Assert.Equal(101UL, a + b);
     }
 
@@ -79,9 +79,9 @@ public class ShrinkQualityTests
         // Shrinking prefers false (value=0), but 0 doesn't fail, so 1 is minimal.
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            bool v = data.NextBoolean();
+            var v = data.NextBoolean();
             if (v) { throw new Exception("fail"); }
         });
 
@@ -97,9 +97,9 @@ public class ShrinkQualityTests
         // Shrinker will zero the node → 0 → false → fails → keeps it.
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 2UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            bool v = data.NextBoolean();
+            var v = data.NextBoolean();
             if (!v) { throw new Exception("fail"); }
         });
 
@@ -117,9 +117,9 @@ public class ShrinkQualityTests
         // Minimal v >= 1000 is exactly 1000.
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 5UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            ulong v = data.NextInteger(500, 10000);
+            var v = data.NextInteger(500, 10000);
             if (v >= 1000) { throw new Exception("fail"); }
         });
 
@@ -133,9 +133,9 @@ public class ShrinkQualityTests
         // Even after shrinking, the counterexample value must be >= the lower bound.
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            ulong v = data.NextInteger(200, 5000);
+            var v = data.NextInteger(200, 5000);
             if (v > 300) { throw new Exception("fail"); }
         });
 

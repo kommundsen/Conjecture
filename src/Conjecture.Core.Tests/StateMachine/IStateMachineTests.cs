@@ -69,7 +69,7 @@ public class IStateMachineTests
     public void InitialState_ReturnsExpectedTState()
     {
         IStateMachine<int, string> machine = new CounterMachine();
-        int state = machine.InitialState();
+        var state = machine.InitialState();
         Assert.Equal(0, state);
     }
 
@@ -77,7 +77,7 @@ public class IStateMachineTests
     public void Commands_ReturnsStrategiesForCurrentState()
     {
         IStateMachine<int, string> machine = new CounterMachine();
-        IEnumerable<Strategy<string>> cmds = machine.Commands(0);
+        var cmds = machine.Commands(0);
         Assert.NotEmpty(cmds);
     }
 
@@ -85,7 +85,7 @@ public class IStateMachineTests
     public void Commands_ReturnsEmptyEnumerable_WhenNoCommandsApplicable()
     {
         EmptyCommandMachine machine = new();
-        IEnumerable<Strategy<int>> cmds = machine.Commands(0);
+        var cmds = machine.Commands(0);
         Assert.Empty(cmds);
     }
 
@@ -93,7 +93,7 @@ public class IStateMachineTests
     public void RunCommand_ReturnsNewState()
     {
         IStateMachine<int, string> machine = new CounterMachine();
-        int next = machine.RunCommand(0, "increment");
+        var next = machine.RunCommand(0, "increment");
         Assert.Equal(1, next);
     }
 
@@ -101,7 +101,7 @@ public class IStateMachineTests
     public void Invariant_DoesNotThrow_ForValidState()
     {
         IStateMachine<int, string> machine = new CounterMachine();
-        Exception? ex = Record.Exception(() => machine.Invariant(5));
+        var ex = Record.Exception(() => machine.Invariant(5));
         Assert.Null(ex);
     }
 
@@ -116,7 +116,7 @@ public class IStateMachineTests
     public void Interface_WorksWithReferenceTypeState()
     {
         IStateMachine<List<int>, int> machine = new ListMachine();
-        List<int> initial = machine.InitialState();
+        var initial = machine.InitialState();
         Assert.Empty(initial);
     }
 }

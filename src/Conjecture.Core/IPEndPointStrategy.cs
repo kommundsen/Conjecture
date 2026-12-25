@@ -12,8 +12,8 @@ internal sealed class IPEndPointStrategy(Strategy<IPAddress> addresses, Strategy
 {
     internal override IPEndPoint Generate(ConjectureData data)
     {
-        IPAddress address = addresses.Generate(data);
-        int port = ports.Generate(data);
+        var address = addresses.Generate(data);
+        var port = ports.Generate(data);
         return port is < 0 or > 65535
             ? throw new ArgumentOutOfRangeException(nameof(port), port, "Port must be in the range [0, 65535].")
             : new IPEndPoint(address, port);

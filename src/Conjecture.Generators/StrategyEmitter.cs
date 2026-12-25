@@ -48,21 +48,21 @@ internal static class StrategyEmitter
             sb.AppendLine();
         }
 
-        string fqn = model.FullyQualifiedName;
-        string className = model.TypeName + "Arbitrary";
+        var fqn = model.FullyQualifiedName;
+        var className = model.TypeName + "Arbitrary";
 
         sb.AppendLine("internal sealed class " + className + " : global::Conjecture.Core.IStrategyProvider<" + fqn + ">");
         sb.AppendLine("{");
 
-        bool isPartialCtor = model.ConstructionMode == ConstructionMode.PartialConstructor;
-        string fieldVisibility = isPartialCtor ? "internal" : "private";
-        bool hasRecursive = HasAnyRecursiveMember(model);
+        var isPartialCtor = model.ConstructionMode == ConstructionMode.PartialConstructor;
+        var fieldVisibility = isPartialCtor ? "internal" : "private";
+        var hasRecursive = HasAnyRecursiveMember(model);
 
         if (!model.Members.IsEmpty)
         {
-            for (int i = 0; i < model.Members.Length; i++)
+            for (var i = 0; i < model.Members.Length; i++)
             {
-                MemberModel member = model.Members[i];
+                var member = model.Members[i];
                 // Recursive members have no static field — they are resolved via `inner` at emit time
                 if (member.Kind == MemberGenerationKind.Recursive)
                 {
@@ -101,11 +101,11 @@ internal static class StrategyEmitter
             {
                 sb.AppendLine("        global::Conjecture.Core.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + " {");
 
-                for (int i = 0; i < model.Members.Length; i++)
+                for (var i = 0; i < model.Members.Length; i++)
                 {
-                    MemberModel member = model.Members[i];
-                    bool isLast = i == model.Members.Length - 1;
-                    string suffix = isLast ? " });" : ",";
+                    var member = model.Members[i];
+                    var isLast = i == model.Members.Length - 1;
+                    var suffix = isLast ? " });" : ",";
                     sb.AppendLine("            " + member.Name + " = ctx.Generate(_s" + i + ")" + suffix);
                 }
             }
@@ -113,10 +113,10 @@ internal static class StrategyEmitter
             {
                 sb.AppendLine("        global::Conjecture.Core.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + "(");
 
-                for (int i = 0; i < model.Members.Length; i++)
+                for (var i = 0; i < model.Members.Length; i++)
                 {
-                    bool isLast = i == model.Members.Length - 1;
-                    string suffix = isLast ? "));" : ",";
+                    var isLast = i == model.Members.Length - 1;
+                    var suffix = isLast ? "));" : ",";
                     sb.AppendLine("            ctx.Generate(_s" + i + ")" + suffix);
                 }
             }
@@ -132,9 +132,9 @@ internal static class StrategyEmitter
             sb.AppendLine("    public partial " + model.TypeName + "()");
             sb.AppendLine("    {");
 
-            for (int i = 0; i < model.Members.Length; i++)
+            for (var i = 0; i < model.Members.Length; i++)
             {
-                MemberModel member = model.Members[i];
+                var member = model.Members[i];
                 sb.AppendLine("        " + member.Name + " = global::Conjecture.Core.PartialConstructorContext.Current.Generate(" + className + "._s" + i + ");");
             }
 
@@ -147,7 +147,7 @@ internal static class StrategyEmitter
 
     private static bool HasAnyRecursiveMember(TypeModel model)
     {
-        foreach (MemberModel m in model.Members)
+        foreach (var m in model.Members)
         {
             if (m.Kind == MemberGenerationKind.Recursive)
             {
@@ -187,23 +187,23 @@ internal static class StrategyEmitter
     {
         // Base case
         sb.AppendLine("            global::Conjecture.Core.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + " {");
-        for (int i = 0; i < model.Members.Length; i++)
+        for (var i = 0; i < model.Members.Length; i++)
         {
-            MemberModel member = model.Members[i];
-            bool isLast = i == model.Members.Length - 1;
-            string arg = member.Kind == MemberGenerationKind.Recursive ? "null" : "ctx.Generate(_s" + i + ")";
-            string suffix = isLast ? " })," : ",";
+            var member = model.Members[i];
+            var isLast = i == model.Members.Length - 1;
+            var arg = member.Kind == MemberGenerationKind.Recursive ? "null" : "ctx.Generate(_s" + i + ")";
+            var suffix = isLast ? " })," : ",";
             sb.AppendLine("                " + member.Name + " = " + arg + suffix);
         }
 
         // Recursive case
         sb.AppendLine("            inner => global::Conjecture.Core.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + " {");
-        for (int i = 0; i < model.Members.Length; i++)
+        for (var i = 0; i < model.Members.Length; i++)
         {
-            MemberModel member = model.Members[i];
-            bool isLast = i == model.Members.Length - 1;
-            string arg = member.Kind == MemberGenerationKind.Recursive ? "ctx.Generate(inner)" : "ctx.Generate(_s" + i + ")";
-            string suffix = isLast ? " })," : ",";
+            var member = model.Members[i];
+            var isLast = i == model.Members.Length - 1;
+            var arg = member.Kind == MemberGenerationKind.Recursive ? "ctx.Generate(inner)" : "ctx.Generate(_s" + i + ")";
+            var suffix = isLast ? " })," : ",";
             sb.AppendLine("                " + member.Name + " = " + arg + suffix);
         }
     }
@@ -217,12 +217,12 @@ internal static class StrategyEmitter
         }
 
         sb.AppendLine();
-        for (int i = 0; i < model.Members.Length; i++)
+        for (var i = 0; i < model.Members.Length; i++)
         {
-            MemberModel member = model.Members[i];
-            bool isLast = i == model.Members.Length - 1;
-            string suffix = isLast ? "))" : ",";
-            string arg = member.Kind == MemberGenerationKind.Recursive
+            var member = model.Members[i];
+            var isLast = i == model.Members.Length - 1;
+            var suffix = isLast ? "))" : ",";
+            var arg = member.Kind == MemberGenerationKind.Recursive
                 ? (isBaseCase ? "null" : "ctx.Generate(inner)")
                 : "ctx.Generate(_s" + i + ")";
 
@@ -235,23 +235,23 @@ internal static class StrategyEmitter
         return member.Kind switch
         {
             MemberGenerationKind.Primitive =>
-                PrimitiveData.TryGetValue(member.TypeFullName, out (string GenExpr, string ShortName) p) ? p.ShortName : "/* unsupported */",
+                PrimitiveData.TryGetValue(member.TypeFullName, out var p) ? p.ShortName : "/* unsupported */",
             MemberGenerationKind.Enum =>
                 "global::" + member.TypeFullName,
             MemberGenerationKind.NullableValue =>
-                PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out (string GenExpr, string ShortName) n) ? n.ShortName + "?" : "/* unsupported */",
+                PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out var n) ? n.ShortName + "?" : "/* unsupported */",
             MemberGenerationKind.List =>
-                PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out (string GenExpr, string ShortName) l)
+                PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out var l)
                     ? "global::System.Collections.Generic.List<" + l.ShortName + ">"
                     : "/* unsupported */",
             MemberGenerationKind.Dictionary =>
                 BuildDictionaryStrategyType(member.AuxiliaryTypeName),
             MemberGenerationKind.ImmutableArray =>
-                PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out (string GenExpr, string ShortName) ia)
+                PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out var ia)
                     ? "global::System.Collections.Immutable.ImmutableArray<" + ia.ShortName + ">"
                     : "/* unsupported */",
             MemberGenerationKind.Set =>
-                PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out (string GenExpr, string ShortName) s)
+                PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out var s)
                     ? "global::System.Collections.Generic.IReadOnlySet<" + s.ShortName + ">"
                     : "/* unsupported */",
             MemberGenerationKind.ValueTuple =>
@@ -274,7 +274,7 @@ internal static class StrategyEmitter
             MemberGenerationKind.Enum =>
                 "global::Conjecture.Core.Strategy.Enums<global::" + member.TypeFullName + ">()",
             MemberGenerationKind.NullableValue =>
-                PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out (string GenExpr, string ShortName) nv)
+                PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out var nv)
                     ? "global::Conjecture.Core.Strategy.Nullable<" + nv.ShortName + ">(" + nv.GenExpr + ")"
                     : $"/* unsupported nullable inner type: {member.AuxiliaryTypeName} */",
             MemberGenerationKind.List =>
@@ -302,15 +302,15 @@ internal static class StrategyEmitter
 
     private static string BuildPrimitiveExpr(MemberModel m)
     {
-        bool hasBounds = m.RangeMin.HasValue && m.RangeMax.HasValue;
-        bool hasStrLen = m.StringMinLength.HasValue || m.StringMaxLength.HasValue;
+        var hasBounds = m.RangeMin.HasValue && m.RangeMax.HasValue;
+        var hasStrLen = m.StringMinLength.HasValue || m.StringMaxLength.HasValue;
 
         if (hasBounds)
         {
-            double min = m.RangeMin!.Value;
-            double max = m.RangeMax!.Value;
+            var min = m.RangeMin!.Value;
+            var max = m.RangeMax!.Value;
 
-            string expr = m.TypeFullName switch
+            var expr = m.TypeFullName switch
             {
                 "System.Int32" => $"global::Conjecture.Core.Strategy.Integers<int>({(int)min}, {(int)max})",
                 "System.Int64" => $"global::Conjecture.Core.Strategy.Integers<long>({(long)min}, {(long)max})",
@@ -334,65 +334,65 @@ internal static class StrategyEmitter
 
         if (hasStrLen && m.TypeFullName == "System.String")
         {
-            int minLen = m.StringMinLength ?? 0;
-            int maxLen = m.StringMaxLength ?? 20;
+            var minLen = m.StringMinLength ?? 0;
+            var maxLen = m.StringMaxLength ?? 20;
             return $"global::Conjecture.Core.Strategy.Strings(minLength: {minLen}, maxLength: {maxLen})";
         }
 
-        return PrimitiveData.TryGetValue(m.TypeFullName, out (string GenExpr, string ShortName) d)
+        return PrimitiveData.TryGetValue(m.TypeFullName, out var d)
             ? d.GenExpr
             : $"/* unsupported type: {m.TypeFullName} */";
     }
 
     private static string BuildWrappedExpr(string innerFqn, string wrapper)
     {
-        return PrimitiveData.TryGetValue(innerFqn, out (string GenExpr, string ShortName) data)
+        return PrimitiveData.TryGetValue(innerFqn, out var data)
             ? "global::Conjecture.Core.Strategy." + wrapper + "(" + data.GenExpr + ")"
             : $"/* unsupported {wrapper} inner type: {innerFqn} */";
     }
 
     private static string BuildDictionaryStrategyType(string aux)
     {
-        int pipe = aux.IndexOf('|');
+        var pipe = aux.IndexOf('|');
         if (pipe < 0)
         {
             return "/* unsupported */";
         }
 
-        string keyFqn = aux.Substring(0, pipe);
-        string valFqn = aux.Substring(pipe + 1);
-        string keyShort = PrimitiveData.TryGetValue(keyFqn, out (string GenExpr, string ShortName) k) ? k.ShortName : "/* unsupported */";
-        string valShort = PrimitiveData.TryGetValue(valFqn, out (string GenExpr, string ShortName) v) ? v.ShortName : "/* unsupported */";
+        var keyFqn = aux.Substring(0, pipe);
+        var valFqn = aux.Substring(pipe + 1);
+        var keyShort = PrimitiveData.TryGetValue(keyFqn, out var k) ? k.ShortName : "/* unsupported */";
+        var valShort = PrimitiveData.TryGetValue(valFqn, out var v) ? v.ShortName : "/* unsupported */";
         return "global::System.Collections.Generic.IReadOnlyDictionary<" + keyShort + ", " + valShort + ">";
     }
 
     private static string BuildDictionaryGenExpr(string aux)
     {
-        int pipe = aux.IndexOf('|');
+        var pipe = aux.IndexOf('|');
         if (pipe < 0)
         {
             return "/* unsupported */";
         }
 
-        string keyFqn = aux.Substring(0, pipe);
-        string valFqn = aux.Substring(pipe + 1);
-        string keyExpr = PrimitiveData.TryGetValue(keyFqn, out (string GenExpr, string ShortName) k) ? k.GenExpr : "/* unsupported */";
-        string valExpr = PrimitiveData.TryGetValue(valFqn, out (string GenExpr, string ShortName) v) ? v.GenExpr : "/* unsupported */";
+        var keyFqn = aux.Substring(0, pipe);
+        var valFqn = aux.Substring(pipe + 1);
+        var keyExpr = PrimitiveData.TryGetValue(keyFqn, out var k) ? k.GenExpr : "/* unsupported */";
+        var valExpr = PrimitiveData.TryGetValue(valFqn, out var v) ? v.GenExpr : "/* unsupported */";
         return "global::Conjecture.Core.Strategy.Dictionaries(" + keyExpr + ", " + valExpr + ")";
     }
 
     private static string BuildValueTupleStrategyType(string aux)
     {
-        string[] parts = aux.Split('|');
+        var parts = aux.Split('|');
         StringBuilder sb = new("(");
-        for (int i = 0; i < parts.Length; i++)
+        for (var i = 0; i < parts.Length; i++)
         {
             if (i > 0)
             {
                 sb.Append(", ");
             }
 
-            sb.Append(PrimitiveData.TryGetValue(parts[i], out (string GenExpr, string ShortName) p) ? p.ShortName : "/* unsupported */");
+            sb.Append(PrimitiveData.TryGetValue(parts[i], out var p) ? p.ShortName : "/* unsupported */");
         }
 
         sb.Append(')');
@@ -401,16 +401,16 @@ internal static class StrategyEmitter
 
     private static string BuildValueTupleGenExpr(string aux)
     {
-        string[] parts = aux.Split('|');
+        var parts = aux.Split('|');
         StringBuilder sb = new("global::Conjecture.Core.Strategy.Tuples(");
-        for (int i = 0; i < parts.Length; i++)
+        for (var i = 0; i < parts.Length; i++)
         {
             if (i > 0)
             {
                 sb.Append(", ");
             }
 
-            sb.Append(PrimitiveData.TryGetValue(parts[i], out (string GenExpr, string ShortName) p) ? p.GenExpr : "/* unsupported */");
+            sb.Append(PrimitiveData.TryGetValue(parts[i], out var p) ? p.GenExpr : "/* unsupported */");
         }
 
         sb.Append(')');

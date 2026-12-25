@@ -55,15 +55,15 @@ internal sealed class CON100Analyzer : DiagnosticAnalyzer
             return;
         }
 
-        SyntaxNode? body = (SyntaxNode?)method.Body ?? method.ExpressionBody;
+        var body = (SyntaxNode?)method.Body ?? method.ExpressionBody;
         if (body is null)
         {
             return;
         }
 
-        foreach (InvocationExpressionSyntax invocation in body.DescendantNodes().OfType<InvocationExpressionSyntax>())
+        foreach (var invocation in body.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
-            string? assertionName = GetAssertionName(invocation);
+            var assertionName = GetAssertionName(invocation);
             if (assertionName is not null)
             {
                 context.ReportDiagnostic(Diagnostic.Create(Rule, invocation.GetLocation(), assertionName));
@@ -84,7 +84,7 @@ internal sealed class CON100Analyzer : DiagnosticAnalyzer
             return null;
         }
 
-        string methodName = memberAccess.Name.Identifier.Text;
+        var methodName = memberAccess.Name.Identifier.Text;
 
         return memberAccess.Expression is IdentifierNameSyntax id && id.Identifier.Text == "Assert"
             ? $"Assert.{methodName}"

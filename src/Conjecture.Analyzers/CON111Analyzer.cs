@@ -35,14 +35,14 @@ internal sealed class CON111Analyzer : DiagnosticAnalyzer
 
     private static void AnalyzeInvocation(SyntaxNodeAnalysisContext context)
     {
-        InvocationExpressionSyntax invocation = (InvocationExpressionSyntax)context.Node;
+        var invocation = (InvocationExpressionSyntax)context.Node;
 
-        if (!IsTargetCall(invocation, context.SemanticModel, out string? methodName))
+        if (!IsTargetCall(invocation, context.SemanticModel, out var methodName))
         {
             return;
         }
 
-        MethodDeclarationSyntax? method = invocation.FirstAncestorOrSelf<MethodDeclarationSyntax>();
+        var method = invocation.FirstAncestorOrSelf<MethodDeclarationSyntax>();
 
         if (method is not null && PropertyAttributeHelper.HasPropertyAttribute(method, context.SemanticModel))
         {
@@ -64,14 +64,14 @@ internal sealed class CON111Analyzer : DiagnosticAnalyzer
             return false;
         }
 
-        string name = memberAccess.Name.Identifier.Text;
+        var name = memberAccess.Name.Identifier.Text;
         if (name != "Maximize" && name != "Minimize")
         {
             return false;
         }
 
-        SymbolInfo info = model.GetSymbolInfo(invocation);
-        ISymbol? symbol = info.Symbol ?? info.CandidateSymbols.FirstOrDefault();
+        var info = model.GetSymbolInfo(invocation);
+        var symbol = info.Symbol ?? info.CandidateSymbols.FirstOrDefault();
         if (symbol is IMethodSymbol methodSymbol)
         {
             if (methodSymbol.ContainingType.ToDisplayString() == "Conjecture.Core.Target")
@@ -87,7 +87,7 @@ internal sealed class CON111Analyzer : DiagnosticAnalyzer
         // Check the receiver type: if it resolves to a type other than Conjecture.Core.Target, reject.
         if (memberAccess.Expression.ToString() == "Target")
         {
-            TypeInfo receiverType = model.GetTypeInfo(memberAccess.Expression);
+            var receiverType = model.GetTypeInfo(memberAccess.Expression);
             if (receiverType.Type is INamedTypeSymbol receiverSymbol &&
                 receiverSymbol.ToDisplayString() != "Conjecture.Core.Target")
             {

@@ -54,7 +54,7 @@ public sealed class ExampleDatabaseDeleteTests : IDisposable
         db.Save("hash-del-load", [10, 20, 30]);
 
         db.Delete("hash-del-load");
-        IReadOnlyList<byte[]> result = db.Load("hash-del-load");
+        var result = db.Load("hash-del-load");
 
         Assert.Empty(result);
     }

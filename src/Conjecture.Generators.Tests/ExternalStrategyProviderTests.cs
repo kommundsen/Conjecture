@@ -21,7 +21,7 @@ public sealed class ExternalStrategyProviderTests
     [Fact]
     public void Extract_MemberWithRegistryEntry_ClassifiesAsExternalStrategyProvider()
     {
-        INamedTypeSymbol symbol = CompileAndGetSymbol(
+        var symbol = CompileAndGetSymbol(
             "namespace MyApp; public partial record Request(System.TimeProvider Clock);",
             "MyApp.Request");
 
@@ -30,11 +30,11 @@ public sealed class ExternalStrategyProviderTests
             ["System.TimeProvider"] = "Conjecture.Time.TimeProviderArbitrary",
         };
 
-        (TypeModel? model, ImmutableArray<Diagnostic> diagnostics) = TypeModelExtractor.Extract(symbol, registry);
+        (var model, var diagnostics) = TypeModelExtractor.Extract(symbol, registry);
 
         Assert.Empty(diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
         Assert.NotNull(model);
-        MemberModel member = Assert.Single(model.Members);
+        var member = Assert.Single(model.Members);
         Assert.Equal(MemberGenerationKind.ExternalStrategyProvider, member.Kind);
         Assert.Equal("Conjecture.Time.TimeProviderArbitrary", member.AuxiliaryTypeName);
     }
@@ -42,10 +42,10 @@ public sealed class ExternalStrategyProviderTests
     [Fact]
     public void Extract_MemberWithNoRegistryEntry_ClassifiesAsUnsupported()
     {
-        INamedTypeSymbol symbol = CompileAndGetSymbol(
+        var symbol = CompileAndGetSymbol(
             "namespace MyApp; public partial record Request(System.TimeProvider Clock);",
             "MyApp.Request");
-        (TypeModel? model, _) = TypeModelExtractor.Extract(symbol);
+        (var model, _) = TypeModelExtractor.Extract(symbol);
 
         Assert.NotNull(model);
         Assert.Equal(MemberGenerationKind.Unsupported, model.Members[0].Kind);
@@ -54,7 +54,7 @@ public sealed class ExternalStrategyProviderTests
     [Fact]
     public void Generator_RecordWithTimeProviderMember_EmitsProviderCallInGeneratedCode()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Request(System.TimeProvider Clock);",
             "Request.g.cs");
 
@@ -64,10 +64,10 @@ public sealed class ExternalStrategyProviderTests
     [Fact]
     public void Generator_RecordWithTimeProviderMember_OutputCompilationHasNoErrors()
     {
-        (_, Compilation output, _) = RunGenerator(
+        (_, var output, _) = RunGenerator(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Request(System.TimeProvider Clock);");
 
-        IEnumerable<Diagnostic> errors = output.GetDiagnostics()
+        var errors = output.GetDiagnostics()
             .Where(d => d.Severity == DiagnosticSeverity.Error);
         Assert.Empty(errors);
     }
@@ -75,9 +75,9 @@ public sealed class ExternalStrategyProviderTests
     [Fact]
     public void ProviderRegistry_Build_FindsTimeProviderArbitrary()
     {
-        CSharpCompilation compilation = CreateCompilation("", includeTime: true);
+        var compilation = CreateCompilation("", includeTime: true);
 
-        ImmutableDictionary<string, string> registry = ProviderRegistry.Build(compilation);
+        var registry = ProviderRegistry.Build(compilation);
 
         Assert.True(registry.ContainsKey("System.TimeProvider"));
         Assert.Equal("Conjecture.Time.TimeProviderArbitrary", registry["System.TimeProvider"]);
@@ -85,8 +85,8 @@ public sealed class ExternalStrategyProviderTests
 
     private static string GetGeneratedText(string source, string fileName)
     {
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(source);
-        SyntaxTree? tree = trees.FirstOrDefault(
+        (var trees, _, _) = RunGenerator(source);
+        var tree = trees.FirstOrDefault(
             t => t.FilePath.EndsWith(fileName, StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(tree);
         return tree.GetText().ToString();
@@ -94,16 +94,16 @@ public sealed class ExternalStrategyProviderTests
 
     private static (ImmutableArray<SyntaxTree> GeneratedTrees, Compilation Output, ImmutableArray<Diagnostic> GeneratorDiagnostics) RunGenerator(string source)
     {
-        CSharpCompilation inputCompilation = CreateCompilation(source, includeTime: true);
+        var inputCompilation = CreateCompilation(source, includeTime: true);
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
-        GeneratorDriverRunResult result = driver.RunGenerators(inputCompilation).GetRunResult();
+        var result = driver.RunGenerators(inputCompilation).GetRunResult();
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);
         return (result.GeneratedTrees, outputCompilation, result.Diagnostics);
     }
 
     private static CSharpCompilation CreateCompilation(string source, bool includeTime = false)
     {
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
         List<MetadataReference> references =
         [
             MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
@@ -127,8 +127,8 @@ public sealed class ExternalStrategyProviderTests
 
     private static INamedTypeSymbol CompileAndGetSymbol(string source, string metadataName)
     {
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
-        CSharpCompilation compilation = CSharpCompilation.Create(
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var compilation = CSharpCompilation.Create(
             assemblyName: "TestAssembly",
             syntaxTrees: [CSharpSyntaxTree.ParseText(source)],
             references:
@@ -138,7 +138,7 @@ public sealed class ExternalStrategyProviderTests
             ],
             options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-        INamedTypeSymbol? symbol = compilation.GetTypeByMetadataName(metadataName);
+        var symbol = compilation.GetTypeByMetadataName(metadataName);
         Assert.NotNull(symbol);
         return symbol;
     }

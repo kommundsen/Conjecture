@@ -68,15 +68,15 @@ public class SourceGeneratorMSTestE2ETests
         Strategy<MsSourceCoord> strategy = new MsSourceCoordArbitrary().Create();
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            MsSourceCoord c = strategy.Generate(data);
+            var c = strategy.Generate(data);
             if (c.X > 5) { throw new Exception("X too large"); }
         });
 
         Assert.IsFalse(result.Passed);
         Assert.IsNotNull(result.Counterexample);
-        MsSourceCoord shrunk = strategy.Generate(ConjectureData.ForRecord(result.Counterexample!));
+        var shrunk = strategy.Generate(ConjectureData.ForRecord(result.Counterexample!));
         Assert.IsTrue(shrunk.X > 5, $"Shrunk {shrunk} does not trigger the failure condition");
     }
 
@@ -85,17 +85,17 @@ public class SourceGeneratorMSTestE2ETests
     {
         // byte fields avoid the O(2^32) RedistributionPass issue with full int range.
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 3UL, Database = false };
-        ParameterInfo[] parameters = Params(nameof(MsSourceCoordMethod));
+        var parameters = Params(nameof(MsSourceCoordMethod));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            MsSourceCoord c = (MsSourceCoord)args[0];
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var c = (MsSourceCoord)args[0];
             if (c.X > 5) { throw new Exception("X too large"); }
         });
 
         Assert.IsFalse(result.Passed);
-        string message = TestCaseHelper.BuildFailureMessage(result, parameters);
+        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.IsTrue(message.Contains("c ="), $"Expected 'c =' in: {message}");
         Assert.IsTrue(message.Contains("Reproduce with: [Property(Seed = 0x3)]"), $"Expected seed line in: {message}");
     }
@@ -111,12 +111,12 @@ public class SourceGeneratorMSTestE2ETests
     public async Task NestedArbitraryRecord_PassingProperty_GeneratesValidValues()
     {
         ConjectureSettings settings = new() { MaxExamples = 30, Seed = 5UL };
-        ParameterInfo[] parameters = Params(nameof(MsSourceEventMethod));
+        var parameters = Params(nameof(MsSourceEventMethod));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            MsSourceEvent e = (MsSourceEvent)args[0];
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var e = (MsSourceEvent)args[0];
             if (e.Tag is null) { throw new Exception("Tag must not be null"); }
         });
 
@@ -129,11 +129,11 @@ public class SourceGeneratorMSTestE2ETests
     public async Task AutoDiscovery_WithoutExplicitFrom_ResolvesGeneratedProvider()
     {
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 10UL };
-        ParameterInfo[] parameters = Params(nameof(MsSourcePointMethod));
+        var parameters = Params(nameof(MsSourcePointMethod));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
             Assert.IsInstanceOfType<MsSourcePoint>(args[0]);
         });
 
@@ -143,17 +143,17 @@ public class SourceGeneratorMSTestE2ETests
     [TestMethod]
     public async Task AutoDiscovery_ValuesAreDeterministicAcrossReplays()
     {
-        ParameterInfo[] parameters = Params(nameof(MsSourcePointMethod));
+        var parameters = Params(nameof(MsSourcePointMethod));
 
         MsSourcePoint First()
         {
-            ConjectureData data = ConjectureData.ForGeneration(new SplittableRandom(7UL));
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var data = ConjectureData.ForGeneration(new SplittableRandom(7UL));
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
             return (MsSourcePoint)args[0];
         }
 
-        MsSourcePoint p1 = First();
-        MsSourcePoint p2 = First();
+        var p1 = First();
+        var p2 = First();
         Assert.AreEqual(p1, p2);
     }
 }

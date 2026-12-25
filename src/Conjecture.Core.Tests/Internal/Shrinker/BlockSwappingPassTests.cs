@@ -20,10 +20,10 @@ public class BlockSwappingPassTests
         // [5, 3] → try [3, 5]; predicate accepts any ordering so the swap succeeds.
         IRNode[] nodes = [Int(5), Int(3)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         BlockSwappingPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.Equal(2, state.Nodes.Count);
@@ -36,10 +36,10 @@ public class BlockSwappingPassTests
     {
         IRNode[] nodes = [Int(1), Int(2), Int(3)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         BlockSwappingPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
     }
@@ -51,10 +51,10 @@ public class BlockSwappingPassTests
         IRNode[] nodes = [Int(7), Int(2)];
         static Status InterestingWhenSorted(IReadOnlyList<IRNode> ns) =>
             ns.Count == 2 && ns[0].Value <= ns[1].Value ? Status.Interesting : Status.Valid;
-        ShrinkState state = MakeState(nodes, InterestingWhenSorted);
+        var state = MakeState(nodes, InterestingWhenSorted);
         BlockSwappingPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.Equal(2UL, state.Nodes[0].Value);
@@ -67,10 +67,10 @@ public class BlockSwappingPassTests
         // Integer(5) adjacent to Boolean(0): different kinds — must not be swapped.
         IRNode[] nodes = [Int(5), IRNode.ForBoolean(false)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         BlockSwappingPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
     }
@@ -81,10 +81,10 @@ public class BlockSwappingPassTests
         // Integer(5) adjacent to Float64(3): different kinds — must not be swapped.
         IRNode[] nodes = [Int(5), IRNode.ForFloat64(3, 0, 10)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         BlockSwappingPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
     }

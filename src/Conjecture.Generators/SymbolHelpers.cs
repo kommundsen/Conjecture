@@ -10,7 +10,7 @@ internal static class SymbolHelpers
     /// <summary>Returns <see langword="true"/> if <paramref name="symbol"/> carries <c>[Conjecture.Core.Arbitrary]</c>.</summary>
     internal static bool HasArbitraryAttribute(INamedTypeSymbol symbol)
     {
-        foreach (AttributeData attr in symbol.GetAttributes())
+        foreach (var attr in symbol.GetAttributes())
         {
             if (attr.AttributeClass is
                 {

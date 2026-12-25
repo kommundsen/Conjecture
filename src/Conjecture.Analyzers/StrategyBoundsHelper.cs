@@ -20,7 +20,7 @@ internal static class StrategyBoundsHelper
         int minParamIndex = -1, maxParamIndex = -1;
         string? minName = null, maxName = null;
 
-        foreach (IParameterSymbol param in method.Parameters)
+        foreach (var param in method.Parameters)
         {
             if (param.Name is "min" or "minLength" or "minSize")
             {
@@ -39,9 +39,9 @@ internal static class StrategyBoundsHelper
             return false;
         }
 
-        SeparatedSyntaxList<ArgumentSyntax> args = invocation.ArgumentList.Arguments;
-        int foundMin = FindArgIndex(args, minName!, minParamIndex);
-        int foundMax = FindArgIndex(args, maxName!, maxParamIndex);
+        var args = invocation.ArgumentList.Arguments;
+        var foundMin = FindArgIndex(args, minName!, minParamIndex);
+        var foundMax = FindArgIndex(args, maxName!, maxParamIndex);
 
         if (foundMin < 0 || foundMax < 0)
         {
@@ -58,11 +58,11 @@ internal static class StrategyBoundsHelper
         string paramName,
         int paramIndex)
     {
-        bool anyNamed = false;
+        var anyNamed = false;
 
-        for (int i = 0; i < args.Count; i++)
+        for (var i = 0; i < args.Count; i++)
         {
-            string? name = args[i].NameColon?.Name.Identifier.Text;
+            var name = args[i].NameColon?.Name.Identifier.Text;
 
             if (name == paramName)
             {

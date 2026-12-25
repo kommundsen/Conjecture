@@ -47,14 +47,14 @@ public sealed class TrimSafeGeneratorTests
         "Box.g.cs")]
     public void GeneratedCode_ContainsNoReflectionCalls(string source, string expectedFileName)
     {
-        string text = GetGeneratedText(source, expectedFileName);
+        var text = GetGeneratedText(source, expectedFileName);
         AssertNoTrimUnsafePatterns(text);
     }
 
     [Fact]
     public void GeneratedCode_PrimitiveRecord_UsesOnlyTrimSafeApiPatterns()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);",
             "Point.g.cs");
 
@@ -73,10 +73,10 @@ public sealed class TrimSafeGeneratorTests
             "using System.Collections.Generic; using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Container(List<int> Items);",
         ];
 
-        foreach (string source in sources)
+        foreach (var source in sources)
         {
-            (_, Compilation output) = RunGenerator(source);
-            IEnumerable<Diagnostic> errors = output.GetDiagnostics()
+            (_, var output) = RunGenerator(source);
+            var errors = output.GetDiagnostics()
                 .Where(d => d.Severity == DiagnosticSeverity.Error);
             Assert.Empty(errors);
         }
@@ -84,7 +84,7 @@ public sealed class TrimSafeGeneratorTests
 
     private static void AssertNoTrimUnsafePatterns(string generatedText)
     {
-        foreach (string pattern in TrimUnsafePatterns)
+        foreach (var pattern in TrimUnsafePatterns)
         {
             Assert.DoesNotContain(pattern, generatedText);
         }
@@ -92,8 +92,8 @@ public sealed class TrimSafeGeneratorTests
 
     private static string GetGeneratedText(string source, string fileName)
     {
-        (ImmutableArray<SyntaxTree> trees, _) = RunGenerator(source);
-        SyntaxTree? tree = trees.FirstOrDefault(
+        (var trees, _) = RunGenerator(source);
+        var tree = trees.FirstOrDefault(
             t => t.FilePath.EndsWith(fileName, StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(tree);
         return tree.GetText().ToString();
@@ -101,8 +101,8 @@ public sealed class TrimSafeGeneratorTests
 
     private static (ImmutableArray<SyntaxTree> GeneratedTrees, Compilation Output) RunGenerator(string source)
     {
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
-        CSharpCompilation inputCompilation = CSharpCompilation.Create(
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var inputCompilation = CSharpCompilation.Create(
             assemblyName: "TestAssembly",
             syntaxTrees: [CSharpSyntaxTree.ParseText(source)],
             references:
@@ -117,7 +117,7 @@ public sealed class TrimSafeGeneratorTests
                 nullableContextOptions: NullableContextOptions.Enable));
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
-        GeneratorDriverRunResult result = driver.RunGenerators(inputCompilation).GetRunResult();
+        var result = driver.RunGenerators(inputCompilation).GetRunResult();
 
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);
         return (result.GeneratedTrees, outputCompilation);

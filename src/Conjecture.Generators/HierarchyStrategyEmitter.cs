@@ -27,22 +27,22 @@ internal static class HierarchyStrategyEmitter
             sb.AppendLine();
         }
 
-        string fqn = model.FullyQualifiedName;
-        string typeParamsJoined = string.Join(", ", model.TypeParameters);
-        string typeArgsSuffix = model.TypeParameters.IsEmpty ? "" : "<" + typeParamsJoined + ">";
-        string classNameWithTypeParams = model.TypeName + "Arbitrary" + typeArgsSuffix;
-        string interfaceType = "global::Conjecture.Core.IStrategyProvider<global::" + fqn + ">";
+        var fqn = model.FullyQualifiedName;
+        var typeParamsJoined = string.Join(", ", model.TypeParameters);
+        var typeArgsSuffix = model.TypeParameters.IsEmpty ? "" : "<" + typeParamsJoined + ">";
+        var classNameWithTypeParams = model.TypeName + "Arbitrary" + typeArgsSuffix;
+        var interfaceType = "global::Conjecture.Core.IStrategyProvider<global::" + fqn + ">";
 
         sb.AppendLine("internal sealed class " + classNameWithTypeParams + " : " + interfaceType);
         sb.AppendLine("{");
         sb.AppendLine("    public global::Conjecture.Core.Strategy<global::" + fqn + "> Create() =>");
         sb.AppendLine("        global::Conjecture.Core.Strategy.OneOf(");
 
-        for (int i = 0; i < model.Subtypes.Length; i++)
+        for (var i = 0; i < model.Subtypes.Length; i++)
         {
-            string providerTypeName = model.Subtypes[i].ProviderTypeName + typeArgsSuffix;
-            bool isLast = i == model.Subtypes.Length - 1;
-            string suffix = isLast ? "" : ",";
+            var providerTypeName = model.Subtypes[i].ProviderTypeName + typeArgsSuffix;
+            var isLast = i == model.Subtypes.Length - 1;
+            var suffix = isLast ? "" : ",";
             sb.AppendLine("            new " + providerTypeName + "().Create()");
             sb.AppendLine("                .Select(static x => (global::" + fqn + ")x)" + suffix);
         }

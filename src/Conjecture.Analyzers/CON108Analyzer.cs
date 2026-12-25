@@ -43,7 +43,7 @@ internal sealed class CON108Analyzer : DiagnosticAnalyzer
 
     private static void AnalyzeInvocation(SyntaxNodeAnalysisContext context)
     {
-        InvocationExpressionSyntax invocation = (InvocationExpressionSyntax)context.Node;
+        var invocation = (InvocationExpressionSyntax)context.Node;
 
         if (!IsAssumeThat(invocation, context.SemanticModel))
         {
@@ -55,7 +55,7 @@ internal sealed class CON108Analyzer : DiagnosticAnalyzer
             return;
         }
 
-        MethodDeclarationSyntax? method = invocation.FirstAncestorOrSelf<MethodDeclarationSyntax>();
+        var method = invocation.FirstAncestorOrSelf<MethodDeclarationSyntax>();
         if (method is null)
         {
             return;
@@ -66,7 +66,7 @@ internal sealed class CON108Analyzer : DiagnosticAnalyzer
             return;
         }
 
-        ExpressionSyntax condition = invocation.ArgumentList.Arguments[0].Expression;
+        var condition = invocation.ArgumentList.Arguments[0].Expression;
         if (condition is not BinaryExpressionSyntax binary)
         {
             return;
@@ -83,24 +83,24 @@ internal sealed class CON108Analyzer : DiagnosticAnalyzer
             return;
         }
 
-        string referencedParam = paramRef.Identifier.Text;
-        SyntaxKind conditionOp = binary.Kind();
-        int conditionThreshold = (int)literal.Token.Value!;
+        var referencedParam = paramRef.Identifier.Text;
+        var conditionOp = binary.Kind();
+        var conditionThreshold = (int)literal.Token.Value!;
 
-        foreach (ParameterSyntax parameter in method.ParameterList.Parameters)
+        foreach (var parameter in method.ParameterList.Parameters)
         {
             if (parameter.Identifier.Text != referencedParam)
             {
                 continue;
             }
 
-            string? strategyName = PropertyAttributeHelper.TryGetFromStrategyTypeName(parameter);
+            var strategyName = PropertyAttributeHelper.TryGetFromStrategyTypeName(parameter);
             if (strategyName is null)
             {
                 break;
             }
 
-            if (!KnownStrategies.TryGetValue(strategyName, out (SyntaxKind Op, int Threshold) constraint))
+            if (!KnownStrategies.TryGetValue(strategyName, out var constraint))
             {
                 break;
             }
@@ -127,7 +127,7 @@ internal sealed class CON108Analyzer : DiagnosticAnalyzer
             return false;
         }
 
-        SymbolInfo info = model.GetSymbolInfo(invocation);
+        var info = model.GetSymbolInfo(invocation);
         if (info.Symbol is IMethodSymbol method)
         {
             return method.ContainingType.ToDisplayString() == "Conjecture.Core.Assume";

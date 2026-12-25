@@ -48,7 +48,7 @@ public class InvariantFailurePropagationTests
     public async Task AlwaysFailMachine_TestRunnerDetectsFailure()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Database = false };
-        TestRunResult result = await TestRunner.Run(settings,
+        var result = await TestRunner.Run(settings,
             data => _ = new StateMachineStrategy<AlwaysFailMachine, int, string>(maxSteps: 5).Generate(data));
         Assert.False(result.Passed);
     }
@@ -57,7 +57,7 @@ public class InvariantFailurePropagationTests
     public async Task NeverFailMachine_TestRunnerPasses()
     {
         ConjectureSettings settings = new() { MaxExamples = 20, Database = false };
-        TestRunResult result = await TestRunner.Run(settings,
+        var result = await TestRunner.Run(settings,
             data => _ = new StateMachineStrategy<NeverFailMachine, int, string>(maxSteps: 5).Generate(data));
         Assert.True(result.Passed);
     }
@@ -66,7 +66,7 @@ public class InvariantFailurePropagationTests
     public async Task SometimesFailMachine_FoundWithinMaxExamples()
     {
         ConjectureSettings settings = new() { MaxExamples = 100, Database = false };
-        TestRunResult result = await TestRunner.Run(settings,
+        var result = await TestRunner.Run(settings,
             data => _ = new StateMachineStrategy<FailAfterTenMachine, int, string>(maxSteps: 20).Generate(data));
         Assert.False(result.Passed);
     }
@@ -76,12 +76,12 @@ public class InvariantFailurePropagationTests
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Database = false };
         string? failureStackTrace = null;
-        TestRunResult result = await TestRunner.Run(settings,
+        var result = await TestRunner.Run(settings,
             data => _ = new StateMachineStrategy<AlwaysFailMachine, int, string>(maxSteps: 5).Generate(data));
         _ = failureStackTrace;
         // Replay the counterexample and capture the thrown exception message
         Exception? thrown = null;
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
         try
         {
             new StateMachineStrategy<AlwaysFailMachine, int, string>(maxSteps: 5).Generate(replay);

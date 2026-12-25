@@ -78,7 +78,7 @@ public static class StrategySamplingExtensions
         SplittableRandom rng = new(seed);
         if (count is { } c)
         {
-            for (int i = 0; i < c; i++)
+            for (var i = 0; i < c; i++)
             {
                 yield return strategy.Generate(ConjectureData.ForGeneration(rng.Split()));
             }

@@ -14,10 +14,10 @@ public class NumericStringStrategyTests
     [Fact]
     public void NumericStrings_NoAffixes_AllCharsAreDigits()
     {
-        Strategy<string> strategy = Strategy.NumericStrings();
+        var strategy = Strategy.NumericStrings();
         Assert.All(strategy.WithSeed(42UL).Sample(200), value =>
         {
-            foreach (char c in value)
+            foreach (var c in value)
             {
                 Assert.True(char.IsDigit(c), $"Expected only digit chars but got '{c}' in \"{value}\"");
             }
@@ -33,7 +33,7 @@ public class NumericStringStrategyTests
     [InlineData(1, 10)]
     public void NumericStrings_BoundedDigits_LengthWithinRange(int minDigits, int maxDigits)
     {
-        Strategy<string> strategy = Strategy.NumericStrings(minDigits: minDigits, maxDigits: maxDigits);
+        var strategy = Strategy.NumericStrings(minDigits: minDigits, maxDigits: maxDigits);
         Assert.All(strategy.WithSeed(77UL).Sample(100), value => Assert.InRange(value.Length, minDigits, maxDigits));
     }
 
@@ -42,7 +42,7 @@ public class NumericStringStrategyTests
     [Fact]
     public void NumericStrings_WithPrefix_AllValuesStartWithPrefix()
     {
-        Strategy<string> strategy = Strategy.NumericStrings(prefix: "item");
+        var strategy = Strategy.NumericStrings(prefix: "item");
         Assert.All(strategy.WithSeed(42UL).Sample(100), value =>
             Assert.True(value.StartsWith("item", StringComparison.Ordinal),
                 $"Expected value to start with 'item' but got \"{value}\""));
@@ -51,11 +51,11 @@ public class NumericStringStrategyTests
     [Fact]
     public void NumericStrings_WithPrefix_DigitPartAfterPrefixContainsOnlyDigits()
     {
-        Strategy<string> strategy = Strategy.NumericStrings(prefix: "item");
+        var strategy = Strategy.NumericStrings(prefix: "item");
         Assert.All(strategy.WithSeed(42UL).Sample(100), value =>
         {
-            string digitPart = value["item".Length..];
-            foreach (char c in digitPart)
+            var digitPart = value["item".Length..];
+            foreach (var c in digitPart)
             {
                 Assert.True(char.IsDigit(c), $"Expected only digits after prefix but got '{c}' in \"{value}\"");
             }
@@ -67,7 +67,7 @@ public class NumericStringStrategyTests
     [Fact]
     public void NumericStrings_WithSuffix_AllValuesEndWithSuffix()
     {
-        Strategy<string> strategy = Strategy.NumericStrings(suffix: "_end");
+        var strategy = Strategy.NumericStrings(suffix: "_end");
         Assert.All(strategy.WithSeed(42UL).Sample(100), value =>
             Assert.True(value.EndsWith("_end", StringComparison.Ordinal),
                 $"Expected value to end with '_end' but got \"{value}\""));
@@ -76,11 +76,11 @@ public class NumericStringStrategyTests
     [Fact]
     public void NumericStrings_WithSuffix_DigitPartBeforeSuffixContainsOnlyDigits()
     {
-        Strategy<string> strategy = Strategy.NumericStrings(suffix: "_end");
+        var strategy = Strategy.NumericStrings(suffix: "_end");
         Assert.All(strategy.WithSeed(42UL).Sample(100), value =>
         {
-            string digitPart = value[..^"_end".Length];
-            foreach (char c in digitPart)
+            var digitPart = value[..^"_end".Length];
+            foreach (var c in digitPart)
             {
                 Assert.True(char.IsDigit(c), $"Expected only digits before suffix but got '{c}' in \"{value}\"");
             }
@@ -92,15 +92,15 @@ public class NumericStringStrategyTests
     [Fact]
     public void NumericStrings_DefaultBounds_GeneratesValuesWithin1To6Digits()
     {
-        Strategy<string> strategy = Strategy.NumericStrings();
+        var strategy = Strategy.NumericStrings();
         Assert.All(strategy.WithSeed(42UL).Sample(200), value => Assert.InRange(value.Length, 1, 6));
     }
 
     [Fact]
     public void NumericStrings_DefaultBounds_CanGenerateSingleDigitValue()
     {
-        Strategy<string> strategy = Strategy.NumericStrings();
-        IReadOnlyList<string> values = strategy.WithSeed(0UL).Sample(500);
+        var strategy = Strategy.NumericStrings();
+        var values = strategy.WithSeed(0UL).Sample(500);
         Assert.Contains(values, v => v.Length == 1);
     }
 }

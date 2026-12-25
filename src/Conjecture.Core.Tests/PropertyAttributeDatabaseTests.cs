@@ -42,7 +42,7 @@ public sealed class PropertyAttributeDatabaseTests : IDisposable
     public void FailingTest_Database_BufferSavedToDatabase()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
-        string testId = "db-test-failing";
+        var testId = "db-test-failing";
 
         TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);
 
@@ -53,8 +53,8 @@ public sealed class PropertyAttributeDatabaseTests : IDisposable
     public void FailingTest_SecondRun_ReplaysStoredBuffer()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
-        string testId = "db-test-replay";
-        bool replayInvoked = false;
+        var testId = "db-test-replay";
+        var replayInvoked = false;
 
         // First run: fails and saves buffer
         TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);
@@ -77,7 +77,7 @@ public sealed class PropertyAttributeDatabaseTests : IDisposable
     public void PassingTest_AfterStoredFailure_ClearsBuffer()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
-        string testId = "db-test-clear";
+        var testId = "db-test-clear";
 
         // Pre-save a buffer as if a previous failure occurred
         db.Save(testId, [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
@@ -91,10 +91,10 @@ public sealed class PropertyAttributeDatabaseTests : IDisposable
     [Fact]
     public void ComputeTestId_ReturnsNonEmptyString()
     {
-        MethodInfo method = typeof(PropertyAttributeDatabaseTests)
+        var method = typeof(PropertyAttributeDatabaseTests)
             .GetMethod(nameof(ComputeTestId_ReturnsNonEmptyString))!;
 
-        string testId = TestCaseHelper.ComputeTestId(method);
+        var testId = TestCaseHelper.ComputeTestId(method);
 
         Assert.NotEmpty(testId);
     }
@@ -102,11 +102,11 @@ public sealed class PropertyAttributeDatabaseTests : IDisposable
     [Fact]
     public void ComputeTestId_SameMethod_SameHash()
     {
-        MethodInfo method = typeof(PropertyAttributeDatabaseTests)
+        var method = typeof(PropertyAttributeDatabaseTests)
             .GetMethod(nameof(ComputeTestId_SameMethod_SameHash))!;
 
-        string id1 = TestCaseHelper.ComputeTestId(method);
-        string id2 = TestCaseHelper.ComputeTestId(method);
+        var id1 = TestCaseHelper.ComputeTestId(method);
+        var id2 = TestCaseHelper.ComputeTestId(method);
 
         Assert.Equal(id1, id2);
     }
@@ -114,13 +114,13 @@ public sealed class PropertyAttributeDatabaseTests : IDisposable
     [Fact]
     public void ComputeTestId_DifferentMethods_DifferentHashes()
     {
-        MethodInfo method1 = typeof(PropertyAttributeDatabaseTests)
+        var method1 = typeof(PropertyAttributeDatabaseTests)
             .GetMethod(nameof(ComputeTestId_SameMethod_SameHash))!;
-        MethodInfo method2 = typeof(PropertyAttributeDatabaseTests)
+        var method2 = typeof(PropertyAttributeDatabaseTests)
             .GetMethod(nameof(ComputeTestId_DifferentMethods_DifferentHashes))!;
 
-        string id1 = TestCaseHelper.ComputeTestId(method1);
-        string id2 = TestCaseHelper.ComputeTestId(method2);
+        var id1 = TestCaseHelper.ComputeTestId(method1);
+        var id2 = TestCaseHelper.ComputeTestId(method2);
 
         Assert.NotEqual(id1, id2);
     }

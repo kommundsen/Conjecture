@@ -59,7 +59,7 @@ public sealed class ExampleDatabaseLoggingTests : IDisposable
     [Fact]
     public void Constructor_WithCorruptDatabase_LogsDatabaseError()
     {
-        string dbPath = DbPath();
+        var dbPath = DbPath();
         File.WriteAllText(dbPath, "not a sqlite database");
         CollectingLogger logger = new();
 

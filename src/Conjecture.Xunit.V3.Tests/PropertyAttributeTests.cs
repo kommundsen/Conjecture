@@ -36,7 +36,7 @@ public class PropertyAttributeTests
     public async Task Property_FailingPredicate_ReturnsFailingResult()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL };
-        TestRunResult result = await TestRunner.Run(settings, _ =>
+        var result = await TestRunner.Run(settings, _ =>
             throw new InvalidOperationException("always fails"));
 
         Assert.False(result.Passed);
@@ -51,15 +51,15 @@ public class PropertyAttributeTests
         // Simulate two runs of [Property(Seed = 42)] with the same failing predicate
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 42UL };
 
-        TestRunResult run1 = await TestRunner.Run(settings, data =>
+        var run1 = await TestRunner.Run(settings, data =>
         {
-            ulong v = data.NextInteger(0, 100);
+            var v = data.NextInteger(0, 100);
             if (v > 70) { throw new Exception("fail"); }
         });
 
-        TestRunResult run2 = await TestRunner.Run(settings, data =>
+        var run2 = await TestRunner.Run(settings, data =>
         {
-            ulong v = data.NextInteger(0, 100);
+            var v = data.NextInteger(0, 100);
             if (v > 70) { throw new Exception("fail"); }
         });
 
@@ -73,7 +73,7 @@ public class PropertyAttributeTests
     [Fact]
     public async Task Property_MaxExamples5_RunsExactly5Times()
     {
-        int count = 0;
+        var count = 0;
         ConjectureSettings settings = new() { MaxExamples = 5, Seed = 1UL };
         await TestRunner.Run(settings, _ => count++);
         Assert.Equal(5, count);

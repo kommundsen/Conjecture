@@ -86,12 +86,12 @@ public class JsonValueTests
     public async Task JsonValue_AllGeneratedValues_SerializeToValidJson()
     {
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL };
-        Strategy<JsonValue> strategy = JsonStrategy(maxDepth: 3);
+        var strategy = JsonStrategy(maxDepth: 3);
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            JsonValue value = strategy.Generate(data);
-            string json = ToJson(value);
+            var value = strategy.Generate(data);
+            var json = ToJson(value);
             JsonDocument.Parse(json).Dispose();
         });
 
@@ -105,7 +105,7 @@ public class JsonValueTests
     public void JsonValue_GenerationRespectsMaxDepth(int maxDepth)
     {
         Assume.That(maxDepth >= 0 && maxDepth <= 10);
-        Strategy<JsonValue> strategy = JsonStrategy(maxDepth);
+        var strategy = JsonStrategy(maxDepth);
         Assert.All(strategy.WithSeed(1UL).Sample(200), value =>
             Assert.True(JsonDepth(value) <= maxDepth,
                 $"JSON depth {JsonDepth(value)} exceeds maxDepth {maxDepth}"));
@@ -115,11 +115,11 @@ public class JsonValueTests
     public async Task JsonValue_ContainerProperty_FindsCounterexample()
     {
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL };
-        Strategy<JsonValue> strategy = JsonStrategy(maxDepth: 3);
+        var strategy = JsonStrategy(maxDepth: 3);
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            JsonValue value = strategy.Generate(data);
+            var value = strategy.Generate(data);
             if (value is JArray || value is JObject)
             {
                 throw new InvalidOperationException("container value found");
@@ -134,12 +134,12 @@ public class JsonValueTests
     public async Task JsonValue_ContainerCounterexample_ShrinksToEmptyContainer()
     {
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL };
-        Strategy<JsonValue> strategy = JsonStrategy(maxDepth: 3);
+        var strategy = JsonStrategy(maxDepth: 3);
         JsonValue? lastFailingValue = null;
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            JsonValue value = strategy.Generate(data);
+            var value = strategy.Generate(data);
             if (value is JArray || value is JObject)
             {
                 lastFailingValue = value;
@@ -150,7 +150,7 @@ public class JsonValueTests
         Assert.False(result.Passed);
         Assert.NotNull(lastFailingValue);
 
-        int itemCount = lastFailingValue switch
+        var itemCount = lastFailingValue switch
         {
             JArray a => a.Items.Count,
             JObject o => o.Properties.Count,

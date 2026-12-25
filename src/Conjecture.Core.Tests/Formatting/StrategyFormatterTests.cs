@@ -55,7 +55,7 @@ public class StrategyFormatterTests
     {
         IStrategyFormatter<int> formatter = new TaggedFormatter();
 
-        string result = formatter.Format(value);
+        var result = formatter.Format(value);
 
         Assert.Equal($"<{value}>", result);
     }

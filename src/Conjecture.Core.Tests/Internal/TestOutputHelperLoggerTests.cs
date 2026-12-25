@@ -55,7 +55,7 @@ public class TestOutputLoggerTests
             (state, _) => state);
 
         Assert.Single(capture.Lines);
-        string line = capture.Lines[0];
+        var line = capture.Lines[0];
         Assert.Contains("Information", line);
         Assert.Contains("hello world", line);
     }
@@ -94,7 +94,7 @@ public class TestOutputLoggerTests
         CapturingWriteLine capture = new();
         TestOutputLogger logger = new(capture.Action);
 
-        IDisposable? scope = logger.BeginScope("scope state");
+        var scope = logger.BeginScope("scope state");
 
         Assert.NotNull(scope);
         scope.Dispose(); // must not throw
@@ -105,7 +105,7 @@ public class TestOutputLoggerTests
     [Fact]
     public void FromWriteLine_WithNullAction_ReturnsNullLoggerInstance()
     {
-        ILogger logger = TestOutputLogger.FromWriteLine(null);
+        var logger = TestOutputLogger.FromWriteLine(null);
 
         Assert.IsType<NullLogger>(logger);
     }
@@ -115,7 +115,7 @@ public class TestOutputLoggerTests
     {
         CapturingWriteLine capture = new();
 
-        ILogger logger = TestOutputLogger.FromWriteLine(capture.Action);
+        var logger = TestOutputLogger.FromWriteLine(capture.Action);
 
         Assert.IsType<TestOutputLogger>(logger);
     }
@@ -124,7 +124,7 @@ public class TestOutputLoggerTests
     public void FromWriteLine_WithCustomMinLevel_HonorsLevel()
     {
         CapturingWriteLine capture = new();
-        ILogger logger = TestOutputLogger.FromWriteLine(capture.Action, LogLevel.Debug);
+        var logger = TestOutputLogger.FromWriteLine(capture.Action, LogLevel.Debug);
 
         Assert.True(logger.IsEnabled(LogLevel.Debug));
     }

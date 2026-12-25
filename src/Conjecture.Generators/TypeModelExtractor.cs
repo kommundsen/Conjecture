@@ -31,9 +31,9 @@ internal static class TypeModelExtractor
         IReadOnlyDictionary<string, string>? providerRegistry,
         ImmutableHashSet<string> recursionStack)
     {
-        Location location = symbol.Locations.Length > 0 ? symbol.Locations[0] : Location.None;
+        var location = symbol.Locations.Length > 0 ? symbol.Locations[0] : Location.None;
 
-        List<ConstructorDeclarationSyntax> partialCtors = FindPartialConstructors(symbol);
+        var partialCtors = FindPartialConstructors(symbol);
 
         if (partialCtors.Count > 1)
         {
@@ -45,19 +45,19 @@ internal static class TypeModelExtractor
             return (null, ImmutableArray.Create(Diagnostic.Create(DiagnosticDescriptors.Con204, location)));
         }
 
-        IMethodSymbol? bestCtor = FindBestConstructor(symbol);
+        var bestCtor = FindBestConstructor(symbol);
 
-        string ns = symbol.ContainingNamespace.IsGlobalNamespace
+        var ns = symbol.ContainingNamespace.IsGlobalNamespace
             ? string.Empty
             : symbol.ContainingNamespace.ToDisplayString();
 
-        ImmutableArray<string> typeParameters = BuildTypeParameters(symbol);
+        var typeParameters = BuildTypeParameters(symbol);
 
-        string currentFqn = symbol.ToDisplayString(TypeNameFormat);
-        ImmutableHashSet<string> newStack = recursionStack.Add(currentFqn);
+        var currentFqn = symbol.ToDisplayString(TypeNameFormat);
+        var newStack = recursionStack.Add(currentFqn);
 
-        int maxDepth = ReadMaxDepth(symbol);
-        bool isPartial = IsPartial(symbol);
+        var maxDepth = ReadMaxDepth(symbol);
+        var isPartial = IsPartial(symbol);
 
         List<Diagnostic> warnings = [];
         List<INamedTypeSymbol> arbitraryRefSymbols = [];
@@ -101,7 +101,7 @@ internal static class TypeModelExtractor
         // back to the current type, and neither has [StrategyMaxDepth], emit CON313.
         if (maxDepth < 0)
         {
-            foreach (INamedTypeSymbol refSymbol in arbitraryRefSymbols)
+            foreach (var refSymbol in arbitraryRefSymbols)
             {
                 if (ReadMaxDepth(refSymbol) < 0
                     && TypeReferencesBack(refSymbol, currentFqn))
@@ -132,7 +132,7 @@ internal static class TypeModelExtractor
 
     private static int ReadMaxDepth(INamedTypeSymbol symbol)
     {
-        foreach (AttributeData attr in symbol.GetAttributes())
+        foreach (var attr in symbol.GetAttributes())
         {
             if (attr.AttributeClass?.ToDisplayString() == "Conjecture.Core.StrategyMaxDepthAttribute"
                 && attr.ConstructorArguments.Length == 1
@@ -147,13 +147,13 @@ internal static class TypeModelExtractor
 
     private static bool TypeReferencesBack(INamedTypeSymbol symbol, string targetFqn)
     {
-        IMethodSymbol? ctor = FindBestConstructor(symbol);
+        var ctor = FindBestConstructor(symbol);
         if (ctor is not null)
         {
-            foreach (IParameterSymbol param in ctor.Parameters)
+            foreach (var param in ctor.Parameters)
             {
-                ITypeSymbol paramType = param.Type.WithNullableAnnotation(NullableAnnotation.None);
-                string fqn = paramType.ToDisplayString(TypeNameFormat);
+                var paramType = param.Type.WithNullableAnnotation(NullableAnnotation.None);
+                var fqn = paramType.ToDisplayString(TypeNameFormat);
                 if (fqn == targetFqn)
                 {
                     return true;
@@ -161,7 +161,7 @@ internal static class TypeModelExtractor
             }
         }
 
-        foreach (ISymbol member in symbol.GetMembers())
+        foreach (var member in symbol.GetMembers())
         {
             if (member is not IPropertySymbol prop)
             {
@@ -173,8 +173,8 @@ internal static class TypeModelExtractor
                 continue;
             }
 
-            ITypeSymbol propType = prop.Type.WithNullableAnnotation(NullableAnnotation.None);
-            string fqn = propType.ToDisplayString(TypeNameFormat);
+            var propType = prop.Type.WithNullableAnnotation(NullableAnnotation.None);
+            var fqn = propType.ToDisplayString(TypeNameFormat);
             if (fqn == targetFqn)
             {
                 return true;
@@ -186,7 +186,7 @@ internal static class TypeModelExtractor
 
     private static bool HasModifier(SyntaxTokenList modifiers, SyntaxKind kind)
     {
-        foreach (SyntaxToken modifier in modifiers)
+        foreach (var modifier in modifiers)
         {
             if (modifier.IsKind(kind))
             {
@@ -199,7 +199,7 @@ internal static class TypeModelExtractor
 
     private static bool IsPartial(INamedTypeSymbol symbol)
     {
-        foreach (SyntaxReference syntaxRef in symbol.DeclaringSyntaxReferences)
+        foreach (var syntaxRef in symbol.DeclaringSyntaxReferences)
         {
             if (syntaxRef.GetSyntax() is TypeDeclarationSyntax typeDecl)
             {
@@ -216,11 +216,11 @@ internal static class TypeModelExtractor
     private static List<ConstructorDeclarationSyntax> FindPartialConstructors(INamedTypeSymbol symbol)
     {
         List<ConstructorDeclarationSyntax> result = [];
-        foreach (SyntaxReference syntaxRef in symbol.DeclaringSyntaxReferences)
+        foreach (var syntaxRef in symbol.DeclaringSyntaxReferences)
         {
             if (syntaxRef.GetSyntax() is TypeDeclarationSyntax typeDecl)
             {
-                foreach (MemberDeclarationSyntax member in typeDecl.Members)
+                foreach (var member in typeDecl.Members)
                 {
                     if (member is ConstructorDeclarationSyntax ctorDecl
                         && HasModifier(ctorDecl.Modifiers, SyntaxKind.PartialKeyword))
@@ -236,7 +236,7 @@ internal static class TypeModelExtractor
 
     private static bool HasPrimaryConstructor(INamedTypeSymbol symbol)
     {
-        foreach (SyntaxReference syntaxRef in symbol.DeclaringSyntaxReferences)
+        foreach (var syntaxRef in symbol.DeclaringSyntaxReferences)
         {
             if (syntaxRef.GetSyntax() is TypeDeclarationSyntax { ParameterList: not null })
             {
@@ -250,7 +250,7 @@ internal static class TypeModelExtractor
     private static IMethodSymbol? FindBestConstructor(INamedTypeSymbol symbol)
     {
         IMethodSymbol? best = null;
-        foreach (IMethodSymbol ctor in symbol.InstanceConstructors)
+        foreach (var ctor in symbol.InstanceConstructors)
         {
             if (ctor.IsImplicitlyDeclared || ctor.DeclaredAccessibility != Accessibility.Public)
             {
@@ -273,8 +273,8 @@ internal static class TypeModelExtractor
             return ImmutableArray<string>.Empty;
         }
 
-        ImmutableArray<string>.Builder builder = ImmutableArray.CreateBuilder<string>(symbol.TypeParameters.Length);
-        foreach (ITypeParameterSymbol tp in symbol.TypeParameters)
+        var builder = ImmutableArray.CreateBuilder<string>(symbol.TypeParameters.Length);
+        foreach (var tp in symbol.TypeParameters)
         {
             builder.Add(tp.Name);
         }
@@ -295,16 +295,16 @@ internal static class TypeModelExtractor
             return ImmutableArray<MemberModel>.Empty;
         }
 
-        ImmutableArray<MemberModel>.Builder builder = ImmutableArray.CreateBuilder<MemberModel>(ctor.Parameters.Length);
-        foreach (IParameterSymbol param in ctor.Parameters)
+        var builder = ImmutableArray.CreateBuilder<MemberModel>(ctor.Parameters.Length);
+        foreach (var param in ctor.Parameters)
         {
-            string typeName = param.Type.ToDisplayString(TypeNameFormat);
-            bool isNullable = param.NullableAnnotation == NullableAnnotation.Annotated;
-            (MemberGenerationKind kind, string innerFqn) = ClassifyMemberType(param.Type, providerRegistry, recursionStack);
+            var typeName = param.Type.ToDisplayString(TypeNameFormat);
+            var isNullable = param.NullableAnnotation == NullableAnnotation.Annotated;
+            (var kind, var innerFqn) = ClassifyMemberType(param.Type, providerRegistry, recursionStack);
 
             if (kind == MemberGenerationKind.Unsupported)
             {
-                Location loc = param.Locations.Length > 0 ? param.Locations[0] : Location.None;
+                var loc = param.Locations.Length > 0 ? param.Locations[0] : Location.None;
                 warnings.Add(Diagnostic.Create(DiagnosticDescriptors.Con202, loc, param.Name, typeName));
             }
 
@@ -313,8 +313,8 @@ internal static class TypeModelExtractor
                 arbitraryRefSymbols.Add(refNamed);
             }
 
-            (double? rMin, double? rMax, int? sMin, int? sMax, bool required) = ReadConstraints(param, containingType);
-            bool effectiveNullable = isNullable && !(required && param.Type.IsReferenceType);
+            (var rMin, var rMax, var sMin, var sMax, var required) = ReadConstraints(param, containingType);
+            var effectiveNullable = isNullable && !(required && param.Type.IsReferenceType);
 
             builder.Add(new(param.Name, typeName, effectiveNullable, kind, innerFqn, rMin, rMax, sMin, sMax));
         }
@@ -329,8 +329,8 @@ internal static class TypeModelExtractor
         ImmutableHashSet<string> recursionStack,
         List<INamedTypeSymbol> arbitraryRefSymbols)
     {
-        ImmutableArray<MemberModel>.Builder builder = ImmutableArray.CreateBuilder<MemberModel>();
-        foreach (ISymbol member in symbol.GetMembers())
+        var builder = ImmutableArray.CreateBuilder<MemberModel>();
+        foreach (var member in symbol.GetMembers())
         {
             if (member is not IPropertySymbol prop)
             {
@@ -347,13 +347,13 @@ internal static class TypeModelExtractor
                 continue;
             }
 
-            string typeName = prop.Type.ToDisplayString(TypeNameFormat);
-            bool isNullable = prop.NullableAnnotation == NullableAnnotation.Annotated;
-            (MemberGenerationKind kind, string innerFqn) = ClassifyMemberType(prop.Type, providerRegistry, recursionStack);
+            var typeName = prop.Type.ToDisplayString(TypeNameFormat);
+            var isNullable = prop.NullableAnnotation == NullableAnnotation.Annotated;
+            (var kind, var innerFqn) = ClassifyMemberType(prop.Type, providerRegistry, recursionStack);
 
             if (kind == MemberGenerationKind.Unsupported)
             {
-                Location loc = prop.Locations.Length > 0 ? prop.Locations[0] : Location.None;
+                var loc = prop.Locations.Length > 0 ? prop.Locations[0] : Location.None;
                 warnings.Add(Diagnostic.Create(DiagnosticDescriptors.Con202, loc, prop.Name, typeName));
             }
 
@@ -362,8 +362,8 @@ internal static class TypeModelExtractor
                 arbitraryRefSymbols.Add(refNamed);
             }
 
-            (double? rMin, double? rMax, int? sMin, int? sMax, bool required) = ReadConstraints(prop);
-            bool effectiveNullable = isNullable && !(required && prop.Type.IsReferenceType);
+            (var rMin, var rMax, var sMin, var sMax, var required) = ReadConstraints(prop);
+            var effectiveNullable = isNullable && !(required && prop.Type.IsReferenceType);
 
             builder.Add(new(prop.Name, typeName, effectiveNullable, kind, innerFqn, rMin, rMax, sMin, sMax));
         }
@@ -378,10 +378,10 @@ internal static class TypeModelExtractor
         double? rangeMax = null;
         int? strMin = null;
         int? strMax = null;
-        bool required = false;
+        var required = false;
 
-        bool hasStrategyRange = false;
-        bool hasStrategyStringLength = false;
+        var hasStrategyRange = false;
+        var hasStrategyStringLength = false;
 
         ApplyAttributeConstraints(
             memberSymbol.GetAttributes(),
@@ -393,7 +393,7 @@ internal static class TypeModelExtractor
         if (memberSymbol is IParameterSymbol paramSym && containingType is not null)
         {
             IPropertySymbol? synthProp = null;
-            foreach (ISymbol member in containingType.GetMembers())
+            foreach (var member in containingType.GetMembers())
             {
                 if (member is IPropertySymbol prop
                     && string.Equals(prop.Name, paramSym.Name, StringComparison.Ordinal))
@@ -422,16 +422,16 @@ internal static class TypeModelExtractor
         ref bool required,
         ref bool hasStrategyRange, ref bool hasStrategyStringLength)
     {
-        foreach (AttributeData attr in attrs)
+        foreach (var attr in attrs)
         {
-            INamedTypeSymbol? attrClass = attr.AttributeClass;
-            string? attrFqn = attrClass?.TypeKind == TypeKind.Error
+            var attrClass = attr.AttributeClass;
+            var attrFqn = attrClass?.TypeKind == TypeKind.Error
                 ? null
                 : attrClass?.ToDisplayString();
 
             // For resolved attributes, match by FQN.
             // For unresolved (error) attributes, fall back to short-name syntax inspection.
-            string shortName = GetAttributeShortName(attr);
+            var shortName = GetAttributeShortName(attr);
 
             if (attrFqn == "Conjecture.Core.StrategyRangeAttribute")
             {
@@ -457,8 +457,8 @@ internal static class TypeModelExtractor
             {
                 if (attr.ConstructorArguments.Length >= 2)
                 {
-                    TypedConstant arg0 = attr.ConstructorArguments[0];
-                    TypedConstant arg1 = attr.ConstructorArguments[1];
+                    var arg0 = attr.ConstructorArguments[0];
+                    var arg1 = attr.ConstructorArguments[1];
                     if (arg0.Value is not null && arg1.Value is not null)
                     {
                         rangeMin = Convert.ToDouble(arg0.Value);
@@ -478,7 +478,7 @@ internal static class TypeModelExtractor
                 {
                     strMax = Convert.ToInt32(attr.ConstructorArguments[0].Value);
                     strMin = 0;
-                    foreach (KeyValuePair<string, TypedConstant> named in attr.NamedArguments)
+                    foreach (var named in attr.NamedArguments)
                     {
                         if (named.Key == "MinimumLength" && named.Value.Value is not null)
                         {
@@ -523,14 +523,14 @@ internal static class TypeModelExtractor
         }
 
         AttributeArgumentSyntax[] args = [.. syntax.ArgumentList.Arguments];
-        int posIdx = 0;
-        foreach (AttributeArgumentSyntax arg in args)
+        var posIdx = 0;
+        foreach (var arg in args)
         {
             if (arg.NameEquals is not null)
             {
                 // Named argument
-                string argName = arg.NameEquals.Name.Identifier.Text;
-                if (argName == "MinimumLength" && TryParseIntLiteral(arg.Expression, out int minVal))
+                var argName = arg.NameEquals.Name.Identifier.Text;
+                if (argName == "MinimumLength" && TryParseIntLiteral(arg.Expression, out var minVal))
                 {
                     strMin = minVal;
                 }
@@ -538,7 +538,7 @@ internal static class TypeModelExtractor
             else
             {
                 // Positional: first is maxLength
-                if (posIdx == 0 && TryParseIntLiteral(arg.Expression, out int maxVal))
+                if (posIdx == 0 && TryParseIntLiteral(arg.Expression, out var maxVal))
                 {
                     strMax = maxVal;
                     strMin ??= 0;
@@ -559,8 +559,8 @@ internal static class TypeModelExtractor
 
         AttributeArgumentSyntax[] args = [.. syntax.ArgumentList.Arguments];
         if (args.Length >= 2
-            && TryParseDoubleLiteral(args[0].Expression, out double minVal)
-            && TryParseDoubleLiteral(args[1].Expression, out double maxVal))
+            && TryParseDoubleLiteral(args[0].Expression, out var minVal)
+            && TryParseDoubleLiteral(args[1].Expression, out var maxVal))
         {
             rangeMin = minVal;
             rangeMax = maxVal;
@@ -626,7 +626,7 @@ internal static class TypeModelExtractor
             return (MemberGenerationKind.Primitive, "");
         }
 
-        string typeFqn = type.ToDisplayString(TypeNameFormat);
+        var typeFqn = type.ToDisplayString(TypeNameFormat);
 
         if (KnownNonSpecialPrimitives.Contains(typeFqn))
         {
@@ -640,15 +640,15 @@ internal static class TypeModelExtractor
 
         if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullableType)
         {
-            string innerFqn = nullableType.TypeArguments[0].ToDisplayString(TypeNameFormat);
+            var innerFqn = nullableType.TypeArguments[0].ToDisplayString(TypeNameFormat);
             return (MemberGenerationKind.NullableValue, innerFqn);
         }
 
         if (type is INamedTypeSymbol { IsTupleType: true } tupleType
             && tupleType.TypeArguments.Length is >= 2 and <= 4)
         {
-            ImmutableArray<string>.Builder parts = ImmutableArray.CreateBuilder<string>(tupleType.TypeArguments.Length);
-            foreach (ITypeSymbol arg in tupleType.TypeArguments)
+            var parts = ImmutableArray.CreateBuilder<string>(tupleType.TypeArguments.Length);
+            foreach (var arg in tupleType.TypeArguments)
             {
                 parts.Add(arg.ToDisplayString(TypeNameFormat));
             }
@@ -659,7 +659,7 @@ internal static class TypeModelExtractor
         if (type is INamedTypeSymbol { TypeArguments.Length: 1 } singleArgType
             && IsInSystemCollectionsGeneric(singleArgType))
         {
-            string innerFqn = singleArgType.TypeArguments[0].ToDisplayString(TypeNameFormat);
+            var innerFqn = singleArgType.TypeArguments[0].ToDisplayString(TypeNameFormat);
             return singleArgType.Name switch
             {
                 "List" or "IReadOnlyList" or "IList" => (MemberGenerationKind.List, innerFqn),
@@ -671,15 +671,15 @@ internal static class TypeModelExtractor
         if (type is INamedTypeSymbol { Name: "ImmutableArray", TypeArguments.Length: 1 } immArrType
             && IsInSystemCollectionsImmutable(immArrType))
         {
-            string innerFqn = immArrType.TypeArguments[0].ToDisplayString(TypeNameFormat);
+            var innerFqn = immArrType.TypeArguments[0].ToDisplayString(TypeNameFormat);
             return (MemberGenerationKind.ImmutableArray, innerFqn);
         }
 
         if (type is INamedTypeSymbol { Name: "Dictionary", TypeArguments.Length: 2 } dictType
             && IsInSystemCollectionsGeneric(dictType))
         {
-            string keyFqn = dictType.TypeArguments[0].ToDisplayString(TypeNameFormat);
-            string valFqn = dictType.TypeArguments[1].ToDisplayString(TypeNameFormat);
+            var keyFqn = dictType.TypeArguments[0].ToDisplayString(TypeNameFormat);
+            var valFqn = dictType.TypeArguments[1].ToDisplayString(TypeNameFormat);
             return (MemberGenerationKind.Dictionary, keyFqn + "|" + valFqn);
         }
 
@@ -690,7 +690,7 @@ internal static class TypeModelExtractor
                 : (MemberGenerationKind.ArbitraryReference, "");
         }
 
-        if (providerRegistry is not null && providerRegistry.TryGetValue(typeFqn, out string? providerFqn))
+        if (providerRegistry is not null && providerRegistry.TryGetValue(typeFqn, out var providerFqn))
         {
             return (MemberGenerationKind.ExternalStrategyProvider, providerFqn);
         }

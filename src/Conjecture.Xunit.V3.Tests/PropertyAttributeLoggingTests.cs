@@ -36,12 +36,12 @@ public class PropertyAttributeLoggingTests(ITestOutputHelper output)
     public async Task TestRunner_WithTestOutputLogger_LogsGenerationCompleted()
     {
         List<string> lines = [];
-        ILogger logger = TestOutputLogger.FromWriteLine(lines.Add);
+        var logger = TestOutputLogger.FromWriteLine(lines.Add);
         ConjectureSettings settings = new() { MaxExamples = 5, Seed = 1UL, Logger = logger };
 
         await TestRunner.Run(settings, _ => { });
 
-        foreach (string line in lines)
+        foreach (var line in lines)
         {
             output.WriteLine(line);
         }
@@ -55,7 +55,7 @@ public class PropertyAttributeLoggingTests(ITestOutputHelper output)
     [Fact]
     public async Task TestRunner_WithNullWriteLine_DoesNotThrow()
     {
-        ILogger logger = TestOutputLogger.FromWriteLine(null);
+        var logger = TestOutputLogger.FromWriteLine(null);
         ConjectureSettings settings = new() { MaxExamples = 5, Seed = 1UL, Logger = logger };
 
         await TestRunner.Run(settings, _ => { });

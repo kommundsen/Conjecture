@@ -20,7 +20,7 @@ internal sealed class ExampleDatabase : IDisposable
         this.logger = logger ?? NullLogger.Instance;
         try
         {
-            string? dir = Path.GetDirectoryName(dbPath);
+            var dir = Path.GetDirectoryName(dbPath);
             if (dir is not null)
             {
                 Directory.CreateDirectory(dir);
@@ -42,7 +42,7 @@ internal sealed class ExampleDatabase : IDisposable
     {
         Execute("PRAGMA journal_mode = WAL");
 
-        using SqliteTransaction tx = connection!.BeginTransaction();
+        using var tx = connection!.BeginTransaction();
         Execute("""
             CREATE TABLE IF NOT EXISTS schema_version (
                 version INTEGER NOT NULL
@@ -66,16 +66,16 @@ internal sealed class ExampleDatabase : IDisposable
     // Idempotent: no-op when the column has already been renamed or the table was just created.
     private void MigrateBufferToIr(SqliteTransaction tx)
     {
-        bool hasBuffer = false;
-        bool hasIr = false;
-        using (SqliteCommand cmd = connection!.CreateCommand())
+        var hasBuffer = false;
+        var hasIr = false;
+        using (var cmd = connection!.CreateCommand())
         {
             cmd.CommandText = "PRAGMA table_info(examples)";
             cmd.Transaction = tx;
-            using SqliteDataReader reader = cmd.ExecuteReader();
+            using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
-                string name = reader.GetString(1);
+                var name = reader.GetString(1);
                 if (name == "buffer")
                 {
                     hasBuffer = true;
@@ -102,7 +102,7 @@ internal sealed class ExampleDatabase : IDisposable
 
         try
         {
-            using SqliteCommand cmd = connection.CreateCommand();
+            using var cmd = connection.CreateCommand();
             cmd.CommandText = "INSERT OR IGNORE INTO examples (test_id_hash, ir, created_at) VALUES (@hash, @ir, @created_at)";
             cmd.Parameters.AddWithValue("@hash", testIdHash);
             cmd.Parameters.AddWithValue("@ir", ir);
@@ -125,7 +125,7 @@ internal sealed class ExampleDatabase : IDisposable
 
         try
         {
-            using SqliteCommand cmd = connection.CreateCommand();
+            using var cmd = connection.CreateCommand();
             cmd.CommandText = "DELETE FROM examples WHERE test_id_hash = @hash";
             cmd.Parameters.AddWithValue("@hash", testIdHash);
             cmd.ExecuteNonQuery();
@@ -145,10 +145,10 @@ internal sealed class ExampleDatabase : IDisposable
 
         try
         {
-            using SqliteCommand cmd = connection.CreateCommand();
+            using var cmd = connection.CreateCommand();
             cmd.CommandText = "SELECT ir FROM examples WHERE test_id_hash = @hash";
             cmd.Parameters.AddWithValue("@hash", testIdHash);
-            using SqliteDataReader reader = cmd.ExecuteReader();
+            using var reader = cmd.ExecuteReader();
             List<byte[]> results = [];
             while (reader.Read())
             {
@@ -171,7 +171,7 @@ internal sealed class ExampleDatabase : IDisposable
 
     private void Execute(string sql, SqliteTransaction? tx = null)
     {
-        using SqliteCommand cmd = connection!.CreateCommand();
+        using var cmd = connection!.CreateCommand();
         cmd.CommandText = sql;
         cmd.Transaction = tx;
         cmd.ExecuteNonQuery();

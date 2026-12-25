@@ -32,7 +32,7 @@ public class PropertyAttributeFailureMessageTests
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 42UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
             data.NextInteger(0, 100);
             throw new Exception("fail");
@@ -46,7 +46,7 @@ public class PropertyAttributeFailureMessageTests
     {
         ConjectureSettings settings = new() { MaxExamples = 10 };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
             data.NextInteger(0, 100);
             throw new Exception("fail");
@@ -59,16 +59,16 @@ public class PropertyAttributeFailureMessageTests
     public async Task BuildFailureMessage_IntParam_ContainsParamNameAndValue()
     {
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 1UL };
-        ParameterInfo[] parameters = Params(nameof(PropertyWithInt));
+        var parameters = Params(nameof(PropertyWithInt));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
             if ((int)args[0] > 5) { throw new Exception("fail"); }
         });
 
         Assert.False(result.Passed);
-        string message = TestCaseHelper.BuildFailureMessage(result, parameters);
+        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.Contains("x =", message);
     }
 
@@ -76,16 +76,16 @@ public class PropertyAttributeFailureMessageTests
     public async Task BuildFailureMessage_ContainsSeedReproductionLine()
     {
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 0xDEADBEEFUL };
-        ParameterInfo[] parameters = Params(nameof(PropertyWithInt));
+        var parameters = Params(nameof(PropertyWithInt));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
             if ((int)args[0] > 5) { throw new Exception("fail"); }
         });
 
         Assert.False(result.Passed);
-        string message = TestCaseHelper.BuildFailureMessage(result, parameters);
+        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.Contains("Reproduce with: [Property(Seed = 0xDEADBEEF)]", message);
     }
 
@@ -93,16 +93,16 @@ public class PropertyAttributeFailureMessageTests
     public async Task BuildFailureMessage_MultipleParams_ContainsAllParamNames()
     {
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 7UL };
-        ParameterInfo[] parameters = Params(nameof(PropertyWithIntAndBool));
+        var parameters = Params(nameof(PropertyWithIntAndBool));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
             throw new Exception("always fail");
         });
 
         Assert.False(result.Passed);
-        string message = TestCaseHelper.BuildFailureMessage(result, parameters);
+        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.Contains("x =", message);
         Assert.Contains("flag =", message);
     }
@@ -112,7 +112,7 @@ public class PropertyAttributeFailureMessageTests
     {
         ConjectureSettings settings = new() { MaxExamples = 5, Seed = 99UL };
 
-        TestRunResult result = await TestRunner.Run(settings, _ => { });
+        var result = await TestRunner.Run(settings, _ => { });
 
         Assert.True(result.Passed);
         Assert.Equal(99UL, result.Seed);

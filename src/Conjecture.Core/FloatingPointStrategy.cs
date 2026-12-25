@@ -78,23 +78,23 @@ internal sealed class FloatingPointStrategy<T> : Strategy<T>
         {
             if (Unsafe.SizeOf<T>() == sizeof(double))
             {
-                ulong raw = data.NextFloat64(0UL, ulong.MaxValue);
-                T t = T.CreateSaturating(raw) / MaxUlong;
+                var raw = data.NextFloat64(0UL, ulong.MaxValue);
+                var t = T.CreateSaturating(raw) / MaxUlong;
                 return min + range * t;
             }
             if (Unsafe.SizeOf<T>() == sizeof(float))
             {
-                ulong raw = data.NextFloat32(0UL, uint.MaxValue);
-                T t = T.CreateSaturating(raw) / MaxUlong;
+                var raw = data.NextFloat32(0UL, uint.MaxValue);
+                var t = T.CreateSaturating(raw) / MaxUlong;
                 return min + range * t;
             }
             // Half (2 bytes): normalize via double to preserve precision across the small range.
-            ulong rawHalf = data.NextInteger(0UL, ushort.MaxValue);
-            T tHalf = T.CreateSaturating(rawHalf / (double)ushort.MaxValue);
+            var rawHalf = data.NextInteger(0UL, ushort.MaxValue);
+            var tHalf = T.CreateSaturating(rawHalf / (double)ushort.MaxValue);
             return min + range * tHalf;
         }
 
-        ulong bias = data.NextInteger(0UL, 63UL);
+        var bias = data.NextInteger(0UL, 63UL);
         return DrawUnbounded(data, useSpecial: bias == 0);
     }
 
@@ -102,21 +102,21 @@ internal sealed class FloatingPointStrategy<T> : Strategy<T>
     {
         if (Unsafe.SizeOf<T>() == sizeof(double))
         {
-            ulong bits = useSpecial
+            var bits = useSpecial
                 ? DoubleSpecialBits[(int)data.NextInteger(0UL, (ulong)(DoubleSpecialBits.Length - 1))]
                 : data.NextFloat64(0UL, ulong.MaxValue);
             return Unsafe.BitCast<ulong, T>(bits);
         }
         if (Unsafe.SizeOf<T>() == sizeof(float))
         {
-            uint bits = useSpecial
+            var bits = useSpecial
                 ? FloatSpecialBits[(int)data.NextInteger(0UL, (ulong)(FloatSpecialBits.Length - 1))]
                 : (uint)data.NextFloat32(0UL, uint.MaxValue);
             return Unsafe.BitCast<uint, T>(bits);
         }
         if (Unsafe.SizeOf<T>() == sizeof(ushort))
         {
-            ushort bits = useSpecial
+            var bits = useSpecial
                 ? HalfSpecialBits[(int)data.NextInteger(0UL, (ulong)(HalfSpecialBits.Length - 1))]
                 : (ushort)data.NextInteger(0UL, ushort.MaxValue);
             return Unsafe.BitCast<ushort, T>(bits);

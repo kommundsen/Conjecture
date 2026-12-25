@@ -13,7 +13,7 @@ public class IntegerStrategy_Int128Tests
     [Fact]
     public void Integers_Int128_DefaultRange_ReturnsInRange()
     {
-        Strategy<Int128> strategy = Strategy.Integers<Int128>();
+        var strategy = Strategy.Integers<Int128>();
         Assert.All(
             strategy.WithSeed(42UL).Sample(100),
             v => Assert.InRange(v, Int128.MinValue, Int128.MaxValue));
@@ -22,16 +22,16 @@ public class IntegerStrategy_Int128Tests
     [Fact]
     public void Integers_Int128_DefaultRange_CoversNegativeValues()
     {
-        Strategy<Int128> strategy = Strategy.Integers<Int128>();
-        IReadOnlyList<Int128> samples = strategy.WithSeed(1UL).Sample(200);
+        var strategy = Strategy.Integers<Int128>();
+        var samples = strategy.WithSeed(1UL).Sample(200);
         Assert.Contains(samples, v => v < Int128.Zero);
     }
 
     [Fact]
     public void Integers_Int128_DefaultRange_CoversPositiveValues()
     {
-        Strategy<Int128> strategy = Strategy.Integers<Int128>();
-        IReadOnlyList<Int128> samples = strategy.WithSeed(1UL).Sample(200);
+        var strategy = Strategy.Integers<Int128>();
+        var samples = strategy.WithSeed(1UL).Sample(200);
         Assert.Contains(samples, v => v > Int128.Zero);
     }
 
@@ -40,7 +40,7 @@ public class IntegerStrategy_Int128Tests
     {
         Int128 min = new(0, 0);
         Int128 max = new(0, 999);
-        Strategy<Int128> strategy = Strategy.Integers<Int128>(min, max);
+        var strategy = Strategy.Integers<Int128>(min, max);
         Assert.All(
             strategy.WithSeed(1UL).Sample(100),
             v => Assert.InRange(v, min, max));
@@ -51,7 +51,7 @@ public class IntegerStrategy_Int128Tests
     {
         Int128 min = -1000;
         Int128 max = -1;
-        Strategy<Int128> strategy = Strategy.Integers<Int128>(min, max);
+        var strategy = Strategy.Integers<Int128>(min, max);
         Assert.All(
             strategy.WithSeed(1UL).Sample(100),
             v => Assert.InRange(v, min, max));
@@ -61,19 +61,19 @@ public class IntegerStrategy_Int128Tests
     public void Integers_Int128_MinEqualsMax_ReturnsConstant()
     {
         Int128 value = 12345;
-        Strategy<Int128> strategy = Strategy.Integers<Int128>(value, value);
+        var strategy = Strategy.Integers<Int128>(value, value);
         Assert.All(strategy.WithSeed(1UL).Sample(5), v => Assert.Equal(value, v));
     }
 
     [Fact]
     public async Task Integers_Int128_ShrinksTowardZero_WhenZeroInRange()
     {
-        Strategy<Int128> strategy = Strategy.Integers<Int128>(-1000, 1000);
+        var strategy = Strategy.Integers<Int128>(-1000, 1000);
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            Int128 v = strategy.Generate(data);
+            var v = strategy.Generate(data);
             if (v != Int128.Zero)
             {
                 throw new Exception("not zero");
@@ -81,8 +81,8 @@ public class IntegerStrategy_Int128Tests
         });
 
         Assert.False(result.Passed);
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        Int128 shrunk = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunk = strategy.Generate(replay);
         // Shrinker moves toward 0; the shrunk value should be close to 0
         Assert.True(shrunk == 1 || shrunk == -1, $"Expected shrunk near 0 but got {shrunk}");
     }
@@ -92,26 +92,26 @@ public class IntegerStrategy_Int128Tests
     {
         Int128 min = 500;
         Int128 max = 1000;
-        Strategy<Int128> strategy = Strategy.Integers<Int128>(min, max);
+        var strategy = Strategy.Integers<Int128>(min, max);
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
             _ = strategy.Generate(data);
             throw new Exception("always fails");
         });
 
         Assert.False(result.Passed);
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        Int128 shrunk = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunk = strategy.Generate(replay);
         Assert.Equal(min, shrunk);
     }
 
     [Fact]
     public void For_Int128_ResolvesAndProducesValuesAcrossFullRange()
     {
-        Strategy<Int128> strategy = Strategy.For<Int128>();
-        IReadOnlyList<Int128> samples = strategy.WithSeed(7UL).Sample(200);
+        var strategy = Strategy.For<Int128>();
+        var samples = strategy.WithSeed(7UL).Sample(200);
         Assert.All(samples, v => Assert.InRange(v, Int128.MinValue, Int128.MaxValue));
         Assert.Contains(samples, v => v < 0);
         Assert.Contains(samples, v => v > 0);

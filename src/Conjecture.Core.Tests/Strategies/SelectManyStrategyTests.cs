@@ -42,7 +42,7 @@ public class SelectManyStrategyTests
     [Fact]
     public void SelectMany_RecordsMultipleIRNodes()
     {
-        ConjectureData data = MakeData();
+        var data = MakeData();
         Strategy.Integers<int>(1, 5).SelectMany(n => Strategy.Integers<int>(0, n)).Generate(data);
         Assert.True(data.IRNodes.Count >= 2, $"Expected >= 2 IR nodes, got {data.IRNodes.Count}");
     }
@@ -50,8 +50,8 @@ public class SelectManyStrategyTests
     [Fact]
     public void SelectMany_ShrinkingPreservesDependency()
     {
-        Strategy<int> strategy = Strategy.Integers<int>(1, 5).SelectMany(n => Strategy.Integers<int>(0, n));
-        ConjectureData initial = MakeData(42UL);
+        var strategy = Strategy.Integers<int>(1, 5).SelectMany(n => Strategy.Integers<int>(0, n));
+        var initial = MakeData(42UL);
         strategy.Generate(initial);
         Assert.Equal(2, initial.IRNodes.Count);
 
@@ -60,21 +60,21 @@ public class SelectManyStrategyTests
             IRNode.ForInteger(2UL, 1UL, 5UL),
             IRNode.ForInteger(0UL, 0UL, 2UL),
         ];
-        ConjectureData replayed = ConjectureData.ForRecord(replayNodes);
-        int result = strategy.Generate(replayed);
+        var replayed = ConjectureData.ForRecord(replayNodes);
+        var result = strategy.Generate(replayed);
         Assert.InRange(result, 0, 2);
     }
 
     [Fact]
     public void SelectMany_DirectPath_GeneratesCorrectly()
     {
-        Strategy<int> strategy = Strategy.Integers<int>(1, 5)
+        var strategy = Strategy.Integers<int>(1, 5)
             .SelectMany(static (n, d) => (int)d.NextInteger(0UL, (ulong)n));
 
-        for (int i = 0; i < 100; i++)
+        for (var i = 0; i < 100; i++)
         {
-            ConjectureData data = MakeData((ulong)i);
-            int result = strategy.Generate(data);
+            var data = MakeData((ulong)i);
+            var result = strategy.Generate(data);
             Assert.InRange(result, 0, 5);
             Assert.True(data.IRNodes.Count >= 2, $"Expected >= 2 IR nodes, got {data.IRNodes.Count}");
         }
@@ -83,41 +83,41 @@ public class SelectManyStrategyTests
     [Fact]
     public void SelectMany_DirectPath_AllocationBudget()
     {
-        Strategy<int> baseline = Strategy.Integers<int>();
-        Strategy<int> directPath = Strategy.Integers<int>(0, 100)
+        var baseline = Strategy.Integers<int>();
+        var directPath = Strategy.Integers<int>(0, 100)
             .SelectMany(static (x, d) => (int)d.NextInteger(0UL, (ulong)x));
 
         // warm up
-        for (int i = 0; i < 3; i++)
+        for (var i = 0; i < 3; i++)
         {
             baseline.Generate(MakeData((ulong)i));
             directPath.Generate(MakeData((ulong)i));
         }
 
-        long baselineTotal = 0L;
-        long directPathTotal = 0L;
-        int iterations = 10;
+        var baselineTotal = 0L;
+        var directPathTotal = 0L;
+        var iterations = 10;
 
-        for (int i = 0; i < iterations; i++)
+        for (var i = 0; i < iterations; i++)
         {
-            ConjectureData bData = MakeData((ulong)(i + 100));
-            long before = GC.GetTotalAllocatedBytes(precise: true);
+            var bData = MakeData((ulong)(i + 100));
+            var before = GC.GetTotalAllocatedBytes(precise: true);
             baseline.Generate(bData);
-            long after = GC.GetTotalAllocatedBytes(precise: true);
+            var after = GC.GetTotalAllocatedBytes(precise: true);
             baselineTotal += after - before;
         }
 
-        for (int i = 0; i < iterations; i++)
+        for (var i = 0; i < iterations; i++)
         {
-            ConjectureData dData = MakeData((ulong)(i + 200));
-            long before = GC.GetTotalAllocatedBytes(precise: true);
+            var dData = MakeData((ulong)(i + 200));
+            var before = GC.GetTotalAllocatedBytes(precise: true);
             directPath.Generate(dData);
-            long after = GC.GetTotalAllocatedBytes(precise: true);
+            var after = GC.GetTotalAllocatedBytes(precise: true);
             directPathTotal += after - before;
         }
 
-        long baselineAlloc = baselineTotal / iterations;
-        long directPathAlloc = directPathTotal / iterations;
+        var baselineAlloc = baselineTotal / iterations;
+        var directPathAlloc = directPathTotal / iterations;
         Assert.True(
             directPathAlloc <= baselineAlloc + 16L,
             $"Direct path allocated {directPathAlloc}B avg, baseline {baselineAlloc}B avg (budget: baseline + 16)");

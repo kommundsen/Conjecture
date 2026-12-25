@@ -16,16 +16,16 @@ public static class DateOnlyExtensions
         /// </summary>
         public Strategy<DateOnly> NearMonthBoundary()
         {
-            Strategy<int> yearStrategy = Strategy.Integers(2000, 2099);
-            Strategy<int> monthStrategy = Strategy.Integers(1, 12);
-            Strategy<int> edgeStrategy = Strategy.Integers(0, 1);
+            var yearStrategy = Strategy.Integers(2000, 2099);
+            var monthStrategy = Strategy.Integers(1, 12);
+            var edgeStrategy = Strategy.Integers(0, 1);
 
             return Strategy.Compose<DateOnly>(ctx =>
             {
-                int year = ctx.Generate(yearStrategy);
-                int month = ctx.Generate(monthStrategy);
-                int edge = ctx.Generate(edgeStrategy);
-                int day = edge == 0 ? 1 : DateTime.DaysInMonth(year, month);
+                var year = ctx.Generate(yearStrategy);
+                var month = ctx.Generate(monthStrategy);
+                var edge = ctx.Generate(edgeStrategy);
+                var day = edge == 0 ? 1 : DateTime.DaysInMonth(year, month);
                 return new DateOnly(year, month, day);
             });
         }
@@ -37,14 +37,14 @@ public static class DateOnlyExtensions
         /// </summary>
         public Strategy<DateOnly> NearLeapDay()
         {
-            Strategy<int> yearStrategy = Strategy.Integers(1970, 2400);
-            Strategy<int> offsetStrategy = Strategy.Integers(-1, 1);
+            var yearStrategy = Strategy.Integers(1970, 2400);
+            var offsetStrategy = Strategy.Integers(-1, 1);
 
             return Strategy.Compose<DateOnly>(ctx =>
             {
-                int year = ctx.Generate(yearStrategy);
+                var year = ctx.Generate(yearStrategy);
                 ctx.Assume(DateTime.IsLeapYear(year));
-                int offset = ctx.Generate(offsetStrategy);
+                var offset = ctx.Generate(offsetStrategy);
                 return new DateOnly(year, 2, 29).AddDays(offset);
             });
         }

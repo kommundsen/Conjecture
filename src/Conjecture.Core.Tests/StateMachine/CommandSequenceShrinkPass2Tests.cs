@@ -15,7 +15,7 @@ public class CommandSequenceShrinkPass2Tests
     private static List<IRNode> MakeCommandNodes(int commandCount)
     {
         List<IRNode> nodes = [IRNode.ForInteger((ulong)commandCount, 0, 50)];
-        for (int i = 0; i < commandCount; i++)
+        for (var i = 0; i < commandCount; i++)
         {
             nodes.Add(IRNode.ForCommandStart());
             nodes.Add(IRNode.ForInteger(0, 0, 0));
@@ -27,7 +27,7 @@ public class CommandSequenceShrinkPass2Tests
     private static List<IRNode> MakeCommandNodesWithChoices(ulong[] choices)
     {
         List<IRNode> nodes = [IRNode.ForInteger((ulong)choices.Length, 0, 50)];
-        foreach (ulong choice in choices)
+        foreach (var choice in choices)
         {
             nodes.Add(IRNode.ForCommandStart());
             nodes.Add(IRNode.ForInteger(choice, 0, 99));
@@ -37,8 +37,8 @@ public class CommandSequenceShrinkPass2Tests
 
     private static int CountCommandStarts(IReadOnlyList<IRNode> nodes)
     {
-        int count = 0;
-        foreach (IRNode node in nodes)
+        var count = 0;
+        foreach (var node in nodes)
         {
             if (node.Kind == IRNodeKind.CommandStart)
             {
@@ -50,7 +50,7 @@ public class CommandSequenceShrinkPass2Tests
 
     private static bool ContainsValue99(IReadOnlyList<IRNode> nodes)
     {
-        foreach (IRNode node in nodes)
+        foreach (var node in nodes)
         {
             if (node.Kind == IRNodeKind.Integer && node.Value == 99UL)
             {
@@ -67,7 +67,7 @@ public class CommandSequenceShrinkPass2Tests
     private static ShrinkState InterestingWhenCommandCountIn(IReadOnlyList<IRNode> nodes, int a, int b) =>
         new(nodes, n =>
         {
-            int c = CountCommandStarts(n);
+            var c = CountCommandStarts(n);
             return new ValueTask<Status>(c == a || c == b ? Status.Interesting : Status.Valid);
         });
 
@@ -82,10 +82,10 @@ public class CommandSequenceShrinkPass2Tests
     {
         // TruncateFromEnd produces 7 commands — not in {4, 8} → rejected.
         // BinaryHalve produces 4 commands — in {4, 8} → accepted.
-        ShrinkState state = InterestingWhenCommandCountIn(MakeCommandNodes(8), 4, 8);
+        var state = InterestingWhenCommandCountIn(MakeCommandNodes(8), 4, 8);
         CommandSequenceShrinkPass pass = new();
 
-        bool result = await pass.TryReduce(state);
+        var result = await pass.TryReduce(state);
 
         Assert.True(result);
         Assert.Equal(4, CountCommandStarts(state.Nodes));
@@ -96,7 +96,7 @@ public class CommandSequenceShrinkPass2Tests
     [Fact]
     public async Task DeleteOne_RepeatedlyApplied_ConvergesToMinimalSingleStepSequence()
     {
-        ShrinkState state = InterestingWhenCommandCountAtLeast(MakeCommandNodes(4), minimum: 1);
+        var state = InterestingWhenCommandCountAtLeast(MakeCommandNodes(4), minimum: 1);
         CommandSequenceShrinkPass pass = new();
 
         bool progress;
@@ -115,10 +115,10 @@ public class CommandSequenceShrinkPass2Tests
         // TruncateFromEnd removes last → [0,99,0] → still has 99 → rejected.
         // DeleteOne cmd0: [cmd1=99, cmd2, cmd3] → has 99 → not interesting (skipped).
         // DeleteOne cmd1: [cmd0=0, cmd2=0, cmd3=0] → no 99 → interesting → accepted.
-        ShrinkState state = InterestingWhenNoChoice99(MakeCommandNodesWithChoices([0UL, 99UL, 0UL, 0UL]));
+        var state = InterestingWhenNoChoice99(MakeCommandNodesWithChoices([0UL, 99UL, 0UL, 0UL]));
         CommandSequenceShrinkPass pass = new();
 
-        bool result = await pass.TryReduce(state);
+        var result = await pass.TryReduce(state);
 
         Assert.True(result);
         Assert.Equal(3, CountCommandStarts(state.Nodes));
@@ -130,7 +130,7 @@ public class CommandSequenceShrinkPass2Tests
     [Fact]
     public async Task AfterConvergingToMinimum_RerunningShrinkPass_MakesNoFurtherProgress()
     {
-        ShrinkState state = InterestingWhenCommandCountAtLeast(MakeCommandNodes(4), minimum: 1);
+        var state = InterestingWhenCommandCountAtLeast(MakeCommandNodes(4), minimum: 1);
         CommandSequenceShrinkPass pass = new();
 
         bool progress;
@@ -139,7 +139,7 @@ public class CommandSequenceShrinkPass2Tests
             progress = await pass.TryReduce(state);
         } while (progress);
 
-        bool furtherProgress = await pass.TryReduce(state);
+        var furtherProgress = await pass.TryReduce(state);
 
         Assert.False(furtherProgress);
     }

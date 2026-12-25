@@ -19,7 +19,7 @@ public class BuiltInFormatterTests
     [Sample(int.MinValue)]
     public void Int32_Format_ProducesIntegerLiteral(int value)
     {
-        string result = BuiltInFormatters.Int32.Format(value);
+        var result = BuiltInFormatters.Int32.Format(value);
         Assert.Equal(value, int.Parse(result));
     }
 
@@ -43,7 +43,7 @@ public class BuiltInFormatterTests
     public void Double_Format_ProducesFloatingPointLiteral(double value)
     {
         Assume.That(double.IsFinite(value));
-        string result = BuiltInFormatters.Double.Format(value);
+        var result = BuiltInFormatters.Double.Format(value);
         Assert.True(double.TryParse(result, NumberStyles.Float, CultureInfo.InvariantCulture, out _),
             $"'{result}' is not parseable as double");
     }
@@ -57,7 +57,7 @@ public class BuiltInFormatterTests
     public void Single_Format_ProducesFloatLiteral(float value)
     {
         Assume.That(float.IsFinite(value));
-        string result = BuiltInFormatters.Single.Format(value);
+        var result = BuiltInFormatters.Single.Format(value);
         Assert.True(result.EndsWith("f", StringComparison.Ordinal), $"Float format should end with 'f', got '{result}'");
         Assert.True(float.TryParse(result[..^1], NumberStyles.Float, CultureInfo.InvariantCulture, out _),
             $"'{result}' is not parseable as float (after stripping 'f' suffix)");

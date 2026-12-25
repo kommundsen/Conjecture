@@ -56,7 +56,7 @@ public class GeneratorCompilationBenchmarks
     {
         StringBuilder sb = new();
         sb.AppendLine("using Conjecture.Core; namespace Bench;");
-        for (int i = 0; i < typeCount; i++)
+        for (var i = 0; i < typeCount; i++)
         {
             sb.AppendLine($"[Arbitrary] public partial record Type{i}(int X, int Y);");
         }
@@ -65,7 +65,7 @@ public class GeneratorCompilationBenchmarks
 
     private static CSharpCompilation CreateCompilation(string source)
     {
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
         return CSharpCompilation.Create(
             assemblyName: "BenchAssembly",
             syntaxTrees: [CSharpSyntaxTree.ParseText(source)],
@@ -108,9 +108,9 @@ public class GeneratorThroughputBenchmarks
     [Benchmark(Baseline = true)]
     public (int, int) HandWritten()
     {
-        ConjectureData data = ConjectureData.ForGeneration(rng.Split());
+        var data = ConjectureData.ForGeneration(rng.Split());
         (int, int) last = default;
-        for (int i = 0; i < Draws; i++)
+        for (var i = 0; i < Draws; i++)
         {
             last = handWritten.Generate(data);
         }
@@ -121,9 +121,9 @@ public class GeneratorThroughputBenchmarks
     [Benchmark]
     public (int, int) Generated()
     {
-        ConjectureData data = ConjectureData.ForGeneration(rng.Split());
+        var data = ConjectureData.ForGeneration(rng.Split());
         (int, int) last = default;
-        for (int i = 0; i < Draws; i++)
+        for (var i = 0; i < Draws; i++)
         {
             last = generated.Generate(data);
         }

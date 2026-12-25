@@ -38,7 +38,7 @@ public sealed class StateMachineReportingTests
     {
         _ = new StateMachineStrategy<AlwaysFailReportingMachine, int, string>();
 
-        IStrategyFormatter<StateMachineRun<int>>? formatter = FormatterRegistry.Get<StateMachineRun<int>>();
+        var formatter = FormatterRegistry.Get<StateMachineRun<int>>();
         Assert.That(formatter, Is.Not.Null);
     }
 
@@ -49,9 +49,9 @@ public sealed class StateMachineReportingTests
 
         List<ExecutedStep<int>> steps = [new ExecutedStep<int>(1, "cmd")];
         StateMachineRun<int> run = new(steps, 0, 0);
-        IStrategyFormatter<StateMachineRun<int>>? formatter = FormatterRegistry.Get<StateMachineRun<int>>();
+        var formatter = FormatterRegistry.Get<StateMachineRun<int>>();
         Assert.That(formatter, Is.Not.Null);
-        string formatted = formatter!.Format(run);
+        var formatted = formatter!.Format(run);
         Assert.That(formatted, Does.Contain("state = InitialState();"));
         Assert.That(formatted, Does.Contain("// \u2190 fails here"));
     }
@@ -59,19 +59,19 @@ public sealed class StateMachineReportingTests
     [Test]
     public async Task StatefulProperty_FailureMessage_ContainsSeedReproductionLine()
     {
-        TestRunResult result = await TestRunner.Run(
+        var result = await TestRunner.Run(
             new ConjectureSettings { MaxExamples = 1, Seed = 0xCAFEUL, Database = false },
             data => _ = Strategy.StateMachine<AlwaysFailReportingMachine, int, string>(maxSteps: 3).Generate(data));
 
         Assert.That(result.Passed, Is.False);
-        string message = TestCaseHelper.BuildFailureMessage(result, []);
+        var message = TestCaseHelper.BuildFailureMessage(result, []);
         Assert.That(message, Does.Contain("Reproduce with: [Property(Seed = 0xCAFE)]"));
     }
 
     [Test]
     public async Task StatefulProperty_ShrinkCount_IsReportedInResult()
     {
-        TestRunResult result = await TestRunner.Run(
+        var result = await TestRunner.Run(
             new ConjectureSettings { MaxExamples = 50, Seed = 1UL, Database = false },
             data => _ = Strategy.StateMachine<FailsAtThreeReportingMachine, int, string>(maxSteps: 20).Generate(data));
 

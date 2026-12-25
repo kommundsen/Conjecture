@@ -15,10 +15,10 @@ public class ShrinkerTests
     private static Func<IReadOnlyList<IRNode>, Status> InterestingWhenAtLeast(ulong threshold) =>
         nodes =>
         {
-            ConjectureData data = ConjectureData.ForRecord(nodes);
+            var data = ConjectureData.ForRecord(nodes);
             try
             {
-                ulong v = data.NextInteger(0, ulong.MaxValue);
+                var v = data.NextInteger(0, ulong.MaxValue);
                 return v >= threshold ? Status.Interesting : Status.Valid;
             }
             catch
@@ -32,20 +32,20 @@ public class ShrinkerTests
     {
         // A buffer whose single integer node is already at the minimum (0)
         // is already as small as it can get; shrinking should leave it unchanged.
-        IReadOnlyList<IRNode> nodes = SingleIntegerNodes(0, 0, 100);
+        var nodes = SingleIntegerNodes(0, 0, 100);
         // Predicate requires a draw — empty replay overruns and is not interesting,
         // so DeleteBlocksPass cannot remove the node.
         static Status IsInteresting(IReadOnlyList<IRNode> ns)
         {
-            ConjectureData data = ConjectureData.ForRecord(ns);
+            var data = ConjectureData.ForRecord(ns);
             try { data.NextInteger(0, 100); return Status.Interesting; }
             catch { return Status.Overrun; }
         }
 
-        (IReadOnlyList<IRNode> result, int _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(IsInteresting(n)));
 
-        IRNode single = Assert.Single(result);
+        var single = Assert.Single(result);
         Assert.Equal(0UL, single.Value);
     }
 
@@ -53,11 +53,11 @@ public class ShrinkerTests
     public async Task Shrink_ReducibleInteger_ProducesLexicographicallySmaller()
     {
         // Buffer with a large integer; shrinking should reduce the value toward the threshold.
-        IReadOnlyList<IRNode> nodes = SingleIntegerNodes(1000, 0, 2000);
+        var nodes = SingleIntegerNodes(1000, 0, 2000);
         // Interesting when value >= 5.
-        Func<IReadOnlyList<IRNode>, Status> isInteresting = InterestingWhenAtLeast(5);
+        var isInteresting = InterestingWhenAtLeast(5);
 
-        (IReadOnlyList<IRNode> result, int _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(isInteresting(n)));
 
         Assert.Single(result);
@@ -69,13 +69,13 @@ public class ShrinkerTests
     {
         // Whatever the shrinker produces, replaying through the predicate must
         // still yield Interesting — shrinking must never discard the failure.
-        IReadOnlyList<IRNode> nodes = SingleIntegerNodes(500, 0, 1000);
-        Func<IReadOnlyList<IRNode>, Status> isInteresting = InterestingWhenAtLeast(10);
+        var nodes = SingleIntegerNodes(500, 0, 1000);
+        var isInteresting = InterestingWhenAtLeast(10);
 
-        (IReadOnlyList<IRNode> result, int _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(isInteresting(n)));
 
-        Status status = isInteresting(result);
+        var status = isInteresting(result);
         Assert.Equal(Status.Interesting, status);
     }
 
@@ -85,14 +85,14 @@ public class ShrinkerTests
         // If the only interesting buffer is the one already at minimum expressible
         // value for the predicate, no pass can make progress and the shrinker
         // must terminate and return that buffer.
-        IReadOnlyList<IRNode> nodes = SingleIntegerNodes(1, 0, 100);
+        var nodes = SingleIntegerNodes(1, 0, 100);
         // Interesting only when value == 1 (exactly at threshold, 0 would not be interesting).
         static Status IsInteresting(IReadOnlyList<IRNode> ns)
         {
-            ConjectureData data = ConjectureData.ForRecord(ns);
+            var data = ConjectureData.ForRecord(ns);
             try
             {
-                ulong v = data.NextInteger(0, 100);
+                var v = data.NextInteger(0, 100);
                 return v == 1 ? Status.Interesting : Status.Valid;
             }
             catch
@@ -101,7 +101,7 @@ public class ShrinkerTests
             }
         }
 
-        (IReadOnlyList<IRNode> result, int _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(IsInteresting(n)));
 
         Assert.Single(result);
@@ -121,11 +121,11 @@ public class ShrinkerTests
 
         static Status IsInteresting(IReadOnlyList<IRNode> ns)
         {
-            ConjectureData data = ConjectureData.ForRecord(ns);
+            var data = ConjectureData.ForRecord(ns);
             try
             {
-                ulong a = data.NextInteger(0, 100);
-                ulong b = data.NextInteger(0, 100);
+                var a = data.NextInteger(0, 100);
+                var b = data.NextInteger(0, 100);
                 return a + b >= 10 ? Status.Interesting : Status.Valid;
             }
             catch
@@ -134,11 +134,11 @@ public class ShrinkerTests
             }
         }
 
-        (IReadOnlyList<IRNode> result, int _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(IsInteresting(n)));
 
         Assert.Equal(2, result.Count);
-        ulong sum = result[0].Value + result[1].Value;
+        var sum = result[0].Value + result[1].Value;
         Assert.True(sum < 100, $"Expected sum < 100, got {sum}");
         Assert.Equal(Status.Interesting, IsInteresting(result));
     }

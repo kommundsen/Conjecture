@@ -13,17 +13,17 @@ public class StringStrategyTests
     [Fact]
     public void Strings_ProducesString()
     {
-        Strategy<string> strategy = Strategy.Strings();
+        var strategy = Strategy.Strings();
         Assert.IsType<string>(strategy.Sample());
     }
 
     [Fact]
     public void Strings_DefaultCharset_IsPrintableAscii()
     {
-        Strategy<string> strategy = Strategy.Strings();
+        var strategy = Strategy.Strings();
         Assert.All(strategy.WithSeed(42UL).Sample(200), s =>
         {
-            foreach (char c in s)
+            foreach (var c in s)
             {
                 Assert.InRange((int)c, 32, 126);
             }
@@ -33,24 +33,24 @@ public class StringStrategyTests
     [Fact]
     public void Strings_DeterministicWithSeed()
     {
-        Strategy<string> strategy = Strategy.Strings();
-        IReadOnlyList<string> results1 = strategy.WithSeed(99UL).Sample(20);
-        IReadOnlyList<string> results2 = strategy.WithSeed(99UL).Sample(20);
+        var strategy = Strategy.Strings();
+        var results1 = strategy.WithSeed(99UL).Sample(20);
+        var results2 = strategy.WithSeed(99UL).Sample(20);
         Assert.Equal(results1, results2);
     }
 
     [Fact]
     public void Strings_RespectsBoundsWhenMinAndMaxLengthSet()
     {
-        Strategy<string> strategy = Strategy.Strings(minLength: 5, maxLength: 10);
+        var strategy = Strategy.Strings(minLength: 5, maxLength: 10);
         Assert.All(strategy.WithSeed(42UL).Sample(100), s => Assert.InRange(s.Length, 5, 10));
     }
 
     [Fact]
     public void Strings_MinLengthZero_CanProduceEmptyString()
     {
-        Strategy<string> strategy = Strategy.Strings(minLength: 0, maxLength: 5);
-        IReadOnlyList<string> samples = strategy.WithSeed(0UL).Sample(1000);
+        var strategy = Strategy.Strings(minLength: 0, maxLength: 5);
+        var samples = strategy.WithSeed(0UL).Sample(1000);
         Assert.Contains(samples, s => s.Length == 0);
     }
 

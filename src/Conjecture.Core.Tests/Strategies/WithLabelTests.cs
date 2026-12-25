@@ -22,7 +22,7 @@ public class WithLabelTests
     [Fact]
     public void WithLabel_UnlabeledStrategyHasNullLabel()
     {
-        Strategy<int> strategy = Strategy.Integers<int>();
+        var strategy = Strategy.Integers<int>();
 
         Assert.Null(strategy.Label);
     }

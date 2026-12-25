@@ -21,11 +21,11 @@ internal static class StackTraceTrimmer
             return string.Empty;
         }
 
-        string[] lines = stackTrace.Split(Environment.NewLine);
+        var lines = stackTrace.Split(Environment.NewLine);
         List<string> kept = [];
-        foreach (string line in lines)
+        foreach (var line in lines)
         {
-            string trimmed = line.TrimStart();
+            var trimmed = line.TrimStart();
             if (!trimmed.StartsWith("at ", StringComparison.Ordinal) || !IsFiltered(trimmed[3..]))
             {
                 kept.Add(line);
@@ -37,7 +37,7 @@ internal static class StackTraceTrimmer
 
     private static bool IsFiltered(string qualifiedMethod)
     {
-        foreach (string prefix in FilteredPrefixes)
+        foreach (var prefix in FilteredPrefixes)
         {
             if (qualifiedMethod.StartsWith(prefix, StringComparison.Ordinal))
             {

@@ -24,7 +24,7 @@ public class FromMethodAttributeTests
     [Fact]
     public void FromMethodAttribute_TargetsParameterOnly()
     {
-        AttributeUsageAttribute usage = typeof(FromMethodAttribute)
+        var usage = typeof(FromMethodAttribute)
             .GetCustomAttributes(typeof(AttributeUsageAttribute), inherit: false)
             .Cast<AttributeUsageAttribute>()
             .Single();
@@ -37,7 +37,7 @@ public class FromMethodAttributeTests
     [Fact]
     public void FromMethodAttribute_DoesNotAllowMultiple()
     {
-        AttributeUsageAttribute usage = typeof(FromMethodAttribute)
+        var usage = typeof(FromMethodAttribute)
             .GetCustomAttributes(typeof(AttributeUsageAttribute), inherit: false)
             .Cast<AttributeUsageAttribute>()
             .Single();

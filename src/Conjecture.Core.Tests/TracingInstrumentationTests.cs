@@ -31,12 +31,12 @@ public sealed class TracingInstrumentationTests
     public async Task PassingProperty_RootActivity_IsNamedPropertyTest()
     {
         ConcurrentBag<Activity> activities = [];
-        using ActivityListener listener = CreateCollectingListener(activities);
+        using var listener = CreateCollectingListener(activities);
 
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL };
         await TestRunner.Run(settings, data =>
         {
-            int x = Strategy.Integers<int>(0, 100).Generate(data);
+            var x = Strategy.Integers<int>(0, 100).Generate(data);
             if (x < 0) { throw new Exception("impossible"); }
         });
 
@@ -47,12 +47,12 @@ public sealed class TracingInstrumentationTests
     public async Task PassingProperty_GenerationChildActivity_IsPresent()
     {
         ConcurrentBag<Activity> activities = [];
-        using ActivityListener listener = CreateCollectingListener(activities);
+        using var listener = CreateCollectingListener(activities);
 
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL };
         await TestRunner.Run(settings, data =>
         {
-            int x = Strategy.Integers<int>(0, 100).Generate(data);
+            var x = Strategy.Integers<int>(0, 100).Generate(data);
             if (x < 0) { throw new Exception("impossible"); }
         });
 
@@ -63,12 +63,12 @@ public sealed class TracingInstrumentationTests
     public async Task FailingProperty_ShrinkingChildActivity_IsPresent()
     {
         ConcurrentBag<Activity> activities = [];
-        using ActivityListener listener = CreateCollectingListener(activities);
+        using var listener = CreateCollectingListener(activities);
 
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL };
         await TestRunner.Run(settings, data =>
         {
-            int x = Strategy.Integers<int>(0, 100).Generate(data);
+            var x = Strategy.Integers<int>(0, 100).Generate(data);
             if (x > 5) { throw new Exception("too large"); }
         });
 
@@ -79,12 +79,12 @@ public sealed class TracingInstrumentationTests
     public async Task PassingPropertyWithTargeting_TargetingChildActivity_IsPresent()
     {
         ConcurrentBag<Activity> activities = [];
-        using ActivityListener listener = CreateCollectingListener(activities);
+        using var listener = CreateCollectingListener(activities);
 
         ConjectureSettings settings = new() { MaxExamples = 20, Seed = 1UL, Targeting = true };
         await TestRunner.Run(settings, data =>
         {
-            int x = Strategy.Integers<int>(0, 100).Generate(data);
+            var x = Strategy.Integers<int>(0, 100).Generate(data);
             Target.Maximize(x, "x");
         });
 
@@ -95,12 +95,12 @@ public sealed class TracingInstrumentationTests
     public async Task PassingPropertyWithTargetingDisabled_TargetingChildActivity_IsAbsent()
     {
         ConcurrentBag<Activity> activities = [];
-        using ActivityListener listener = CreateCollectingListener(activities);
+        using var listener = CreateCollectingListener(activities);
 
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL, Targeting = false };
         await TestRunner.Run(settings, data =>
         {
-            int x = Strategy.Integers<int>(0, 100).Generate(data);
+            var x = Strategy.Integers<int>(0, 100).Generate(data);
             if (x < 0) { throw new Exception("impossible"); }
         });
 
@@ -111,16 +111,16 @@ public sealed class TracingInstrumentationTests
     public async Task PassingProperty_RootActivity_CarriesSeedTag()
     {
         ConcurrentBag<Activity> activities = [];
-        using ActivityListener listener = CreateCollectingListener(activities);
+        using var listener = CreateCollectingListener(activities);
 
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 42UL };
         await TestRunner.Run(settings, data =>
         {
-            int x = Strategy.Integers<int>(0, 100).Generate(data);
+            var x = Strategy.Integers<int>(0, 100).Generate(data);
             if (x < 0) { throw new Exception("impossible"); }
         });
 
-        Activity? root = activities.FirstOrDefault(a => a.OperationName == "PropertyTest" && a.Parent is null);
+        var root = activities.FirstOrDefault(a => a.OperationName == "PropertyTest" && a.Parent is null);
         Assert.NotNull(root);
         Assert.NotNull(root.GetTagItem("conjecture.seed"));
     }
@@ -129,16 +129,16 @@ public sealed class TracingInstrumentationTests
     public async Task PassingProperty_RootActivity_CarriesMaxExamplesTag()
     {
         ConcurrentBag<Activity> activities = [];
-        using ActivityListener listener = CreateCollectingListener(activities);
+        using var listener = CreateCollectingListener(activities);
 
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL };
         await TestRunner.Run(settings, data =>
         {
-            int x = Strategy.Integers<int>(0, 100).Generate(data);
+            var x = Strategy.Integers<int>(0, 100).Generate(data);
             if (x < 0) { throw new Exception("impossible"); }
         });
 
-        Activity? root = activities.FirstOrDefault(a => a.OperationName == "PropertyTest" && a.Parent is null);
+        var root = activities.FirstOrDefault(a => a.OperationName == "PropertyTest" && a.Parent is null);
         Assert.NotNull(root);
         Assert.Equal(10, root.GetTagItem("conjecture.max_examples"));
     }
@@ -147,16 +147,16 @@ public sealed class TracingInstrumentationTests
     public async Task FailingProperty_RootActivity_HasTestStatusFail()
     {
         ConcurrentBag<Activity> activities = [];
-        using ActivityListener listener = CreateCollectingListener(activities);
+        using var listener = CreateCollectingListener(activities);
 
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL };
         await TestRunner.Run(settings, data =>
         {
-            int x = Strategy.Integers<int>(0, 100).Generate(data);
+            var x = Strategy.Integers<int>(0, 100).Generate(data);
             if (x > 5) { throw new Exception("too large"); }
         });
 
-        Activity? root = activities.FirstOrDefault(a => a.OperationName == "PropertyTest" && a.Parent is null);
+        var root = activities.FirstOrDefault(a => a.OperationName == "PropertyTest" && a.Parent is null);
         Assert.NotNull(root);
         Assert.Equal("fail", root.GetTagItem("test.status"));
     }
@@ -165,16 +165,16 @@ public sealed class TracingInstrumentationTests
     public async Task PassingProperty_RootActivity_DoesNotHaveTestStatusFail()
     {
         ConcurrentBag<Activity> activities = [];
-        using ActivityListener listener = CreateCollectingListener(activities);
+        using var listener = CreateCollectingListener(activities);
 
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL };
         await TestRunner.Run(settings, data =>
         {
-            int x = Strategy.Integers<int>(0, 100).Generate(data);
+            var x = Strategy.Integers<int>(0, 100).Generate(data);
             if (x < 0) { throw new Exception("impossible"); }
         });
 
-        Activity? root = activities.FirstOrDefault(a => a.OperationName == "PropertyTest" && a.Parent is null);
+        var root = activities.FirstOrDefault(a => a.OperationName == "PropertyTest" && a.Parent is null);
         Assert.NotNull(root);
         Assert.NotEqual("fail", root.GetTagItem("test.status"));
     }
@@ -183,16 +183,16 @@ public sealed class TracingInstrumentationTests
     public async Task SettingsWithTestName_RootActivity_CarriesTestNameTag()
     {
         ConcurrentBag<Activity> activities = [];
-        using ActivityListener listener = CreateCollectingListener(activities);
+        using var listener = CreateCollectingListener(activities);
 
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL, TestName = "MyTestMethod" };
         await TestRunner.Run(settings, data =>
         {
-            int x = Strategy.Integers<int>(0, 100).Generate(data);
+            var x = Strategy.Integers<int>(0, 100).Generate(data);
             if (x < 0) { throw new Exception("impossible"); }
         });
 
-        Activity? root = activities.FirstOrDefault(a => a.OperationName == "PropertyTest" && a.Parent is null);
+        var root = activities.FirstOrDefault(a => a.OperationName == "PropertyTest" && a.Parent is null);
         Assert.NotNull(root);
         Assert.Equal("MyTestMethod", root.GetTagItem("test.name"));
     }
@@ -201,16 +201,16 @@ public sealed class TracingInstrumentationTests
     public async Task SettingsWithoutTestName_RootActivity_DoesNotCarryTestNameTag()
     {
         ConcurrentBag<Activity> activities = [];
-        using ActivityListener listener = CreateCollectingListener(activities);
+        using var listener = CreateCollectingListener(activities);
 
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL };
         await TestRunner.Run(settings, data =>
         {
-            int x = Strategy.Integers<int>(0, 100).Generate(data);
+            var x = Strategy.Integers<int>(0, 100).Generate(data);
             if (x < 0) { throw new Exception("impossible"); }
         });
 
-        Activity? root = activities.FirstOrDefault(a => a.OperationName == "PropertyTest" && a.Parent is null);
+        var root = activities.FirstOrDefault(a => a.OperationName == "PropertyTest" && a.Parent is null);
         Assert.NotNull(root);
         Assert.Null(root.GetTagItem("test.name"));
     }
@@ -219,17 +219,17 @@ public sealed class TracingInstrumentationTests
     public async Task FailingProperty_ShrinkingActivity_IsChildOfRootActivity()
     {
         ConcurrentBag<Activity> activities = [];
-        using ActivityListener listener = CreateCollectingListener(activities);
+        using var listener = CreateCollectingListener(activities);
 
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL };
         await TestRunner.Run(settings, data =>
         {
-            int x = Strategy.Integers<int>(0, 100).Generate(data);
+            var x = Strategy.Integers<int>(0, 100).Generate(data);
             if (x > 5) { throw new Exception("too large"); }
         });
 
-        Activity? root = activities.FirstOrDefault(a => a.OperationName == "PropertyTest" && a.Parent is null);
-        Activity? shrinking = activities.FirstOrDefault(a => a.OperationName == "PropertyTest.Shrinking");
+        var root = activities.FirstOrDefault(a => a.OperationName == "PropertyTest" && a.Parent is null);
+        var shrinking = activities.FirstOrDefault(a => a.OperationName == "PropertyTest.Shrinking");
         Assert.NotNull(root);
         Assert.NotNull(shrinking);
         Assert.Equal(root.Id, shrinking.ParentId);
@@ -239,17 +239,17 @@ public sealed class TracingInstrumentationTests
     public async Task PassingProperty_GenerationActivity_IsChildOfRootActivity()
     {
         ConcurrentBag<Activity> activities = [];
-        using ActivityListener listener = CreateCollectingListener(activities);
+        using var listener = CreateCollectingListener(activities);
 
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL };
         await TestRunner.Run(settings, data =>
         {
-            int x = Strategy.Integers<int>(0, 100).Generate(data);
+            var x = Strategy.Integers<int>(0, 100).Generate(data);
             if (x < 0) { throw new Exception("impossible"); }
         });
 
-        Activity? root = activities.FirstOrDefault(a => a.OperationName == "PropertyTest" && a.Parent is null);
-        Activity? generation = activities.FirstOrDefault(a => a.OperationName == "PropertyTest.Generation");
+        var root = activities.FirstOrDefault(a => a.OperationName == "PropertyTest" && a.Parent is null);
+        var generation = activities.FirstOrDefault(a => a.OperationName == "PropertyTest.Generation");
         Assert.NotNull(root);
         Assert.NotNull(generation);
         Assert.Equal(root.Id, generation.ParentId);

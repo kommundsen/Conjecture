@@ -38,7 +38,7 @@ public class ShrinkingBenchmarks
     {
         await TestRunner.Run(settings, data =>
         {
-            ulong v = data.NextInteger(0, 10_000);
+            var v = data.NextInteger(0, 10_000);
             if (v > 42) { throw new Exception("fail"); }
         });
     }
@@ -49,8 +49,8 @@ public class ShrinkingBenchmarks
     {
         await TestRunner.Run(settings, data =>
         {
-            ulong raw = data.NextFloat64(0UL, ulong.MaxValue);
-            double x = Unsafe.BitCast<ulong, double>(raw);
+            var raw = data.NextFloat64(0UL, ulong.MaxValue);
+            var x = Unsafe.BitCast<ulong, double>(raw);
             if (x > 100.0) { throw new Exception("fail"); }
         });
     }
@@ -59,10 +59,10 @@ public class ShrinkingBenchmarks
     [Benchmark]
     public async Task ShrinkString_ContainsSubstring()
     {
-        Strategy<string> strategy = Strategy.Strings(alphabet: "er");
+        var strategy = Strategy.Strings(alphabet: "er");
         await TestRunner.Run(settings, data =>
         {
-            string s = strategy.Generate(data);
+            var s = strategy.Generate(data);
             if (s.Contains("err", StringComparison.Ordinal)) { throw new Exception("fail"); }
         });
     }
@@ -71,10 +71,10 @@ public class ShrinkingBenchmarks
     [Benchmark]
     public async Task ShrinkList_SumGreaterThanThreshold()
     {
-        Strategy<List<int>> strategy = Strategy.Lists(Strategy.Integers<int>(0, 200));
+        var strategy = Strategy.Lists(Strategy.Integers<int>(0, 200));
         await TestRunner.Run(settings, data =>
         {
-            List<int> xs = strategy.Generate(data);
+            var xs = strategy.Generate(data);
             if (xs.Sum() > 100) { throw new Exception("fail"); }
         });
     }
@@ -85,8 +85,8 @@ public class ShrinkingBenchmarks
     {
         await TestRunner.Run(settings, data =>
         {
-            ulong a = data.NextInteger(0, 500);
-            ulong b = data.NextInteger(0, 500);
+            var a = data.NextInteger(0, 500);
+            var b = data.NextInteger(0, 500);
             if (a + b > 100) { throw new Exception("fail"); }
         });
     }
@@ -118,7 +118,7 @@ public class AsyncPropertyOverheadBenchmarks
     {
         await TestRunner.Run(settings, data =>
         {
-            int v = Strategy.Integers<int>(0, 100).Generate(data);
+            var v = Strategy.Integers<int>(0, 100).Generate(data);
             _ = v;
         });
     }
@@ -128,7 +128,7 @@ public class AsyncPropertyOverheadBenchmarks
     {
         await TestRunner.RunAsync(settings, async data =>
         {
-            int v = Strategy.Integers<int>(0, 100).Generate(data);
+            var v = Strategy.Integers<int>(0, 100).Generate(data);
             await Task.Yield();
             _ = v;
         });
@@ -139,7 +139,7 @@ public class AsyncPropertyOverheadBenchmarks
     {
         await TestRunner.Run(settings, data =>
         {
-            ulong v = data.NextInteger(0, 10_000);
+            var v = data.NextInteger(0, 10_000);
             if (v > 5) { throw new Exception("fail"); }
         });
     }
@@ -149,7 +149,7 @@ public class AsyncPropertyOverheadBenchmarks
     {
         await TestRunner.RunAsync(settings, async data =>
         {
-            ulong v = data.NextInteger(0, 10_000);
+            var v = data.NextInteger(0, 10_000);
             await Task.Yield();
             if (v > 5) { throw new Exception("fail"); }
         });

@@ -10,7 +10,7 @@ internal static class SelfTestHelpers
 {
     internal static Status Replay(IReadOnlyList<IRNode> nodes, Action<ConjectureData> predicate)
     {
-        ConjectureData data = ConjectureData.ForRecord(nodes);
+        var data = ConjectureData.ForRecord(nodes);
         try
         {
             predicate(data);
@@ -32,8 +32,8 @@ internal static class SelfTestHelpers
 
     internal static bool IsLexicographicallyLeq(IReadOnlyList<IRNode> a, IReadOnlyList<IRNode> b)
     {
-        int minLen = Math.Min(a.Count, b.Count);
-        for (int i = 0; i < minLen; i++)
+        var minLen = Math.Min(a.Count, b.Count);
+        for (var i = 0; i < minLen; i++)
         {
             if (a[i].Value < b[i].Value)
             {

@@ -14,7 +14,7 @@ public sealed class AllocationBudgetValidatorTests
             ["Select_Single"] = (24, 1),
         };
 
-        List<(string Method, string Message)> failures = AllocationBudgetValidator.Validate(baseline, methods);
+        var failures = AllocationBudgetValidator.Validate(baseline, methods);
 
         Assert.Empty(failures);
     }
@@ -28,7 +28,7 @@ public sealed class AllocationBudgetValidatorTests
             ["Select_Single"] = (50, 1),
         };
 
-        List<(string Method, string Message)> failures = AllocationBudgetValidator.Validate(baseline, methods);
+        var failures = AllocationBudgetValidator.Validate(baseline, methods);
 
         Assert.Single(failures);
         Assert.Contains("Select_Single", failures[0].Method);
@@ -45,7 +45,7 @@ public sealed class AllocationBudgetValidatorTests
             ["MethodB"] = (200, 1),
         };
 
-        List<(string Method, string Message)> failures = AllocationBudgetValidator.Validate(baseline, methods);
+        var failures = AllocationBudgetValidator.Validate(baseline, methods);
 
         Assert.Equal(2, failures.Count);
     }
@@ -59,7 +59,7 @@ public sealed class AllocationBudgetValidatorTests
             ["Select_Single"] = (25, 1),
         };
 
-        List<(string Method, string Message)> failures = AllocationBudgetValidator.Validate(baseline, methods);
+        var failures = AllocationBudgetValidator.Validate(baseline, methods);
 
         Assert.Empty(failures);
     }
@@ -73,7 +73,7 @@ public sealed class AllocationBudgetValidatorTests
             ["Select_Single"] = (26, 1),
         };
 
-        List<(string Method, string Message)> failures = AllocationBudgetValidator.Validate(baseline, methods);
+        var failures = AllocationBudgetValidator.Validate(baseline, methods);
 
         Assert.Single(failures);
     }
@@ -84,7 +84,7 @@ public sealed class AllocationBudgetValidatorTests
         long baseline = 24;
         IReadOnlyDictionary<string, (long Actual, long Budget)> methods = new Dictionary<string, (long Actual, long Budget)>();
 
-        List<(string Method, string Message)> failures = AllocationBudgetValidator.Validate(baseline, methods);
+        var failures = AllocationBudgetValidator.Validate(baseline, methods);
 
         Assert.Empty(failures);
     }
@@ -98,7 +98,7 @@ public sealed class AllocationBudgetValidatorTests
             ["Select_Single"] = (-5, 1),
         };
 
-        List<(string Method, string Message)> failures = AllocationBudgetValidator.Validate(baseline, methods);
+        var failures = AllocationBudgetValidator.Validate(baseline, methods);
 
         Assert.Single(failures);
     }

@@ -25,7 +25,7 @@ public static class ConjectureStrategyRegistrar
     {
         activeResolver = (type, data) =>
         {
-            object? strategy = strategyFactory(type);
+            var strategy = strategyFactory(type);
             return strategy is IGeneratableStrategy generatable ? generatable.GenerateBoxed(data) : null;
         };
     }

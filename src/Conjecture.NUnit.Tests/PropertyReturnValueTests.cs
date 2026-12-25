@@ -23,7 +23,7 @@ public class PropertyReturnValueTests
     [TestCase(nameof(Fixture.ValueTaskThrowsLate))]
     public void FalseOrThrowingProperty_FailsAndShrinks(string methodName)
     {
-        string? failure = Run(methodName);
+        var failure = Run(methodName);
 
         Assert.That(failure, Does.Contain("x = 1000"));
     }
@@ -33,7 +33,7 @@ public class PropertyReturnValueTests
     [TestCase(nameof(Fixture.ReturnsNumber))]
     public void HoldingProperty_Passes(string methodName)
     {
-        string? failure = Run(methodName);
+        var failure = Run(methodName);
 
         Assert.That(failure, Is.Null);
     }
@@ -42,7 +42,7 @@ public class PropertyReturnValueTests
     [TestCase(nameof(Fixture.SampleValueTaskOfBool))]
     public void SampleReturningFalse_FailsWithTheSample(string methodName)
     {
-        string? failure = Run(methodName);
+        var failure = Run(methodName);
 
         Assert.That(failure, Does.Contain("x = 5000"));
     }
@@ -51,7 +51,7 @@ public class PropertyReturnValueTests
     {
         ConjecturePropertyAttribute attribute = new() { Seed = 1UL, Database = false };
         MethodWrapper method = new(typeof(Fixture), methodName);
-        TestMethod test = ((ITestBuilder)attribute).BuildFrom(method, null).Single();
+        var test = ((ITestBuilder)attribute).BuildFrom(method, null).Single();
         Assert.That(test.RunState, Is.EqualTo(RunState.Runnable), () => $"{test.Properties.Get(PropertyNames.SkipReason)}");
         TestExecutionContext context = new()
         {
@@ -60,7 +60,7 @@ public class PropertyReturnValueTests
             TestObject = new Fixture(),
         };
 
-        TestResult result = ((ICommandWrapper)attribute).Wrap(new EmptyTestCommand(test)).Execute(context);
+        var result = ((ICommandWrapper)attribute).Wrap(new EmptyTestCommand(test)).Execute(context);
 
         return result.ResultState == ResultState.Success ? null : result.Message;
     }

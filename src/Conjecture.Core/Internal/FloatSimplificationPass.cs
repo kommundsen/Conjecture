@@ -24,9 +24,9 @@ internal sealed class FloatSimplificationPass : IShrinkPass
 
     public async ValueTask<bool> TryReduce(ShrinkState state)
     {
-        for (int i = 0; i < state.Nodes.Count; i++)
+        for (var i = 0; i < state.Nodes.Count; i++)
         {
-            IRNode node = state.Nodes[i];
+            var node = state.Nodes[i];
             if (node.Kind == IRNodeKind.Float64 && await TryReduceAt64(state, i, node))
             {
                 return true;
@@ -41,8 +41,8 @@ internal sealed class FloatSimplificationPass : IShrinkPass
 
     private static async ValueTask<bool> TryReduceAt64(ShrinkState state, int index, IRNode node)
     {
-        ulong bits = node.Value;
-        foreach (ulong candidate in Candidates64(bits))
+        var bits = node.Value;
+        foreach (var candidate in Candidates64(bits))
         {
             IRNode[] arr = [.. state.Nodes];
             arr[index] = IRNode.ForFloat64(candidate, node.Min, node.Max);
@@ -56,8 +56,8 @@ internal sealed class FloatSimplificationPass : IShrinkPass
 
     private static async ValueTask<bool> TryReduceAt32(ShrinkState state, int index, IRNode node)
     {
-        ulong bits = node.Value;
-        foreach (ulong candidate in Candidates32(bits))
+        var bits = node.Value;
+        foreach (var candidate in Candidates32(bits))
         {
             IRNode[] arr = [.. state.Nodes];
             arr[index] = IRNode.ForFloat32(candidate, node.Min, node.Max);
@@ -76,14 +76,14 @@ internal sealed class FloatSimplificationPass : IShrinkPass
             yield break;
         }
         yield return Zero64;
-        double d = Unsafe.BitCast<ulong, double>(bits);
+        var d = Unsafe.BitCast<ulong, double>(bits);
         if (double.IsNaN(d))
         {
             yield break;
         }
         if ((bits & SignBit64) != 0)
         {
-            ulong positive64 = bits & ~SignBit64;
+            var positive64 = bits & ~SignBit64;
             if (positive64 != Zero64)
             {
                 yield return positive64;
@@ -95,7 +95,7 @@ internal sealed class FloatSimplificationPass : IShrinkPass
         }
         else
         {
-            ulong halved = Unsafe.BitCast<double, ulong>(d / 2.0);
+            var halved = Unsafe.BitCast<double, ulong>(d / 2.0);
             if (halved != bits && halved != Zero64)
             {
                 yield return halved;
@@ -110,14 +110,14 @@ internal sealed class FloatSimplificationPass : IShrinkPass
             yield break;
         }
         yield return Zero32;
-        float f = Unsafe.BitCast<uint, float>((uint)bits);
+        var f = Unsafe.BitCast<uint, float>((uint)bits);
         if (float.IsNaN(f))
         {
             yield break;
         }
         if ((bits & SignBit32) != 0)
         {
-            ulong positive32 = bits & ~SignBit32;
+            var positive32 = bits & ~SignBit32;
             if (positive32 != Zero32)
             {
                 yield return positive32;

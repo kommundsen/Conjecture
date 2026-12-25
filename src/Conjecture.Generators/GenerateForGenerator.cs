@@ -18,12 +18,12 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
     /// <inheritdoc/>
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        IncrementalValueProvider<ImmutableDictionary<string, string>> registry =
+        var registry =
             context.CompilationProvider.Select(static (compilation, _) => ProviderRegistry.Build(compilation));
 
         RegisterCallSiteDiagnosticPipeline(context, registry);
 
-        IncrementalValuesProvider<INamedTypeSymbol> types = context.SyntaxProvider
+        var types = context.SyntaxProvider
             .ForAttributeWithMetadataName(
                 "Conjecture.Core.ArbitraryAttribute",
                 predicate: static (node, _) => node is TypeDeclarationSyntax,
@@ -33,7 +33,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
         IncrementalValuesProvider<(INamedTypeSymbol Symbol, ImmutableDictionary<string, string> Registry)> combined =
             types.Combine(registry);
 
-        IncrementalValueProvider<ImmutableArray<(INamedTypeSymbol Symbol, ImmutableDictionary<string, string> Registry)>> collected =
+        var collected =
             combined.Collect();
 
         context.RegisterSourceOutput(collected, static (ctx, items) =>
@@ -41,18 +41,18 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
             List<(string TypeFqn, string ProviderFqn)> entries = [];
             List<(TypeModel Model, string TypeFqn)> generatedModels = [];
 
-            foreach ((INamedTypeSymbol symbol, ImmutableDictionary<string, string> reg) in items)
+            foreach ((var symbol, var reg) in items)
             {
-                string typeFqn = symbol.ToDisplayString(TypeModelExtractor.TypeNameFormat);
-                if (reg.TryGetValue(typeFqn, out string? knownProvider))
+                var typeFqn = symbol.ToDisplayString(TypeModelExtractor.TypeNameFormat);
+                if (reg.TryGetValue(typeFqn, out var knownProvider))
                 {
                     entries.Add((typeFqn, knownProvider));
                 }
                 else
                 {
-                    (TypeModel? model, ImmutableArray<Diagnostic> diagnostics) = TypeModelExtractor.Extract(symbol, reg);
-                    bool hasError = false;
-                    foreach (Diagnostic d in diagnostics)
+                    (var model, var diagnostics) = TypeModelExtractor.Extract(symbol, reg);
+                    var hasError = false;
+                    foreach (var d in diagnostics)
                     {
                         if (d.Severity == DiagnosticSeverity.Error)
                         {
@@ -73,12 +73,12 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
                 return;
             }
 
-            string registrySource = EmitRegistry(entries);
+            var registrySource = EmitRegistry(entries);
             ctx.AddSource("GenerateForRegistry.g.cs", registrySource);
 
-            foreach ((TypeModel model, string _) in generatedModels)
+            foreach ((var model, var _) in generatedModels)
             {
-                string arbitrarySource = EmitArbitraryWithOverrides(model);
+                var arbitrarySource = EmitArbitraryWithOverrides(model);
                 ctx.AddSource(model.TypeName + "Arbitrary.g.cs", arbitrarySource);
             }
         });
@@ -88,30 +88,30 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
         IncrementalGeneratorInitializationContext context,
         IncrementalValueProvider<ImmutableDictionary<string, string>> registryProvider)
     {
-        IncrementalValuesProvider<InvocationExpressionSyntax> forCallSites =
+        var forCallSites =
             context.SyntaxProvider.CreateSyntaxProvider(
                 predicate: static (node, _) => node is InvocationExpressionSyntax invocation
                     && IsForCallSite(invocation),
                 transform: static (ctx, _) => (InvocationExpressionSyntax)ctx.Node);
 
-        IncrementalValuesProvider<(ITypeSymbol? TypeArg, Location Location, Compilation Compilation)> resolvedCalls =
+        var resolvedCalls =
             forCallSites.Combine(context.CompilationProvider)
                 .Select(static (pair, _) => ResolveForTypeArg(pair.Left, pair.Right));
 
-        IncrementalValuesProvider<((ITypeSymbol? TypeArg, Location Location, Compilation Compilation) Left, ImmutableDictionary<string, string> Right)> withRegistry =
+        var withRegistry =
             resolvedCalls.Combine(registryProvider);
 
         context.RegisterSourceOutput(withRegistry, static (ctx, pair) =>
         {
-            (ITypeSymbol? typeArg, Location location, Compilation compilation) = pair.Left;
-            ImmutableDictionary<string, string> registry = pair.Right;
+            (var typeArg, var location, var compilation) = pair.Left;
+            var registry = pair.Right;
 
             if (typeArg is null)
             {
                 return;
             }
 
-            string typeName = typeArg.ToDisplayString(TypeModelExtractor.TypeNameFormat);
+            var typeName = typeArg.ToDisplayString(TypeModelExtractor.TypeNameFormat);
 
             if (typeArg.TypeKind == TypeKind.Interface)
             {
@@ -163,7 +163,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
             return false;
         }
 
-        string receiverName = memberAccess.Expression switch
+        var receiverName = memberAccess.Expression switch
         {
             IdentifierNameSyntax id => id.Identifier.Text,
             MemberAccessExpressionSyntax nested => nested.Name.Identifier.Text,
@@ -177,7 +177,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
         InvocationExpressionSyntax invocation,
         Compilation compilation)
     {
-        SemanticModel semanticModel = compilation.GetSemanticModel(invocation.SyntaxTree);
+        var semanticModel = compilation.GetSemanticModel(invocation.SyntaxTree);
 
         if (invocation.Expression is not MemberAccessExpressionSyntax memberAccess ||
             memberAccess.Name is not GenericNameSyntax genericName ||
@@ -186,8 +186,8 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
             return (null, invocation.GetLocation(), compilation);
         }
 
-        TypeSyntax typeArgSyntax = genericName.TypeArgumentList.Arguments[0];
-        ITypeSymbol? typeArg = semanticModel.GetTypeInfo(typeArgSyntax).Type;
+        var typeArgSyntax = genericName.TypeArgumentList.Arguments[0];
+        var typeArg = semanticModel.GetTypeInfo(typeArgSyntax).Type;
 
         if (semanticModel.GetSymbolInfo(invocation).Symbol is IMethodSymbol method &&
             method.ContainingType.ToDisplayString() != "Conjecture.Core.Strategy")
@@ -205,7 +205,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
             return true;
         }
 
-        foreach (MetadataReference reference in compilation.References)
+        foreach (var reference in compilation.References)
         {
             if (compilation.GetAssemblyOrModuleSymbol(reference) is IAssemblySymbol referencedAssembly &&
                 SearchNamespaceForArbitrarySubtype(referencedAssembly.GlobalNamespace, abstractType))
@@ -219,7 +219,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
 
     private static bool SearchNamespaceForArbitrarySubtype(INamespaceSymbol ns, ITypeSymbol abstractType)
     {
-        foreach (INamedTypeSymbol type in ns.GetTypeMembers())
+        foreach (var type in ns.GetTypeMembers())
         {
             if (!type.IsAbstract && InheritsFromClass(type, abstractType) && SymbolHelpers.HasArbitraryAttribute(type))
             {
@@ -232,7 +232,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
             }
         }
 
-        foreach (INamespaceSymbol subNs in ns.GetNamespaceMembers())
+        foreach (var subNs in ns.GetNamespaceMembers())
         {
             if (SearchNamespaceForArbitrarySubtype(subNs, abstractType))
             {
@@ -245,7 +245,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
 
     private static bool SearchTypeForArbitrarySubtype(INamedTypeSymbol containingType, ITypeSymbol abstractType)
     {
-        foreach (INamedTypeSymbol nested in containingType.GetTypeMembers())
+        foreach (var nested in containingType.GetTypeMembers())
         {
             if (!nested.IsAbstract && InheritsFromClass(nested, abstractType) && SymbolHelpers.HasArbitraryAttribute(nested))
             {
@@ -290,21 +290,21 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
             sb.AppendLine();
         }
 
-        string fqn = model.FullyQualifiedName;
-        string className = model.TypeName + "ArbitraryFactory";
+        var fqn = model.FullyQualifiedName;
+        var className = model.TypeName + "ArbitraryFactory";
 
         sb.AppendLine("internal sealed class " + className + " : global::Conjecture.Core.IStrategyProvider<" + fqn + ">");
         sb.AppendLine("{");
 
-        bool hasMembers = !model.Members.IsEmpty && model.ConstructionMode != ConstructionMode.PartialConstructor;
+        var hasMembers = !model.Members.IsEmpty && model.ConstructionMode != ConstructionMode.PartialConstructor;
 
         if (hasMembers)
         {
-            for (int i = 0; i < model.Members.Length; i++)
+            for (var i = 0; i < model.Members.Length; i++)
             {
-                MemberModel member = model.Members[i];
-                string stratType = StrategyEmitter.ResolveStrategyType(member);
-                string genExpr = StrategyEmitter.ResolveGenExpr(member);
+                var member = model.Members[i];
+                var stratType = StrategyEmitter.ResolveStrategyType(member);
+                var genExpr = StrategyEmitter.ResolveGenExpr(member);
                 sb.AppendLine("    private static readonly global::Conjecture.Core.Strategy<" + stratType + "> _ov" + i + " = " + genExpr + ";");
             }
 
@@ -322,11 +322,11 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
             sb.AppendLine("    public global::Conjecture.Core.Strategy<" + fqn + "> Create() =>");
             sb.AppendLine("        global::Conjecture.Core.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + " {");
 
-            for (int i = 0; i < model.Members.Length; i++)
+            for (var i = 0; i < model.Members.Length; i++)
             {
-                MemberModel member = model.Members[i];
-                bool isLast = i == model.Members.Length - 1;
-                string suffix = isLast ? " });" : ",";
+                var member = model.Members[i];
+                var isLast = i == model.Members.Length - 1;
+                var suffix = isLast ? " });" : ",";
                 sb.AppendLine("            " + member.Name + " = ctx.Generate(_ov" + i + ")" + suffix);
             }
 
@@ -334,12 +334,12 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
             sb.AppendLine("    public global::Conjecture.Core.Strategy<" + fqn + "> CreateWithOverrides(global::Conjecture.Core.ForConfiguration<" + fqn + "> cfg) =>");
             sb.AppendLine("        global::Conjecture.Core.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + " {");
 
-            for (int i = 0; i < model.Members.Length; i++)
+            for (var i = 0; i < model.Members.Length; i++)
             {
-                MemberModel member = model.Members[i];
-                bool isLast = i == model.Members.Length - 1;
-                string suffix = isLast ? " });" : ",";
-                string tryGet = "cfg.TryGet<" + StrategyEmitter.ResolveStrategyType(member) + ">(\"" + member.Name + "\") ?? _ov" + i;
+                var member = model.Members[i];
+                var isLast = i == model.Members.Length - 1;
+                var suffix = isLast ? " });" : ",";
+                var tryGet = "cfg.TryGet<" + StrategyEmitter.ResolveStrategyType(member) + ">(\"" + member.Name + "\") ?? _ov" + i;
                 sb.AppendLine("            " + member.Name + " = ctx.Generate(" + tryGet + ")" + suffix);
             }
         }
@@ -348,10 +348,10 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
             sb.AppendLine("    public global::Conjecture.Core.Strategy<" + fqn + "> Create() =>");
             sb.AppendLine("        global::Conjecture.Core.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + "(");
 
-            for (int i = 0; i < model.Members.Length; i++)
+            for (var i = 0; i < model.Members.Length; i++)
             {
-                bool isLast = i == model.Members.Length - 1;
-                string suffix = isLast ? "));" : ",";
+                var isLast = i == model.Members.Length - 1;
+                var suffix = isLast ? "));" : ",";
                 sb.AppendLine("            ctx.Generate(_ov" + i + ")" + suffix);
             }
 
@@ -359,12 +359,12 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
             sb.AppendLine("    public global::Conjecture.Core.Strategy<" + fqn + "> CreateWithOverrides(global::Conjecture.Core.ForConfiguration<" + fqn + "> cfg) =>");
             sb.AppendLine("        global::Conjecture.Core.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + "(");
 
-            for (int i = 0; i < model.Members.Length; i++)
+            for (var i = 0; i < model.Members.Length; i++)
             {
-                MemberModel member = model.Members[i];
-                bool isLast = i == model.Members.Length - 1;
-                string suffix = isLast ? "));" : ",";
-                string tryGet = "cfg.TryGet<" + StrategyEmitter.ResolveStrategyType(member) + ">(\"" + member.Name + "\") ?? _ov" + i;
+                var member = model.Members[i];
+                var isLast = i == model.Members.Length - 1;
+                var suffix = isLast ? "));" : ",";
+                var tryGet = "cfg.TryGet<" + StrategyEmitter.ResolveStrategyType(member) + ">(\"" + member.Name + "\") ?? _ov" + i;
                 sb.AppendLine("            ctx.Generate(" + tryGet + ")" + suffix);
             }
         }
@@ -375,7 +375,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
 
     private static bool ImplementsStrategyProvider(INamedTypeSymbol symbol)
     {
-        foreach (INamedTypeSymbol iface in symbol.AllInterfaces)
+        foreach (var iface in symbol.AllInterfaces)
         {
             if (iface.Name == "IStrategyProvider" &&
                 iface.ContainingNamespace is { Name: "Core", ContainingNamespace.Name: "Conjecture" } ns &&
@@ -403,7 +403,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
         sb.AppendLine("    [ModuleInitializer]");
         sb.AppendLine("    internal static void Register()");
         sb.AppendLine("    {");
-        foreach ((string typeFqn, string providerFqn) in entries)
+        foreach ((var typeFqn, var providerFqn) in entries)
         {
             sb.AppendLine($"        global::Conjecture.Core.GenerateForRegistry.Register(");
             sb.AppendLine($"            typeof(global::{typeFqn}),");

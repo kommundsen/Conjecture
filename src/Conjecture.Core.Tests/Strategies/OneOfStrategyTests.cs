@@ -62,12 +62,12 @@ public class OneOfStrategyTests
     [Fact]
     public void OneOf_SpanOverload_ReturnsOnlyValuesFromSuppliedStrategies()
     {
-        Strategy<int> strategy = Strategy.OneOf(Strategy.Just(1), Strategy.Just(2));
-        ConjectureData data = MakeData();
+        var strategy = Strategy.OneOf(Strategy.Just(1), Strategy.Just(2));
+        var data = MakeData();
 
-        for (int i = 0; i < 50; i++)
+        for (var i = 0; i < 50; i++)
         {
-            int value = strategy.Generate(data);
+            var value = strategy.Generate(data);
             Assert.True(value == 1 || value == 2, $"Unexpected value: {value}");
         }
     }
@@ -75,11 +75,11 @@ public class OneOfStrategyTests
     [Fact]
     public void OneOf_SpanOverload_ThreeArgs_CoversAllBranches()
     {
-        Strategy<int> strategy = Strategy.OneOf(Strategy.Just(1), Strategy.Just(2), Strategy.Just(3));
-        ConjectureData data = MakeData();
+        var strategy = Strategy.OneOf(Strategy.Just(1), Strategy.Just(2), Strategy.Just(3));
+        var data = MakeData();
         HashSet<int> seen = [];
 
-        for (int i = 0; i < 1000; i++)
+        for (var i = 0; i < 1000; i++)
         {
             seen.Add(strategy.Generate(data));
         }
@@ -92,22 +92,22 @@ public class OneOfStrategyTests
     [Fact]
     public void OneOf_SpanOverload_SixArgs_CoversAllBranches()
     {
-        Strategy<int> strategy = Strategy.OneOf(
+        var strategy = Strategy.OneOf(
             Strategy.Just(1),
             Strategy.Just(2),
             Strategy.Just(3),
             Strategy.Just(4),
             Strategy.Just(5),
             Strategy.Just(6));
-        ConjectureData data = MakeData();
+        var data = MakeData();
         HashSet<int> seen = [];
 
-        for (int i = 0; i < 1000; i++)
+        for (var i = 0; i < 1000; i++)
         {
             seen.Add(strategy.Generate(data));
         }
 
-        for (int expected = 1; expected <= 6; expected++)
+        for (var expected = 1; expected <= 6; expected++)
         {
             Assert.Contains(expected, seen);
         }
@@ -116,8 +116,8 @@ public class OneOfStrategyTests
     [Fact]
     public void OneOf_SpanOverload_EmptySpan_ThrowsArgumentException()
     {
-        ReadOnlySpan<Strategy<int>> span = ReadOnlySpan<Strategy<int>>.Empty;
-        bool threw = false;
+        var span = ReadOnlySpan<Strategy<int>>.Empty;
+        var threw = false;
         try
         {
             Strategy.OneOf(span);
