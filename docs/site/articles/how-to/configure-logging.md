@@ -51,8 +51,8 @@ public class MyTests
 Logs appear in `TestContext.Out` automatically. No configuration required.
 
 ```csharp
-using Conjecture.NUnit;
 using NUnit.Framework;
+using PropertyAttribute = Conjecture.NUnit.PropertyAttribute;
 
 [TestFixture]
 public class MyTests

@@ -49,7 +49,8 @@ Package: `Conjecture.Xunit.V3`
 # [NUnit](#tab/nunit)
 
 ```csharp
-using Conjecture.NUnit;
+using NUnit.Framework;
+using PropertyAttribute = Conjecture.NUnit.PropertyAttribute;
 
 public class MathTests
 {
