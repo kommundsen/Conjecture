@@ -24,7 +24,7 @@ using Conjecture.Regex;
 [Property]
 public bool UserInputPattern_DoesNotBacktrackCatastrophically()
 {
-    string input = DataGen.SampleOne(Strategy.ReDoSHunter(@"(a+)+$", maxMatchMs: 50));
+    string input = Strategy.ReDoSHunter(@"(a+)+$", maxMatchMs: 50).Sample();
 
     Stopwatch sw = Stopwatch.StartNew();
     Regex.IsMatch(input, @"(a+)+$");
@@ -106,8 +106,7 @@ private static partial Regex HostnamePattern();
 [Property]
 public bool HostnamePattern_IsNotVulnerableToReDoS()
 {
-    string input = DataGen.SampleOne(
-        Strategy.ReDoSHunter(HostnamePattern(), maxMatchMs: 25));
+    string input = Strategy.ReDoSHunter(HostnamePattern(), maxMatchMs: 25).Sample();
 
     Stopwatch sw = Stopwatch.StartNew();
     HostnamePattern().IsMatch(input);

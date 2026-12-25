@@ -32,7 +32,7 @@ The 384 B engine floor is deliberately out of scope for the optimization work de
 
 ## Allocation budgets and the CI gate
 
-Before any optimization work began, [ADR-0053](../../decisions/0053-zero-alloc-chains.md) formalized a per-method allocation budget — a cap on how many bytes above the `Integers_Baseline` each combinator may allocate:
+Before any optimization work began, [ADR-0053](https://github.com/kommundsen/Conjecture/blob/main/docs/decisions/0053-zero-alloc-chains.md) formalized a per-method allocation budget — a cap on how many bytes above the `Integers_Baseline` each combinator may allocate:
 
 | Method | Budget above baseline |
 |---|---|
@@ -76,6 +76,6 @@ The practical conclusion: the three targeted fixes brought every budget line wit
 
 ## Further reading
 
-- [ADR-0018: Strategy Combinator Design](../../decisions/0018-strategy-combinator-design.md) — the original design of `Strategy<T>` and internal sealed wrappers
-- [ADR-0053: Zero-Alloc Chains](../../decisions/0053-zero-alloc-chains.md) — the scope decision, allocation budgets, and deferred alternatives
+- [ADR-0018: Strategy Combinator Design](https://github.com/kommundsen/Conjecture/blob/main/docs/decisions/0018-strategy-combinator-design.md) — the original design of `Strategy<T>` and internal sealed wrappers
+- [ADR-0053: Zero-Alloc Chains](https://github.com/kommundsen/Conjecture/blob/main/docs/decisions/0053-zero-alloc-chains.md) — the scope decision, allocation budgets, and deferred alternatives
 - [Understanding shrinking](shrinking.md) — how the byte-buffer IR that the engine builds feeds the shrinker

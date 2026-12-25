@@ -7,7 +7,9 @@
             "Conjecture.Core/Conjecture.Core.csproj",
             "Conjecture.Xunit.V3/Conjecture.Xunit.V3.csproj",
             "Conjecture.NUnit/Conjecture.NUnit.csproj",
-            "Conjecture.MSTest/Conjecture.MSTest.csproj"
+            "Conjecture.MSTest/Conjecture.MSTest.csproj",
+            "Conjecture.Regex/Conjecture.Regex.csproj",
+            "Conjecture.Time/Conjecture.Time.csproj"
           ],
           "src": "../../src"
         }

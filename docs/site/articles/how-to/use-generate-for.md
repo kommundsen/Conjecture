@@ -22,19 +22,6 @@ public partial record Order(Guid Id, string Customer, decimal Total, DateOnly Pl
 
 ### 2. Use `Strategy.For<T>()` in a property test
 
-# [xUnit v2](#tab/xunit-v2)
-
-```csharp
-[Property]
-public bool Orders_always_have_a_customer(Order order)
-{
-    Strategy<Order> orders = Strategy.For<Order>();
-    // or inline:
-    // [From<OrderArbitrary>] Order order
-    return order.Customer.Length > 0;
-}
-```
-
 # [xUnit v3](#tab/xunit-v3)
 
 ```csharp

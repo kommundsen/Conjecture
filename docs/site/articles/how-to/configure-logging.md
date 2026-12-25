@@ -6,28 +6,6 @@ Conjecture emits structured log events covering assumption rejection rates, shri
 
 Each adapter routes Conjecture logs to the test framework's native output automatically:
 
-# [xUnit v2](#tab/xunit-v2)
-
-Logs appear in the `ITestOutputHelper` output for any test class that declares it. No configuration required.
-
-```csharp
-using Conjecture.Xunit;
-using Xunit;
-using Xunit.Abstractions;
-
-public class MyTests(ITestOutputHelper output)
-{
-    [Property]
-    public void Reverse_TwiceIsIdentity(List<int> xs)
-    {
-        // Conjecture logs automatically appear in `output`
-        Assert.Equal(xs, xs.AsEnumerable().Reverse().Reverse().ToList());
-    }
-}
-```
-
-Test classes without `ITestOutputHelper` use `NullLogger.Instance` — no output, no exceptions.
-
 # [xUnit v3](#tab/xunit-v3)
 
 Logs appear in the xUnit v3 test output automatically. No configuration required.

@@ -34,11 +34,11 @@ public class UrlInspectorTests
 `[Property]` runs the test ~100 times by default, each invocation receiving a fresh `Uri`. To restrict the URL shape, build the strategy explicitly:
 
 ```csharp
-[Property]
-public void GetHost_AgreesWithUri_ForWebSocketUrls()
+[Fact]
+public async Task GetHost_AgreesWithUri_ForWebSocketUrls()
 {
     Strategy<Uri> wsUrls = Strategy.Uris(schemes: ["ws", "wss"]);
-    DataGen.ForAll(wsUrls, url =>
+    await Property.ForAll(wsUrls, url =>
     {
         Assert.Equal(url.Host, UrlInspector.GetHost(url.OriginalString));
     });

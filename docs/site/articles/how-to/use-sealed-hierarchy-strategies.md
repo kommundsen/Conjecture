@@ -51,16 +51,6 @@ public sealed class ShapeArbitrary : IStrategyProvider<Shape>
 
 ### 3. Use it in a property test
 
-# [xUnit v2](#tab/xunit-v2)
-
-```csharp
-[Property]
-public bool Shape_area_is_non_negative([From<ShapeArbitrary>] Shape shape)
-{
-    return shape.Area() >= 0;
-}
-```
-
 # [xUnit v3](#tab/xunit-v3)
 
 ```csharp
@@ -109,5 +99,5 @@ public partial class Triangle : Shape { }  // CON205: excluded from ShapeArbitra
 ## See also
 
 - [Understanding sealed hierarchy strategies](../explanation/sealed-hierarchy-strategies.md) — design rationale and scope constraints
-- [Reference: Analyzers](analyzers.md) — CON205, CON300–CON302 diagnostic details
+- [Reference: Analyzers](../reference/analyzers.md) — CON205, CON300–CON302 diagnostic details
 - [How to use source generators](use-source-generators.md) — generating strategies for concrete types

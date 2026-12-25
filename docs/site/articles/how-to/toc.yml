@@ -1,8 +1,6 @@
 items:
   - name: Install
     href: install.md
-  - name: Use the MTP adapter
-    href: use-mtp-adapter.md
   - name: Reproduce a failure
     href: reproduce-a-failure.md
   - name: Export counterexamples to files
@@ -25,10 +23,8 @@ items:
     href: configure-logging.md
   - name: Configure OpenTelemetry observability
     href: configure-otel.md
-  - name: Use DataGen outside tests
+  - name: Generate data outside tests
     href: use-data-gen.md
-  - name: Use the CLI tool
-    href: use-cli-tool.md
   - name: Use time strategies
     href: use-time-strategies.md
   - name: Test DST-sensitive code
@@ -41,63 +37,13 @@ items:
     href: test-datetimeoffset-precision.md
   - name: Test recurring event schedules across DST
     href: test-recurring-events-across-dst.md
-  - name: Use money strategies
-    href: use-money-strategies.md
-  - name: Use Gen.auto for F# records and unions
-    href: use-fsharp-gen-auto.md
   - name: Explore strategies interactively
     href: explore-strategies.md
-  - name: Use the MCP server
-    href: use-mcp-server.md
-  - name: Property-test an HTTP API with OpenAPI
-    href: test-http-api-with-openapi.md
-  - name: Test messaging with the in-memory adapter
-    href: test-messaging-with-inmemory.md
-  - name: Test messaging with Azure Service Bus
-    href: test-messaging-with-azure-service-bus.md
-  - name: Test messaging with RabbitMQ
-    href: test-messaging-with-rabbitmq.md
-  - name: Property-test a gRPC service
-    href: test-grpc-services.md
-  - name: Property-test ASP.NET Core endpoints
-    href: test-aspnetcore-endpoints.md
   - name: Property-test network code
     href: property-test-network-code.md
-  - name: Wire AspNetCore into each test framework
-    href: test-aspnetcore-framework-wiring.md
-  - name: Generate data from a JSON Schema
-    href: generate-from-json-schema.md
-  - name: Generate Protobuf message payloads
-    href: generate-protobuf-payloads.md
   - name: Test a regex validator
     href: test-regex-validator.md
   - name: Audit a regex for catastrophic backtracking
     href: audit-regex-for-redos.md
-  - name: Reset Aspire app state between examples
-    href: reset-aspire-state.md
-  - name: Configure Aspire retry policy
-    href: configure-aspire-retry.md
-  - name: Set up EF Core property testing
-    href: setup-efcore-property-testing.md
-  - name: Test EF Core migration up/down invariants
-    href: test-efcore-migrations.md
-  - name: Customise EF Core entity generation
-    href: customise-efcore-entity-generation.md
-  - name: Assert no partial writes on 4xx/5xx (AspNetCore + EF Core)
-    href: test-aspnetcore-efcore-no-partial-writes.md
-  - name: Assert cascade correctness (AspNetCore + EF Core)
-    href: test-aspnetcore-efcore-cascades.md
-  - name: Assert endpoint idempotency (AspNetCore + EF Core)
-    href: test-aspnetcore-efcore-idempotency.md
-  - name: Set up Aspire.EFCore property testing
-    href: setup-aspire-efcore-property-testing.md
-  - name: Test eventual consistency (Aspire + EF Core)
-    href: test-aspire-efcore-eventual-consistency.md
-  - name: Assert no partial writes (Aspire + EF Core)
-    href: test-aspire-efcore-no-partial-writes.md
-  - name: Assert idempotency (Aspire + EF Core)
-    href: test-aspire-efcore-idempotency.md
-  - name: Generate Aspire interaction sequences
-    href: generate-aspire-interaction-sequences.md
   - name: Troubleshoot
     href: troubleshoot.md

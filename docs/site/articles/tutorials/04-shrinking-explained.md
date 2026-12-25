@@ -94,4 +94,4 @@ Shrinking is built into the engine. If you can generate it, Conjecture can shrin
 
 ## Next
 
-[Tutorial 5: Framework Adapters](05-framework-adapters.md) — use Conjecture with xUnit v2, xUnit v3, NUnit, or MSTest.
+[Tutorial 5: Framework Adapters](05-framework-adapters.md) — use Conjecture with xUnit v3, NUnit or MSTest.

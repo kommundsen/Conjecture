@@ -19,23 +19,5 @@ items:
     href: network-strategies.md
   - name: Regex strategies
     href: regex-strategies.md
-  - name: Money strategies
-    href: money-strategies.md
-  - name: Formatters
-    href: formatters.md
   - name: Telemetry
     href: telemetry.md
-  - name: Conjecture.FSharp
-    href: fsharp-gen.md
-  - name: Schema strategies
-    href: schema-strategies.md
-  - name: AspNetCoreRequestBuilder
-    href: aspnetcore-request-builder.md
-  - name: Conjecture.Aspire
-    href: aspire.md
-  - name: Conjecture.EFCore
-    href: efcore.md
-  - name: Conjecture.AspNetCore.EFCore
-    href: aspnetcore-efcore.md
-  - name: Conjecture.Aspire.EFCore
-    href: aspire-efcore.md

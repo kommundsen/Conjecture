@@ -16,8 +16,7 @@ using Conjecture.Time;
 [Property]
 public bool Repository_RoundtripsDateTimeOffset(int x)
 {
-    DateTimeOffset value = DataGen.SampleOne(
-        Strategy.DateTimeOffsets().WithPrecision(TimeSpan.FromMilliseconds(1)));
+    DateTimeOffset value = Strategy.DateTimeOffsets().WithPrecision(TimeSpan.FromMilliseconds(1)).Sample();
 
     using TestDbContext db = new();
     db.Orders.Add(new Order { PlacedAt = value });
@@ -43,8 +42,7 @@ public bool Repository_RoundtripsDateTimeOffset(int x)
 [Property]
 public bool AuditLog_PreservesUtcTimeAfterNormalisation(int x)
 {
-    (DateTimeOffset original, DateTimeOffset stripped) = DataGen.SampleOne(
-        Strategy.DateTimeOffsets().WithStrippedOffset());
+    (DateTimeOffset original, DateTimeOffset stripped) = Strategy.DateTimeOffsets().WithStrippedOffset().Sample();
 
     // stripped == original converted to UTC (Offset = Zero, Ticks unchanged)
     AuditEntry entry = AuditLog.Record(original);
@@ -62,9 +60,8 @@ public bool AuditLog_PreservesUtcTimeAfterNormalisation(int x)
 [Property]
 public bool Cache_ReconstructsCorrectLocalTime_AroundDst(int x)
 {
-    TimeZoneInfo zone = DataGen.SampleOne(Strategy.TimeZone(preferDst: true));
-    DateTimeOffset value = DataGen.SampleOne(
-        Strategy.DateTimeOffsets().NearDstTransition(zone));
+    TimeZoneInfo zone = Strategy.TimeZone(preferDst: true).Sample();
+    DateTimeOffset value = Strategy.DateTimeOffsets().NearDstTransition(zone).Sample();
 
     CacheEntry cached = Cache.Store(value, zone);
     DateTimeOffset reconstructed = Cache.Load(cached.Key, zone);

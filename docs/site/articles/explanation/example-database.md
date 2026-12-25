@@ -4,7 +4,7 @@
 
 Property tests run differently every time: each run generates fresh random inputs. This is good for exploration, but bad for regression detection. A test that fails with input `[2, 1]` on Monday might not rediscover that same failure on Tuesday — random generation might take thousands of runs to hit the same region again.
 
-Traditional unit tests have no equivalent problem: you write the failing case as an `[Example]`, and it runs forever. Property tests need something analogous.
+Traditional unit tests have no equivalent problem: you write the failing case as an `[Sample]`, and it runs forever. Property tests need something analogous.
 
 ## What the database stores
 

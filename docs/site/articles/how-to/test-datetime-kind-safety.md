@@ -16,8 +16,7 @@ using Conjecture.Time;
 [Property]
 public bool Serializer_PreservesKind(int x)
 {
-    (DateTime value, DateTimeKind kind) = DataGen.SampleOne(
-        Strategy.DateTimes().WithKinds());
+    (DateTime value, DateTimeKind kind) = Strategy.DateTimes().WithKinds().Sample();
 
     string json = JsonSerializer.Serialize(new { Timestamp = value });
     DateTime roundtripped = JsonSerializer.Deserialize<TimestampDto>(json)!.Timestamp;
@@ -35,8 +34,7 @@ Many ORMs coerce `Unspecified` to `Utc` without warning. A property that exposes
 [Property]
 public bool DbContext_DoesNotSilentlyCoerceKind(int x)
 {
-    (DateTime value, DateTimeKind kind) = DataGen.SampleOne(
-        Strategy.DateTimes().WithKinds());
+    (DateTime value, DateTimeKind kind) = Strategy.DateTimes().WithKinds().Sample();
 
     using TestDbContext db = new();
     db.Events.Add(new Event { OccurredAt = value });

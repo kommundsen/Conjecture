@@ -43,26 +43,6 @@ public async Task<bool> Api_returns_200(int id)
 | `ExportReproductionOnFailure` | `bool` | `false` | Write shrunk counterexample to file on failure |
 | `ReproductionOutputPath` | `string` | `".conjecture/repros/"` | Output directory for repro files |
 
-### MTP-specific notes
-
-When using `Conjecture.TestingPlatform`, `[Property]` is defined in that package rather than in the framework adapter. Two differences apply:
-
-**`Seed` type is `ulong?`.** A `null` value means random (the default). In xUnit, NUnit, and MSTest adapters, `Seed` is `ulong` and `0` means random.
-
-```csharp
-// Conjecture.TestingPlatform — pin with a non-null value
-[Property(Seed = 42UL)]
-public bool My_property(int value) => ...;
-
-// Other adapters — 0 means random, any other value pins
-[Property(Seed = 42UL)]
-public bool My_property(int value) => ...;
-```
-
-**CLI overrides take precedence.** The `--conjecture-seed` and `--conjecture-max-examples` options (passed after `--` to `dotnet test`) override the corresponding attribute values for every property in the run. See [How to use the MTP adapter](../how-to/use-mtp-adapter.md#cli-options).
-
-For runner-level configuration options provided by Microsoft Testing Platform itself, see the [MTP documentation](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-intro).
-
 ## `[ConjectureSettings]`
 
 Applies settings to a test method, or at assembly level to all tests in the assembly.
@@ -118,7 +98,7 @@ private static Strategy<Order> CreateOrderStrategy() =>
 
 The factory method must be `static`, return `Strategy<T>` where `T` matches the parameter type, and take no parameters.
 
-## `[Example]`
+## `[Sample]`
 
 Provides explicit test cases that run before generated examples.
 
@@ -126,9 +106,9 @@ Provides explicit test cases that run before generated examples.
 
 ```csharp
 [Property]
-[Example(0)]
-[Example(int.MaxValue)]
-[Example(int.MinValue + 1)]
+[Sample(0)]
+[Sample(int.MaxValue)]
+[Sample(int.MinValue + 1)]
 public bool Abs_is_non_negative(int value)
 {
     Assume.That(value != int.MinValue);
@@ -136,14 +116,14 @@ public bool Abs_is_non_negative(int value)
 }
 ```
 
-Multiple `[Example]` attributes are run in declaration order before any generated examples. If an `[Example]` violates the property, the test fails immediately with the explicit value (no shrinking needed).
+Multiple `[Sample]` attributes are run in declaration order before any generated examples. If an `[Sample]` violates the property, the test fails immediately with the explicit value (no shrinking needed).
 
-`[Example]` accepts `params object?[]` — pass one argument per parameter:
+`[Sample]` accepts `params object?[]` — pass one argument per parameter:
 
 ```csharp
 [Property]
-[Example("hello", 5)]
-[Example("", 0)]
+[Sample("hello", 5)]
+[Sample("", 0)]
 public bool String_length_matches(string s, int expected)
 {
     return s.Length == expected;

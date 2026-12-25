@@ -108,7 +108,7 @@ GitHub Actions example:
 
 ## Populating test identity tags
 
-The `test.name` and `test.class.name` tags on the root `PropertyTest` span are populated automatically by the xUnit, NUnit, MSTest, and MTP adapters. When running `TestRunner` directly, set them via `ConjectureSettings`:
+The `test.name` and `test.class.name` tags on the root `PropertyTest` span are populated automatically by the xUnit, NUnit and MSTest adapters. With `Property.ForAll`, set them yourself:
 
 ```csharp
 ConjectureSettings settings = new()
