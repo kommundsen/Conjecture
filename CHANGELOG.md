@@ -15,6 +15,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Exceptions thrown late in a `ValueTask<T>` property are no longer lost (#697)
 - `[Sample]` cases respect the return value too (#697)
 - CON100 no longer suggests returning `bool` on MSTest, which rejects such tests (#697)
+- `Strategy.WindowsZoneIds()` no longer returns time zones that the host can't resolve
 
 ### Dependencies
 

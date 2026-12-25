@@ -41,15 +41,17 @@ public class CultureCurrencyStrategyTests
         // en-US is placed at index 0 so SampledFrom shrinks toward it.
         // The smallest draw from SampledFrom always resolves to index 0.
         Strategy<CultureInfo> strategy = Strategy.CulturesWithCurrency();
-        IReadOnlyList<CultureInfo> samples = strategy.WithSeed(3UL).Sample(500);
+        CultureInfo[] cultures = CultureInfo.GetCultures(CultureTypes.SpecificCultures);
+        // The number of cultures depends on the host. 20 draws per culture make a miss practically impossible.
+        IReadOnlyList<CultureInfo> samples = strategy.WithSeed(3UL).Sample(cultures.Length * 20);
 
-        string expectedName = CultureInfo.GetCultures(CultureTypes.SpecificCultures)
+        string expectedName = cultures
             .Any(static c => c.Name == "en-US")
             ? "en-US"
             : CultureInfo.InvariantCulture.Name;
 
         bool found = samples.Any(c => c.Name == expectedName);
-        Assert.True(found, $"Expected '{expectedName}' (shrink target at index 0) to appear in 500 samples");
+        Assert.True(found, $"Expected '{expectedName}' (shrink target at index 0) to appear in {samples.Count} samples");
     }
 
     [Fact]

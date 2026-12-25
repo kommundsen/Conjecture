@@ -234,6 +234,7 @@ public static class TimeStrategyExtensions
         {
             if (TimeZoneInfo.TryConvertIanaIdToWindowsId(ianaId, out string? winId)
                 && winId != ianaId
+                && TimeZoneInfo.TryFindSystemTimeZoneById(winId, out _) // some hosts lack legacy zones
                 && seen.Add(winId))
             {
                 result.Add(winId);
