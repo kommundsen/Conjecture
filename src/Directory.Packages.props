@@ -68,11 +68,8 @@
     <PackageVersion Include="xunit.v3.assert" Version="3.2.2" />
 
     <!-- OpenAPI -->
-    <PackageVersion Include="Microsoft.OpenApi" Version="1.6.31" />
-    <PackageVersion Include="Microsoft.OpenApi.Readers" Version="1.6.31" />
 
     <!-- Protobuf -->
-    <PackageVersion Include="Google.Protobuf" Version="3.34.1" />
 
     <!-- F# -->
     <PackageVersion Include="FSharp.Core" Version="10.1.203" />
