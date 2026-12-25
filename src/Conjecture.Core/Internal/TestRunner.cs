@@ -50,21 +50,21 @@ internal static class TestRunner
         ExampleDatabase db,
         string testIdHash)
     {
-        bool useDb = settings.Database && settings.Seed is null;
+        var useDb = settings.Database && settings.Seed is null;
 
         if (useDb)
         {
-            IReadOnlyList<byte[]> stored = db.Load(testIdHash);
-            foreach (byte[] buffer in stored)
+            var stored = db.Load(testIdHash);
+            foreach (var buffer in stored)
             {
-                List<IRNode> nodes = DeserializeNodes(buffer);
+                var nodes = DeserializeNodes(buffer);
                 Instruments.DatabaseReplaysTotal.Add(1);
-                Status replayStatus = await ReplayAsync(nodes, test);
+                var replayStatus = await ReplayAsync(nodes, test);
                 if (replayStatus == Status.Interesting)
                 {
                     Instruments.ExamplesTotal.Add(1);
                     Instruments.FailuresTotal.Add(1);
-                    (IReadOnlyList<IRNode> shrunk, int shrinkCount) = await Shrinker.ShrinkAsync(
+                    (var shrunk, var shrinkCount) = await Shrinker.ShrinkAsync(
                         nodes, n => ReplayAsync(n, test), settings.Logger);
                     db.Delete(testIdHash);
                     db.Save(testIdHash, SerializeNodes(shrunk));
@@ -88,8 +88,8 @@ internal static class TestRunner
         Func<ConjectureData, Task> test,
         DbContext? dbContext)
     {
-        Activity? rootActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest");
-        string seedTag = settings.Seed.HasValue ? $"0x{settings.Seed.Value:X16}" : "random";
+        var rootActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest");
+        var seedTag = settings.Seed.HasValue ? $"0x{settings.Seed.Value:X16}" : "random";
         rootActivity?.SetTag("conjecture.seed", seedTag);
         rootActivity?.SetTag("conjecture.max_examples", settings.MaxExamples);
         if (settings.TestName is not null)
@@ -102,23 +102,23 @@ internal static class TestRunner
             rootActivity?.SetTag("test.class.name", settings.TestClassName);
         }
 
-        ILogger logger = settings.Logger;
-        ulong seed = settings.Seed ?? (ulong)Random.Shared.NextInt64();
+        var logger = settings.Logger;
+        var seed = settings.Seed ?? (ulong)Random.Shared.NextInt64();
         SplittableRandom rng = new(seed);
-        int valid = 0;
-        int unsatisfied = 0;
-        int totalAttempts = 0;
-        bool unsatisfiedWarnLogged = false;
-        Stopwatch generationSw = Stopwatch.StartNew();
-        int generationBudget = settings.Targeting
+        var valid = 0;
+        var unsatisfied = 0;
+        var totalAttempts = 0;
+        var unsatisfiedWarnLogged = false;
+        var generationSw = Stopwatch.StartNew();
+        var generationBudget = settings.Targeting
             ? Math.Max(1, (int)(settings.MaxExamples * (1.0 - settings.TargetingProportion)))
             : settings.MaxExamples;
-        int maxAttempts = settings.MaxExamples * 200;
-        TimeSpan? deadline = settings.Deadline;
-        Stopwatch? sw = deadline.HasValue ? Stopwatch.StartNew() : null;
+        var maxAttempts = settings.MaxExamples * 200;
+        var deadline = settings.Deadline;
+        var sw = deadline.HasValue ? Stopwatch.StartNew() : null;
         Dictionary<string, (IReadOnlyList<IRNode> Nodes, double Score)> bestPerLabel = [];
 
-        Activity? generationActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest.Generation");
+        var generationActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest.Generation");
 
         try
         {
@@ -126,18 +126,18 @@ internal static class TestRunner
             {
                 // Stop when we've reached the generation budget AND have observations to target,
                 // or when we've exhausted the full MaxExamples budget.
-                bool atGenerationBudget = valid >= generationBudget && bestPerLabel.Count > 0;
+                var atGenerationBudget = valid >= generationBudget && bestPerLabel.Count > 0;
                 if (valid >= settings.MaxExamples || atGenerationBudget)
                 {
                     break;
                 }
 
                 totalAttempts++;
-                ConjectureData data = ConjectureData.ForGeneration(rng.Split());
+                var data = ConjectureData.ForGeneration(rng.Split());
                 Target.CurrentData.Value = data;
                 try
                 {
-                    Task testTask = test(data);
+                    var testTask = test(data);
                     if (deadline.HasValue)
                     {
                         await testTask.WaitAsync(deadline.Value);
@@ -149,9 +149,9 @@ internal static class TestRunner
 
                     valid++;
                     Instruments.ExamplesTotal.Add(1);
-                    foreach ((string label, double score) in data.Observations)
+                    foreach ((var label, var score) in data.Observations)
                     {
-                        if (!bestPerLabel.TryGetValue(label, out (IReadOnlyList<IRNode> Nodes, double Score) current) || score > current.Score)
+                        if (!bestPerLabel.TryGetValue(label, out var current) || score > current.Score)
                         {
                             bestPerLabel[label] = (data.IRNodes, score);
                         }
@@ -191,15 +191,15 @@ internal static class TestRunner
                     data.MarkInteresting();
                     Instruments.ExamplesTotal.Add(1);
                     Instruments.FailuresTotal.Add(1);
-                    string? stackTrace = failureEx.StackTrace;
-                    IReadOnlyList<IRNode> firstFailureNodes = data.IRNodes;
+                    var stackTrace = failureEx.StackTrace;
+                    var firstFailureNodes = data.IRNodes;
                     generationActivity?.SetTag("examples", valid + 1);
                     generationActivity?.SetTag("failures", 1);
                     generationActivity?.SetTag("rejections", unsatisfied);
                     generationActivity?.Stop();
 
-                    Activity? shrinkActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest.Shrinking");
-                    (IReadOnlyList<IRNode> shrunk, int shrinkCount) = await Shrinker.ShrinkAsync(
+                    var shrinkActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest.Shrinking");
+                    (var shrunk, var shrinkCount) = await Shrinker.ShrinkAsync(
                         firstFailureNodes, n => ReplayAsync(n, test), logger);
                     shrinkActivity?.SetTag("reductions", shrinkCount);
                     shrinkActivity?.Stop();
@@ -236,22 +236,22 @@ internal static class TestRunner
             // Targeting phase: round-robin HillClimber across labels, one step per label per cycle.
             if (settings.Targeting && bestPerLabel.Count > 0)
             {
-                Activity? targetingActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest.Targeting");
+                var targetingActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest.Targeting");
 
                 try
                 {
-                    int budgetRemaining = settings.MaxExamples - generationBudget;
+                    var budgetRemaining = settings.MaxExamples - generationBudget;
                     SplittableRandom perturbRng = new(rng.NextUInt64());
-                    List<string> labels = bestPerLabel.Keys.ToList();
-                    string targetingLabels = string.Join(", ", labels);
+                    var labels = bestPerLabel.Keys.ToList();
+                    var targetingLabels = string.Join(", ", labels);
                     Log.TargetingStarted(logger, targetingLabels);
-                    Dictionary<string, IReadOnlyList<IRNode>> currentNodes = bestPerLabel.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.Nodes);
-                    Dictionary<string, double> currentScores = bestPerLabel.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.Score);
+                    var currentNodes = bestPerLabel.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.Nodes);
+                    var currentScores = bestPerLabel.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.Score);
                     IReadOnlyList<IRNode>? failingNodes = null;
 
                     async Task<(Status, IReadOnlyDictionary<string, double>)> EvalForClimb(IReadOnlyList<IRNode> nodes)
                     {
-                        (Status status, IReadOnlyDictionary<string, double> obs) = await ReplayAndObserveAsync(nodes, test);
+                        (var status, var obs) = await ReplayAndObserveAsync(nodes, test);
                         if (status == Status.Interesting)
                         {
                             failingNodes = nodes;
@@ -260,16 +260,16 @@ internal static class TestRunner
                         return (status, obs);
                     }
 
-                    int labelIdx = 0;
+                    var labelIdx = 0;
                     while (budgetRemaining > 0 && failingNodes is null)
                     {
-                        string label = labels[labelIdx++ % labels.Count];
+                        var label = labels[labelIdx++ % labels.Count];
 
                         // budget: 2 so the greedy pass can try both value+1 and value-1 per step,
                         // enabling both maximization and minimization (via negated scores) to make
                         // progress with a single label visit.
-                        int stepBudget = Math.Min(2, budgetRemaining);
-                        (IReadOnlyList<IRNode> newNodes, double newScore) = await HillClimber.Climb(
+                        var stepBudget = Math.Min(2, budgetRemaining);
+                        (var newNodes, var newScore) = await HillClimber.Climb(
                             currentNodes[label], currentScores[label], label, EvalForClimb, stepBudget, perturbRng, logger);
 
                         currentNodes[label] = newNodes;
@@ -277,22 +277,22 @@ internal static class TestRunner
                         budgetRemaining -= stepBudget;
                     }
 
-                    string targetingBestScores = string.Join(", ", currentScores.Select(kvp => $"{kvp.Key}:{kvp.Value}"));
+                    var targetingBestScores = string.Join(", ", currentScores.Select(kvp => $"{kvp.Key}:{kvp.Value}"));
                     Log.TargetingCompleted(logger, targetingLabels, targetingBestScores);
-                    foreach (KeyValuePair<string, double> kvp in currentScores)
+                    foreach (var kvp in currentScores)
                     {
                         Instruments.TargetingBestScore.Record(kvp.Value);
                     }
 
                     targetingActivity?.SetTag("labels", targetingLabels);
-                    double bestScore = currentScores.Count > 0 ? currentScores.Values.Max() : 0.0;
+                    var bestScore = currentScores.Count > 0 ? currentScores.Values.Max() : 0.0;
                     targetingActivity?.SetTag("best_score", bestScore);
                     targetingActivity?.Stop();
 
                     if (failingNodes is not null)
                     {
-                        Activity? shrinkActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest.Shrinking");
-                        (IReadOnlyList<IRNode> shrunk, int shrinkCount) = await Shrinker.ShrinkAsync(
+                        var shrinkActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest.Shrinking");
+                        (var shrunk, var shrinkCount) = await Shrinker.ShrinkAsync(
                             failingNodes, n => ReplayAsync(n, test), logger);
                         shrinkActivity?.SetTag("reductions", shrinkCount);
                         shrinkActivity?.Stop();
@@ -340,7 +340,7 @@ internal static class TestRunner
 
     private static async ValueTask<Status> ReplayAsync(IReadOnlyList<IRNode> nodes, Func<ConjectureData, Task> test)
     {
-        ConjectureData data = ConjectureData.ForRecord(nodes);
+        var data = ConjectureData.ForRecord(nodes);
         try
         {
             await test(data);
@@ -363,7 +363,7 @@ internal static class TestRunner
     private static async Task<(Status, IReadOnlyDictionary<string, double>)> ReplayAndObserveAsync(
         IReadOnlyList<IRNode> nodes, Func<ConjectureData, Task> test)
     {
-        ConjectureData data = ConjectureData.ForRecord(nodes);
+        var data = ConjectureData.ForRecord(nodes);
         Target.CurrentData.Value = data;
         try
         {
@@ -392,11 +392,11 @@ internal static class TestRunner
     private static byte[] SerializeNodes(IReadOnlyList<IRNode> nodes)
     {
         // 4 (count) + per node: 1 (kind) + 8 (value) + 8 (min) + 8 (max) = 25 bytes; Bytes nodes add 4 + rawLen
-        int estimatedSize = 4 + nodes.Count * 25;
+        var estimatedSize = 4 + nodes.Count * 25;
         using MemoryStream ms = new(estimatedSize);
         using BinaryWriter writer = new(ms);
         writer.Write(nodes.Count);
-        foreach (IRNode node in nodes)
+        foreach (var node in nodes)
         {
             writer.Write((byte)node.Kind);
             writer.Write(node.Value);
@@ -404,7 +404,7 @@ internal static class TestRunner
             writer.Write(node.Max);
             if (node.Kind == IRNodeKind.Bytes)
             {
-                byte[] raw = node.RawBytes ?? new byte[(int)node.Value];
+                var raw = node.RawBytes ?? new byte[(int)node.Value];
                 writer.Write(raw.Length);
                 writer.Write(raw);
             }
@@ -418,16 +418,16 @@ internal static class TestRunner
         {
             using MemoryStream ms = new(buffer);
             using BinaryReader reader = new(ms);
-            int count = reader.ReadInt32();
+            var count = reader.ReadInt32();
             List<IRNode> nodes = new(count);
-            for (int i = 0; i < count; i++)
+            for (var i = 0; i < count; i++)
             {
-                IRNodeKind kind = (IRNodeKind)reader.ReadByte();
-                ulong value = reader.ReadUInt64();
-                ulong min = reader.ReadUInt64();
-                ulong max = reader.ReadUInt64();
+                var kind = (IRNodeKind)reader.ReadByte();
+                var value = reader.ReadUInt64();
+                var min = reader.ReadUInt64();
+                var max = reader.ReadUInt64();
                 byte[]? rawBytes = null;
-                int rawLen = 0;
+                var rawLen = 0;
                 if (kind == IRNodeKind.Bytes)
                 {
                     rawLen = reader.ReadInt32();

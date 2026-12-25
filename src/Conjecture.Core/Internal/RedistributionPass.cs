@@ -12,29 +12,29 @@ internal sealed class RedistributionPass : IShrinkPass
 
     public async ValueTask<bool> TryReduce(ShrinkState state)
     {
-        bool progress = false;
-        for (int i = 0; i < state.Nodes.Count - 1; i++)
+        var progress = false;
+        for (var i = 0; i < state.Nodes.Count - 1; i++)
         {
-            IRNode left = state.Nodes[i];
-            IRNode right = state.Nodes[i + 1];
+            var left = state.Nodes[i];
+            var right = state.Nodes[i + 1];
 
             if (left.Kind != IRNodeKind.Integer || right.Kind != IRNodeKind.Integer)
             {
                 continue;
             }
 
-            ulong maxShift = Math.Min(left.Value - left.Min, right.Max - right.Value);
+            var maxShift = Math.Min(left.Value - left.Min, right.Max - right.Value);
             if (maxShift == 0)
             {
                 continue;
             }
 
             ulong lo = 1, hi = maxShift;
-            bool pairProgress = false;
+            var pairProgress = false;
             while (lo <= hi)
             {
-                ulong mid = lo + ((hi - lo) / 2);
-                IRNode[] candidate = ShrinkHelper.Replace(state.Nodes, i, left.WithValue(left.Value - mid));
+                var mid = lo + ((hi - lo) / 2);
+                var candidate = ShrinkHelper.Replace(state.Nodes, i, left.WithValue(left.Value - mid));
                 candidate[i + 1] = right.WithValue(right.Value + mid);
                 if (await state.TryUpdate(candidate))
                 {

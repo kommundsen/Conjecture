@@ -16,12 +16,12 @@ public class DateTimeOffsetStrategyTests
     {
         DateTimeOffset min = new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
         DateTimeOffset max = new(2030, 12, 31, 23, 59, 59, TimeSpan.Zero);
-        Strategy<DateTimeOffset> strategy = Strategy.DateTimeOffsets(min, max);
-        ConjectureData data = MakeData();
+        var strategy = Strategy.DateTimeOffsets(min, max);
+        var data = MakeData();
 
-        for (int i = 0; i < 1000; i++)
+        for (var i = 0; i < 1000; i++)
         {
-            DateTimeOffset value = strategy.Generate(data);
+            var value = strategy.Generate(data);
             Assert.InRange(value, min, max);
         }
     }
@@ -29,10 +29,10 @@ public class DateTimeOffsetStrategyTests
     [Fact]
     public void DateTimeOffsets_DefaultRange_DoesNotThrow()
     {
-        Strategy<DateTimeOffset> strategy = Strategy.DateTimeOffsets();
-        ConjectureData data = MakeData();
+        var strategy = Strategy.DateTimeOffsets();
+        var data = MakeData();
 
-        for (int i = 0; i < 100; i++)
+        for (var i = 0; i < 100; i++)
         {
             _ = strategy.Generate(data);
         }
@@ -42,10 +42,10 @@ public class DateTimeOffsetStrategyTests
     public void DateTimeOffsets_MinEqualsMax_ReturnsConstant()
     {
         DateTimeOffset t = new(2025, 6, 15, 12, 0, 0, TimeSpan.Zero);
-        Strategy<DateTimeOffset> strategy = Strategy.DateTimeOffsets(t, t);
-        ConjectureData data = MakeData();
+        var strategy = Strategy.DateTimeOffsets(t, t);
+        var data = MakeData();
 
-        for (int i = 0; i < 20; i++)
+        for (var i = 0; i < 20; i++)
         {
             Assert.Equal(t, strategy.Generate(data));
         }
@@ -63,12 +63,12 @@ public class DateTimeOffsetStrategyTests
     [Fact]
     public void DateTimeOffsets_AlwaysReturnsUtcOffset()
     {
-        Strategy<DateTimeOffset> strategy = Strategy.DateTimeOffsets();
-        ConjectureData data = MakeData();
+        var strategy = Strategy.DateTimeOffsets();
+        var data = MakeData();
 
-        for (int i = 0; i < 100; i++)
+        for (var i = 0; i < 100; i++)
         {
-            DateTimeOffset value = strategy.Generate(data);
+            var value = strategy.Generate(data);
             Assert.Equal(TimeSpan.Zero, value.Offset);
         }
     }
@@ -76,15 +76,15 @@ public class DateTimeOffsetStrategyTests
     [Fact]
     public void DateTimeOffsets_BoundedWithNonUtcOffsets_ReturnsUtcOffset()
     {
-        TimeSpan offset = TimeSpan.FromHours(5);
+        var offset = TimeSpan.FromHours(5);
         DateTimeOffset min = new(2000, 1, 1, 0, 0, 0, offset);
         DateTimeOffset max = new(2030, 12, 31, 23, 59, 59, offset);
-        Strategy<DateTimeOffset> strategy = Strategy.DateTimeOffsets(min, max);
-        ConjectureData data = MakeData();
+        var strategy = Strategy.DateTimeOffsets(min, max);
+        var data = MakeData();
 
-        for (int i = 0; i < 100; i++)
+        for (var i = 0; i < 100; i++)
         {
-            DateTimeOffset value = strategy.Generate(data);
+            var value = strategy.Generate(data);
             Assert.Equal(TimeSpan.Zero, value.Offset);
         }
     }

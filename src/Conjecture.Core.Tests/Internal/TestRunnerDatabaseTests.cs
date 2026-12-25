@@ -36,11 +36,11 @@ public sealed class TestRunnerDatabaseTests : IDisposable
     public async Task Run_FailingTest_Database_SavesBufferToDatabase()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
-        string testId = "test-failing-saves";
+        var testId = "test-failing-saves";
 
         await TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);
 
-        IReadOnlyList<byte[]> saved = db.Load(testId);
+        var saved = db.Load(testId);
         Assert.NotEmpty(saved);
     }
 
@@ -48,8 +48,8 @@ public sealed class TestRunnerDatabaseTests : IDisposable
     public async Task Run_FailingThenSameId_ReplaysStoredBufferFirst()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
-        string testId = "test-replay-first";
-        bool replayInvoked = false;
+        var testId = "test-replay-first";
+        var replayInvoked = false;
 
         // First run: fails and saves
         await TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);
@@ -72,7 +72,7 @@ public sealed class TestRunnerDatabaseTests : IDisposable
     public async Task Run_PassingReplay_RemovesBufferFromDatabase()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
-        string testId = "test-passing-removes";
+        var testId = "test-passing-removes";
 
         // Save a buffer that would be replayed
         db.Save(testId, [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
@@ -87,7 +87,7 @@ public sealed class TestRunnerDatabaseTests : IDisposable
     public async Task Run_DatabaseFalse_DoesNotSaveOnFailure()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Database = false };
-        string testId = "test-no-db-save";
+        var testId = "test-no-db-save";
 
         await TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);
 
@@ -97,12 +97,12 @@ public sealed class TestRunnerDatabaseTests : IDisposable
     [Fact]
     public async Task Run_DatabaseFalse_DoesNotReplayStoredBuffer()
     {
-        string testId = "test-no-db-replay";
+        var testId = "test-no-db-replay";
 
         // Save a buffer manually
         db.Save(testId, [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
 
-        bool replayInvoked = false;
+        var replayInvoked = false;
         ConjectureSettings noDbSettings = new() { MaxExamples = 10, Database = false };
         await TestRunner.Run(noDbSettings, data =>
         {
@@ -119,7 +119,7 @@ public sealed class TestRunnerDatabaseTests : IDisposable
     public async Task Run_ExplicitSeed_DoesNotSaveOnFailure()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 42UL, Database = true };
-        string testId = "test-seed-no-save";
+        var testId = "test-seed-no-save";
 
         await TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);
 
@@ -129,12 +129,12 @@ public sealed class TestRunnerDatabaseTests : IDisposable
     [Fact]
     public async Task Run_ExplicitSeed_DoesNotReplayStoredBuffer()
     {
-        string testId = "test-seed-no-replay";
+        var testId = "test-seed-no-replay";
 
         // Save a buffer manually
         db.Save(testId, [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
 
-        bool replayInvoked = false;
+        var replayInvoked = false;
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 99UL, Database = true };
         await TestRunner.Run(settings, data =>
         {

@@ -8,22 +8,22 @@ internal static class DstTransitionHelper
     internal static List<DateTimeOffset> GetTransitionsUtc(TimeZoneInfo zone, int yearMinus, int yearPlus)
     {
         List<DateTimeOffset> transitions = [];
-        int currentYear = DateTimeOffset.UtcNow.Year;
+        var currentYear = DateTimeOffset.UtcNow.Year;
 
-        foreach (TimeZoneInfo.AdjustmentRule rule in zone.GetAdjustmentRules())
+        foreach (var rule in zone.GetAdjustmentRules())
         {
-            for (int year = currentYear - yearMinus; year <= currentYear + yearPlus; year++)
+            for (var year = currentYear - yearMinus; year <= currentYear + yearPlus; year++)
             {
                 if (rule.DateStart.Year > year || rule.DateEnd.Year < year)
                 {
                     continue;
                 }
 
-                TimeSpan standardOffset = zone.BaseUtcOffset;
-                TimeSpan dstOffset = zone.BaseUtcOffset + rule.DaylightDelta;
+                var standardOffset = zone.BaseUtcOffset;
+                var dstOffset = zone.BaseUtcOffset + rule.DaylightDelta;
 
-                DateTimeOffset? start = ToUtc(rule.DaylightTransitionStart, year, standardOffset);
-                DateTimeOffset? end = ToUtc(rule.DaylightTransitionEnd, year, dstOffset);
+                var start = ToUtc(rule.DaylightTransitionStart, year, standardOffset);
+                var end = ToUtc(rule.DaylightTransitionEnd, year, dstOffset);
 
                 if (start is not null)
                 {
@@ -44,7 +44,7 @@ internal static class DstTransitionHelper
     {
         try
         {
-            DateTime localDt = GetTransitionDate(transition, year);
+            var localDt = GetTransitionDate(transition, year);
             return new DateTimeOffset(localDt - localOffset, TimeSpan.Zero);
         }
         catch (ArgumentOutOfRangeException)
@@ -61,12 +61,12 @@ internal static class DstTransitionHelper
 
     private static DateTime GetFloatingTransitionDate(int year, TimeZoneInfo.TransitionTime transition)
     {
-        int firstDayOfMonth = (int)new DateTime(year, transition.Month, 1).DayOfWeek;
-        int targetDay = (int)transition.DayOfWeek;
-        int offset = (targetDay - firstDayOfMonth + 7) % 7;
-        int day = 1 + offset + ((transition.Week - 1) * 7);
+        var firstDayOfMonth = (int)new DateTime(year, transition.Month, 1).DayOfWeek;
+        var targetDay = (int)transition.DayOfWeek;
+        var offset = (targetDay - firstDayOfMonth + 7) % 7;
+        var day = 1 + offset + ((transition.Week - 1) * 7);
 
-        int daysInMonth = DateTime.DaysInMonth(year, transition.Month);
+        var daysInMonth = DateTime.DaysInMonth(year, transition.Month);
         while (day > daysInMonth)
         {
             day -= 7;

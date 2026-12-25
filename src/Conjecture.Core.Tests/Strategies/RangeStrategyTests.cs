@@ -14,14 +14,14 @@ public class RangeStrategyTests
     [Fact]
     public void Ranges_GeneratesWellFormedRangesAgainstMaxValueArray()
     {
-        Strategy<Range> strategy = Strategy.Ranges();
-        ConjectureData data = MakeData();
-        int maxValue = 100;
+        var strategy = Strategy.Ranges();
+        var data = MakeData();
+        var maxValue = 100;
 
-        for (int i = 0; i < 500; i++)
+        for (var i = 0; i < 500; i++)
         {
-            Range range = strategy.Generate(data);
-            (int offset, int length) = range.GetOffsetAndLength(maxValue);
+            var range = strategy.Generate(data);
+            (var offset, var length) = range.GetOffsetAndLength(maxValue);
             Assert.True(length >= 0, $"Expected Length >= 0 but got {length} for range {range}");
         }
     }
@@ -29,13 +29,13 @@ public class RangeStrategyTests
     [Fact]
     public void Ranges_StartAndEndStayWithinMaxValue()
     {
-        Strategy<Range> strategy = Strategy.Ranges();
-        ConjectureData data = MakeData();
-        int maxValue = 100;
+        var strategy = Strategy.Ranges();
+        var data = MakeData();
+        var maxValue = 100;
 
-        for (int i = 0; i < 500; i++)
+        for (var i = 0; i < 500; i++)
         {
-            Range range = strategy.Generate(data);
+            var range = strategy.Generate(data);
             Assert.True(range.Start.Value >= 0 && range.Start.Value <= maxValue,
                 $"Start.Value {range.Start.Value} out of [0, {maxValue}]");
             Assert.True(range.End.Value >= 0 && range.End.Value <= maxValue,
@@ -46,17 +46,17 @@ public class RangeStrategyTests
     [Fact]
     public void Ranges_MixedFromStartFromEndReachable()
     {
-        Strategy<Range> strategy = Strategy.Ranges();
-        ConjectureData data = MakeData();
-        bool seenMixed = false;
-        bool seenBothFromStart = false;
-        bool seenBothFromEnd = false;
+        var strategy = Strategy.Ranges();
+        var data = MakeData();
+        var seenMixed = false;
+        var seenBothFromStart = false;
+        var seenBothFromEnd = false;
 
-        for (int i = 0; i < 1000; i++)
+        for (var i = 0; i < 1000; i++)
         {
-            Range range = strategy.Generate(data);
-            bool startFromEnd = range.Start.IsFromEnd;
-            bool endFromEnd = range.End.IsFromEnd;
+            var range = strategy.Generate(data);
+            var startFromEnd = range.Start.IsFromEnd;
+            var endFromEnd = range.End.IsFromEnd;
 
             if (startFromEnd != endFromEnd)
             {
@@ -85,18 +85,18 @@ public class RangeStrategyTests
     [Fact]
     public async Task Ranges_ShrinksTowardZeroToZero()
     {
-        Strategy<Range> strategy = Strategy.Ranges();
+        var strategy = Strategy.Ranges();
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            Range range = strategy.Generate(data);
+            var range = strategy.Generate(data);
             throw new Exception($"always fails: {range}");
         });
 
         Assert.False(result.Passed);
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        Range shrunk = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunk = strategy.Generate(replay);
         Assert.Equal(0, shrunk.Start.Value);
         Assert.False(shrunk.Start.IsFromEnd);
         Assert.Equal(0, shrunk.End.Value);
@@ -106,12 +106,12 @@ public class RangeStrategyTests
     [Fact]
     public void Ranges_RespectsCustomMaxValue()
     {
-        Strategy<Range> strategy = Strategy.Ranges(10);
-        ConjectureData data = MakeData();
+        var strategy = Strategy.Ranges(10);
+        var data = MakeData();
 
-        for (int i = 0; i < 200; i++)
+        for (var i = 0; i < 200; i++)
         {
-            Range range = strategy.Generate(data);
+            var range = strategy.Generate(data);
             Assert.True(range.Start.Value <= 10, $"Start.Value {range.Start.Value} exceeds maxValue 10");
             Assert.True(range.End.Value <= 10, $"End.Value {range.End.Value} exceeds maxValue 10");
         }

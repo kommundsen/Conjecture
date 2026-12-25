@@ -7,8 +7,8 @@ internal static class ShrinkHelper
 {
     internal static IRNode[] Replace(IReadOnlyList<IRNode> nodes, int index, IRNode replacement)
     {
-        IRNode[] arr = new IRNode[nodes.Count];
-        for (int i = 0; i < nodes.Count; i++)
+        var arr = new IRNode[nodes.Count];
+        for (var i = 0; i < nodes.Count; i++)
         {
             arr[i] = i == index ? replacement : nodes[i];
         }
@@ -18,9 +18,9 @@ internal static class ShrinkHelper
 
     internal static IRNode[] Without(IReadOnlyList<IRNode> nodes, int index)
     {
-        IRNode[] arr = new IRNode[nodes.Count - 1];
-        int dst = 0;
-        for (int i = 0; i < nodes.Count; i++)
+        var arr = new IRNode[nodes.Count - 1];
+        var dst = 0;
+        for (var i = 0; i < nodes.Count; i++)
         {
             if (i != index)
             {
@@ -33,9 +33,9 @@ internal static class ShrinkHelper
 
     internal static IRNode[] WithoutInterval(IReadOnlyList<IRNode> nodes, int start, int length)
     {
-        IRNode[] arr = new IRNode[nodes.Count - length];
-        int dst = 0;
-        for (int i = 0; i < nodes.Count; i++)
+        var arr = new IRNode[nodes.Count - length];
+        var dst = 0;
+        for (var i = 0; i < nodes.Count; i++)
         {
             if (i < start || i >= start + length)
             {

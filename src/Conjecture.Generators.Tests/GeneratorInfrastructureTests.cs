@@ -20,10 +20,10 @@ public sealed class GeneratorInfrastructureTests
     [Fact]
     public void ArbitraryGenerator_EmptyCompilation_ProducesNoGeneratedSource()
     {
-        CSharpCompilation compilation = CreateEmptyCompilation();
+        var compilation = CreateEmptyCompilation();
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
 
-        GeneratorDriverRunResult result = driver.RunGenerators(compilation).GetRunResult();
+        var result = driver.RunGenerators(compilation).GetRunResult();
 
         Assert.Empty(result.GeneratedTrees);
     }
@@ -31,10 +31,10 @@ public sealed class GeneratorInfrastructureTests
     [Fact]
     public void ArbitraryGenerator_EmptyCompilation_DoesNotThrow()
     {
-        CSharpCompilation compilation = CreateEmptyCompilation();
+        var compilation = CreateEmptyCompilation();
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
 
-        Exception? exception = Record.Exception(() => driver.RunGenerators(compilation));
+        var exception = Record.Exception(() => driver.RunGenerators(compilation));
 
         Assert.Null(exception);
     }

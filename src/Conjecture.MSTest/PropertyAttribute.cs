@@ -54,32 +54,32 @@ public sealed class PropertyAttribute(
     [RequiresUnreferencedCode("Property test execution accesses parameter type metadata that may be trimmed.")]
     public override async Task<TestResult[]> ExecuteAsync(ITestMethod testMethod)
     {
-        MethodInfo methodInfo = testMethod.MethodInfo;
-        ParameterInfo[] methodParams = testMethod.ParameterTypes;
+        var methodInfo = testMethod.MethodInfo;
+        var methodParams = testMethod.ParameterTypes;
 
-        SampleAttribute[] sampleAttrs = methodInfo
+        var sampleAttrs = methodInfo
             .GetCustomAttributes(typeof(SampleAttribute), inherit: false)
             .Cast<SampleAttribute>()
             .ToArray();
 
-        foreach (SampleAttribute sa in sampleAttrs)
+        foreach (var sa in sampleAttrs)
         {
             TestCaseHelper.ValidateSampleArgs(sa, methodParams);
         }
 
-        ILogger logger = TestOutputLogger.FromWriteLine(Console.WriteLine);
-        ConjectureSettings settings = ConjectureSettings.From(this, logger);
+        var logger = TestOutputLogger.FromWriteLine(Console.WriteLine);
+        var settings = ConjectureSettings.From(this, logger);
 
-        string dbPath = Path.Combine(settings.DatabasePath, "conjecture.db");
-        string testIdHash = TestCaseHelper.ComputeTestId(methodInfo);
+        var dbPath = Path.Combine(settings.DatabasePath, "conjecture.db");
+        var testIdHash = TestCaseHelper.ComputeTestId(methodInfo);
 
-        int explicitCount = 0;
+        var explicitCount = 0;
         Exception? explicitFailure = null;
 
-        foreach (SampleAttribute sa in sampleAttrs)
+        foreach (var sa in sampleAttrs)
         {
-            object[] sampleArgs = Array.ConvertAll(sa.Arguments, a => a!);
-            TestResult invResult = await testMethod.InvokeAsync(sampleArgs);
+            var sampleArgs = Array.ConvertAll(sa.Arguments, a => a!);
+            var invResult = await testMethod.InvokeAsync(sampleArgs);
             if (invResult.Outcome != UnitTestOutcome.Passed)
             {
                 explicitFailure = invResult.TestFailureException
@@ -97,13 +97,13 @@ public sealed class PropertyAttribute(
         }
 
         using ExampleDatabase db = new(dbPath, settings.Logger);
-        TestRunResult result = await TestRunner.RunAsync(settings, async data =>
+        var result = await TestRunner.RunAsync(settings, async data =>
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(methodParams, data);
-            TestResult invResult = await testMethod.InvokeAsync(args);
+            var args = SharedParameterStrategyResolver.Resolve(methodParams, data);
+            var invResult = await testMethod.InvokeAsync(args);
             if (invResult.Outcome != UnitTestOutcome.Passed)
             {
-                Exception ex = invResult.TestFailureException ?? new Exception("Property test invocation failed");
+                var ex = invResult.TestFailureException ?? new Exception("Property test invocation failed");
                 ExceptionDispatchInfo.Capture(ex).Throw();
             }
         }, db, testIdHash);
@@ -122,8 +122,8 @@ public sealed class PropertyAttribute(
         {
             try
             {
-                ConjectureData replay = ConjectureData.ForRecord(result.Counterexample);
-                object[] values = SharedParameterStrategyResolver.Resolve(methodParams, replay);
+                var replay = ConjectureData.ForRecord(result.Counterexample);
+                var values = SharedParameterStrategyResolver.Resolve(methodParams, replay);
                 IEnumerable<(string Name, object? Value, Type Type)> reproParams = methodParams.Zip(values,
                     static (p, v) => (p.Name!, (object?)v, p.ParameterType));
                 ReproContext reproContext = new(

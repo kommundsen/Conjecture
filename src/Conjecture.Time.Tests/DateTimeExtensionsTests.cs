@@ -11,9 +11,9 @@ public class DateTimeExtensionsTests
     [Fact]
     public void WithKinds_ValueHasSpecifiedKind()
     {
-        Strategy<(DateTime Value, DateTimeKind Kind)> strategy = Strategy.DateTimes().WithKinds();
+        var strategy = Strategy.DateTimes().WithKinds();
 
-        IReadOnlyList<(DateTime Value, DateTimeKind Kind)> samples = strategy.WithSeed(1UL).Sample(30);
+        var samples = strategy.WithSeed(1UL).Sample(30);
 
         Assert.All(samples, tuple => Assert.Equal(tuple.Kind, tuple.Value.Kind));
     }
@@ -21,9 +21,9 @@ public class DateTimeExtensionsTests
     [Fact]
     public void WithKinds_AllThreeKindsAreGenerated()
     {
-        Strategy<(DateTime Value, DateTimeKind Kind)> strategy = Strategy.DateTimes().WithKinds();
+        var strategy = Strategy.DateTimes().WithKinds();
 
-        IReadOnlyList<(DateTime Value, DateTimeKind Kind)> samples = strategy.WithSeed(1UL).Sample(30);
+        var samples = strategy.WithSeed(1UL).Sample(30);
 
         System.Collections.Generic.HashSet<DateTimeKind> kinds = [.. samples.Select(static t => t.Kind)];
         Assert.Contains(DateTimeKind.Utc, kinds);
@@ -34,11 +34,11 @@ public class DateTimeExtensionsTests
     [Fact]
     public void WithKinds_ShrinksToUtcKind()
     {
-        Strategy<(DateTime Value, DateTimeKind Kind)> strategy = Strategy.DateTimes().WithKinds();
+        var strategy = Strategy.DateTimes().WithKinds();
 
         // Seed 0 produces minimum IR values; OneOf index 0 = Utc, so the minimal
         // generated tuple must carry DateTimeKind.Utc.
-        (_, DateTimeKind kind) = strategy.WithSeed(0UL).Sample();
+        (_, var kind) = strategy.WithSeed(0UL).Sample();
 
         Assert.Equal(DateTimeKind.Utc, kind);
     }
@@ -46,14 +46,14 @@ public class DateTimeExtensionsTests
     [Fact]
     public void WithKinds_PreservesDateTimeValue()
     {
-        Strategy<(DateTime Value, DateTimeKind Kind)> strategy = Strategy.DateTimes().WithKinds();
+        var strategy = Strategy.DateTimes().WithKinds();
 
-        IReadOnlyList<(DateTime Value, DateTimeKind Kind)> samples = strategy.WithSeed(2UL).Sample(30);
+        var samples = strategy.WithSeed(2UL).Sample(30);
 
         Assert.All(samples, tuple =>
         {
-            long expectedTicks = tuple.Value.Ticks;
-            long actualTicks = DateTime.SpecifyKind(tuple.Value, DateTimeKind.Unspecified).Ticks;
+            var expectedTicks = tuple.Value.Ticks;
+            var actualTicks = DateTime.SpecifyKind(tuple.Value, DateTimeKind.Unspecified).Ticks;
             Assert.Equal(expectedTicks, actualTicks);
         });
     }

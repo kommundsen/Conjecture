@@ -14,15 +14,15 @@ public class GenerateRecursiveTests
     [Fact]
     public void Recursive_WithExplicitMaxDepth_GeneratesValuesInRange()
     {
-        Strategy<int> strategy = Strategy.Recursive<int>(
+        var strategy = Strategy.Recursive<int>(
             Strategy.Just(0),
             self => Strategy.OneOf(Strategy.Just(0), self.Select(n => n + 1)),
             maxDepth: 3);
 
         for (ulong seed = 0; seed < 50; seed++)
         {
-            ConjectureData data = MakeData(seed);
-            for (int i = 0; i < 20; i++)
+            var data = MakeData(seed);
+            for (var i = 0; i < 20; i++)
             {
                 Assert.InRange(strategy.Generate(data), 0, 3);
             }
@@ -32,14 +32,14 @@ public class GenerateRecursiveTests
     [Fact]
     public void Recursive_DefaultMaxDepth_GeneratesValuesUpTo5()
     {
-        Strategy<int> strategy = Strategy.Recursive<int>(
+        var strategy = Strategy.Recursive<int>(
             Strategy.Just(0),
             self => Strategy.OneOf(Strategy.Just(0), self.Select(n => n + 1)));
 
         for (ulong seed = 0; seed < 50; seed++)
         {
-            ConjectureData data = MakeData(seed);
-            for (int i = 0; i < 20; i++)
+            var data = MakeData(seed);
+            for (var i = 0; i < 20; i++)
             {
                 Assert.InRange(strategy.Generate(data), 0, 5);
             }
@@ -63,16 +63,16 @@ public class GenerateRecursiveTests
     [Fact]
     public void Recursive_ComposesWithSelect()
     {
-        Strategy<string> strategy = Strategy.Recursive<int>(
+        var strategy = Strategy.Recursive<int>(
             Strategy.Just(0),
             self => Strategy.OneOf(Strategy.Just(0), self.Select(n => n + 1)),
             maxDepth: 3)
             .Select(n => n.ToString());
 
-        ConjectureData data = MakeData();
-        for (int i = 0; i < 50; i++)
+        var data = MakeData();
+        for (var i = 0; i < 50; i++)
         {
-            string result = strategy.Generate(data);
+            var result = strategy.Generate(data);
             Assert.True(int.TryParse(result, out _));
         }
     }
@@ -80,14 +80,14 @@ public class GenerateRecursiveTests
     [Fact]
     public void Recursive_ComposesWithWhere()
     {
-        Strategy<int> strategy = Strategy.Recursive<int>(
+        var strategy = Strategy.Recursive<int>(
             Strategy.Just(0),
             self => Strategy.OneOf(Strategy.Just(0), self.Select(n => n + 1)),
             maxDepth: 3)
             .Where(n => n % 2 == 0);
 
-        ConjectureData data = MakeData();
-        for (int i = 0; i < 50; i++)
+        var data = MakeData();
+        for (var i = 0; i < 50; i++)
         {
             Assert.True(strategy.Generate(data) % 2 == 0);
         }
@@ -102,10 +102,10 @@ public class GenerateRecursiveTests
             maxDepth: 2)
             .SelectMany(n => Strategy.Just(n * 10).Select(m => (n, m)));
 
-        ConjectureData data = MakeData();
-        for (int i = 0; i < 50; i++)
+        var data = MakeData();
+        for (var i = 0; i < 50; i++)
         {
-            (int n, int m) = strategy.Generate(data);
+            (var n, var m) = strategy.Generate(data);
             Assert.Equal(n * 10, m);
         }
     }
@@ -113,15 +113,15 @@ public class GenerateRecursiveTests
     [Fact]
     public void Recursive_InGenCompose_WorksViaCtxGenerate()
     {
-        Strategy<int> recursive = Strategy.Recursive<int>(
+        var recursive = Strategy.Recursive<int>(
             Strategy.Just(0),
             self => Strategy.OneOf(Strategy.Just(0), self.Select(n => n + 1)),
             maxDepth: 3);
 
-        Strategy<int> composed = Strategy.Compose(ctx => ctx.Generate(recursive));
+        var composed = Strategy.Compose(ctx => ctx.Generate(recursive));
 
-        ConjectureData data = MakeData();
-        for (int i = 0; i < 50; i++)
+        var data = MakeData();
+        for (var i = 0; i < 50; i++)
         {
             Assert.InRange(composed.Generate(data), 0, 3);
         }

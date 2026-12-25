@@ -23,8 +23,8 @@ internal sealed class DateTimeStrategy : Strategy<DateTime>
 
     internal override DateTime Generate(ConjectureData data)
     {
-        ulong rangeMinus1 = (ulong)(max.Ticks - min.Ticks);
-        ulong raw = data.NextInteger(0UL, rangeMinus1);
+        var rangeMinus1 = (ulong)(max.Ticks - min.Ticks);
+        var raw = data.NextInteger(0UL, rangeMinus1);
         return new DateTime(min.Ticks + (long)raw, min.Kind);
     }
 }

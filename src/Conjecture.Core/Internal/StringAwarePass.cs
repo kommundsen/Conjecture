@@ -16,14 +16,14 @@ internal sealed class StringAwarePass : IShrinkPass
 
     public async ValueTask<bool> TryReduce(ShrinkState state)
     {
-        for (int i = 0; i < state.Nodes.Count; i++)
+        for (var i = 0; i < state.Nodes.Count; i++)
         {
             if (state.Nodes[i].Kind == IRNodeKind.StringLength && await TryReduceLength(state, i))
             {
                 return true;
             }
         }
-        for (int i = 0; i < state.Nodes.Count; i++)
+        for (var i = 0; i < state.Nodes.Count; i++)
         {
             if (state.Nodes[i].Kind == IRNodeKind.StringChar && await TryShrinkChar(state, i))
             {
@@ -35,15 +35,15 @@ internal sealed class StringAwarePass : IShrinkPass
 
     private static async ValueTask<bool> TryReduceLength(ShrinkState state, int lenIndex)
     {
-        IRNode lenNode = state.Nodes[lenIndex];
-        ulong currentLen = lenNode.Value;
+        var lenNode = state.Nodes[lenIndex];
+        var currentLen = lenNode.Value;
         if (currentLen <= lenNode.Min)
         {
             return false;
         }
 
-        int charStart = lenIndex + 1;
-        int charCount = 0;
+        var charStart = lenIndex + 1;
+        var charCount = 0;
         while (charStart + charCount < state.Nodes.Count
                && state.Nodes[charStart + charCount].Kind == IRNodeKind.StringChar
                && (ulong)charCount < currentLen)
@@ -51,30 +51,30 @@ internal sealed class StringAwarePass : IShrinkPass
             charCount++;
         }
 
-        ulong newLen = currentLen;
+        var newLen = currentLen;
         while (newLen > lenNode.Min)
         {
             newLen--;
-            int toRemove = (int)(currentLen - newLen);
+            var toRemove = (int)(currentLen - newLen);
             if (toRemove > charCount)
             {
                 break;
             }
 
-            int keepChars = charCount - toRemove;
-            int afterChars = charStart + charCount;
-            IRNode[] candidate = new IRNode[lenIndex + 1 + keepChars + (state.Nodes.Count - afterChars)];
-            for (int k = 0; k < lenIndex; k++)
+            var keepChars = charCount - toRemove;
+            var afterChars = charStart + charCount;
+            var candidate = new IRNode[lenIndex + 1 + keepChars + (state.Nodes.Count - afterChars)];
+            for (var k = 0; k < lenIndex; k++)
             {
                 candidate[k] = state.Nodes[k];
             }
             candidate[lenIndex] = IRNode.ForStringLength(newLen, lenNode.Min, lenNode.Max);
-            for (int k = 0; k < keepChars; k++)
+            for (var k = 0; k < keepChars; k++)
             {
                 candidate[lenIndex + 1 + k] = state.Nodes[charStart + k];
             }
-            int dstStart = lenIndex + 1 + keepChars;
-            for (int k = 0; k < state.Nodes.Count - afterChars; k++)
+            var dstStart = lenIndex + 1 + keepChars;
+            for (var k = 0; k < state.Nodes.Count - afterChars; k++)
             {
                 candidate[dstStart + k] = state.Nodes[afterChars + k];
             }
@@ -89,8 +89,8 @@ internal sealed class StringAwarePass : IShrinkPass
 
     private static async ValueTask<bool> TryShrinkChar(ShrinkState state, int charIndex)
     {
-        IRNode charNode = state.Nodes[charIndex];
-        foreach (ulong target in CharTargets)
+        var charNode = state.Nodes[charIndex];
+        foreach (var target in CharTargets)
         {
             if (target >= charNode.Value || target < charNode.Min || target > charNode.Max)
             {

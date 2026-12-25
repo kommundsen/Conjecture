@@ -16,12 +16,12 @@ public class CultureStrategyTests
     [Fact]
     public void Cultures_GeneratesNonNullValues()
     {
-        Strategy<CultureInfo> strategy = Strategy.Cultures();
-        ConjectureData data = MakeData();
+        var strategy = Strategy.Cultures();
+        var data = MakeData();
 
-        for (int i = 0; i < 100; i++)
+        for (var i = 0; i < 100; i++)
         {
-            CultureInfo value = strategy.Generate(data);
+            var value = strategy.Generate(data);
             Assert.True(value is not null);
         }
     }
@@ -29,14 +29,14 @@ public class CultureStrategyTests
     [Fact]
     public void Cultures_WithNeutralCulturesFilter_ExcludesSpecificCultures()
     {
-        Strategy<CultureInfo> strategy = Strategy.Cultures(CultureTypes.NeutralCultures);
-        ConjectureData data = MakeData();
-        CultureInfo[] expected = CultureInfo.GetCultures(CultureTypes.NeutralCultures);
+        var strategy = Strategy.Cultures(CultureTypes.NeutralCultures);
+        var data = MakeData();
+        var expected = CultureInfo.GetCultures(CultureTypes.NeutralCultures);
         HashSet<string> expectedNames = [.. expected.Select(c => c.Name)];
 
-        for (int i = 0; i < 200; i++)
+        for (var i = 0; i < 200; i++)
         {
-            CultureInfo value = strategy.Generate(data);
+            var value = strategy.Generate(data);
             if (value.Name == CultureInfo.InvariantCulture.Name)
             {
                 continue;
@@ -50,31 +50,31 @@ public class CultureStrategyTests
     [Fact]
     public async Task Cultures_ShrinksTowardInvariantCulture()
     {
-        Strategy<CultureInfo> strategy = Strategy.Cultures();
+        var strategy = Strategy.Cultures();
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            CultureInfo culture = strategy.Generate(data);
+            var culture = strategy.Generate(data);
             throw new Exception($"always fails: {culture.Name}");
         });
 
         Assert.False(result.Passed);
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        CultureInfo shrunk = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunk = strategy.Generate(replay);
         Assert.Equal(CultureInfo.InvariantCulture, shrunk);
     }
 
     [Fact]
     public void Cultures_DefaultIncludesInvariantCulture()
     {
-        Strategy<CultureInfo> strategy = Strategy.Cultures();
-        ConjectureData data = MakeData();
-        bool found = false;
+        var strategy = Strategy.Cultures();
+        var data = MakeData();
+        var found = false;
 
-        for (int i = 0; i < 20000; i++)
+        for (var i = 0; i < 20000; i++)
         {
-            CultureInfo value = strategy.Generate(data);
+            var value = strategy.Generate(data);
             if (value.Equals(CultureInfo.InvariantCulture))
             {
                 found = true;
@@ -88,12 +88,12 @@ public class CultureStrategyTests
     [Fact]
     public void Cultures_DeterministicWithSeed()
     {
-        Strategy<CultureInfo> strategy = Strategy.Cultures();
+        var strategy = Strategy.Cultures();
 
-        List<string> results1 = Enumerable.Range(0, 20)
+        var results1 = Enumerable.Range(0, 20)
             .Select(_ => strategy.Generate(MakeData(99UL)).Name)
             .ToList();
-        List<string> results2 = Enumerable.Range(0, 20)
+        var results2 = Enumerable.Range(0, 20)
             .Select(_ => strategy.Generate(MakeData(99UL)).Name)
             .ToList();
 

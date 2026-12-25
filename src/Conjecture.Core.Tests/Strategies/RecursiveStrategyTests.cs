@@ -19,15 +19,15 @@ public class RecursiveStrategyTests
     [Fact]
     public void RecursiveStrategy_WithMaxDepth3_GeneratesValuesIn0To3()
     {
-        RecursiveStrategy<int> strategy = IntRecursive(3);
+        var strategy = IntRecursive(3);
         HashSet<int> seen = [];
 
         for (ulong seed = 0; seed < 50; seed++)
         {
-            ConjectureData data = MakeData(seed);
-            for (int i = 0; i < 20; i++)
+            var data = MakeData(seed);
+            for (var i = 0; i < 20; i++)
             {
-                int value = strategy.Generate(data);
+                var value = strategy.Generate(data);
                 Assert.InRange(value, 0, 3);
                 seen.Add(value);
             }
@@ -40,10 +40,10 @@ public class RecursiveStrategyTests
     [Fact]
     public void RecursiveStrategy_AtMaxDepth0_OnlyReturnsBaseCase()
     {
-        RecursiveStrategy<int> strategy = IntRecursive(0);
-        ConjectureData data = MakeData();
+        var strategy = IntRecursive(0);
+        var data = MakeData();
 
-        for (int i = 0; i < 50; i++)
+        for (var i = 0; i < 50; i++)
         {
             Assert.Equal(0, strategy.Generate(data));
         }
@@ -52,10 +52,10 @@ public class RecursiveStrategyTests
     [Fact]
     public void RecursiveStrategy_AtMaxDepth1_GeneratesValuesIn0To1()
     {
-        RecursiveStrategy<int> strategy = IntRecursive(1);
-        ConjectureData data = MakeData();
+        var strategy = IntRecursive(1);
+        var data = MakeData();
 
-        for (int i = 0; i < 200; i++)
+        for (var i = 0; i < 200; i++)
         {
             Assert.InRange(strategy.Generate(data), 0, 1);
         }
@@ -64,11 +64,11 @@ public class RecursiveStrategyTests
     [Fact]
     public void RecursiveStrategy_WhenDepthIsZero_ReturnsBaseCase()
     {
-        RecursiveStrategy<int> strategy = IntRecursive(3);
+        var strategy = IntRecursive(3);
         // Force depth = 0 via recorded stream — simulates shrunken counterexample
-        ConjectureData data = ConjectureData.ForRecord([IRNode.ForInteger(0UL, 0UL, 3UL)]);
+        var data = ConjectureData.ForRecord([IRNode.ForInteger(0UL, 0UL, 3UL)]);
 
-        int result = strategy.Generate(data);
+        var result = strategy.Generate(data);
 
         Assert.Equal(0, result);
     }
@@ -83,9 +83,9 @@ public class RecursiveStrategyTests
     [Fact]
     public void RecursiveStrategy_WhenBaseCaseThrowsAssumption_PropagatesException()
     {
-        Strategy<int> badBase = Strategy.Just(0).Where(_ => false);
+        var badBase = Strategy.Just(0).Where(_ => false);
         RecursiveStrategy<int> strategy = new(badBase, self => self, 0);
-        ConjectureData data = MakeData();
+        var data = MakeData();
 
         Assert.Throws<UnsatisfiedAssumptionException>(() => strategy.Generate(data));
     }
@@ -93,16 +93,16 @@ public class RecursiveStrategyTests
     [Fact]
     public void RecursiveStrategy_WithComplexType_GeneratesValidExprTrees()
     {
-        Strategy<Expr> numStrategy = Strategy.Just<Expr>(new Num(1));
+        var numStrategy = Strategy.Just<Expr>(new Num(1));
         RecursiveStrategy<Expr> strategy = new(
             numStrategy,
             self => Strategy.OneOf(numStrategy, self.Select(e => (Expr)new Add(e, e))),
             maxDepth: 3);
-        ConjectureData data = MakeData();
+        var data = MakeData();
 
-        for (int i = 0; i < 100; i++)
+        for (var i = 0; i < 100; i++)
         {
-            Expr expr = strategy.Generate(data);
+            var expr = strategy.Generate(data);
             Assert.InRange(ExprDepth(expr), 0, 3);
         }
     }
@@ -117,15 +117,15 @@ public class RecursiveStrategyTests
     [Fact]
     public void RecursiveStrategy_AtMaxDepth10_GeneratesValuesIn0To10()
     {
-        RecursiveStrategy<int> strategy = IntRecursive(10);
+        var strategy = IntRecursive(10);
         HashSet<int> seen = [];
 
         for (ulong seed = 0; seed < 20; seed++)
         {
-            ConjectureData data = MakeData(seed);
-            for (int i = 0; i < 10; i++)
+            var data = MakeData(seed);
+            for (var i = 0; i < 10; i++)
             {
-                int value = strategy.Generate(data);
+                var value = strategy.Generate(data);
                 Assert.InRange(value, 0, 10);
                 seen.Add(value);
             }
@@ -137,9 +137,9 @@ public class RecursiveStrategyTests
     [Fact]
     public void RecursiveStrategy_Depth5_AllocatesAtMost256BytesPerGenerate()
     {
-        RecursiveStrategy<int> strategy = IntRecursive(5);
+        var strategy = IntRecursive(5);
         // Force depth = 5; remaining draws come from the always-recurse branch (OneOf picks index 1 each level)
-        ConjectureData data = ConjectureData.ForRecord(
+        var data = ConjectureData.ForRecord(
         [
             IRNode.ForInteger(5UL, 0UL, 5UL), // depth draw
             IRNode.ForInteger(1UL, 0UL, 1UL), // level 5 OneOf → recurse
@@ -151,15 +151,15 @@ public class RecursiveStrategyTests
         ]);
 
         // Warm up JIT so first-call allocations don't pollute the measurement
-        RecursiveStrategy<int> warmup = IntRecursive(5);
-        ConjectureData warmupData = MakeData(0UL);
+        var warmup = IntRecursive(5);
+        var warmupData = MakeData(0UL);
         warmup.Generate(warmupData);
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        int result = strategy.Generate(data);
-        long after = GC.GetAllocatedBytesForCurrentThread();
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var result = strategy.Generate(data);
+        var after = GC.GetAllocatedBytesForCurrentThread();
 
-        long allocBytes = after - before;
+        var allocBytes = after - before;
         Assert.InRange(result, 0, 5);
         Assert.True(allocBytes <= 256,
             $"Expected <= 256 bytes allocated per Generate at depth 5, but got {allocBytes} bytes.");

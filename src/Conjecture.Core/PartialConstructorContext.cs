@@ -19,7 +19,7 @@ public static class PartialConstructorContext
     public static IDisposable Use(IGenerationContext ctx)
     {
         ArgumentNullException.ThrowIfNull(ctx);
-        IGenerationContext? previous = Current_.Value;
+        var previous = Current_.Value;
         Current_.Value = ctx;
         return new Scope(previous);
     }

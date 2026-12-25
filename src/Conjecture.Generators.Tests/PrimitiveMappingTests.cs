@@ -15,7 +15,7 @@ public sealed class PrimitiveMappingTests
     [Fact]
     public void Record_WithGuidProperty_EmitsGuids()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(System.Guid Id);",
             "Order.g.cs");
 
@@ -25,7 +25,7 @@ public sealed class PrimitiveMappingTests
     [Fact]
     public void Record_WithDecimalProperty_EmitsDecimals()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Invoice(decimal Total);",
             "Invoice.g.cs");
 
@@ -35,7 +35,7 @@ public sealed class PrimitiveMappingTests
     [Fact]
     public void Record_WithDateOnlyProperty_EmitsDateOnlyValues()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Event(System.DateOnly PlacedOn);",
             "Event.g.cs");
 
@@ -45,7 +45,7 @@ public sealed class PrimitiveMappingTests
     [Fact]
     public void Record_WithListOfStringProperty_EmitsListsOfStrings()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; using System.Collections.Generic; namespace MyApp; [Arbitrary] public partial record Tags(List<string> Items);",
             "Tags.g.cs");
 
@@ -56,7 +56,7 @@ public sealed class PrimitiveMappingTests
     [Fact]
     public void Record_WithDictionaryProperty_EmitsDictionaries()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; using System.Collections.Generic; namespace MyApp; [Arbitrary] public partial record Lookup(Dictionary<string, int> Map);",
             "Lookup.g.cs");
 
@@ -68,7 +68,7 @@ public sealed class PrimitiveMappingTests
     [Fact]
     public void Record_WithImmutableArrayOfGuidProperty_EmitsImmutableArrayStrategy()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; using System.Collections.Immutable; namespace MyApp; [Arbitrary] public partial record Batch(ImmutableArray<System.Guid> Ids);",
             "Batch.g.cs");
 
@@ -79,7 +79,7 @@ public sealed class PrimitiveMappingTests
     [Fact]
     public void Record_WithValueTupleProperty_EmitsTuples()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Pair((int, string) Value);",
             "Pair.g.cs");
 
@@ -89,7 +89,7 @@ public sealed class PrimitiveMappingTests
     [Fact]
     public void Record_WithUnknownCollectionType_EmitsCon202Diagnostic()
     {
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(
+        var diagnostics = GetGeneratorDiagnostics(
             "using Conjecture.Core; using System.Collections.ObjectModel; namespace MyApp; [Arbitrary] public partial record Bag(ObservableCollection<int> Items);");
 
         Assert.Contains(diagnostics, d => d.Id == "CON202");
@@ -97,8 +97,8 @@ public sealed class PrimitiveMappingTests
 
     private static string GetGeneratedText(string source, string fileName)
     {
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(source);
-        SyntaxTree? tree = trees.FirstOrDefault(
+        (var trees, _, _) = RunGenerator(source);
+        var tree = trees.FirstOrDefault(
             t => t.FilePath.EndsWith(fileName, StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(tree);
         return tree.GetText().ToString();
@@ -106,14 +106,14 @@ public sealed class PrimitiveMappingTests
 
     private static ImmutableArray<Diagnostic> GetGeneratorDiagnostics(string source)
     {
-        (_, _, ImmutableArray<Diagnostic> diagnostics) = RunGenerator(source);
+        (_, _, var diagnostics) = RunGenerator(source);
         return diagnostics;
     }
 
     private static (ImmutableArray<SyntaxTree> GeneratedTrees, Compilation Output, ImmutableArray<Diagnostic> GeneratorDiagnostics) RunGenerator(string source)
     {
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
-        CSharpCompilation inputCompilation = CSharpCompilation.Create(
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var inputCompilation = CSharpCompilation.Create(
             assemblyName: "TestAssembly",
             syntaxTrees: [CSharpSyntaxTree.ParseText(source)],
             references:
@@ -130,7 +130,7 @@ public sealed class PrimitiveMappingTests
                 nullableContextOptions: NullableContextOptions.Enable));
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
-        GeneratorDriverRunResult result = driver.RunGenerators(inputCompilation).GetRunResult();
+        var result = driver.RunGenerators(inputCompilation).GetRunResult();
 
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);
         return (result.GeneratedTrees, outputCompilation, result.Diagnostics);

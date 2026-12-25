@@ -29,25 +29,25 @@ internal sealed class UriStrategy : Strategy<Uri>
 
     internal override Uri Generate(ConjectureData data)
     {
-        bool absolute = kind switch
+        var absolute = kind switch
         {
             UriKind.Absolute => true,
             UriKind.Relative => false,
             _ => data.NextBoolean(),
         };
 
-        string uriString = absolute ? BuildAbsolute(data) : BuildRelative(data);
+        var uriString = absolute ? BuildAbsolute(data) : BuildRelative(data);
 
-        UriKind parseKind = absolute ? UriKind.Absolute : UriKind.Relative;
-        return Uri.TryCreate(uriString, parseKind, out Uri? uri)
+        var parseKind = absolute ? UriKind.Absolute : UriKind.Relative;
+        return Uri.TryCreate(uriString, parseKind, out var uri)
             ? uri
             : throw new InvalidOperationException($"UriStrategy produced an invalid URI string: '{uriString}'");
     }
 
     private string BuildAbsolute(ConjectureData data)
     {
-        string scheme = schemeStrategy.Generate(data);
-        string host = BuildHost(data);
+        var scheme = schemeStrategy.Generate(data);
+        var host = BuildHost(data);
         StringBuilder sb = new();
         sb.Append(scheme);
         sb.Append("://");
@@ -66,13 +66,13 @@ internal sealed class UriStrategy : Strategy<Uri>
 
     private string BuildHost(ConjectureData data)
     {
-        bool useIp = data.NextBoolean();
+        var useIp = data.NextBoolean();
         if (!useIp)
         {
             return dnsHostStrategy.Generate(data);
         }
 
-        IPAddress addr = ipHostStrategy.Generate(data);
+        var addr = ipHostStrategy.Generate(data);
         return addr.AddressFamily == AddressFamily.InterNetworkV6
             ? $"[{addr}]"
             : addr.ToString();
@@ -82,7 +82,7 @@ internal sealed class UriStrategy : Strategy<Uri>
     {
         if (data.NextBoolean())
         {
-            int port = (int)data.NextInteger(1UL, 65535UL);
+            var port = (int)data.NextInteger(1UL, 65535UL);
             sb.Append(':');
             sb.Append(port);
         }
@@ -90,8 +90,8 @@ internal sealed class UriStrategy : Strategy<Uri>
 
     private void AppendPath(ConjectureData data, StringBuilder sb)
     {
-        int segmentCount = (int)data.NextInteger(0UL, 3UL);
-        for (int i = 0; i < segmentCount; i++)
+        var segmentCount = (int)data.NextInteger(0UL, 3UL);
+        for (var i = 0; i < segmentCount; i++)
         {
             sb.Append('/');
             sb.Append(pathSegmentStrategy.Generate(data));

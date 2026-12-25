@@ -24,11 +24,11 @@ public sealed class ReDoSHunterTests
     [Fact]
     public void ReDoSHunter_NestedQuantifier_FindsTimingViolatingInput()
     {
-        string pattern = @"(a+)+$";
+        var pattern = @"(a+)+$";
         DotNetRegex slowRegex = new(pattern, RegexOptions.None, TimeSpan.FromMilliseconds(10));
-        Strategy<string> strategy = Strategy.ReDoSHunter(pattern, maxMatchMs: 5);
+        var strategy = Strategy.ReDoSHunter(pattern, maxMatchMs: 5);
 
-        IReadOnlyList<string> samples = strategy.WithSeed(Seed).Sample(SampleSize);
+        var samples = strategy.WithSeed(Seed).Sample(SampleSize);
 
         Assert.Contains(samples, s =>
         {
@@ -42,11 +42,11 @@ public sealed class ReDoSHunterTests
     [Fact]
     public void ReDoSHunter_AlternationLoop_FindsTimingViolatingInput()
     {
-        string pattern = @"([a-zA-Z]+)*$";
+        var pattern = @"([a-zA-Z]+)*$";
         DotNetRegex slowRegex = new(pattern, RegexOptions.None, TimeSpan.FromMilliseconds(10));
-        Strategy<string> strategy = Strategy.ReDoSHunter(pattern, maxMatchMs: 5);
+        var strategy = Strategy.ReDoSHunter(pattern, maxMatchMs: 5);
 
-        IReadOnlyList<string> samples = strategy.WithSeed(Seed).Sample(SampleSize);
+        var samples = strategy.WithSeed(Seed).Sample(SampleSize);
 
         Assert.Contains(samples, s =>
         {
@@ -60,11 +60,11 @@ public sealed class ReDoSHunterTests
     [Fact]
     public void ReDoSHunter_NestedAlternation_FindsTimingViolatingInput()
     {
-        string pattern = @"(a|aa)+$";
+        var pattern = @"(a|aa)+$";
         DotNetRegex slowRegex = new(pattern, RegexOptions.None, TimeSpan.FromMilliseconds(10));
-        Strategy<string> strategy = Strategy.ReDoSHunter(pattern, maxMatchMs: 5);
+        var strategy = Strategy.ReDoSHunter(pattern, maxMatchMs: 5);
 
-        IReadOnlyList<string> samples = strategy.WithSeed(Seed).Sample(SampleSize);
+        var samples = strategy.WithSeed(Seed).Sample(SampleSize);
 
         Assert.Contains(samples, s =>
         {
@@ -78,11 +78,11 @@ public sealed class ReDoSHunterTests
     [Fact]
     public void ReDoSHunter_SafePattern_AllGeneratedStringsMatchPattern()
     {
-        string pattern = @"^[a-z]+$";
+        var pattern = @"^[a-z]+$";
         DotNetRegex regex = new(pattern);
-        Strategy<string> strategy = Strategy.ReDoSHunter(pattern, maxMatchMs: 5);
+        var strategy = Strategy.ReDoSHunter(pattern, maxMatchMs: 5);
 
-        IReadOnlyList<string> samples = strategy.WithSeed(Seed).Sample(SampleSize);
+        var samples = strategy.WithSeed(Seed).Sample(SampleSize);
 
         Assert.All(samples, s => Assert.Matches(regex, s));
     }
@@ -94,7 +94,7 @@ public sealed class ReDoSHunterTests
     {
         DotNetRegex regex = new("a+", RegexOptions.NonBacktracking);
 
-        Strategy<string> strategy = Strategy.ReDoSHunter(regex, maxMatchMs: 5);
+        var strategy = Strategy.ReDoSHunter(regex, maxMatchMs: 5);
 
         Assert.Contains("non-backtracking", strategy.Label, StringComparison.OrdinalIgnoreCase);
     }
@@ -104,9 +104,9 @@ public sealed class ReDoSHunterTests
     {
         DotNetRegex regex = new("a+", RegexOptions.NonBacktracking);
         DotNetRegex verifyRegex = new("a+");
-        Strategy<string> strategy = Strategy.ReDoSHunter(regex, maxMatchMs: 5);
+        var strategy = Strategy.ReDoSHunter(regex, maxMatchMs: 5);
 
-        IReadOnlyList<string> samples = strategy.WithSeed(Seed).Sample(SampleSize);
+        var samples = strategy.WithSeed(Seed).Sample(SampleSize);
 
         Assert.All(samples, s => Assert.Matches(verifyRegex, s));
     }
@@ -116,14 +116,14 @@ public sealed class ReDoSHunterTests
     [Fact]
     public void ReDoSHunter_NestedQuantifierSeededRun_FindsTimingViolatingInput()
     {
-        string pattern = @"(a+)+$";
+        var pattern = @"(a+)+$";
         DotNetRegex slowRegex = new(pattern, RegexOptions.None, TimeSpan.FromMilliseconds(5));
-        Strategy<string> strategy = Strategy.ReDoSHunter(pattern, maxMatchMs: 5);
+        var strategy = Strategy.ReDoSHunter(pattern, maxMatchMs: 5);
 
-        IReadOnlyList<string> samples = strategy.WithSeed(Seed).Sample(SampleSize);
+        var samples = strategy.WithSeed(Seed).Sample(SampleSize);
 
         string? counterexample = null;
-        foreach (string s in samples)
+        foreach (var s in samples)
         {
             try
             {

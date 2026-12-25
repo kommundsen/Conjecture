@@ -54,7 +54,7 @@ public class XunitV3PropertyAttributeTests
     [Fact]
     public void PropertyAttribute_AttributeUsage_AllowMultipleFalse()
     {
-        AttributeUsageAttribute? usage = typeof(PropertyAttribute)
+        var usage = typeof(PropertyAttribute)
             .GetCustomAttributes(typeof(AttributeUsageAttribute), inherit: false)
             .OfType<AttributeUsageAttribute>()
             .SingleOrDefault();
@@ -66,7 +66,7 @@ public class XunitV3PropertyAttributeTests
     [Fact]
     public void PropertyAttribute_AttributeUsage_TargetsMethod()
     {
-        AttributeUsageAttribute? usage = typeof(PropertyAttribute)
+        var usage = typeof(PropertyAttribute)
             .GetCustomAttributes(typeof(AttributeUsageAttribute), inherit: false)
             .OfType<AttributeUsageAttribute>()
             .SingleOrDefault();

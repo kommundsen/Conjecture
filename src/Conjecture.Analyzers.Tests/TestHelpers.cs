@@ -25,7 +25,7 @@ internal static class TestHelpers
     /// <summary>Adds BCL runtime assemblies and Conjecture.Core to the given reference list.</summary>
     internal static void AddRuntimeReferences(IList<MetadataReference> refs)
     {
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
         refs.Add(MetadataReference.CreateFromFile(typeof(object).Assembly.Location));
         refs.Add(MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")));
         refs.Add(MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Collections.dll")));

@@ -37,10 +37,10 @@ public class FloatSimplificationPassTests
     {
         IRNode[] nodes = [Float64(NaNBits64)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         FloatSimplificationPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.Equal(ZeroBits64, state.Nodes[0].Value);
@@ -51,10 +51,10 @@ public class FloatSimplificationPassTests
     {
         IRNode[] nodes = [Float32(NaNBits32)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         FloatSimplificationPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.Equal(ZeroBits32, state.Nodes[0].Value);
@@ -67,13 +67,13 @@ public class FloatSimplificationPassTests
     {
         IRNode[] nodes = [Float64(PosInfBits64)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         FloatSimplificationPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
-        double result = Unsafe.BitCast<ulong, double>(state.Nodes[0].Value);
+        var result = Unsafe.BitCast<ulong, double>(state.Nodes[0].Value);
         Assert.True(!double.IsInfinity(result), "PositiveInfinity should be reduced to a finite value.");
     }
 
@@ -83,7 +83,7 @@ public class FloatSimplificationPassTests
         // Run TryReduce until no more progress; the result must be 0.0 (or at least finite & non-negative).
         IRNode[] nodes = [Float64(PosInfBits64)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         FloatSimplificationPass pass = new();
 
         while (await pass.TryReduce(state)) { }
@@ -96,13 +96,13 @@ public class FloatSimplificationPassTests
     {
         IRNode[] nodes = [Float64(NegInfBits64)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         FloatSimplificationPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
-        double result = Unsafe.BitCast<ulong, double>(state.Nodes[0].Value);
+        var result = Unsafe.BitCast<ulong, double>(state.Nodes[0].Value);
         Assert.True(!double.IsInfinity(result), "NegativeInfinity should be reduced to a finite value.");
     }
 
@@ -115,10 +115,10 @@ public class FloatSimplificationPassTests
         // Accept only the positive equivalent.
         static Status OnlyPositive(IReadOnlyList<IRNode> ns) =>
             ns[0].Value == PosFiveBits64 ? Status.Interesting : Status.Valid;
-        ShrinkState state = MakeState(nodes, OnlyPositive);
+        var state = MakeState(nodes, OnlyPositive);
         FloatSimplificationPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.Equal(PosFiveBits64, state.Nodes[0].Value);
@@ -129,17 +129,17 @@ public class FloatSimplificationPassTests
     [Fact]
     public async Task TryReduce_LargeFloat_ReducesMagnitudeTowardZero()
     {
-        ulong largeBits = Unsafe.BitCast<double, ulong>(1e200);
+        var largeBits = Unsafe.BitCast<double, ulong>(1e200);
         IRNode[] nodes = [Float64(largeBits)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         FloatSimplificationPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
-        double original = Unsafe.BitCast<ulong, double>(largeBits);
-        double result = Unsafe.BitCast<ulong, double>(state.Nodes[0].Value);
+        var original = Unsafe.BitCast<ulong, double>(largeBits);
+        var result = Unsafe.BitCast<ulong, double>(state.Nodes[0].Value);
         Assert.True(Math.Abs(result) < Math.Abs(original),
             $"Expected |result| {Math.Abs(result)} < |original| {Math.Abs(original)}.");
     }
@@ -147,10 +147,10 @@ public class FloatSimplificationPassTests
     [Fact]
     public async Task TryReduce_LargeFloat_EventuallyReachesZero()
     {
-        ulong largeBits = Unsafe.BitCast<double, ulong>(1e100);
+        var largeBits = Unsafe.BitCast<double, ulong>(1e100);
         IRNode[] nodes = [Float64(largeBits)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         FloatSimplificationPass pass = new();
 
         while (await pass.TryReduce(state)) { }
@@ -166,10 +166,10 @@ public class FloatSimplificationPassTests
         // An Integer node with a large value that looks like a NaN bit pattern — must not be touched.
         IRNode[] nodes = [IRNode.ForInteger(NaNBits64, 0UL, ulong.MaxValue)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         FloatSimplificationPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
     }
@@ -180,10 +180,10 @@ public class FloatSimplificationPassTests
         // 0.0 is already the simplest float — nothing to do.
         IRNode[] nodes = [Float64(ZeroBits64)];
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         FloatSimplificationPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
     }

@@ -22,10 +22,10 @@ internal sealed class VersionStrategy : Strategy<Version>
 
     internal override Version Generate(ConjectureData data)
     {
-        int major = majorStrategy.Generate(data);
-        int minor = minorStrategy.Generate(data);
-        int build = buildStrategy.Generate(data);
-        int revision = revisionStrategy.Generate(data);
+        var major = majorStrategy.Generate(data);
+        var minor = minorStrategy.Generate(data);
+        var build = buildStrategy.Generate(data);
+        var revision = revisionStrategy.Generate(data);
         return new(major, minor, build, revision);
     }
 }

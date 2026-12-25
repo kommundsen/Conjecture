@@ -23,10 +23,10 @@ public sealed class StateMachineFormatter<TState> : IStrategyFormatter<StateMach
             return $"StateMachineRun (passed, {value.Steps.Count} steps)";
         }
 
-        int failAt = value.FailureStepIndex!.Value;
+        var failAt = value.FailureStepIndex!.Value;
         StringBuilder sb = new();
         sb.AppendLine("state = InitialState();");
-        for (int i = 0; i < failAt && i < value.Steps.Count; i++)
+        for (var i = 0; i < failAt && i < value.Steps.Count; i++)
         {
             sb.AppendLine($"RunCommand(state, {value.Steps[i].CommandLabel});");
         }

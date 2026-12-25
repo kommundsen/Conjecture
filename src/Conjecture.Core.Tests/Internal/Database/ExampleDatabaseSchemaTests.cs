@@ -45,9 +45,9 @@ public sealed class ExampleDatabaseSchemaTests : IDisposable
 
         using SqliteConnection conn = new($"Data Source={dbPath}");
         conn.Open();
-        using SqliteCommand cmd = conn.CreateCommand();
+        using var cmd = conn.CreateCommand();
         cmd.CommandText = "SELECT version FROM schema_version";
-        long version = (long)cmd.ExecuteScalar()!;
+        var version = (long)cmd.ExecuteScalar()!;
 
         Assert.Equal(1L, version);
     }
@@ -57,7 +57,7 @@ public sealed class ExampleDatabaseSchemaTests : IDisposable
     {
         using ExampleDatabase db = new(dbPath);
 
-        string columnType = GetColumnType("test_id_hash");
+        var columnType = GetColumnType("test_id_hash");
 
         Assert.Equal("TEXT", columnType);
     }
@@ -67,7 +67,7 @@ public sealed class ExampleDatabaseSchemaTests : IDisposable
     {
         using ExampleDatabase db = new(dbPath);
 
-        string columnType = GetColumnType("ir");
+        var columnType = GetColumnType("ir");
 
         Assert.Equal("BLOB", columnType);
     }
@@ -80,7 +80,7 @@ public sealed class ExampleDatabaseSchemaTests : IDisposable
         using (SqliteConnection seed = new($"Data Source={dbPath}"))
         {
             seed.Open();
-            using SqliteCommand cmd = seed.CreateCommand();
+            using var cmd = seed.CreateCommand();
             cmd.CommandText = """
                 CREATE TABLE examples (
                     test_id_hash TEXT NOT NULL,
@@ -98,7 +98,7 @@ public sealed class ExampleDatabaseSchemaTests : IDisposable
         Assert.Equal("BLOB", GetColumnType("ir"));
         Assert.Throws<InvalidOperationException>(() => GetColumnType("buffer"));
 
-        IReadOnlyList<byte[]> loaded = db.Load("legacy");
+        var loaded = db.Load("legacy");
         Assert.Single(loaded);
         Assert.Equal(new byte[] { 0x01 }, loaded[0]);
     }
@@ -108,7 +108,7 @@ public sealed class ExampleDatabaseSchemaTests : IDisposable
     {
         using ExampleDatabase db = new(dbPath);
 
-        string columnType = GetColumnType("created_at");
+        var columnType = GetColumnType("created_at");
 
         Assert.Equal("TEXT", columnType);
     }
@@ -120,9 +120,9 @@ public sealed class ExampleDatabaseSchemaTests : IDisposable
 
         using SqliteConnection conn = new($"Data Source={dbPath}");
         conn.Open();
-        using SqliteCommand cmd = conn.CreateCommand();
+        using var cmd = conn.CreateCommand();
         cmd.CommandText = "PRAGMA journal_mode";
-        string? mode = (string?)cmd.ExecuteScalar();
+        var mode = (string?)cmd.ExecuteScalar();
 
         Assert.Equal("wal", mode);
     }
@@ -131,9 +131,9 @@ public sealed class ExampleDatabaseSchemaTests : IDisposable
     {
         using SqliteConnection conn = new($"Data Source={dbPath}");
         conn.Open();
-        using SqliteCommand cmd = conn.CreateCommand();
+        using var cmd = conn.CreateCommand();
         cmd.CommandText = "PRAGMA table_info(examples)";
-        using SqliteDataReader reader = cmd.ExecuteReader();
+        using var reader = cmd.ExecuteReader();
         while (reader.Read())
         {
             if (reader.GetString(1) == columnName)

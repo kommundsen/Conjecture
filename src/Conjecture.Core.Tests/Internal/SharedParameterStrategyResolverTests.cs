@@ -65,49 +65,49 @@ public class SharedParameterStrategyResolverTests
     [Fact]
     public void Resolve_IntParam_ReturnsInt()
     {
-        object[] args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(IntParamMethod)), MakeData());
+        var args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(IntParamMethod)), MakeData());
         Assert.IsType<int>(args[0]);
     }
 
     [Fact]
     public void Resolve_BoolParam_ReturnsBool()
     {
-        object[] args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(BoolParamMethod)), MakeData());
+        var args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(BoolParamMethod)), MakeData());
         Assert.IsType<bool>(args[0]);
     }
 
     [Fact]
     public void Resolve_StringParam_ReturnsString()
     {
-        object[] args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(StringParamMethod)), MakeData());
+        var args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(StringParamMethod)), MakeData());
         Assert.IsType<string>(args[0]);
     }
 
     [Fact]
     public void Resolve_FloatParam_ReturnsFloat()
     {
-        object[] args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(FloatParamMethod)), MakeData());
+        var args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(FloatParamMethod)), MakeData());
         Assert.IsType<float>(args[0]);
     }
 
     [Fact]
     public void Resolve_DoubleParam_ReturnsDouble()
     {
-        object[] args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(DoubleParamMethod)), MakeData());
+        var args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(DoubleParamMethod)), MakeData());
         Assert.IsType<double>(args[0]);
     }
 
     [Fact]
     public void Resolve_ListIntParam_ReturnsListOfInt()
     {
-        object[] args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(ListIntParamMethod)), MakeData());
+        var args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(ListIntParamMethod)), MakeData());
         Assert.IsType<List<int>>(args[0]);
     }
 
     [Fact]
     public void Resolve_EnumParam_ReturnsValidEnumValue()
     {
-        object[] args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(DayOfWeekParamMethod)), MakeData());
+        var args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(DayOfWeekParamMethod)), MakeData());
         Assert.IsType<DayOfWeek>(args[0]);
         Assert.Contains((DayOfWeek)args[0], Enum.GetValues<DayOfWeek>());
     }
@@ -115,12 +115,12 @@ public class SharedParameterStrategyResolverTests
     [Fact]
     public void Resolve_NullableIntParam_CanReturnNull()
     {
-        ParameterInfo[] parameters = ParamsOf(nameof(NullableIntParamMethod));
-        bool seenNull = false;
+        var parameters = ParamsOf(nameof(NullableIntParamMethod));
+        var seenNull = false;
 
-        for (int i = 0; i < 200 && !seenNull; i++)
+        for (var i = 0; i < 200 && !seenNull; i++)
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, MakeData((ulong)i));
+            var args = SharedParameterStrategyResolver.Resolve(parameters, MakeData((ulong)i));
             if (args[0] is null) { seenNull = true; }
         }
 
@@ -130,12 +130,12 @@ public class SharedParameterStrategyResolverTests
     [Fact]
     public void Resolve_NullableIntParam_CanReturnNonNullInt()
     {
-        ParameterInfo[] parameters = ParamsOf(nameof(NullableIntParamMethod));
-        bool seenNonNull = false;
+        var parameters = ParamsOf(nameof(NullableIntParamMethod));
+        var seenNonNull = false;
 
-        for (int i = 0; i < 200 && !seenNonNull; i++)
+        for (var i = 0; i < 200 && !seenNonNull; i++)
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, MakeData((ulong)i));
+            var args = SharedParameterStrategyResolver.Resolve(parameters, MakeData((ulong)i));
             if (args[0] is not null)
             {
                 Assert.IsType<int>(args[0]);
@@ -149,7 +149,7 @@ public class SharedParameterStrategyResolverTests
     [Fact]
     public void Resolve_UnsupportedType_ThrowsNotSupportedExceptionWithTypeName()
     {
-        NotSupportedException ex = Assert.Throws<NotSupportedException>(
+        var ex = Assert.Throws<NotSupportedException>(
             () => SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(GuidParamMethod)), MakeData()));
         Assert.Contains("Guid", ex.Message);
     }
@@ -159,12 +159,12 @@ public class SharedParameterStrategyResolverTests
     [Fact]
     public void Resolve_FromAttribute_UsesProviderStrategy()
     {
-        ParameterInfo[] parameters = ParamsOf(nameof(FromPositiveInts));
+        var parameters = ParamsOf(nameof(FromPositiveInts));
 
-        for (int i = 0; i < 50; i++)
+        for (var i = 0; i < 50; i++)
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, MakeData((ulong)i));
-            int value = Assert.IsType<int>(args[0]);
+            var args = SharedParameterStrategyResolver.Resolve(parameters, MakeData((ulong)i));
+            var value = Assert.IsType<int>(args[0]);
             Assert.True(value >= 1, $"Expected positive int from provider, got {value}");
         }
     }
@@ -172,9 +172,9 @@ public class SharedParameterStrategyResolverTests
     [Fact]
     public void Resolve_FromAttribute_TypeMismatch_ThrowsInvalidOperationException()
     {
-        ParameterInfo[] parameters = ParamsOf(nameof(WrongProviderType));
+        var parameters = ParamsOf(nameof(WrongProviderType));
 
-        InvalidOperationException ex = Assert.Throws<InvalidOperationException>(
+        var ex = Assert.Throws<InvalidOperationException>(
             () => SharedParameterStrategyResolver.Resolve(parameters, MakeData()));
 
         Assert.Contains("string", ex.Message, StringComparison.OrdinalIgnoreCase);
@@ -184,11 +184,11 @@ public class SharedParameterStrategyResolverTests
     [Fact]
     public void Resolve_MixedParams_FromAndInferred_BothResolved()
     {
-        ParameterInfo[] parameters = ParamsOf(nameof(MixedParams));
-        object[] args = SharedParameterStrategyResolver.Resolve(parameters, MakeData());
+        var parameters = ParamsOf(nameof(MixedParams));
+        var args = SharedParameterStrategyResolver.Resolve(parameters, MakeData());
 
         Assert.Equal(2, args.Length);
-        int n = Assert.IsType<int>(args[0]);
+        var n = Assert.IsType<int>(args[0]);
         Assert.IsType<string>(args[1]);
         Assert.True(n >= 1, $"Expected positive int from [From<>], got {n}");
     }
@@ -198,12 +198,12 @@ public class SharedParameterStrategyResolverTests
     [Fact]
     public void Resolve_FromMethod_DrawsFromNamedStaticMethod()
     {
-        ParameterInfo[] parameters = ParamsOf(nameof(WithEvenInts));
+        var parameters = ParamsOf(nameof(WithEvenInts));
 
-        for (int i = 0; i < 20; i++)
+        for (var i = 0; i < 20; i++)
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, MakeData((ulong)i));
-            int value = Assert.IsType<int>(args[0]);
+            var args = SharedParameterStrategyResolver.Resolve(parameters, MakeData((ulong)i));
+            var value = Assert.IsType<int>(args[0]);
             Assert.Equal(0, value % 2);
             Assert.InRange(value, 0, 50);
         }
@@ -212,9 +212,9 @@ public class SharedParameterStrategyResolverTests
     [Fact]
     public void Resolve_FromMethod_MissingMethod_ThrowsWithMethodNameInMessage()
     {
-        ParameterInfo[] parameters = ParamsOf(nameof(WithMissingMethod));
+        var parameters = ParamsOf(nameof(WithMissingMethod));
 
-        InvalidOperationException ex = Assert.Throws<InvalidOperationException>(
+        var ex = Assert.Throws<InvalidOperationException>(
             () => SharedParameterStrategyResolver.Resolve(parameters, MakeData()));
 
         Assert.Contains("NoSuchMethod", ex.Message);
@@ -223,9 +223,9 @@ public class SharedParameterStrategyResolverTests
     [Fact]
     public void Resolve_FromMethod_NonStaticMethod_ThrowsClearError()
     {
-        ParameterInfo[] parameters = ParamsOf(nameof(WithNonStaticFactory));
+        var parameters = ParamsOf(nameof(WithNonStaticFactory));
 
-        InvalidOperationException ex = Assert.Throws<InvalidOperationException>(
+        var ex = Assert.Throws<InvalidOperationException>(
             () => SharedParameterStrategyResolver.Resolve(parameters, MakeData()));
 
         Assert.Contains("static", ex.Message, StringComparison.OrdinalIgnoreCase);
@@ -234,9 +234,9 @@ public class SharedParameterStrategyResolverTests
     [Fact]
     public void Resolve_FromMethod_WrongReturnType_ThrowsClearError()
     {
-        ParameterInfo[] parameters = ParamsOf(nameof(WithWrongReturnType));
+        var parameters = ParamsOf(nameof(WithWrongReturnType));
 
-        InvalidOperationException ex = Assert.Throws<InvalidOperationException>(
+        var ex = Assert.Throws<InvalidOperationException>(
             () => SharedParameterStrategyResolver.Resolve(parameters, MakeData()));
 
         Assert.Contains("Strategy<", ex.Message);

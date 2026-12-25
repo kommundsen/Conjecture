@@ -18,7 +18,7 @@ public class IPEndPointStrategyTests
     [Fact]
     public void IPEndPoints_Default_PortInRange()
     {
-        Strategy<IPEndPoint> strategy = Strategy.IPEndPoints();
+        var strategy = Strategy.IPEndPoints();
         Assert.All(strategy.WithSeed(42UL).Sample(200), ep =>
         {
             Assert.InRange(ep.Port, 0, 65535);
@@ -30,11 +30,11 @@ public class IPEndPointStrategyTests
     [Fact]
     public void IPEndPoints_Default_UsesBothAddressFamilies()
     {
-        Strategy<IPEndPoint> strategy = Strategy.IPEndPoints();
-        IReadOnlyList<IPEndPoint> samples = strategy.WithSeed(99UL).Sample(200);
-        bool hasV4 = false;
-        bool hasV6 = false;
-        foreach (IPEndPoint ep in samples)
+        var strategy = Strategy.IPEndPoints();
+        var samples = strategy.WithSeed(99UL).Sample(200);
+        var hasV4 = false;
+        var hasV6 = false;
+        foreach (var ep in samples)
         {
             if (ep.AddressFamily == AddressFamily.InterNetwork)
             {
@@ -54,7 +54,7 @@ public class IPEndPointStrategyTests
     [Fact]
     public void IPEndPoints_CustomPortStrategy_RespectsRange()
     {
-        Strategy<IPEndPoint> strategy = Strategy.IPEndPoints(ports: Strategy.Integers<int>(80, 90));
+        var strategy = Strategy.IPEndPoints(ports: Strategy.Integers<int>(80, 90));
         Assert.All(strategy.WithSeed(42UL).Sample(200), ep =>
         {
             Assert.InRange(ep.Port, 80, 90);
@@ -66,7 +66,7 @@ public class IPEndPointStrategyTests
     [Fact]
     public void IPEndPoints_CustomAddressStrategy_RespectsFamily()
     {
-        Strategy<IPEndPoint> strategy = Strategy.IPEndPoints(addresses: Strategy.IPAddresses(IPAddressKind.V4));
+        var strategy = Strategy.IPEndPoints(addresses: Strategy.IPAddresses(IPAddressKind.V4));
         Assert.All(strategy.WithSeed(42UL).Sample(200), ep =>
         {
             Assert.Equal(AddressFamily.InterNetwork, ep.AddressFamily);
@@ -78,7 +78,7 @@ public class IPEndPointStrategyTests
     [Fact]
     public void IPEndPoints_OutOfRangePort_Throws()
     {
-        Strategy<IPEndPoint> strategy = Strategy.IPEndPoints(ports: Strategy.Just(-1));
+        var strategy = Strategy.IPEndPoints(ports: Strategy.Just(-1));
         Assert.Throws<ArgumentOutOfRangeException>(() => strategy.WithSeed(1UL).Sample(1));
     }
 
@@ -87,7 +87,7 @@ public class IPEndPointStrategyTests
     [Fact]
     public void IPEndPoints_RoundTripsThroughToString()
     {
-        Strategy<IPEndPoint> strategy = Strategy.IPEndPoints(addresses: Strategy.IPAddresses(IPAddressKind.V4));
+        var strategy = Strategy.IPEndPoints(addresses: Strategy.IPAddresses(IPAddressKind.V4));
         Assert.All(strategy.WithSeed(77UL).Sample(100), ep =>
         {
             Assert.Equal(IPEndPoint.Parse(ep.ToString()), ep);
@@ -99,18 +99,18 @@ public class IPEndPointStrategyTests
     [Fact]
     public async Task IPEndPoints_ShrinksTowardZeroPortAndZeroAddress()
     {
-        Strategy<IPEndPoint> strategy = Strategy.IPEndPoints(addresses: Strategy.IPAddresses(IPAddressKind.V4));
+        var strategy = Strategy.IPEndPoints(addresses: Strategy.IPAddresses(IPAddressKind.V4));
         ConjectureSettings settings = new() { MaxExamples = 500, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            IPEndPoint ep = strategy.Generate(data);
+            var ep = strategy.Generate(data);
             throw new Exception($"endpoint {ep} always fails");
         });
 
         Assert.False(result.Passed);
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        IPEndPoint shrunk = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunk = strategy.Generate(replay);
         Assert.Equal(IPAddress.Parse("0.0.0.0"), shrunk.Address);
         Assert.Equal(0, shrunk.Port);
     }
@@ -120,8 +120,8 @@ public class IPEndPointStrategyTests
     [Fact]
     public void IPEndPoints_DefaultResolvesViaForT()
     {
-        Strategy<IPEndPoint> strategy = Strategy.For<IPEndPoint>();
-        IReadOnlyList<IPEndPoint> samples = strategy.WithSeed(42UL).Sample(10);
+        var strategy = Strategy.For<IPEndPoint>();
+        var samples = strategy.WithSeed(42UL).Sample(10);
         Assert.Equal(10, samples.Count);
     }
 }

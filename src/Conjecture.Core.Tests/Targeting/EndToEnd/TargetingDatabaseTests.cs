@@ -45,12 +45,12 @@ public sealed class TargetingDatabaseTests : IDisposable
             Targeting = true,
             TargetingProportion = 0.9,
         };
-        string testId = "targeting-db-stores";
+        var testId = "targeting-db-stores";
 
         using ExampleDatabase db = new(dbPath);
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            List<int> xs = ListStrategy.Generate(data);
+            var xs = ListStrategy.Generate(data);
             Target.Maximize(xs.Count);
             if (xs.Count >= 99)
             {
@@ -72,13 +72,13 @@ public sealed class TargetingDatabaseTests : IDisposable
             Targeting = true,
             TargetingProportion = 0.9,
         };
-        string testId = "targeting-db-replay";
+        var testId = "targeting-db-replay";
 
         using ExampleDatabase db = new(dbPath);
 
-        TestRunResult first = await TestRunner.Run(settings, data =>
+        var first = await TestRunner.Run(settings, data =>
         {
-            List<int> xs = ListStrategy.Generate(data);
+            var xs = ListStrategy.Generate(data);
             Target.Maximize(xs.Count);
             if (xs.Count >= 99)
             {
@@ -88,15 +88,15 @@ public sealed class TargetingDatabaseTests : IDisposable
 
         Assert.False(first.Passed);
 
-        bool replayInvoked = false;
-        TestRunResult second = await TestRunner.Run(settings, data =>
+        var replayInvoked = false;
+        var second = await TestRunner.Run(settings, data =>
         {
             if (data.IsReplay)
             {
                 replayInvoked = true;
             }
 
-            List<int> xs = ListStrategy.Generate(data);
+            var xs = ListStrategy.Generate(data);
             Target.Maximize(xs.Count);
             if (xs.Count >= 99)
             {
@@ -121,9 +121,9 @@ public sealed class TargetingDatabaseTests : IDisposable
             TargetingProportion = 0.5,
         };
 
-        TestRunResult first = await TestRunner.Run(firstSettings, data =>
+        var first = await TestRunner.Run(firstSettings, data =>
         {
-            List<int> xs = ListStrategy.Generate(data);
+            var xs = ListStrategy.Generate(data);
             Target.Maximize(xs.Count);
             if (xs.Count > 50)
             {
@@ -143,9 +143,9 @@ public sealed class TargetingDatabaseTests : IDisposable
             TargetingProportion = firstSettings.TargetingProportion,
         };
 
-        TestRunResult replay = await TestRunner.Run(replaySettings, data =>
+        var replay = await TestRunner.Run(replaySettings, data =>
         {
-            List<int> xs = ListStrategy.Generate(data);
+            var xs = ListStrategy.Generate(data);
             Target.Maximize(xs.Count);
             if (xs.Count > 50)
             {

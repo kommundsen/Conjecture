@@ -17,13 +17,13 @@ public sealed class RecursiveTypeTests
     [Fact]
     public void SelfReferentialRecord_EmitsGenerateRecursiveWrapper()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public partial record TreeNode(int Value, [Arbitrary] TreeNode? Child);
             """;
 
-        string text = GetGeneratedText(source, "TreeNode.g.cs");
+        var text = GetGeneratedText(source, "TreeNode.g.cs");
 
         Assert.Contains("Strategy.Recursive<", text);
     }
@@ -31,13 +31,13 @@ public sealed class RecursiveTypeTests
     [Fact]
     public void SelfReferentialRecord_DefaultMaxDepthIsFive()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public partial record TreeNode(int Value, [Arbitrary] TreeNode? Child);
             """;
 
-        string text = GetGeneratedText(source, "TreeNode.g.cs");
+        var text = GetGeneratedText(source, "TreeNode.g.cs");
 
         Assert.Contains("maxDepth: 5", text);
     }
@@ -47,13 +47,13 @@ public sealed class RecursiveTypeTests
     [Fact]
     public void StrategyMaxDepthAttribute_OverridesDefaultMaxDepth()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary, StrategyMaxDepth(3)] public partial record TreeNode(int Value, [Arbitrary] TreeNode? Child);
             """;
 
-        string text = GetGeneratedText(source, "TreeNode.g.cs");
+        var text = GetGeneratedText(source, "TreeNode.g.cs");
 
         Assert.Contains("maxDepth: 3", text);
     }
@@ -61,13 +61,13 @@ public sealed class RecursiveTypeTests
     [Fact]
     public void StrategyMaxDepthAttribute_DoesNotEmitDefaultMaxDepth()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary, StrategyMaxDepth(3)] public partial record TreeNode(int Value, [Arbitrary] TreeNode? Child);
             """;
 
-        string text = GetGeneratedText(source, "TreeNode.g.cs");
+        var text = GetGeneratedText(source, "TreeNode.g.cs");
 
         Assert.DoesNotContain("maxDepth: 5", text);
     }
@@ -77,14 +77,14 @@ public sealed class RecursiveTypeTests
     [Fact]
     public void MutuallyRecursiveTypes_EmitsCon313Warning()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public partial record Alpha(int X, [Arbitrary] Beta? Next);
             [Arbitrary] public partial record Beta(int Y, [Arbitrary] Alpha? Next);
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
+        var diagnostics = GetGeneratorDiagnostics(source);
 
         Assert.Contains(diagnostics, d => d.Id == "CON313");
     }
@@ -92,15 +92,15 @@ public sealed class RecursiveTypeTests
     [Fact]
     public void MutuallyRecursiveTypes_Con313IsWarning()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public partial record Alpha(int X, [Arbitrary] Beta? Next);
             [Arbitrary] public partial record Beta(int Y, [Arbitrary] Alpha? Next);
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
-        Diagnostic? con313 = diagnostics.FirstOrDefault(d => d.Id == "CON313");
+        var diagnostics = GetGeneratorDiagnostics(source);
+        var con313 = diagnostics.FirstOrDefault(d => d.Id == "CON313");
 
         Assert.NotNull(con313);
         Assert.Equal(DiagnosticSeverity.Warning, con313.Severity);
@@ -109,14 +109,14 @@ public sealed class RecursiveTypeTests
     [Fact]
     public void MutuallyRecursiveTypes_StillGeneratesOutput()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public partial record Alpha(int X, [Arbitrary] Beta? Next);
             [Arbitrary] public partial record Beta(int Y, [Arbitrary] Alpha? Next);
             """;
 
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(source);
+        (var trees, _, _) = RunGenerator(source);
 
         Assert.NotEmpty(trees);
     }
@@ -126,13 +126,13 @@ public sealed class RecursiveTypeTests
     [Fact]
     public void NonRecursiveRecord_DoesNotEmitGenerateRecursive()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public partial record Person(string Name, int Age);
             """;
 
-        string text = GetGeneratedText(source, "Person.g.cs");
+        var text = GetGeneratedText(source, "Person.g.cs");
 
         Assert.DoesNotContain("Strategy.Recursive", text);
     }
@@ -142,13 +142,13 @@ public sealed class RecursiveTypeTests
     [Fact]
     public void SelfReferentialRecord_BaseCasePassesNullForChildParameter()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public partial record TreeNode(int Value, [Arbitrary] TreeNode? Child);
             """;
 
-        string text = GetGeneratedText(source, "TreeNode.g.cs");
+        var text = GetGeneratedText(source, "TreeNode.g.cs");
 
         Assert.Contains("null", text);
     }
@@ -158,7 +158,7 @@ public sealed class RecursiveTypeTests
     [Fact]
     public void SelfReferentialType_WithObjectInitializerMode_EmitsValidCode()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
 
             namespace Tests;
@@ -171,7 +171,7 @@ public sealed class RecursiveTypeTests
             }
             """;
 
-        string text = GetGeneratedText(source, "TreeClassArbitrary.g.cs");
+        var text = GetGeneratedText(source, "TreeClassArbitrary.g.cs");
 
         Assert.Contains("Strategy.Recursive<", text);
         Assert.DoesNotContain("new global::Tests.TreeClass(", text);
@@ -182,7 +182,7 @@ public sealed class RecursiveTypeTests
     [Fact]
     public void MutuallyRecursiveTypes_ViaInitProperty_EmitsCon313Warning()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
 
             namespace Tests;
@@ -202,8 +202,8 @@ public sealed class RecursiveTypeTests
             }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
-        Diagnostic? con313 = diagnostics.FirstOrDefault(d => d.Id == "CON313");
+        var diagnostics = GetGeneratorDiagnostics(source);
+        var con313 = diagnostics.FirstOrDefault(d => d.Id == "CON313");
 
         Assert.NotNull(con313);
     }
@@ -212,8 +212,8 @@ public sealed class RecursiveTypeTests
 
     private static string GetGeneratedText(string source, string fileName)
     {
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(source);
-        SyntaxTree? tree = trees.FirstOrDefault(
+        (var trees, _, _) = RunGenerator(source);
+        var tree = trees.FirstOrDefault(
             t => t.FilePath.EndsWith(fileName, StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(tree);
         return tree.GetText().ToString();
@@ -221,14 +221,14 @@ public sealed class RecursiveTypeTests
 
     private static ImmutableArray<Diagnostic> GetGeneratorDiagnostics(string source)
     {
-        (_, _, ImmutableArray<Diagnostic> diagnostics) = RunGenerator(source);
+        (_, _, var diagnostics) = RunGenerator(source);
         return diagnostics;
     }
 
     private static (ImmutableArray<SyntaxTree> GeneratedTrees, Compilation Output, ImmutableArray<Diagnostic> GeneratorDiagnostics) RunGenerator(string source)
     {
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
-        CSharpCompilation inputCompilation = CSharpCompilation.Create(
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var inputCompilation = CSharpCompilation.Create(
             assemblyName: "TestAssembly",
             syntaxTrees: [CSharpSyntaxTree.ParseText(source)],
             references:
@@ -243,7 +243,7 @@ public sealed class RecursiveTypeTests
                 nullableContextOptions: NullableContextOptions.Enable));
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
-        GeneratorDriverRunResult result = driver.RunGenerators(inputCompilation).GetRunResult();
+        var result = driver.RunGenerators(inputCompilation).GetRunResult();
 
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);
         return (result.GeneratedTrees, outputCompilation, result.Diagnostics);

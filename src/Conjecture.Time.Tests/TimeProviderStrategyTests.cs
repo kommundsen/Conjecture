@@ -16,9 +16,9 @@ public class TimeProviderStrategyTests
     [InlineData(10)]
     public void ClockWithAdvances_AdvanceCountMatchesRequested(int advanceCount)
     {
-        Strategy<(FakeTimeProvider Clock, IReadOnlyList<TimeSpan> Advances)> strategy =
+        var strategy =
             Strategy.ClockWithAdvances(advanceCount, TimeSpan.FromSeconds(10));
-        (_, IReadOnlyList<TimeSpan> advances) = strategy.WithSeed(1UL).Sample();
+        (_, var advances) = strategy.WithSeed(1UL).Sample();
 
         Assert.Equal(advanceCount, advances.Count);
     }
@@ -26,10 +26,10 @@ public class TimeProviderStrategyTests
     [Fact]
     public void ClockWithAdvances_ForwardOnly_AllAdvancesAreNonNegative()
     {
-        Strategy<(FakeTimeProvider Clock, IReadOnlyList<TimeSpan> Advances)> strategy =
+        var strategy =
             Strategy.ClockWithAdvances(20, TimeSpan.FromMinutes(1), allowBackward: false);
 
-        IReadOnlyList<(FakeTimeProvider Clock, IReadOnlyList<TimeSpan> Advances)> samples =
+        var samples =
             strategy.WithSeed(1UL).Sample(10);
 
         Assert.All(samples, static sample =>
@@ -40,24 +40,24 @@ public class TimeProviderStrategyTests
     [Fact]
     public void ClockWithAdvances_WithBackward_SomeAdvancesAreNegative()
     {
-        Strategy<(FakeTimeProvider Clock, IReadOnlyList<TimeSpan> Advances)> strategy =
+        var strategy =
             Strategy.ClockWithAdvances(10, TimeSpan.FromMinutes(1), allowBackward: true);
 
-        IReadOnlyList<(FakeTimeProvider Clock, IReadOnlyList<TimeSpan> Advances)> samples =
+        var samples =
             strategy.WithSeed(42UL).Sample(30);
 
-        bool anyNegative = samples.Any(static s => s.Advances.Any(static j => j < TimeSpan.Zero));
+        var anyNegative = samples.Any(static s => s.Advances.Any(static j => j < TimeSpan.Zero));
         Assert.True(anyNegative, "Expected at least one negative advance across 30 samples with allowBackward: true");
     }
 
     [Fact]
     public void ClockWithAdvances_MaxJumpRespected()
     {
-        TimeSpan maxJump = TimeSpan.FromSeconds(30);
-        Strategy<(FakeTimeProvider Clock, IReadOnlyList<TimeSpan> Advances)> strategy =
+        var maxJump = TimeSpan.FromSeconds(30);
+        var strategy =
             Strategy.ClockWithAdvances(10, maxJump, allowBackward: true);
 
-        IReadOnlyList<(FakeTimeProvider Clock, IReadOnlyList<TimeSpan> Advances)> samples =
+        var samples =
             strategy.WithSeed(1UL).Sample(20);
 
         Assert.All(samples, sample =>
@@ -68,9 +68,9 @@ public class TimeProviderStrategyTests
     [Fact]
     public void AdvancingClocks_ProducesVariety()
     {
-        Strategy<FakeTimeProvider> strategy = Strategy.AdvancingClocks(TimeSpan.FromMinutes(5));
+        var strategy = Strategy.AdvancingClocks(TimeSpan.FromMinutes(5));
 
-        IReadOnlyList<FakeTimeProvider> samples = strategy.WithSeed(1UL).Sample(20);
+        var samples = strategy.WithSeed(1UL).Sample(20);
 
         System.Collections.Generic.HashSet<DateTimeOffset> distinct = [.. samples.Select(static c => c.GetUtcNow())];
         Assert.True(distinct.Count >= 3, $"Expected at least 3 distinct UtcNow starting points, got {distinct.Count}");

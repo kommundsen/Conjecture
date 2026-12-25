@@ -13,7 +13,7 @@ internal sealed class MailAddressStrategy : Strategy<MailAddress>
 
     internal override MailAddress Generate(ConjectureData data)
     {
-        string address = stringStrategy.Generate(data);
+        var address = stringStrategy.Generate(data);
         try
         {
             return new MailAddress(address);

@@ -112,7 +112,7 @@ public static class GenerateForRegistry
     public static Strategy<object?> ResolveBoxed(Type type)
     {
         ArgumentNullException.ThrowIfNull(type);
-        return BoxedStrategies.TryGetValue(type, out Strategy<object?>? strategy)
+        return BoxedStrategies.TryGetValue(type, out var strategy)
             ? strategy
             : throw new InvalidOperationException(
                 $"No boxed strategy is registered for '{type.FullName}'. " +
@@ -122,7 +122,7 @@ public static class GenerateForRegistry
 
     internal static Strategy<T> Resolve<T>()
     {
-        return !Providers.TryGetValue(typeof(T), out Func<IStrategyProvider>? factory)
+        return !Providers.TryGetValue(typeof(T), out var factory)
             ? throw new InvalidOperationException(
                 $"No IStrategyProvider<T> is registered for '{typeof(T).FullName}'. Decorate the type with [Arbitrary].")
             : ((IStrategyProvider<T>)factory()).Create();
@@ -131,8 +131,8 @@ public static class GenerateForRegistry
     /// <summary>Resolves an override-aware strategy for <typeparamref name="T"/> using the registered <see cref="IStrategyProvider"/> and the provided <paramref name="cfg"/>. Throws if the type is not registered.</summary>
     public static Strategy<T> ResolveWithOverrides<T>(ForConfiguration<T> cfg)
     {
-        Type key = typeof(T);
-        return !OverrideProviders.TryGetValue(key, out Func<object, object>? factory)
+        var key = typeof(T);
+        return !OverrideProviders.TryGetValue(key, out var factory)
             ? throw new InvalidOperationException(
                 $"No IStrategyProvider<T> is registered for '{key.FullName}'. Decorate the type with [Arbitrary].")
             : (Strategy<T>)factory(cfg);

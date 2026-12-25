@@ -19,9 +19,9 @@ public class ComposeTargetTests
         });
 
         ConjectureSettings settings = new() { MaxExamples = 1, Seed = 1UL };
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            int value = strategy.Generate(data);
+            var value = strategy.Generate(data);
             Assert.True(data.Observations.ContainsKey("size"));
             Assert.Equal((double)value, data.Observations["size"]);
         });
@@ -40,7 +40,7 @@ public class ComposeTargetTests
         });
 
         ConjectureSettings settings = new() { MaxExamples = 1, Seed = 1UL };
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
             strategy.Generate(data);
             Assert.True(data.Observations.ContainsKey("default"));
@@ -59,7 +59,7 @@ public class ComposeTargetTests
         });
 
         ConjectureSettings settings = new() { MaxExamples = 1, Seed = 1UL };
-        TestRunResult result = await TestRunner.Run(settings, data => strategy.Generate(data));
+        var result = await TestRunner.Run(settings, data => strategy.Generate(data));
 
         Assert.True(result.Passed);
     }

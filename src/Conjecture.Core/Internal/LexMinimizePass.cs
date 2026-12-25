@@ -12,10 +12,10 @@ internal sealed class LexMinimizePass : IShrinkPass
 
     public async ValueTask<bool> TryReduce(ShrinkState state)
     {
-        bool progress = false;
-        for (int i = 0; i < state.Nodes.Count; i++)
+        var progress = false;
+        for (var i = 0; i < state.Nodes.Count; i++)
         {
-            IRNode node = state.Nodes[i];
+            var node = state.Nodes[i];
             if (!node.IsIntegerLike)
             {
                 continue;
@@ -29,7 +29,7 @@ internal sealed class LexMinimizePass : IShrinkPass
             // Try decrementing by 1; if rejected, try larger steps toward min.
             for (ulong step = 1; node.Value >= node.Min + step; step *= 2)
             {
-                IRNode[] candidate = ShrinkHelper.Replace(state.Nodes, i,
+                var candidate = ShrinkHelper.Replace(state.Nodes, i,
                     node.WithValue(node.Value - step));
                 if (await state.TryUpdate(candidate))
                 {

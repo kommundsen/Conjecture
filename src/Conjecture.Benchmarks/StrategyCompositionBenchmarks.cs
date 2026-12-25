@@ -41,35 +41,35 @@ public class StrategyCompositionBenchmarks
     [Benchmark(Baseline = true)]
     public int Integers_Baseline()
     {
-        ConjectureData data = ConjectureData.ForGeneration(rng.Split());
+        var data = ConjectureData.ForGeneration(rng.Split());
         return integersBaseline.Generate(data);
     }
 
     [Benchmark]
     public int Select_Single()
     {
-        ConjectureData data = ConjectureData.ForGeneration(rng.Split());
+        var data = ConjectureData.ForGeneration(rng.Split());
         return selectSingle.Generate(data);
     }
 
     [Benchmark]
     public int Where_Single()
     {
-        ConjectureData data = ConjectureData.ForGeneration(rng.Split());
+        var data = ConjectureData.ForGeneration(rng.Split());
         return whereSingle.Generate(data);
     }
 
     [Benchmark]
     public int SelectMany_Single()
     {
-        ConjectureData data = ConjectureData.ForGeneration(rng.Split());
+        var data = ConjectureData.ForGeneration(rng.Split());
         return selectManySingle.Generate(data);
     }
 
     [Benchmark]
     public string Chain_ThreeOps()
     {
-        ConjectureData data = ConjectureData.ForGeneration(rng.Split());
+        var data = ConjectureData.ForGeneration(rng.Split());
         return chainThreeOps.Generate(data);
     }
 
@@ -77,7 +77,7 @@ public class StrategyCompositionBenchmarks
     [Benchmark]
     public int Recursive_Depth5()
     {
-        ConjectureData data = ConjectureData.ForGeneration(rng.Split());
+        var data = ConjectureData.ForGeneration(rng.Split());
         return recursiveDepth5.Generate(data);
     }
 }

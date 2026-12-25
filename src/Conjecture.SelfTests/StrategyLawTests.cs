@@ -15,8 +15,8 @@ public class StrategyLawTests
     public async Task FunctorIdentity_SelectIdentity_ProducesSameValue()
     {
         ConjectureSettings settings = new() { Seed = 0xC0FFEEul, MaxExamples = 1, Database = false };
-        int baseline = 0;
-        int mapped = 0;
+        var baseline = 0;
+        var mapped = 0;
 
         await TestRunner.Run(settings, data => baseline = Strategy.Integers<int>().Generate(data));
 
@@ -29,8 +29,8 @@ public class StrategyLawTests
     public async Task FilterTrue_WhereAlwaysTrue_ProducesSameValue()
     {
         ConjectureSettings settings = new() { Seed = 0xDEADBEEFul, MaxExamples = 1, Database = false };
-        int baseline = 0;
-        int filtered = 0;
+        var baseline = 0;
+        var filtered = 0;
 
         await TestRunner.Run(settings, data => baseline = Strategy.Integers<int>(0, 1000).Generate(data));
 
@@ -45,7 +45,7 @@ public class StrategyLawTests
         // MaxExamples = 1 keeps the test fast; all attempts are filtered so no valid examples run.
         ConjectureSettings settings = new() { Seed = 1ul, MaxExamples = 1, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data => _ = Strategy.Integers<int>().Where(_ => false).Generate(data));
+        var result = await TestRunner.Run(settings, data => _ = Strategy.Integers<int>().Where(_ => false).Generate(data));
 
         Assert.True(result.Passed, "Runner should pass vacuously — no valid examples exist.");
         Assert.Equal(0, result.ExampleCount);
@@ -57,13 +57,13 @@ public class StrategyLawTests
         ConjectureSettings settings = new() { Seed = 777ul, MaxExamples = 1, Database = false };
 
         // s: always 3, f: x -> x*3, g: y -> y+1  →  expected: (3*3)+1 = 10
-        int left = 0;
+        var left = 0;
         await TestRunner.Run(settings, data => left = Strategy.Integers<int>(3, 3)
                       .SelectMany(x => Strategy.Integers<int>(x * 3, x * 3))
                       .SelectMany(y => Strategy.Integers<int>(y + 1, y + 1))
                       .Generate(data));
 
-        int right = 0;
+        var right = 0;
         await TestRunner.Run(settings, data => right = Strategy.Integers<int>(3, 3)
                        .SelectMany(x => Strategy.Integers<int>(x * 3, x * 3)
                                            .SelectMany(y => Strategy.Integers<int>(y + 1, y + 1)))

@@ -54,7 +54,7 @@ public class TestRunnerLoggingTests
         // MaxUnsatisfiedRatio=4: warn when unsatisfied > valid * 2, throw when > valid * 4
         ConjectureSettings settings = new() { Logger = logger, MaxExamples = 100, MaxUnsatisfiedRatio = 4, Seed = 1UL };
 
-        int callCount = 0;
+        var callCount = 0;
         await Assert.ThrowsAsync<ConjectureException>(() => TestRunner.RunAsync(settings, _ =>
         {
             callCount++;
@@ -78,7 +78,7 @@ public class TestRunnerLoggingTests
     {
         ConjectureSettings settings = new() { MaxExamples = 5, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.Run(settings,
+        var result = await TestRunner.Run(settings,
             _ => throw new InvalidOperationException("fail"));
 
         Assert.False(result.Passed);

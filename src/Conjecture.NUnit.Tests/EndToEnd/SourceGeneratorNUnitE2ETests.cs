@@ -68,15 +68,15 @@ public class SourceGeneratorNUnitE2ETests
         Strategy<NuSourceCoord> strategy = new NuSourceCoordArbitrary().Create();
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            NuSourceCoord c = strategy.Generate(data);
+            var c = strategy.Generate(data);
             if (c.X > 5) { throw new Exception("X too large"); }
         });
 
         Assert.That(result.Passed, Is.False);
         Assert.That(result.Counterexample, Is.Not.Null);
-        NuSourceCoord shrunk = strategy.Generate(ConjectureData.ForRecord(result.Counterexample!));
+        var shrunk = strategy.Generate(ConjectureData.ForRecord(result.Counterexample!));
         Assert.That(shrunk.X > 5, Is.True, $"Shrunk {shrunk} does not trigger the failure condition");
     }
 
@@ -85,17 +85,17 @@ public class SourceGeneratorNUnitE2ETests
     {
         // byte fields avoid the O(2^32) RedistributionPass issue with full int range.
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 3UL, Database = false };
-        ParameterInfo[] parameters = Params(nameof(NuSourceCoordMethod));
+        var parameters = Params(nameof(NuSourceCoordMethod));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            NuSourceCoord c = (NuSourceCoord)args[0];
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var c = (NuSourceCoord)args[0];
             if (c.X > 5) { throw new Exception("X too large"); }
         });
 
         Assert.That(result.Passed, Is.False);
-        string message = TestCaseHelper.BuildFailureMessage(result, parameters);
+        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.That(message, Does.Contain("c ="));
         Assert.That(message, Does.Contain("Reproduce with: [Property(Seed = 0x3)]"));
     }
@@ -111,12 +111,12 @@ public class SourceGeneratorNUnitE2ETests
     public async Task NestedArbitraryRecord_PassingProperty_GeneratesValidValues()
     {
         ConjectureSettings settings = new() { MaxExamples = 30, Seed = 5UL };
-        ParameterInfo[] parameters = Params(nameof(NuSourceEventMethod));
+        var parameters = Params(nameof(NuSourceEventMethod));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            NuSourceEvent e = (NuSourceEvent)args[0];
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var e = (NuSourceEvent)args[0];
             if (e.Tag is null) { throw new Exception("Tag must not be null"); }
         });
 
@@ -129,11 +129,11 @@ public class SourceGeneratorNUnitE2ETests
     public async Task AutoDiscovery_WithoutExplicitFrom_ResolvesGeneratedProvider()
     {
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 10UL };
-        ParameterInfo[] parameters = Params(nameof(NuSourcePointMethod));
+        var parameters = Params(nameof(NuSourcePointMethod));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
             Assert.That(args[0], Is.InstanceOf<NuSourcePoint>());
         });
 
@@ -143,17 +143,17 @@ public class SourceGeneratorNUnitE2ETests
     [Test]
     public async Task AutoDiscovery_ValuesAreDeterministicAcrossReplays()
     {
-        ParameterInfo[] parameters = Params(nameof(NuSourcePointMethod));
+        var parameters = Params(nameof(NuSourcePointMethod));
 
         NuSourcePoint First()
         {
-            ConjectureData data = ConjectureData.ForGeneration(new SplittableRandom(7UL));
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var data = ConjectureData.ForGeneration(new SplittableRandom(7UL));
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
             return (NuSourcePoint)args[0];
         }
 
-        NuSourcePoint p1 = First();
-        NuSourcePoint p2 = First();
+        var p1 = First();
+        var p2 = First();
         Assert.That(p1, Is.EqualTo(p2));
     }
 }

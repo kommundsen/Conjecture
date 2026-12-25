@@ -16,12 +16,12 @@ public class DateOnlyStrategyTests
     {
         DateOnly min = new(2000, 1, 1);
         DateOnly max = new(2030, 12, 31);
-        Strategy<DateOnly> strategy = Strategy.DateOnlyValues(min, max);
-        ConjectureData data = MakeData();
+        var strategy = Strategy.DateOnlyValues(min, max);
+        var data = MakeData();
 
-        for (int i = 0; i < 1000; i++)
+        for (var i = 0; i < 1000; i++)
         {
-            DateOnly value = strategy.Generate(data);
+            var value = strategy.Generate(data);
             Assert.InRange(value, min, max);
         }
     }
@@ -29,10 +29,10 @@ public class DateOnlyStrategyTests
     [Fact]
     public void DateOnlyValues_DefaultRange_DoesNotThrow()
     {
-        Strategy<DateOnly> strategy = Strategy.DateOnlyValues();
-        ConjectureData data = MakeData();
+        var strategy = Strategy.DateOnlyValues();
+        var data = MakeData();
 
-        for (int i = 0; i < 100; i++)
+        for (var i = 0; i < 100; i++)
         {
             _ = strategy.Generate(data);
         }
@@ -42,10 +42,10 @@ public class DateOnlyStrategyTests
     public void DateOnlyValues_MinEqualsMax_ReturnsConstant()
     {
         DateOnly t = new(2025, 3, 14);
-        Strategy<DateOnly> strategy = Strategy.DateOnlyValues(t, t);
-        ConjectureData data = MakeData();
+        var strategy = Strategy.DateOnlyValues(t, t);
+        var data = MakeData();
 
-        for (int i = 0; i < 20; i++)
+        for (var i = 0; i < 20; i++)
         {
             Assert.Equal(t, strategy.Generate(data));
         }

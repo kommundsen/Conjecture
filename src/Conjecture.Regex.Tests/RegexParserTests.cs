@@ -15,13 +15,13 @@ public class RegexParserTests
     [Fact]
     public void Parse_LiteralString_ReturnsSequenceOfLiterals()
     {
-        RegexNode result = RegexParser.Parse("abc", RegexOptions.None);
+        var result = RegexParser.Parse("abc", RegexOptions.None);
 
-        Sequence seq = Assert.IsType<Sequence>(result);
+        var seq = Assert.IsType<Sequence>(result);
         Assert.Equal(3, seq.Items.Count);
-        Literal a = Assert.IsType<Literal>(seq.Items[0]);
-        Literal b = Assert.IsType<Literal>(seq.Items[1]);
-        Literal c = Assert.IsType<Literal>(seq.Items[2]);
+        var a = Assert.IsType<Literal>(seq.Items[0]);
+        var b = Assert.IsType<Literal>(seq.Items[1]);
+        var c = Assert.IsType<Literal>(seq.Items[2]);
         Assert.Equal('a', a.Ch);
         Assert.Equal('b', b.Ch);
         Assert.Equal('c', c.Ch);
@@ -30,9 +30,9 @@ public class RegexParserTests
     [Fact]
     public void Parse_SingleLiteral_ReturnsLiteralNode()
     {
-        RegexNode result = RegexParser.Parse("x", RegexOptions.None);
+        var result = RegexParser.Parse("x", RegexOptions.None);
 
-        Literal lit = Assert.IsType<Literal>(result);
+        var lit = Assert.IsType<Literal>(result);
         Assert.Equal('x', lit.Ch);
     }
 
@@ -43,9 +43,9 @@ public class RegexParserTests
     [InlineData("[^0-9]", true)]
     public void Parse_CharClass_ReturnsCharClassWithCorrectNegation(string pattern, bool expectedNegated)
     {
-        RegexNode result = RegexParser.Parse(pattern, RegexOptions.None);
+        var result = RegexParser.Parse(pattern, RegexOptions.None);
 
-        CharClass cc = Assert.IsType<CharClass>(result);
+        var cc = Assert.IsType<CharClass>(result);
         Assert.Equal(expectedNegated, cc.Negated);
         Assert.NotEmpty(cc.Ranges);
     }
@@ -53,9 +53,9 @@ public class RegexParserTests
     [Fact]
     public void Parse_CharClassAtoZ_HasCorrectRange()
     {
-        RegexNode result = RegexParser.Parse("[a-z]", RegexOptions.None);
+        var result = RegexParser.Parse("[a-z]", RegexOptions.None);
 
-        CharClass cc = Assert.IsType<CharClass>(result);
+        var cc = Assert.IsType<CharClass>(result);
         Assert.False(cc.Negated);
         Assert.Equal(1, cc.Ranges.Count);
         Assert.Equal('a', cc.Ranges[0].Low);
@@ -65,9 +65,9 @@ public class RegexParserTests
     [Fact]
     public void Parse_CharClassNegatedDigits_HasCorrectRangeAndNegated()
     {
-        RegexNode result = RegexParser.Parse("[^0-9]", RegexOptions.None);
+        var result = RegexParser.Parse("[^0-9]", RegexOptions.None);
 
-        CharClass cc = Assert.IsType<CharClass>(result);
+        var cc = Assert.IsType<CharClass>(result);
         Assert.True(cc.Negated);
         Assert.Equal('0', cc.Ranges[0].Low);
         Assert.Equal('9', cc.Ranges[0].High);
@@ -77,7 +77,7 @@ public class RegexParserTests
     public void Parse_CharClassWordShorthand_ReturnsCharClassNode()
     {
         // [\w] is a shorthand char class
-        RegexNode result = RegexParser.Parse(@"[\w]", RegexOptions.None);
+        var result = RegexParser.Parse(@"[\w]", RegexOptions.None);
 
         Assert.IsType<CharClass>(result);
     }
@@ -97,9 +97,9 @@ public class RegexParserTests
         int? expectedMax,
         bool expectedLazy)
     {
-        RegexNode result = RegexParser.Parse(pattern, RegexOptions.None);
+        var result = RegexParser.Parse(pattern, RegexOptions.None);
 
-        Quantifier q = Assert.IsType<Quantifier>(result);
+        var q = Assert.IsType<Quantifier>(result);
         Assert.Equal(expectedMin, q.Min);
         Assert.Equal(expectedMax, q.Max);
         Assert.Equal(expectedLazy, q.Lazy);
@@ -111,9 +111,9 @@ public class RegexParserTests
     [Fact]
     public void Parse_Alternation_ReturnsTwoArmAlternation()
     {
-        RegexNode result = RegexParser.Parse("cat|dog", RegexOptions.None);
+        var result = RegexParser.Parse("cat|dog", RegexOptions.None);
 
-        Alternation alt = Assert.IsType<Alternation>(result);
+        var alt = Assert.IsType<Alternation>(result);
         Assert.Equal(2, alt.Arms.Count);
     }
 
@@ -122,9 +122,9 @@ public class RegexParserTests
     [Fact]
     public void Parse_CapturingGroup_ReturnsCaptureIndexOne()
     {
-        RegexNode result = RegexParser.Parse("(foo)", RegexOptions.None);
+        var result = RegexParser.Parse("(foo)", RegexOptions.None);
 
-        Group grp = Assert.IsType<Group>(result);
+        var grp = Assert.IsType<Group>(result);
         Assert.Equal(1, grp.CaptureIndex);
         Assert.Null(grp.Name);
     }
@@ -132,9 +132,9 @@ public class RegexParserTests
     [Fact]
     public void Parse_NamedGroup_ReturnsGroupWithName()
     {
-        RegexNode result = RegexParser.Parse(@"(?<year>\d{4})", RegexOptions.None);
+        var result = RegexParser.Parse(@"(?<year>\d{4})", RegexOptions.None);
 
-        Group grp = Assert.IsType<Group>(result);
+        var grp = Assert.IsType<Group>(result);
         Assert.Equal("year", grp.Name);
         Assert.NotNull(grp.CaptureIndex);
     }
@@ -147,9 +147,9 @@ public class RegexParserTests
     [InlineData(@"\b", 2)]
     public void Parse_Anchor_ReturnsCorrectAnchorKind(string pattern, int expectedKind)
     {
-        RegexNode result = RegexParser.Parse(pattern, RegexOptions.None);
+        var result = RegexParser.Parse(pattern, RegexOptions.None);
 
-        Anchor anchor = Assert.IsType<Anchor>(result);
+        var anchor = Assert.IsType<Anchor>(result);
         Assert.Equal((AnchorKind)expectedKind, anchor.Kind);
     }
 
@@ -161,7 +161,7 @@ public class RegexParserTests
         // Without Singleline, dot matches any char except newline.
         // The AST shape is Dot regardless; Singleline is carried by RegexOptions at
         // evaluation time, not encoded in the node.
-        RegexNode result = RegexParser.Parse(".", RegexOptions.None);
+        var result = RegexParser.Parse(".", RegexOptions.None);
 
         Assert.IsType<Dot>(result);
     }
@@ -170,7 +170,7 @@ public class RegexParserTests
     public void Parse_Dot_WithSingleline_ReturnsDotNode()
     {
         // With Singleline, dot matches newlines too. AST shape remains Dot.
-        RegexNode result = RegexParser.Parse(".", RegexOptions.Singleline);
+        var result = RegexParser.Parse(".", RegexOptions.Singleline);
 
         Assert.IsType<Dot>(result);
     }
@@ -180,9 +180,9 @@ public class RegexParserTests
     [Fact]
     public void Parse_UnicodeCategoryPositive_ReturnsCategoryNode()
     {
-        RegexNode result = RegexParser.Parse(@"\p{L}", RegexOptions.None);
+        var result = RegexParser.Parse(@"\p{L}", RegexOptions.None);
 
-        RegexUnicodeCategory cat = Assert.IsType<RegexUnicodeCategory>(result);
+        var cat = Assert.IsType<RegexUnicodeCategory>(result);
         Assert.Equal("L", cat.Category);
         Assert.False(cat.Negated);
     }
@@ -190,9 +190,9 @@ public class RegexParserTests
     [Fact]
     public void Parse_UnicodeCategoryNegated_ReturnsCategoryNodeWithNegatedTrue()
     {
-        RegexNode result = RegexParser.Parse(@"\P{Nd}", RegexOptions.None);
+        var result = RegexParser.Parse(@"\P{Nd}", RegexOptions.None);
 
-        RegexUnicodeCategory cat = Assert.IsType<RegexUnicodeCategory>(result);
+        var cat = Assert.IsType<RegexUnicodeCategory>(result);
         Assert.Equal("Nd", cat.Category);
         Assert.True(cat.Negated);
     }
@@ -202,9 +202,9 @@ public class RegexParserTests
     [Fact]
     public void Parse_PositiveLookahead_ReturnsLookaroundAheadPositive()
     {
-        RegexNode result = RegexParser.Parse(@"(?=\d)", RegexOptions.None);
+        var result = RegexParser.Parse(@"(?=\d)", RegexOptions.None);
 
-        LookaroundAssertion la = Assert.IsType<LookaroundAssertion>(result);
+        var la = Assert.IsType<LookaroundAssertion>(result);
         Assert.True(la.IsAhead);
         Assert.True(la.IsPositive);
     }
@@ -212,9 +212,9 @@ public class RegexParserTests
     [Fact]
     public void Parse_NegativeLookahead_ReturnsLookaroundAheadNegative()
     {
-        RegexNode result = RegexParser.Parse(@"(?!\d)", RegexOptions.None);
+        var result = RegexParser.Parse(@"(?!\d)", RegexOptions.None);
 
-        LookaroundAssertion la = Assert.IsType<LookaroundAssertion>(result);
+        var la = Assert.IsType<LookaroundAssertion>(result);
         Assert.True(la.IsAhead);
         Assert.False(la.IsPositive);
     }
@@ -222,9 +222,9 @@ public class RegexParserTests
     [Fact]
     public void Parse_PositiveLookbehind_ReturnsLookaroundBehindPositive()
     {
-        RegexNode result = RegexParser.Parse(@"(?<=\s)", RegexOptions.None);
+        var result = RegexParser.Parse(@"(?<=\s)", RegexOptions.None);
 
-        LookaroundAssertion la = Assert.IsType<LookaroundAssertion>(result);
+        var la = Assert.IsType<LookaroundAssertion>(result);
         Assert.False(la.IsAhead);
         Assert.True(la.IsPositive);
     }
@@ -232,9 +232,9 @@ public class RegexParserTests
     [Fact]
     public void Parse_NegativeLookbehind_ReturnsLookaroundBehindNegative()
     {
-        RegexNode result = RegexParser.Parse(@"(?<!\s)", RegexOptions.None);
+        var result = RegexParser.Parse(@"(?<!\s)", RegexOptions.None);
 
-        LookaroundAssertion la = Assert.IsType<LookaroundAssertion>(result);
+        var la = Assert.IsType<LookaroundAssertion>(result);
         Assert.False(la.IsAhead);
         Assert.False(la.IsPositive);
     }
@@ -245,12 +245,12 @@ public class RegexParserTests
     public void Parse_NumericBackreference_ReturnsBackreferenceWithIndex()
     {
         // (a)\1 — group 1 then backreference to group 1
-        RegexNode result = RegexParser.Parse(@"(a)\1", RegexOptions.None);
+        var result = RegexParser.Parse(@"(a)\1", RegexOptions.None);
 
-        Sequence seq = Assert.IsType<Sequence>(result);
+        var seq = Assert.IsType<Sequence>(result);
         Assert.Equal(2, seq.Items.Count);
         Assert.IsType<Group>(seq.Items[0]);
-        Backreference bref = Assert.IsType<Backreference>(seq.Items[1]);
+        var bref = Assert.IsType<Backreference>(seq.Items[1]);
         Assert.Equal(1, bref.Index);
     }
 
@@ -258,12 +258,12 @@ public class RegexParserTests
     public void Parse_NamedBackreference_ReturnsNamedBackreferenceWithName()
     {
         // (?<w>\w+)\k<w>
-        RegexNode result = RegexParser.Parse(@"(?<w>\w+)\k<w>", RegexOptions.None);
+        var result = RegexParser.Parse(@"(?<w>\w+)\k<w>", RegexOptions.None);
 
-        Sequence seq = Assert.IsType<Sequence>(result);
+        var seq = Assert.IsType<Sequence>(result);
         Assert.Equal(2, seq.Items.Count);
         Assert.IsType<Group>(seq.Items[0]);
-        NamedBackreference nbref = Assert.IsType<NamedBackreference>(seq.Items[1]);
+        var nbref = Assert.IsType<NamedBackreference>(seq.Items[1]);
         Assert.Equal("w", nbref.Name);
     }
 

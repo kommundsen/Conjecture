@@ -10,8 +10,8 @@ public sealed class TestIdHasherTests
     [Fact]
     public void Hash_SameFullyQualifiedName_ReturnsSameHash()
     {
-        string hash1 = TestIdHasher.Hash("My.Namespace.MyClass.MyMethod()");
-        string hash2 = TestIdHasher.Hash("My.Namespace.MyClass.MyMethod()");
+        var hash1 = TestIdHasher.Hash("My.Namespace.MyClass.MyMethod()");
+        var hash2 = TestIdHasher.Hash("My.Namespace.MyClass.MyMethod()");
 
         Assert.Equal(hash1, hash2);
     }
@@ -19,8 +19,8 @@ public sealed class TestIdHasherTests
     [Fact]
     public void Hash_DifferentNames_ReturnsDifferentHashes()
     {
-        string hash1 = TestIdHasher.Hash("My.Namespace.MyClass.MethodA()");
-        string hash2 = TestIdHasher.Hash("My.Namespace.MyClass.MethodB()");
+        var hash1 = TestIdHasher.Hash("My.Namespace.MyClass.MethodA()");
+        var hash2 = TestIdHasher.Hash("My.Namespace.MyClass.MethodB()");
 
         Assert.NotEqual(hash1, hash2);
     }
@@ -28,10 +28,10 @@ public sealed class TestIdHasherTests
     [Fact]
     public void Hash_IsDeterministicAcrossInvocations()
     {
-        string name = "My.Namespace.MyClass.MyMethod(System.Int32,System.String)";
+        var name = "My.Namespace.MyClass.MyMethod(System.Int32,System.String)";
 
-        string first = TestIdHasher.Hash(name);
-        string second = TestIdHasher.Hash(name);
+        var first = TestIdHasher.Hash(name);
+        var second = TestIdHasher.Hash(name);
 
         Assert.Equal(first, second);
     }
@@ -39,8 +39,8 @@ public sealed class TestIdHasherTests
     [Fact]
     public void Hash_WithParameterTypes_DifferentFromNoParameters()
     {
-        string withoutParams = TestIdHasher.Hash("My.Namespace.MyClass.MyMethod()");
-        string withParams = TestIdHasher.Hash("My.Namespace.MyClass.MyMethod(System.Int32,System.Boolean)");
+        var withoutParams = TestIdHasher.Hash("My.Namespace.MyClass.MyMethod()");
+        var withParams = TestIdHasher.Hash("My.Namespace.MyClass.MyMethod(System.Int32,System.Boolean)");
 
         Assert.NotEqual(withoutParams, withParams);
     }
@@ -48,8 +48,8 @@ public sealed class TestIdHasherTests
     [Fact]
     public void Hash_DifferentParameterTypes_ReturnsDifferentHashes()
     {
-        string intParam = TestIdHasher.Hash("My.Namespace.MyClass.MyMethod(System.Int32)");
-        string stringParam = TestIdHasher.Hash("My.Namespace.MyClass.MyMethod(System.String)");
+        var intParam = TestIdHasher.Hash("My.Namespace.MyClass.MyMethod(System.Int32)");
+        var stringParam = TestIdHasher.Hash("My.Namespace.MyClass.MyMethod(System.String)");
 
         Assert.NotEqual(intParam, stringParam);
     }
@@ -57,7 +57,7 @@ public sealed class TestIdHasherTests
     [Fact]
     public void Hash_ReturnsNonEmptyString()
     {
-        string hash = TestIdHasher.Hash("My.Namespace.MyClass.MyMethod()");
+        var hash = TestIdHasher.Hash("My.Namespace.MyClass.MyMethod()");
 
         Assert.False(string.IsNullOrEmpty(hash));
     }

@@ -73,7 +73,7 @@ public class StateMachineSelfTests
     private static Strategy<StateMachineRun<int>> MachineStrategy() =>
         Strategy.Compose(ctx =>
         {
-            int maxSteps = ctx.Generate(Strategy.Integers(5, 20));
+            var maxSteps = ctx.Generate(Strategy.Integers(5, 20));
             return ctx.Generate(Strategy.StateMachine<BuggyCounterMachine, int, CounterCommand>(maxSteps));
         });
 
@@ -83,12 +83,12 @@ public class StateMachineSelfTests
     public async Task MonotoneShrinking_CommandSequence_ShrunkStepCountLeqOriginal()
     {
         ConjectureSettings settings = new() { Seed = 1UL, MaxExamples = 100, Database = false };
-        TestRunResult result = await TestRunner.Run(settings,
+        var result = await TestRunner.Run(settings,
             data => _ = MachineStrategy().Generate(data));
 
         Assert.False(result.Passed);
-        int originalSteps = CountCommandStarts(result.OriginalCounterexample!);
-        int shrunkSteps = CountCommandStarts(result.Counterexample!);
+        var originalSteps = CountCommandStarts(result.OriginalCounterexample!);
+        var shrunkSteps = CountCommandStarts(result.Counterexample!);
         Assert.True(shrunkSteps <= originalSteps,
             $"Shrinking increased step count from {originalSteps} to {shrunkSteps}");
     }
@@ -97,11 +97,11 @@ public class StateMachineSelfTests
     public async Task ShrinkingPreservesFailure_ShrunkCounterexample_ReplaysAsInteresting()
     {
         ConjectureSettings settings = new() { Seed = 1UL, MaxExamples = 100, Database = false };
-        TestRunResult result = await TestRunner.Run(settings,
+        var result = await TestRunner.Run(settings,
             data => _ = MachineStrategy().Generate(data));
 
         Assert.False(result.Passed);
-        Status status = SelfTestHelpers.Replay(result.Counterexample!,
+        var status = SelfTestHelpers.Replay(result.Counterexample!,
             data => _ = MachineStrategy().Generate(data));
         Assert.Equal(Status.Interesting, status);
     }
@@ -110,7 +110,7 @@ public class StateMachineSelfTests
     public async Task CommandSequenceShrinkPass_Idempotent_NoFurtherProgressAfterShrink()
     {
         ConjectureSettings settings = new() { Seed = 1UL, MaxExamples = 100, Database = false };
-        TestRunResult result = await TestRunner.Run(settings,
+        var result = await TestRunner.Run(settings,
             data => _ = MachineStrategy().Generate(data));
 
         Assert.False(result.Passed);
@@ -119,7 +119,7 @@ public class StateMachineSelfTests
         {
             _ = MachineStrategy().Generate(data);
         }
-        (IReadOnlyList<IRNode> _, int additionalShrinks) = await ShrinkEngine.ShrinkAsync(
+        (var _, var additionalShrinks) = await ShrinkEngine.ShrinkAsync(
             result.Counterexample!,
             nodes => new ValueTask<Status>(SelfTestHelpers.Replay(nodes, Property)));
 

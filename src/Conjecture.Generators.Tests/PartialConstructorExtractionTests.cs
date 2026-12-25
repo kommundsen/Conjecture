@@ -19,7 +19,7 @@ public sealed class PartialConstructorExtractionTests
     [Fact]
     public void Extract_SinglePartialConstructor_ReturnsPartialConstructorMode()
     {
-        INamedTypeSymbol symbol = CompileAndGetSymbol(
+        var symbol = CompileAndGetSymbol(
             """
             namespace MyApp;
             public partial class Widget
@@ -31,7 +31,7 @@ public sealed class PartialConstructorExtractionTests
             """,
             "MyApp.Widget");
 
-        (TypeModel? model, ImmutableArray<Diagnostic> diagnostics) = TypeModelExtractor.Extract(symbol);
+        (var model, var diagnostics) = TypeModelExtractor.Extract(symbol);
 
         Assert.Empty(diagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error));
         Assert.NotNull(model);
@@ -41,7 +41,7 @@ public sealed class PartialConstructorExtractionTests
     [Fact]
     public void Extract_SinglePartialConstructor_ExtractsMembersFromInitProperties()
     {
-        INamedTypeSymbol symbol = CompileAndGetSymbol(
+        var symbol = CompileAndGetSymbol(
             """
             namespace MyApp;
             public partial class Widget
@@ -53,7 +53,7 @@ public sealed class PartialConstructorExtractionTests
             """,
             "MyApp.Widget");
 
-        (TypeModel? model, _) = TypeModelExtractor.Extract(symbol);
+        (var model, _) = TypeModelExtractor.Extract(symbol);
 
         Assert.NotNull(model);
         Assert.Equal(2, model.Members.Length);
@@ -66,11 +66,11 @@ public sealed class PartialConstructorExtractionTests
     [Fact]
     public void Extract_NoPartialConstructor_DoesNotSetPartialConstructorMode()
     {
-        INamedTypeSymbol symbol = CompileAndGetSymbol(
+        var symbol = CompileAndGetSymbol(
             "namespace MyApp; public partial class Plain { public Plain(int x) { } }",
             "MyApp.Plain");
 
-        (TypeModel? model, _) = TypeModelExtractor.Extract(symbol);
+        (var model, _) = TypeModelExtractor.Extract(symbol);
 
         Assert.NotNull(model);
         Assert.NotEqual(ConstructionMode.PartialConstructor, model.ConstructionMode);
@@ -81,7 +81,7 @@ public sealed class PartialConstructorExtractionTests
     [Fact]
     public void Extract_TwoPartialConstructors_ReturnsCon203Diagnostic()
     {
-        INamedTypeSymbol symbol = CompileAndGetSymbol(
+        var symbol = CompileAndGetSymbol(
             """
             namespace MyApp;
             public partial class Ambiguous
@@ -94,7 +94,7 @@ public sealed class PartialConstructorExtractionTests
             """,
             "MyApp.Ambiguous");
 
-        (TypeModel? model, ImmutableArray<Diagnostic> diagnostics) = TypeModelExtractor.Extract(symbol);
+        (var model, var diagnostics) = TypeModelExtractor.Extract(symbol);
 
         Assert.Null(model);
         Assert.Contains(diagnostics, static d => d.Id == DiagnosticDescriptors.Con203.Id);
@@ -103,7 +103,7 @@ public sealed class PartialConstructorExtractionTests
     [Fact]
     public void Extract_TwoPartialConstructors_Con203IsError()
     {
-        INamedTypeSymbol symbol = CompileAndGetSymbol(
+        var symbol = CompileAndGetSymbol(
             """
             namespace MyApp;
             public partial class Ambiguous
@@ -116,8 +116,8 @@ public sealed class PartialConstructorExtractionTests
             """,
             "MyApp.Ambiguous");
 
-        (_, ImmutableArray<Diagnostic> diagnostics) = TypeModelExtractor.Extract(symbol);
-        Diagnostic? diag = diagnostics.FirstOrDefault(static d => d.Id == DiagnosticDescriptors.Con203.Id);
+        (_, var diagnostics) = TypeModelExtractor.Extract(symbol);
+        var diag = diagnostics.FirstOrDefault(static d => d.Id == DiagnosticDescriptors.Con203.Id);
 
         Assert.NotNull(diag);
         Assert.Equal(DiagnosticSeverity.Error, diag.Severity);
@@ -128,7 +128,7 @@ public sealed class PartialConstructorExtractionTests
     [Fact]
     public void Extract_PrimaryAndPartialConstructor_ReturnsCon204Diagnostic()
     {
-        INamedTypeSymbol symbol = CompileAndGetSymbol(
+        var symbol = CompileAndGetSymbol(
             """
             namespace MyApp;
             public partial class Conflict(int x)
@@ -139,7 +139,7 @@ public sealed class PartialConstructorExtractionTests
             """,
             "MyApp.Conflict");
 
-        (TypeModel? model, ImmutableArray<Diagnostic> diagnostics) = TypeModelExtractor.Extract(symbol);
+        (var model, var diagnostics) = TypeModelExtractor.Extract(symbol);
 
         Assert.Null(model);
         Assert.Contains(diagnostics, static d => d.Id == DiagnosticDescriptors.Con204.Id);
@@ -148,7 +148,7 @@ public sealed class PartialConstructorExtractionTests
     [Fact]
     public void Extract_PrimaryAndPartialConstructor_Con204IsError()
     {
-        INamedTypeSymbol symbol = CompileAndGetSymbol(
+        var symbol = CompileAndGetSymbol(
             """
             namespace MyApp;
             public partial class Conflict(int x)
@@ -159,8 +159,8 @@ public sealed class PartialConstructorExtractionTests
             """,
             "MyApp.Conflict");
 
-        (_, ImmutableArray<Diagnostic> diagnostics) = TypeModelExtractor.Extract(symbol);
-        Diagnostic? diag = diagnostics.FirstOrDefault(static d => d.Id == DiagnosticDescriptors.Con204.Id);
+        (_, var diagnostics) = TypeModelExtractor.Extract(symbol);
+        var diag = diagnostics.FirstOrDefault(static d => d.Id == DiagnosticDescriptors.Con204.Id);
 
         Assert.NotNull(diag);
         Assert.Equal(DiagnosticSeverity.Error, diag.Severity);
@@ -171,7 +171,7 @@ public sealed class PartialConstructorExtractionTests
     [Fact]
     public void Generator_PartialConstructorOnNonArbitraryType_EmitsNoConjectureDiagnostic()
     {
-        string source = """
+        var source = """
             namespace MyApp;
             public partial class NotArbitrary
             {
@@ -180,7 +180,7 @@ public sealed class PartialConstructorExtractionTests
             }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = RunGeneratorDiagnostics(source);
+        var diagnostics = RunGeneratorDiagnostics(source);
 
         Assert.DoesNotContain(diagnostics, static d =>
             d.Id.StartsWith("CON", System.StringComparison.Ordinal));
@@ -191,7 +191,7 @@ public sealed class PartialConstructorExtractionTests
     [Fact]
     public void Generator_TwoPartialConstructors_EmitsCon203()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public partial class Ambiguous
@@ -202,7 +202,7 @@ public sealed class PartialConstructorExtractionTests
             }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = RunGeneratorDiagnostics(source);
+        var diagnostics = RunGeneratorDiagnostics(source);
 
         Assert.Contains(diagnostics, static d => d.Id == DiagnosticDescriptors.Con203.Id);
     }
@@ -210,7 +210,7 @@ public sealed class PartialConstructorExtractionTests
     [Fact]
     public void Generator_PrimaryAndPartialConstructor_EmitsCon204()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public partial class Conflict(int x)
@@ -220,7 +220,7 @@ public sealed class PartialConstructorExtractionTests
             }
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = RunGeneratorDiagnostics(source);
+        var diagnostics = RunGeneratorDiagnostics(source);
 
         Assert.Contains(diagnostics, static d => d.Id == DiagnosticDescriptors.Con204.Id);
     }
@@ -229,8 +229,8 @@ public sealed class PartialConstructorExtractionTests
 
     private static INamedTypeSymbol CompileAndGetSymbol(string source, string metadataName)
     {
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
-        CSharpCompilation compilation = CSharpCompilation.Create(
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var compilation = CSharpCompilation.Create(
             assemblyName: "TestAssembly",
             syntaxTrees: [CSharpSyntaxTree.ParseText(source)],
             references:
@@ -240,15 +240,15 @@ public sealed class PartialConstructorExtractionTests
             ],
             options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-        INamedTypeSymbol? symbol = compilation.GetTypeByMetadataName(metadataName);
+        var symbol = compilation.GetTypeByMetadataName(metadataName);
         Assert.NotNull(symbol);
         return symbol;
     }
 
     private static ImmutableArray<Diagnostic> RunGeneratorDiagnostics(string source)
     {
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
-        CSharpCompilation inputCompilation = CSharpCompilation.Create(
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var inputCompilation = CSharpCompilation.Create(
             assemblyName: "TestAssembly",
             syntaxTrees: [CSharpSyntaxTree.ParseText(source)],
             references:
@@ -263,7 +263,7 @@ public sealed class PartialConstructorExtractionTests
                 nullableContextOptions: NullableContextOptions.Enable));
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
-        GeneratorDriverRunResult result = driver.RunGenerators(inputCompilation).GetRunResult();
+        var result = driver.RunGenerators(inputCompilation).GetRunResult();
         return result.Diagnostics;
     }
 }

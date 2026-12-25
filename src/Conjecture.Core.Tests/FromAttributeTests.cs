@@ -29,7 +29,7 @@ public class FromAttributeTests
     [Fact]
     public void FromAttribute_TargetsParameterOnly()
     {
-        AttributeUsageAttribute usage = typeof(FromAttribute<PositiveIntsProvider>)
+        var usage = typeof(FromAttribute<PositiveIntsProvider>)
             .GetCustomAttributes(typeof(AttributeUsageAttribute), inherit: false)
             .Cast<AttributeUsageAttribute>()
             .Single();
@@ -42,7 +42,7 @@ public class FromAttributeTests
     [Fact]
     public void FromAttribute_DoesNotAllowMultiple()
     {
-        AttributeUsageAttribute usage = typeof(FromAttribute<PositiveIntsProvider>)
+        var usage = typeof(FromAttribute<PositiveIntsProvider>)
             .GetCustomAttributes(typeof(AttributeUsageAttribute), inherit: false)
             .Cast<AttributeUsageAttribute>()
             .Single();

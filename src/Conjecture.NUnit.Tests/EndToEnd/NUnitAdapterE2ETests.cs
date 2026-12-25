@@ -68,9 +68,9 @@ public sealed class NUnitAdapterE2ETests
     [Test]
     public async Task BasicProperty_MaxExamples_RunsExactCount()
     {
-        int count = 0;
+        var count = 0;
         ConjectureSettings settings = new() { MaxExamples = 13, Seed = 1UL };
-        TestRunResult result = await TestRunner.Run(settings, _ => count++);
+        var result = await TestRunner.Run(settings, _ => count++);
 
         Assert.That(result.Passed, Is.True);
         Assert.That(count, Is.EqualTo(13));
@@ -82,7 +82,7 @@ public sealed class NUnitAdapterE2ETests
     public async Task FailingProperty_ProducesCounterexample()
     {
         ConjectureSettings settings = new() { MaxExamples = 20, Seed = 1UL };
-        TestRunResult result = await TestRunner.Run(settings, _ => throw new Exception("always fails"));
+        var result = await TestRunner.Run(settings, _ => throw new Exception("always fails"));
 
         Assert.That(result.Passed, Is.False);
         Assert.That(result.Counterexample, Is.Not.Null);
@@ -93,17 +93,17 @@ public sealed class NUnitAdapterE2ETests
     {
         // Property fails when x > 5; minimal counterexample is x = 6.
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL };
-        ParameterInfo[] parameters = Params(nameof(IntMethod));
+        var parameters = Params(nameof(IntMethod));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
             if ((int)args[0] > 5) { throw new Exception("too large"); }
         });
 
         Assert.That(result.Passed, Is.False);
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        object[] shrunk = SharedParameterStrategyResolver.Resolve(parameters, replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunk = SharedParameterStrategyResolver.Resolve(parameters, replay);
         Assert.That((int)shrunk[0], Is.EqualTo(6));
     }
 
@@ -111,16 +111,16 @@ public sealed class NUnitAdapterE2ETests
     public async Task FailingProperty_FailureMessage_ContainsParamNameAndSeed()
     {
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 5UL };
-        ParameterInfo[] parameters = Params(nameof(IntMethod));
+        var parameters = Params(nameof(IntMethod));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
             if ((int)args[0] > 5) { throw new Exception("too large"); }
         });
 
         Assert.That(result.Passed, Is.False);
-        string message = TestCaseHelper.BuildFailureMessage(result, parameters);
+        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.That(message, Does.Contain("x ="));
         Assert.That(message, Does.Contain("Reproduce with: [Property(Seed = 0x5)]"));
     }
@@ -129,16 +129,16 @@ public sealed class NUnitAdapterE2ETests
     public async Task FailingProperty_MultipleParams_AllInMessage()
     {
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 7UL };
-        ParameterInfo[] parameters = Params(nameof(TwoIntMethod));
+        var parameters = Params(nameof(TwoIntMethod));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
             if ((int)args[0] + (int)args[1] > 10) { throw new Exception("sum too large"); }
         });
 
         Assert.That(result.Passed, Is.False);
-        string message = TestCaseHelper.BuildFailureMessage(result, parameters);
+        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.That(message, Does.Contain("x ="));
         Assert.That(message, Does.Contain("y ="));
     }
@@ -156,9 +156,9 @@ public sealed class NUnitAdapterE2ETests
     public async Task SampleAttribute_ExplicitCountMergesWithGeneratedCount()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL };
-        TestRunResult generated = await TestRunner.Run(settings, _ => { });
+        var generated = await TestRunner.Run(settings, _ => { });
 
-        TestRunResult combined = TestRunResult.WithExtraExamples(generated, 3);
+        var combined = TestRunResult.WithExtraExamples(generated, 3);
 
         Assert.That(combined.ExampleCount, Is.EqualTo(13));
         Assert.That(combined.Passed, Is.True);
@@ -175,12 +175,12 @@ public sealed class NUnitAdapterE2ETests
     [Test]
     public async Task FromAttribute_ConstrainedStrategy_AllValuesPassPredicate()
     {
-        Strategy<int> strategy = new BoundedPositiveInts().Create();
+        var strategy = new BoundedPositiveInts().Create();
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 3UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            int v = strategy.Generate(data);
+            var v = strategy.Generate(data);
             if (v < 1 || v > 100) { throw new Exception($"Out of range: {v}"); }
         });
 
@@ -190,17 +190,17 @@ public sealed class NUnitAdapterE2ETests
     [Test]
     public async Task FromAttribute_ConstrainedStrategy_FailingShrinksToBoundary()
     {
-        Strategy<int> strategy = new BoundedPositiveInts().Create();
+        var strategy = new BoundedPositiveInts().Create();
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 20UL, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            int v = strategy.Generate(data);
+            var v = strategy.Generate(data);
             if (v > 5) { throw new Exception("too large"); }
         });
 
         Assert.That(result.Passed, Is.False);
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
         Assert.That(strategy.Generate(replay), Is.EqualTo(6));
     }
 
@@ -217,12 +217,12 @@ public sealed class NUnitAdapterE2ETests
     public async Task FromMethodAttribute_ViaResolver_ConstrainsValues()
     {
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 11UL };
-        ParameterInfo[] parameters = Params(nameof(IntFromMethod));
+        var parameters = Params(nameof(IntFromMethod));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            int x = (int)args[0];
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var x = (int)args[0];
             if (x < 1 || x > 50 || x % 2 != 0) { throw new Exception($"Expected even in [1,50], got {x}"); }
         });
 
@@ -243,9 +243,9 @@ public sealed class NUnitAdapterE2ETests
     [Test]
     public async Task AsyncProperty_RunsViaRunAsync_MaxExamplesRespected()
     {
-        int count = 0;
+        var count = 0;
         ConjectureSettings settings = new() { MaxExamples = 12, Seed = 1UL };
-        TestRunResult result = await TestRunner.RunAsync(settings, async data =>
+        var result = await TestRunner.RunAsync(settings, async data =>
         {
             await Task.Yield();
             _ = Strategy.Integers<int>().Generate(data);
@@ -260,7 +260,7 @@ public sealed class NUnitAdapterE2ETests
     public async Task AsyncProperty_Failing_FindsCounterexample()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL };
-        TestRunResult result = await TestRunner.RunAsync(settings, async data =>
+        var result = await TestRunner.RunAsync(settings, async data =>
         {
             await Task.Yield();
             throw new InvalidOperationException("async always fails");
@@ -275,9 +275,9 @@ public sealed class NUnitAdapterE2ETests
     [Test]
     public async Task Database_FailingRun_SavesCounterexampleBuffer()
     {
-        string dbPath = Path.Combine(tempDir, "conjecture.db");
+        var dbPath = Path.Combine(tempDir, "conjecture.db");
         ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
-        string testId = "nunit-e2e-fail-saves";
+        var testId = "nunit-e2e-fail-saves";
 
         using ExampleDatabase db = new(dbPath);
         await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
@@ -288,10 +288,10 @@ public sealed class NUnitAdapterE2ETests
     [Test]
     public async Task Database_SecondRun_ReplaysStoredBuffer()
     {
-        string dbPath = Path.Combine(tempDir, "conjecture.db");
+        var dbPath = Path.Combine(tempDir, "conjecture.db");
         ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
-        string testId = "nunit-e2e-replay";
-        bool replayInvoked = false;
+        var testId = "nunit-e2e-replay";
+        var replayInvoked = false;
 
         using ExampleDatabase db = new(dbPath);
         await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
@@ -308,9 +308,9 @@ public sealed class NUnitAdapterE2ETests
     [Test]
     public async Task Database_FixedProperty_RemovesStoredBuffer()
     {
-        string dbPath = Path.Combine(tempDir, "conjecture.db");
+        var dbPath = Path.Combine(tempDir, "conjecture.db");
         ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
-        string testId = "nunit-e2e-fix-clears";
+        var testId = "nunit-e2e-fix-clears";
 
         using ExampleDatabase db = new(dbPath);
         await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
@@ -327,15 +327,15 @@ public sealed class NUnitAdapterE2ETests
     {
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 42UL };
 
-        TestRunResult run1 = await TestRunner.Run(settings, data =>
+        var run1 = await TestRunner.Run(settings, data =>
         {
-            ulong v = data.NextInteger(0, 100);
+            var v = data.NextInteger(0, 100);
             if (v > 70) { throw new Exception("fail"); }
         });
 
-        TestRunResult run2 = await TestRunner.Run(settings, data =>
+        var run2 = await TestRunner.Run(settings, data =>
         {
-            ulong v = data.NextInteger(0, 100);
+            var v = data.NextInteger(0, 100);
             if (v > 70) { throw new Exception("fail"); }
         });
 
@@ -347,7 +347,7 @@ public sealed class NUnitAdapterE2ETests
     [Test]
     public async Task Settings_MaxExamples_IsRespected()
     {
-        int count = 0;
+        var count = 0;
         ConjectureSettings settings = new() { MaxExamples = 7, Seed = 1UL };
         await TestRunner.Run(settings, _ => count++);
 

@@ -12,8 +12,8 @@ internal sealed class EmailAddressStringStrategy : Strategy<string>
 
     internal override string Generate(ConjectureData data)
     {
-        string local = localPart.Generate(data);
-        string host = hostPart.Generate(data);
+        var local = localPart.Generate(data);
+        var host = hostPart.Generate(data);
         return local + "@" + host;
     }
 }

@@ -22,9 +22,9 @@ public sealed class AsyncPropertyE2ETests
     {
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.RunAsync(settings, async data =>
+        var result = await TestRunner.RunAsync(settings, async data =>
         {
-            int x = Strategy.Integers<int>(0, 100).Generate(data);
+            var x = Strategy.Integers<int>(0, 100).Generate(data);
             await Task.Yield();
             if (x < 0) { throw new Exception("impossible"); }
         });
@@ -39,7 +39,7 @@ public sealed class AsyncPropertyE2ETests
     {
         ConjectureSettings settings = new() { MaxExamples = 20, Seed = 2UL };
 
-        TestRunResult result = await TestRunner.RunAsync(settings, async _ => await Task.Yield());
+        var result = await TestRunner.RunAsync(settings, async _ => await Task.Yield());
 
         Assert.True(result.Passed);
         Assert.Null(result.Counterexample);
@@ -51,11 +51,11 @@ public sealed class AsyncPropertyE2ETests
     public async Task AsyncTask_FailingProperty_ShrinksToMinimalCounterexample()
     {
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, Database = false };
-        Strategy<int> strategy = Strategy.Integers<int>(0, 100);
+        var strategy = Strategy.Integers<int>(0, 100);
 
-        TestRunResult result = await TestRunner.RunAsync(settings, async data =>
+        var result = await TestRunner.RunAsync(settings, async data =>
         {
-            int v = strategy.Generate(data);
+            var v = strategy.Generate(data);
             await Task.Yield();
             if (v > 5) { throw new Exception("too large"); }
         });
@@ -64,8 +64,8 @@ public sealed class AsyncPropertyE2ETests
         Assert.NotNull(result.Counterexample);
         Assert.True(result.ShrinkCount > 0);
 
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        int shrunk = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunk = strategy.Generate(replay);
         Assert.Equal(6, shrunk);
     }
 
@@ -73,11 +73,11 @@ public sealed class AsyncPropertyE2ETests
     public async Task AsyncTask_FailingProperty_ShrunkCounterexampleStillFails()
     {
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 5UL, Database = false };
-        Strategy<int> strategy = Strategy.Integers<int>(0, 200);
+        var strategy = Strategy.Integers<int>(0, 200);
 
-        TestRunResult result = await TestRunner.RunAsync(settings, async data =>
+        var result = await TestRunner.RunAsync(settings, async data =>
         {
-            int v = strategy.Generate(data);
+            var v = strategy.Generate(data);
             await Task.Yield();
             if (v > 10) { throw new Exception("too large"); }
         });
@@ -85,8 +85,8 @@ public sealed class AsyncPropertyE2ETests
         Assert.False(result.Passed);
 
         // Replaying the shrunk counterexample must reproduce the failure.
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        int shrunk = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunk = strategy.Generate(replay);
         Assert.True(shrunk > 10, $"Shrunk value {shrunk} should still violate the property");
     }
 
@@ -97,24 +97,24 @@ public sealed class AsyncPropertyE2ETests
     {
         // Simulates PropertyTestCaseRunner running [Sample] delegates before
         // calling TestRunner.RunAsync, then merging counts via WithExtraExamples.
-        int explicitCount = 3;
+        var explicitCount = 3;
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 7UL };
 
         // Run explicit async examples (simulating [Sample] dispatch).
-        for (int i = 0; i < explicitCount; i++)
+        for (var i = 0; i < explicitCount; i++)
         {
             await Task.Yield(); // each [Sample] is invoked as an async call
         }
 
-        TestRunResult generated = await TestRunner.RunAsync(settings, async data =>
+        var generated = await TestRunner.RunAsync(settings, async data =>
         {
-            int v = Strategy.Integers<int>(0, 10).Generate(data);
+            var v = Strategy.Integers<int>(0, 10).Generate(data);
             await Task.Yield();
             if (v < 0) { throw new Exception("impossible"); }
         });
 
         Assert.True(generated.Passed);
-        TestRunResult combined = TestRunResult.WithExtraExamples(generated, explicitCount);
+        var combined = TestRunResult.WithExtraExamples(generated, explicitCount);
         Assert.Equal(13, combined.ExampleCount);
         Assert.True(combined.Passed);
     }
@@ -125,12 +125,12 @@ public sealed class AsyncPropertyE2ETests
         // If an explicit [Sample] fails, PropertyTestCaseRunner short-circuits before
         // calling TestRunner.RunAsync. We simulate by checking that a failing explicit
         // invocation is detected before the generation phase.
-        bool generationPhaseReached = false;
+        var generationPhaseReached = false;
 
         Exception? explicitFailure = null;
         try
         {
-            int badValue = -1;
+            var badValue = -1;
             await Task.Yield();
             if (badValue < 0) { throw new ArgumentOutOfRangeException(nameof(badValue)); }
         }
@@ -159,12 +159,12 @@ public sealed class AsyncPropertyE2ETests
     [Fact]
     public async Task AsyncTask_FromProvider_AllGeneratedValuesRespectStrategy()
     {
-        Strategy<int> strategy = new PositiveIntsProvider().Create();
+        var strategy = new PositiveIntsProvider().Create();
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 10UL };
 
-        TestRunResult result = await TestRunner.RunAsync(settings, async data =>
+        var result = await TestRunner.RunAsync(settings, async data =>
         {
-            int v = strategy.Generate(data);
+            var v = strategy.Generate(data);
             await Task.Yield();
             if (v <= 0) { throw new Exception($"Expected positive, got {v}"); }
             if (v > 50) { throw new Exception($"Out of bounds: {v}"); }
@@ -177,33 +177,33 @@ public sealed class AsyncPropertyE2ETests
     public async Task AsyncTask_FromProvider_FailingTest_ShrinksWithinStrategyBounds()
     {
         // PositiveIntsProvider generates [1, 50]; smallest failing value for v > 5 is 6.
-        Strategy<int> strategy = new PositiveIntsProvider().Create();
+        var strategy = new PositiveIntsProvider().Create();
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 20UL, Database = false };
 
-        TestRunResult result = await TestRunner.RunAsync(settings, async data =>
+        var result = await TestRunner.RunAsync(settings, async data =>
         {
-            int v = strategy.Generate(data);
+            var v = strategy.Generate(data);
             await Task.Yield();
             if (v > 5) { throw new Exception("too large"); }
         });
 
         Assert.False(result.Passed);
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        int shrunk = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunk = strategy.Generate(replay);
         Assert.Equal(6, shrunk);
     }
 
     [Fact]
     public async Task AsyncTask_MixedFromProviderAndInferred_BothWorkTogether()
     {
-        Strategy<int> fromProvider = new PositiveIntsProvider().Create();
-        Strategy<bool> inferred = Strategy.Booleans();
+        var fromProvider = new PositiveIntsProvider().Create();
+        var inferred = Strategy.Booleans();
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 40UL };
 
-        TestRunResult result = await TestRunner.RunAsync(settings, async data =>
+        var result = await TestRunner.RunAsync(settings, async data =>
         {
-            int v = fromProvider.Generate(data);
-            bool flag = inferred.Generate(data);
+            var v = fromProvider.Generate(data);
+            var flag = inferred.Generate(data);
             await Task.Yield();
             if (v <= 0) { throw new Exception($"Expected positive, got {v}"); }
             _ = flag; // consumed

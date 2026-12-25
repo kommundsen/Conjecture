@@ -18,11 +18,11 @@ public class LookaroundStrategyTests
     [Fact]
     public void Matching_PositiveLookaheadChain_GeneratesStringWithRequiredClasses()
     {
-        string pattern = @"(?=.*\d)(?=.*[a-z]).{8,}";
+        var pattern = @"(?=.*\d)(?=.*[a-z]).{8,}";
         DotNetRegex regex = new(pattern);
-        ulong seed = 1UL;
+        var seed = 1UL;
 
-        IReadOnlyList<string> samples = Strategy.Matching(pattern).WithSeed(seed).Sample(50);
+        var samples = Strategy.Matching(pattern).WithSeed(seed).Sample(50);
 
         Assert.All(samples, s =>
         {
@@ -38,11 +38,11 @@ public class LookaroundStrategyTests
     [Fact]
     public void Matching_NegativeLookaheadBeforeWordChars_NoSampleStartsWithDigit()
     {
-        string pattern = @"(?!\d)\w+";
+        var pattern = @"(?!\d)\w+";
         DotNetRegex regex = new(pattern);
-        ulong seed = 2UL;
+        var seed = 2UL;
 
-        IReadOnlyList<string> samples = Strategy.Matching(pattern).WithSeed(seed).Sample(50);
+        var samples = Strategy.Matching(pattern).WithSeed(seed).Sample(50);
 
         Assert.All(samples, s =>
         {
@@ -56,11 +56,11 @@ public class LookaroundStrategyTests
     [Fact]
     public void Matching_PositiveLookbehindAfterWhitespace_DoesNotThrowAndMatches()
     {
-        string pattern = @"(?<=\s)\w+";
+        var pattern = @"(?<=\s)\w+";
         DotNetRegex regex = new(pattern);
-        ulong seed = 3UL;
+        var seed = 3UL;
 
-        IReadOnlyList<string> samples = Strategy.Matching(pattern).WithSeed(seed).Sample(50);
+        var samples = Strategy.Matching(pattern).WithSeed(seed).Sample(50);
 
         Assert.All(samples, s => Assert.True(regex.IsMatch(s), s));
     }
@@ -70,11 +70,11 @@ public class LookaroundStrategyTests
     [Fact]
     public void Matching_NegativeLookbehindExcludingWhitespace_DoesNotFollowWhitespace()
     {
-        string pattern = @"(?<!\s)\w+";
+        var pattern = @"(?<!\s)\w+";
         DotNetRegex regex = new(pattern);
-        ulong seed = 4UL;
+        var seed = 4UL;
 
-        IReadOnlyList<string> samples = Strategy.Matching(pattern).WithSeed(seed).Sample(50);
+        var samples = Strategy.Matching(pattern).WithSeed(seed).Sample(50);
 
         Assert.All(samples, s => Assert.True(regex.IsMatch(s), s));
     }
@@ -84,11 +84,11 @@ public class LookaroundStrategyTests
     [Fact]
     public void Matching_NegativeLookaheadOverFullAlphabet_FallsBackToFilterAndCompletes()
     {
-        string pattern = @"(?![\s\S]).*";
+        var pattern = @"(?![\s\S]).*";
         DotNetRegex regex = new(pattern);
-        ulong seed = 5UL;
+        var seed = 5UL;
 
-        IReadOnlyList<string> samples = Strategy.Matching(pattern).WithSeed(seed).Sample(20);
+        var samples = Strategy.Matching(pattern).WithSeed(seed).Sample(20);
 
         Assert.All(samples, s => Assert.True(regex.IsMatch(s), s));
     }

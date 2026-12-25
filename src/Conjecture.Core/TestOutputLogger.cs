@@ -34,7 +34,7 @@ public sealed class TestOutputLogger(Action<string> writeLine, LogLevel minLevel
             return;
         }
 
-        string message = formatter(state, exception);
+        var message = formatter(state, exception);
         writeLine($"[{logLevel}] {message}");
     }
 

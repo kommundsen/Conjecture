@@ -18,12 +18,12 @@ public class ReportingQualityE2ETests
     [Fact]
     public async Task FailingProperty_WithShrinks_MessageContainsBothFalsifyingAndMinimalSections()
     {
-        Strategy<int> strategy = Strategy.Integers<int>(0, 1000);
+        var strategy = Strategy.Integers<int>(0, 1000);
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            int x = strategy.Generate(data);
+            var x = strategy.Generate(data);
             if (x > 5) { throw new Exception("too large"); }
         });
 
@@ -31,16 +31,16 @@ public class ReportingQualityE2ETests
         Assert.True(result.ShrinkCount > 0, $"Expected shrinks, got ShrinkCount={result.ShrinkCount}");
         Assert.NotNull(result.OriginalCounterexample);
 
-        ConjectureData shrunkReplay = ConjectureData.ForRecord(result.Counterexample!);
-        int shrunkValue = strategy.Generate(shrunkReplay);
+        var shrunkReplay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunkValue = strategy.Generate(shrunkReplay);
 
-        ConjectureData originalReplay = ConjectureData.ForRecord(result.OriginalCounterexample!);
-        int originalValue = strategy.Generate(originalReplay);
+        var originalReplay = ConjectureData.ForRecord(result.OriginalCounterexample!);
+        var originalValue = strategy.Generate(originalReplay);
 
         (string, object)[] originalParams = [("x", (object)originalValue)];
         (string, object)[] shrunkParams = [("x", (object)shrunkValue)];
 
-        string message = CounterexampleFormatter.Format(
+        var message = CounterexampleFormatter.Format(
             originalParams,
             shrunkParams,
             result.Seed!.Value,
@@ -57,18 +57,18 @@ public class ReportingQualityE2ETests
         // Min == value forces no shrinking possible.
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 2UL, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            ulong v = data.NextInteger(42, 42);
+            var v = data.NextInteger(42, 42);
             if (v == 42) { throw new Exception("always fails"); }
         });
 
         Assert.False(result.Passed);
 
         (string, object)[] shrunkParams = [("v", (object)42UL)];
-        (string, object)[] originalParams = shrunkParams;
+        var originalParams = shrunkParams;
 
-        string message = CounterexampleFormatter.Format(
+        var message = CounterexampleFormatter.Format(
             originalParams,
             shrunkParams,
             result.Seed!.Value,
@@ -84,21 +84,21 @@ public class ReportingQualityE2ETests
     [Fact]
     public async Task FailingProperty_StringValue_AppearsInQuotesInMessage()
     {
-        Strategy<string> strategy = Strategy.Strings(minLength: 3, maxLength: 5);
+        var strategy = Strategy.Strings(minLength: 3, maxLength: 5);
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 10UL, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            string s = strategy.Generate(data);
+            var s = strategy.Generate(data);
             if (s.Length >= 3) { throw new Exception("too long"); }
         });
 
         Assert.False(result.Passed);
 
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        string shrunkValue = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunkValue = strategy.Generate(replay);
 
-        string message = CounterexampleFormatter.Format(
+        var message = CounterexampleFormatter.Format(
             [("s", (object)shrunkValue)],
             seed: result.Seed!.Value,
             exampleCount: result.ExampleCount,
@@ -112,21 +112,21 @@ public class ReportingQualityE2ETests
     [Fact]
     public async Task FailingProperty_ListValue_AppearsInBracketsInMessage()
     {
-        Strategy<List<int>> strategy = Strategy.Lists(Strategy.Integers<int>(0, 5), minSize: 2, maxSize: 4);
+        var strategy = Strategy.Lists(Strategy.Integers<int>(0, 5), minSize: 2, maxSize: 4);
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 20UL, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            List<int> xs = strategy.Generate(data);
+            var xs = strategy.Generate(data);
             if (xs.Count >= 2) { throw new Exception("too many"); }
         });
 
         Assert.False(result.Passed);
 
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        List<int> shrunkValue = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunkValue = strategy.Generate(replay);
 
-        string message = CounterexampleFormatter.Format(
+        var message = CounterexampleFormatter.Format(
             [("xs", (object)shrunkValue)],
             seed: result.Seed!.Value,
             exampleCount: result.ExampleCount,
@@ -144,11 +144,11 @@ public class ReportingQualityE2ETests
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 30UL, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, _ => throw new Exception("always fails"));
+        var result = await TestRunner.Run(settings, _ => throw new Exception("always fails"));
 
         Assert.False(result.Passed);
 
-        string trimmed = StackTraceTrimmer.Trim(result.FailureStackTrace);
+        var trimmed = StackTraceTrimmer.Trim(result.FailureStackTrace);
 
         Assert.DoesNotContain("Conjecture.Core.Internal", trimmed);
         Assert.DoesNotContain("Conjecture.Xunit.V3.Internal", trimmed);
@@ -159,7 +159,7 @@ public class ReportingQualityE2ETests
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 31UL, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, _ => UserFail());
+        var result = await TestRunner.Run(settings, _ => UserFail());
 
         Assert.False(result.Passed);
 
@@ -175,18 +175,18 @@ public class ReportingQualityE2ETests
     public async Task FailingProperty_SeedInMessage_ReproducesSameCounterexample()
     {
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 40UL, Database = false };
-        Strategy<int> strategy = Strategy.Integers<int>(0, 1000);
+        var strategy = Strategy.Integers<int>(0, 1000);
 
-        TestRunResult result1 = await TestRunner.Run(settings, data =>
+        var result1 = await TestRunner.Run(settings, data =>
         {
-            int x = strategy.Generate(data);
+            var x = strategy.Generate(data);
             if (x > 42) { throw new Exception("fail"); }
         });
 
         Assert.False(result1.Passed);
-        ulong seed = result1.Seed!.Value;
+        var seed = result1.Seed!.Value;
 
-        string message = CounterexampleFormatter.Format(
+        var message = CounterexampleFormatter.Format(
             [("x", (object)6)],
             seed: seed,
             exampleCount: result1.ExampleCount,
@@ -196,16 +196,16 @@ public class ReportingQualityE2ETests
 
         // Running again with the extracted seed must reproduce the same shrunk counterexample.
         ConjectureSettings reproSettings = new() { MaxExamples = 100, Seed = seed, Database = false };
-        TestRunResult result2 = await TestRunner.Run(reproSettings, data =>
+        var result2 = await TestRunner.Run(reproSettings, data =>
         {
-            int x = strategy.Generate(data);
+            var x = strategy.Generate(data);
             if (x > 42) { throw new Exception("fail"); }
         });
 
         Assert.False(result2.Passed);
         Assert.Equal(result1.Counterexample!.Count, result2.Counterexample!.Count);
 
-        for (int i = 0; i < result1.Counterexample.Count; i++)
+        for (var i = 0; i < result1.Counterexample.Count; i++)
         {
             Assert.Equal(result1.Counterexample[i].Value, result2.Counterexample[i].Value);
         }
@@ -217,9 +217,9 @@ public class ReportingQualityE2ETests
         const ulong testSeed = 0xA7F3B2E1UL;
         ConjectureSettings settings = new() { MaxExamples = 5, Seed = testSeed, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, _ => throw new Exception("always fails"));
+        var result = await TestRunner.Run(settings, _ => throw new Exception("always fails"));
 
-        string message = CounterexampleFormatter.Format(
+        var message = CounterexampleFormatter.Format(
             [("x", (object)1)],
             seed: result.Seed!.Value,
             exampleCount: result.ExampleCount,

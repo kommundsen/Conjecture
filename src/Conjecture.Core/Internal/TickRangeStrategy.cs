@@ -7,8 +7,8 @@ internal abstract class TickRangeStrategy<T>(long minTicks, long maxTicks) : Str
 {
     internal sealed override T Generate(ConjectureData data)
     {
-        ulong rangeMinus1 = unchecked((ulong)(maxTicks - minTicks));
-        ulong raw = data.NextInteger(0UL, rangeMinus1);
+        var rangeMinus1 = unchecked((ulong)(maxTicks - minTicks));
+        var raw = data.NextInteger(0UL, rangeMinus1);
         return FromTicks(minTicks + (long)raw);
     }
 

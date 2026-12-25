@@ -16,7 +16,7 @@ public class TimeProviderArbitraryTests
     [Fact]
     public void Create_ReturnsNonNullStrategy()
     {
-        Strategy<TimeProvider> strategy = TimeProviderArbitrary.Create();
+        var strategy = TimeProviderArbitrary.Create();
 
         Assert.NotNull(strategy);
     }
@@ -24,9 +24,9 @@ public class TimeProviderArbitraryTests
     [Fact]
     public void Create_ReturnedStrategy_GeneratesFakeTimeProvider()
     {
-        Strategy<TimeProvider> strategy = TimeProviderArbitrary.Create();
+        var strategy = TimeProviderArbitrary.Create();
 
-        TimeProvider generated = strategy.WithSeed(1UL).Sample();
+        var generated = strategy.WithSeed(1UL).Sample();
 
         Assert.IsType<FakeTimeProvider>(generated);
     }
@@ -34,8 +34,8 @@ public class TimeProviderArbitraryTests
     [Property(MaxExamples = 20, Seed = 1UL)]
     public void Property_AutoInjects_TimeProvider_AsFakeTimeProvider(TimeProvider provider)
     {
-        DateTimeOffset start = provider.GetUtcNow();
-        FakeTimeProvider fake = Assert.IsType<FakeTimeProvider>(provider);
+        var start = provider.GetUtcNow();
+        var fake = Assert.IsType<FakeTimeProvider>(provider);
 
         fake.Advance(TimeSpan.FromSeconds(1));
 
@@ -47,7 +47,7 @@ public class TimeProviderArbitraryTests
     [Property(MaxExamples = 10, Seed = 2UL)]
     public void Property_EachInvocation_ReceivesFreshFakeTimeProvider(TimeProvider provider)
     {
-        FakeTimeProvider fake = Assert.IsType<FakeTimeProvider>(provider);
+        var fake = Assert.IsType<FakeTimeProvider>(provider);
 
         Assert.DoesNotContain(fake, SeenInstances);
 

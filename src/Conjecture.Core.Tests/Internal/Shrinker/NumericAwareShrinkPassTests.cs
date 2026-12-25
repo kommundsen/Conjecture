@@ -21,7 +21,7 @@ public class NumericAwareShrinkPassTests
     private static IReadOnlyList<IRNode> StringToNodes(string s)
     {
         List<IRNode> nodes = [Len((ulong)s.Length)];
-        foreach (char c in s)
+        foreach (var c in s)
         {
             nodes.Add(Ch(c));
         }
@@ -31,7 +31,7 @@ public class NumericAwareShrinkPassTests
     private static string NodesToString(IReadOnlyList<IRNode> nodes)
     {
         System.Text.StringBuilder sb = new();
-        foreach (IRNode n in nodes)
+        foreach (var n in nodes)
         {
             if (n.Kind == IRNodeKind.StringChar)
             {
@@ -49,12 +49,12 @@ public class NumericAwareShrinkPassTests
         // "item9847" — trailing digits should be minimized toward 0
         // Interesting as long as there are any trailing digits (the non-digit prefix
         // "item" stays put, only the numeric run is reduced).
-        IReadOnlyList<IRNode> nodes = StringToNodes("item9847");
+        var nodes = StringToNodes("item9847");
         static Status HasTrailingDigits(IReadOnlyList<IRNode> ns)
         {
-            string s = "";
+            var s = "";
             System.Text.StringBuilder sb = new();
-            foreach (IRNode n in ns)
+            foreach (var n in ns)
             {
                 if (n.Kind == IRNodeKind.StringChar)
                 {
@@ -65,12 +65,12 @@ public class NumericAwareShrinkPassTests
             // interesting as long as the string contains trailing digits
             return s.Length > 0 && char.IsDigit(s[^1]) ? Status.Interesting : Status.Valid;
         }
-        ShrinkState state = MakeState(nodes, HasTrailingDigits);
+        var state = MakeState(nodes, HasTrailingDigits);
         NumericAwareShrinkPass pass = new();
 
         while (await pass.TryReduce(state)) { }
 
-        string result = NodesToString(state.Nodes);
+        var result = NodesToString(state.Nodes);
         Assert.EndsWith("0", result);
         // The non-digit prefix should be preserved
         Assert.StartsWith("item", result);
@@ -82,27 +82,27 @@ public class NumericAwareShrinkPassTests
     public async Task TryReduce_LeadingZeroNumericSegment_ShrinksToSingleZero()
     {
         // "log_007_event" — leading zeros should be stripped, 007 → 0
-        IReadOnlyList<IRNode> nodes = StringToNodes("log_007_event");
+        var nodes = StringToNodes("log_007_event");
         static Status HasNumericRun(IReadOnlyList<IRNode> ns)
         {
             System.Text.StringBuilder sb = new();
-            foreach (IRNode n in ns)
+            foreach (var n in ns)
             {
                 if (n.Kind == IRNodeKind.StringChar)
                 {
                     sb.Append((char)n.Value);
                 }
             }
-            string s = sb.ToString();
+            var s = sb.ToString();
             // interesting as long as the numeric segment is present (any digits between underscores)
             return s.Contains('_') && s.Length >= 5 ? Status.Interesting : Status.Valid;
         }
-        ShrinkState state = MakeState(nodes, HasNumericRun);
+        var state = MakeState(nodes, HasNumericRun);
         NumericAwareShrinkPass pass = new();
 
         while (await pass.TryReduce(state)) { }
 
-        string result = NodesToString(state.Nodes);
+        var result = NodesToString(state.Nodes);
         // 007 should shrink to 0, not 000 — no leading zeros in shrunken output
         Assert.DoesNotContain("007", result);
         Assert.DoesNotContain("00", result);
@@ -112,27 +112,27 @@ public class NumericAwareShrinkPassTests
     public async Task TryReduce_NumericSegmentWithLeadingZeros_ProducesMinimalZero()
     {
         // Predicate specifically accepts only when numeric run is "0" (no leading zeros).
-        IReadOnlyList<IRNode> nodes = StringToNodes("log_007_event");
+        var nodes = StringToNodes("log_007_event");
         static Status AcceptsOnlySingleZeroRun(IReadOnlyList<IRNode> ns)
         {
             System.Text.StringBuilder sb = new();
-            foreach (IRNode n in ns)
+            foreach (var n in ns)
             {
                 if (n.Kind == IRNodeKind.StringChar)
                 {
                     sb.Append((char)n.Value);
                 }
             }
-            string s = sb.ToString();
+            var s = sb.ToString();
             return s.Contains("_0_") ? Status.Interesting : Status.Valid;
         }
-        ShrinkState state = MakeState(nodes, AcceptsOnlySingleZeroRun);
+        var state = MakeState(nodes, AcceptsOnlySingleZeroRun);
         NumericAwareShrinkPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
-        string result = NodesToString(state.Nodes);
+        var result = NodesToString(state.Nodes);
         Assert.Contains("_0_", result);
     }
 
@@ -141,12 +141,12 @@ public class NumericAwareShrinkPassTests
     [Fact]
     public async Task TryReduce_NoDigitsInString_ReturnsFalse()
     {
-        IReadOnlyList<IRNode> nodes = StringToNodes("no_numbers_here");
+        var nodes = StringToNodes("no_numbers_here");
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         NumericAwareShrinkPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
     }
@@ -154,9 +154,9 @@ public class NumericAwareShrinkPassTests
     [Fact]
     public async Task TryReduce_NoDigitsInString_LeavesNodesUnchanged()
     {
-        IReadOnlyList<IRNode> nodes = StringToNodes("no_numbers_here");
+        var nodes = StringToNodes("no_numbers_here");
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         NumericAwareShrinkPass pass = new();
 
         await pass.TryReduce(state);
@@ -171,10 +171,10 @@ public class NumericAwareShrinkPassTests
     {
         // "v2_patch9" — both "2" and "9" should be reducible
         // Predicate: interesting as long as the string still contains digits
-        IReadOnlyList<IRNode> nodes = StringToNodes("v2_patch9");
+        var nodes = StringToNodes("v2_patch9");
         static Status ContainsAnyDigit(IReadOnlyList<IRNode> ns)
         {
-            foreach (IRNode n in ns)
+            foreach (var n in ns)
             {
                 if (n.Kind == IRNodeKind.StringChar && char.IsDigit((char)n.Value))
                 {
@@ -183,12 +183,12 @@ public class NumericAwareShrinkPassTests
             }
             return Status.Valid;
         }
-        ShrinkState state = MakeState(nodes, ContainsAnyDigit);
+        var state = MakeState(nodes, ContainsAnyDigit);
         NumericAwareShrinkPass pass = new();
 
         while (await pass.TryReduce(state)) { }
 
-        string result = NodesToString(state.Nodes);
+        var result = NodesToString(state.Nodes);
         // Both numeric segments must have been minimized; "2" and "9" should become "0"
         Assert.DoesNotContain("2", result);
         Assert.DoesNotContain("9", result);
@@ -198,27 +198,27 @@ public class NumericAwareShrinkPassTests
     public async Task TryReduce_MultipleNumericSegments_AllReducedToZero()
     {
         // "v2_patch9" fully shrunken: "v0_patch0"
-        IReadOnlyList<IRNode> nodes = StringToNodes("v2_patch9");
+        var nodes = StringToNodes("v2_patch9");
         static Status AcceptsWhenBothZero(IReadOnlyList<IRNode> ns)
         {
             System.Text.StringBuilder sb = new();
-            foreach (IRNode n in ns)
+            foreach (var n in ns)
             {
                 if (n.Kind == IRNodeKind.StringChar)
                 {
                     sb.Append((char)n.Value);
                 }
             }
-            string s = sb.ToString();
+            var s = sb.ToString();
             // accept as long as there are digits (so shrink can proceed)
             return s.Contains("v") && s.Contains("_patch") ? Status.Interesting : Status.Valid;
         }
-        ShrinkState state = MakeState(nodes, AcceptsWhenBothZero);
+        var state = MakeState(nodes, AcceptsWhenBothZero);
         NumericAwareShrinkPass pass = new();
 
         while (await pass.TryReduce(state)) { }
 
-        string result = NodesToString(state.Nodes);
+        var result = NodesToString(state.Nodes);
         Assert.Equal("v0_patch0", result);
     }
 
@@ -228,12 +228,12 @@ public class NumericAwareShrinkPassTests
     public async Task TryReduce_SingleDigitAlreadyZero_ReturnsFalse()
     {
         // "item0" — the single digit is already 0, nothing to reduce
-        IReadOnlyList<IRNode> nodes = StringToNodes("item0");
+        var nodes = StringToNodes("item0");
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         NumericAwareShrinkPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
     }
@@ -241,9 +241,9 @@ public class NumericAwareShrinkPassTests
     [Fact]
     public async Task TryReduce_SingleDigitAlreadyZero_LeavesNodesUnchanged()
     {
-        IReadOnlyList<IRNode> nodes = StringToNodes("item0");
+        var nodes = StringToNodes("item0");
         static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         NumericAwareShrinkPass pass = new();
 
         await pass.TryReduce(state);
@@ -256,11 +256,11 @@ public class NumericAwareShrinkPassTests
     [Fact]
     public void PassRegistration_TwelvePassTypes_ArePresent()
     {
-        System.Reflection.FieldInfo? field = typeof(Core.Internal.Shrinker)
+        var field = typeof(Core.Internal.Shrinker)
             .GetField("PassTiers", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
         Assert.NotNull(field);
-        IShrinkPass[][] tiers = (IShrinkPass[][])field!.GetValue(null)!;
-        List<IShrinkPass> all = tiers.SelectMany(t => t).ToList();
+        var tiers = (IShrinkPass[][])field!.GetValue(null)!;
+        var all = tiers.SelectMany(t => t).ToList();
 
         Assert.Equal(12, all.Count);
         Assert.Contains(all, p => p is NumericAwareShrinkPass);

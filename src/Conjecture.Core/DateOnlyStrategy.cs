@@ -23,8 +23,8 @@ internal sealed class DateOnlyStrategy : Strategy<DateOnly>
 
     internal override DateOnly Generate(ConjectureData data)
     {
-        ulong rangeMinus1 = (ulong)(max.DayNumber - min.DayNumber);
-        ulong raw = data.NextInteger(0UL, rangeMinus1);
+        var rangeMinus1 = (ulong)(max.DayNumber - min.DayNumber);
+        var raw = data.NextInteger(0UL, rangeMinus1);
         return DateOnly.FromDayNumber(min.DayNumber + (int)raw);
     }
 }

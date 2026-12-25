@@ -22,7 +22,7 @@ public class TargetingSelfTests
         const ulong seed = 99UL;
         const int maxExamples = 100;
         const double targetingProportion = 0.5;
-        int generationBudget = Math.Max(1, (int)(maxExamples * (1.0 - targetingProportion)));
+        var generationBudget = Math.Max(1, (int)(maxExamples * (1.0 - targetingProportion)));
 
         // Run generation-only phase with same seed and same generation budget to capture baseline.
         double generationBest = 0;
@@ -35,7 +35,7 @@ public class TargetingSelfTests
         };
         await TestRunner.Run(genSettings, data =>
         {
-            List<int> xs = ListStrategy.Generate(data);
+            var xs = ListStrategy.Generate(data);
             if (xs.Count > generationBest)
             {
                 generationBest = xs.Count;
@@ -50,16 +50,16 @@ public class TargetingSelfTests
             TargetingProportion = targetingProportion,
             Database = false,
         };
-        TestRunResult result = await TestRunner.Run(targetSettings, data =>
+        var result = await TestRunner.Run(targetSettings, data =>
         {
-            List<int> xs = ListStrategy.Generate(data);
+            var xs = ListStrategy.Generate(data);
             Target.Maximize(xs.Count);
         });
 
         Assert.True(result.Passed);
-        IReadOnlyDictionary<string, double> scores = result.TargetingScores!;
+        var scores = result.TargetingScores!;
         Assert.NotNull(scores);
-        double targetedScore = scores[scores.Keys.Single()];
+        var targetedScore = scores[scores.Keys.Single()];
         Assert.True(targetedScore >= generationBest,
             $"Targeting score {targetedScore} regressed below generation best {generationBest}");
     }
@@ -75,9 +75,9 @@ public class TargetingSelfTests
             TargetingProportion = 0.5,
             Database = false,
         };
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            List<int> xs = ListStrategy.Generate(data);
+            var xs = ListStrategy.Generate(data);
             Target.Maximize(xs.Count);
         });
 
@@ -97,16 +97,16 @@ public class TargetingSelfTests
             TargetingProportion = 0.5,
             Database = false,
         };
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            List<int> xs = ListStrategy.Generate(data);
+            var xs = ListStrategy.Generate(data);
             Target.Maximize(xs.Count);
         });
 
         Assert.True(result.Passed);
-        IReadOnlyDictionary<string, double> scores = result.TargetingScores!;
+        var scores = result.TargetingScores!;
         Assert.NotNull(scores);
-        foreach (KeyValuePair<string, double> kvp in scores)
+        foreach (var kvp in scores)
         {
             Assert.True(double.IsFinite(kvp.Value),
                 $"Score for label '{kvp.Key}' is not finite: {kvp.Value}");

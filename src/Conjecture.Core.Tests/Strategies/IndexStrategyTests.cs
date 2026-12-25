@@ -14,12 +14,12 @@ public class IndexStrategyTests
     [Fact]
     public void Indices_ReturnsValuesWithinMaxValue()
     {
-        Strategy<Index> strategy = Strategy.Indices();
-        ConjectureData data = MakeData();
+        var strategy = Strategy.Indices();
+        var data = MakeData();
 
-        for (int i = 0; i < 200; i++)
+        for (var i = 0; i < 200; i++)
         {
-            Index index = strategy.Generate(data);
+            var index = strategy.Generate(data);
             Assert.True(index.Value >= 0, $"Expected Value >= 0 but got {index.Value}");
             Assert.True(index.Value <= 100, $"Expected Value <= 100 but got {index.Value}");
         }
@@ -28,14 +28,14 @@ public class IndexStrategyTests
     [Fact]
     public void Indices_FromEndBranchReachable()
     {
-        Strategy<Index> strategy = Strategy.Indices();
-        ConjectureData data = MakeData();
-        bool seenFromEnd = false;
-        bool seenFromStart = false;
+        var strategy = Strategy.Indices();
+        var data = MakeData();
+        var seenFromEnd = false;
+        var seenFromStart = false;
 
-        for (int i = 0; i < 500; i++)
+        for (var i = 0; i < 500; i++)
         {
-            Index index = strategy.Generate(data);
+            var index = strategy.Generate(data);
             if (index.IsFromEnd)
             {
                 seenFromEnd = true;
@@ -58,18 +58,18 @@ public class IndexStrategyTests
     [Fact]
     public async Task Indices_ShrinksTowardZero()
     {
-        Strategy<Index> strategy = Strategy.Indices();
+        var strategy = Strategy.Indices();
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            Index index = strategy.Generate(data);
+            var index = strategy.Generate(data);
             throw new Exception($"always fails: {index}");
         });
 
         Assert.False(result.Passed);
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        Index shrunk = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunk = strategy.Generate(replay);
         Assert.Equal(0, shrunk.Value);
         Assert.False(shrunk.IsFromEnd);
     }
@@ -77,12 +77,12 @@ public class IndexStrategyTests
     [Fact]
     public void Indices_RespectsCustomMaxValue()
     {
-        Strategy<Index> strategy = Strategy.Indices(10);
-        ConjectureData data = MakeData();
+        var strategy = Strategy.Indices(10);
+        var data = MakeData();
 
-        for (int i = 0; i < 200; i++)
+        for (var i = 0; i < 200; i++)
         {
-            Index index = strategy.Generate(data);
+            var index = strategy.Generate(data);
             Assert.True(index.Value <= 10, $"Expected Value <= 10 but got {index.Value}");
         }
     }

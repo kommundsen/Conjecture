@@ -42,20 +42,20 @@ internal sealed class CJ0050CodeFix : CodeFixProvider
         Diagnostic diagnostic,
         CancellationToken cancellationToken)
     {
-        SyntaxNode? root = await document.GetSyntaxRootAsync(cancellationToken);
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root is null)
         {
             return document;
         }
 
-        if (!diagnostic.Properties.TryGetValue(CJ0050Analyzer.PropertyNameKey, out string? propertyName) ||
+        if (!diagnostic.Properties.TryGetValue(CJ0050Analyzer.PropertyNameKey, out var propertyName) ||
             propertyName is null)
         {
             return document;
         }
 
-        SyntaxNode? diagNode = root.FindNode(diagnostic.Location.SourceSpan);
-        InvocationExpressionSyntax? invocation = diagNode as InvocationExpressionSyntax
+        var diagNode = root.FindNode(diagnostic.Location.SourceSpan);
+        var invocation = diagNode as InvocationExpressionSyntax
             ?? diagNode?.FirstAncestorOrSelf<InvocationExpressionSyntax>();
 
         if (invocation is null)
@@ -68,14 +68,14 @@ internal sealed class CJ0050CodeFix : CodeFixProvider
             return document;
         }
 
-        MemberAccessExpressionSyntax replacement = SyntaxFactory
+        var replacement = SyntaxFactory
             .MemberAccessExpression(
                 SyntaxKind.SimpleMemberAccessExpression,
                 memberAccess.Expression,
                 SyntaxFactory.IdentifierName(propertyName))
             .WithTriviaFrom(invocation);
 
-        SyntaxNode newRoot = root.ReplaceNode(invocation, replacement);
+        var newRoot = root.ReplaceNode(invocation, replacement);
         return document.WithSyntaxRoot(newRoot);
     }
 }

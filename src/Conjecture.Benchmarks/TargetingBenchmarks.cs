@@ -40,7 +40,7 @@ public class TargetingBenchmarks
     {
         await TestRunner.Run(settings, data =>
         {
-            int n = intStrategy.Generate(data);
+            var n = intStrategy.Generate(data);
             Target.Maximize(n);
         });
     }
@@ -51,9 +51,9 @@ public class TargetingBenchmarks
     {
         await TestRunner.Run(settings, data =>
         {
-            int a = intStrategy.Generate(data);
-            int b = intStrategy.Generate(data);
-            int c = intStrategy.Generate(data);
+            var a = intStrategy.Generate(data);
+            var b = intStrategy.Generate(data);
+            var c = intStrategy.Generate(data);
             Target.Maximize(a, "a");
             Target.Maximize(b, "b");
             Target.Maximize(c, "c");
@@ -89,7 +89,7 @@ public class HillClimberBenchmarks
             singleNode, 50.0, "val",
             static nodes =>
             {
-                double score = (double)nodes[0].Value;
+                var score = (double)nodes[0].Value;
                 return Task.FromResult<(Status, IReadOnlyDictionary<string, double>)>(
                     (Status.Valid, new Dictionary<string, double> { ["val"] = score }));
             },
@@ -101,7 +101,7 @@ public class HillClimberBenchmarks
     public async Task HillClimber_ManyNodes()
     {
         double initialScore = 0;
-        foreach (IRNode node in manyNodes)
+        foreach (var node in manyNodes)
         {
             initialScore += (double)node.Value;
         }
@@ -111,7 +111,7 @@ public class HillClimberBenchmarks
             static nodes =>
             {
                 double score = 0;
-                foreach (IRNode node in nodes)
+                foreach (var node in nodes)
                 {
                     score += (double)node.Value;
                 }
@@ -144,7 +144,7 @@ public class RecursiveGenerationBenchmarks
     public void Setup()
     {
         rng = new SplittableRandom(42UL);
-        Strategy<Expr> baseCase = Strategy.Integers<int>(0, 100).Select(n => (Expr)new Literal(n));
+        var baseCase = Strategy.Integers<int>(0, 100).Select(n => (Expr)new Literal(n));
         exprDepth5 = Strategy.Recursive<Expr>(
             baseCase,
             self => Strategy.OneOf(
@@ -165,7 +165,7 @@ public class RecursiveGenerationBenchmarks
     [Benchmark(Baseline = true)]
     public object RecursiveGeneration_Depth5()
     {
-        ConjectureData data = ConjectureData.ForGeneration(rng.Split());
+        var data = ConjectureData.ForGeneration(rng.Split());
         return exprDepth5.Generate(data);
     }
 
@@ -173,7 +173,7 @@ public class RecursiveGenerationBenchmarks
     [Benchmark]
     public object RecursiveGeneration_Depth10()
     {
-        ConjectureData data = ConjectureData.ForGeneration(rng.Split());
+        var data = ConjectureData.ForGeneration(rng.Split());
         return exprDepth10.Generate(data);
     }
 }

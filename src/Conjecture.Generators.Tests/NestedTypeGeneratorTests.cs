@@ -17,7 +17,7 @@ public sealed class NestedTypeGeneratorTests
     [Fact]
     public void StringMember_EmitsGenStrings()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record W(string Name);",
             "W.g.cs");
         Assert.Contains("Strategy.Strings()", text);
@@ -26,7 +26,7 @@ public sealed class NestedTypeGeneratorTests
     [Fact]
     public void BoolMember_EmitsGenBooleans()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record W(bool Flag);",
             "W.g.cs");
         Assert.Contains("Strategy.Booleans()", text);
@@ -35,7 +35,7 @@ public sealed class NestedTypeGeneratorTests
     [Fact]
     public void LongMember_EmitsGenIntegersLong()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record W(long Value);",
             "W.g.cs");
         Assert.Contains("Strategy.Integers<long>()", text);
@@ -44,7 +44,7 @@ public sealed class NestedTypeGeneratorTests
     [Fact]
     public void ByteMember_EmitsGenIntegersByte()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record W(byte Value);",
             "W.g.cs");
         Assert.Contains("Strategy.Integers<byte>()", text);
@@ -53,7 +53,7 @@ public sealed class NestedTypeGeneratorTests
     [Fact]
     public void FloatMember_EmitsGenFloats()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record W(float Value);",
             "W.g.cs");
         Assert.Contains("Strategy.Floats()", text);
@@ -62,7 +62,7 @@ public sealed class NestedTypeGeneratorTests
     [Fact]
     public void DoubleMember_EmitsGenDoubles()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record W(double Value);",
             "W.g.cs");
         Assert.Contains("Strategy.Doubles()", text);
@@ -73,7 +73,7 @@ public sealed class NestedTypeGeneratorTests
     [Fact]
     public void ListOfIntMember_EmitsGenListsWithInnerIntStrategy()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; using System.Collections.Generic; namespace MyApp; [Arbitrary] public partial record W(List<int> Items);",
             "W.g.cs");
         Assert.Contains("Strategy.Lists(", text);
@@ -85,7 +85,7 @@ public sealed class NestedTypeGeneratorTests
     [Fact]
     public void EnumMember_EmitsGenEnums()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; public enum Color { Red, Green, Blue } [Arbitrary] public partial record W(Color C);",
             "W.g.cs");
         Assert.Contains("Strategy.Enums<", text);
@@ -97,7 +97,7 @@ public sealed class NestedTypeGeneratorTests
     [Fact]
     public void NullableIntMember_EmitsGenNullableWithInnerIntStrategy()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record W(int? Value);",
             "W.g.cs");
         Assert.Contains("Strategy.Nullable<int>(", text);
@@ -109,14 +109,14 @@ public sealed class NestedTypeGeneratorTests
     [Fact]
     public void MemberTypeIsArbitraryAnnotated_EmitsArbitraryProviderReference()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public partial record Address(string Street);
             [Arbitrary] public partial record Person(Address Home);
             """;
 
-        string text = GetGeneratedText(source, "Person.g.cs");
+        var text = GetGeneratedText(source, "Person.g.cs");
         Assert.Contains("AddressArbitrary", text);
         Assert.Contains(".Create()", text);
     }
@@ -124,15 +124,15 @@ public sealed class NestedTypeGeneratorTests
     [Fact]
     public void MemberTypeIsArbitraryAnnotated_OutputCompilationHasNoErrors()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public partial record Address(string Street);
             [Arbitrary] public partial record Person(Address Home);
             """;
 
-        (_, Compilation output, _) = RunGenerator(source);
-        IEnumerable<Diagnostic> errors = output.GetDiagnostics()
+        (_, var output, _) = RunGenerator(source);
+        var errors = output.GetDiagnostics()
             .Where(d => d.Severity == DiagnosticSeverity.Error);
         Assert.Empty(errors);
     }
@@ -142,7 +142,7 @@ public sealed class NestedTypeGeneratorTests
     [Fact]
     public void TypeInDeeplyNestedNamespace_GeneratedCodeUsesFullyQualifiedName()
     {
-        string text = GetGeneratedText(
+        var text = GetGeneratedText(
             "using Conjecture.Core; namespace MyApp.Models.Domain; [Arbitrary] public partial record Point(int X);",
             "Point.g.cs");
         Assert.Contains("MyApp.Models.Domain.Point", text);
@@ -153,29 +153,29 @@ public sealed class NestedTypeGeneratorTests
     [Fact]
     public void UnsupportedMemberType_EmitsCon202Diagnostic()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             public class Custom {}
             [Arbitrary] public partial record W(Custom Item);
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
+        var diagnostics = GetGeneratorDiagnostics(source);
         Assert.Contains(diagnostics, d => d.Id == "CON202");
     }
 
     [Fact]
     public void UnsupportedMemberType_Con202IsWarning()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             public class Custom {}
             [Arbitrary] public partial record W(Custom Item);
             """;
 
-        ImmutableArray<Diagnostic> diagnostics = GetGeneratorDiagnostics(source);
-        Diagnostic? con202 = diagnostics.FirstOrDefault(d => d.Id == "CON202");
+        var diagnostics = GetGeneratorDiagnostics(source);
+        var con202 = diagnostics.FirstOrDefault(d => d.Id == "CON202");
         Assert.NotNull(con202);
         Assert.Equal(DiagnosticSeverity.Warning, con202.Severity);
     }
@@ -184,8 +184,8 @@ public sealed class NestedTypeGeneratorTests
 
     private static string GetGeneratedText(string source, string fileName)
     {
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(source);
-        SyntaxTree? tree = trees.FirstOrDefault(
+        (var trees, _, _) = RunGenerator(source);
+        var tree = trees.FirstOrDefault(
             t => t.FilePath.EndsWith(fileName, StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(tree);
         return tree.GetText().ToString();
@@ -193,14 +193,14 @@ public sealed class NestedTypeGeneratorTests
 
     private static ImmutableArray<Diagnostic> GetGeneratorDiagnostics(string source)
     {
-        (_, _, ImmutableArray<Diagnostic> diagnostics) = RunGenerator(source);
+        (_, _, var diagnostics) = RunGenerator(source);
         return diagnostics;
     }
 
     private static (ImmutableArray<SyntaxTree> GeneratedTrees, Compilation Output, ImmutableArray<Diagnostic> GeneratorDiagnostics) RunGenerator(string source)
     {
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
-        CSharpCompilation inputCompilation = CSharpCompilation.Create(
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var inputCompilation = CSharpCompilation.Create(
             assemblyName: "TestAssembly",
             syntaxTrees: [CSharpSyntaxTree.ParseText(source)],
             references:
@@ -215,7 +215,7 @@ public sealed class NestedTypeGeneratorTests
                 nullableContextOptions: NullableContextOptions.Enable));
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
-        GeneratorDriverRunResult result = driver.RunGenerators(inputCompilation).GetRunResult();
+        var result = driver.RunGenerators(inputCompilation).GetRunResult();
 
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);
         return (result.GeneratedTrees, outputCompilation, result.Diagnostics);

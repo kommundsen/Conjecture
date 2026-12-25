@@ -20,10 +20,10 @@ public class ZeroBlocksPassTests
     {
         // Node with value 42, min 0 — zeroing to min should succeed.
         IRNode[] nodes = [IRNode.ForInteger(42, 0, 100)];
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         ZeroBlocksPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.Equal(0UL, state.Nodes[0].Value);
@@ -34,10 +34,10 @@ public class ZeroBlocksPassTests
     {
         // Node already at minimum — nothing to zero, no progress.
         IRNode[] nodes = [IRNode.ForInteger(0, 0, 100)];
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         ZeroBlocksPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
         Assert.Equal(0UL, state.Nodes[0].Value);
@@ -50,10 +50,10 @@ public class ZeroBlocksPassTests
         IRNode[] nodes = [IRNode.ForInteger(99, 0, 100)];
         static Status OnlyOriginal(IReadOnlyList<IRNode> ns) =>
             ns[0].Value == 99 ? Status.Interesting : Status.Valid;
-        ShrinkState state = MakeState(nodes, OnlyOriginal);
+        var state = MakeState(nodes, OnlyOriginal);
         ZeroBlocksPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
         Assert.Equal(99UL, state.Nodes[0].Value); // unchanged
@@ -68,10 +68,10 @@ public class ZeroBlocksPassTests
             IRNode.ForInteger(0, 0, 10),   // already at min
             IRNode.ForInteger(7, 0, 10),   // can be zeroed
         ];
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         ZeroBlocksPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.Equal(0UL, state.Nodes[0].Value); // unchanged
@@ -83,10 +83,10 @@ public class ZeroBlocksPassTests
     {
         // Boolean node — ZeroBlocks operates only on integers; nothing to do.
         IRNode[] nodes = [IRNode.ForBoolean(true)];
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         ZeroBlocksPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
     }
@@ -96,10 +96,10 @@ public class ZeroBlocksPassTests
     {
         // Min is 5, value is 50 — "zeroing" means reducing to Min, not literally 0.
         IRNode[] nodes = [IRNode.ForInteger(50, 5, 100)];
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         ZeroBlocksPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.Equal(5UL, state.Nodes[0].Value);

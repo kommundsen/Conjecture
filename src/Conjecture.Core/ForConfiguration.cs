@@ -30,6 +30,6 @@ public sealed class ForConfiguration<T>
     /// <summary>Infrastructure — called by source-generated <c>CreateWithOverrides</c> methods. Returns the override strategy for <paramref name="propertyName"/>, or <see langword="null"/> if not overridden.</summary>
     public Strategy<TProp>? TryGet<TProp>(string propertyName)
     {
-        return overrides.TryGetValue(propertyName, out object? value) ? (Strategy<TProp>)value : null;
+        return overrides.TryGetValue(propertyName, out var value) ? (Strategy<TProp>)value : null;
     }
 }

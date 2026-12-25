@@ -20,27 +20,27 @@ public static class RecurringEventExtensions
         {
             return Strategy.Compose<RecurringEventSample>(ctx =>
             {
-                RecurringEventSample sample = ctx.Generate(s);
-                List<DateTimeOffset> transitions = DstTransitionHelper.GetTransitionsUtc(sample.Zone, yearMinus: 2, yearPlus: 2);
+                var sample = ctx.Generate(s);
+                var transitions = DstTransitionHelper.GetTransitionsUtc(sample.Zone, yearMinus: 2, yearPlus: 2);
 
                 if (transitions.Count == 0)
                 {
                     return sample;
                 }
 
-                int index = ctx.Generate(Strategy.Integers<int>(0, transitions.Count - 1));
-                DateTimeOffset transition = transitions[index];
-                TimeSpan windowDuration = sample.WindowEnd - sample.WindowStart;
+                var index = ctx.Generate(Strategy.Integers<int>(0, transitions.Count - 1));
+                var transition = transitions[index];
+                var windowDuration = sample.WindowEnd - sample.WindowStart;
 
                 // Jitter so the transition lands somewhere inside the window.
-                long jitterTicks = ctx.Generate(Strategy.Integers<long>(-windowDuration.Ticks, 0));
-                DateTimeOffset newWindowStart = transition.AddTicks(jitterTicks);
-                DateTimeOffset newWindowEnd = newWindowStart + windowDuration;
+                var jitterTicks = ctx.Generate(Strategy.Integers<long>(-windowDuration.Ticks, 0));
+                var newWindowStart = transition.AddTicks(jitterTicks);
+                var newWindowEnd = newWindowStart + windowDuration;
 
                 // Re-walk nextOccurrence so Occurrences reflects the new window.
                 List<DateTimeOffset> occurrences = [];
-                DateTimeOffset? current = sample.NextOccurrence(newWindowStart);
-                int steps = 0;
+                var current = sample.NextOccurrence(newWindowStart);
+                var steps = 0;
                 while (current is not null && current.Value <= newWindowEnd)
                 {
                     if (++steps > 10_000)

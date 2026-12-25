@@ -13,8 +13,8 @@ public class TextHistogramTests
     // ensures each bucket [0,1), [1,2), … [19,20) gets exactly one hit.
     private static IReadOnlyList<double> SpreadAcross20Buckets()
     {
-        double[] values = new double[20];
-        for (int i = 0; i < 20; i++)
+        var values = new double[20];
+        for (var i = 0; i < 20; i++)
         {
             values[i] = i + 0.5;
         }
@@ -25,9 +25,9 @@ public class TextHistogramTests
     [Fact]
     public void Render_AnyInput_OutputContainsBarCharacters()
     {
-        IReadOnlyList<double> values = SpreadAcross20Buckets();
+        var values = SpreadAcross20Buckets();
 
-        string text = TextHistogram.Render(values);
+        var text = TextHistogram.Render(values);
 
         Assert.Contains("█", text);
         Assert.Contains("│", text);
@@ -36,13 +36,13 @@ public class TextHistogramTests
     [Fact]
     public void Render_ValuesSpreadAcrossAllBuckets_ContainsExactlyBucketCountLines()
     {
-        IReadOnlyList<double> values = SpreadAcross20Buckets();
-        int bucketCount = 20;
+        var values = SpreadAcross20Buckets();
+        var bucketCount = 20;
 
-        string text = TextHistogram.Render(values, bucketCount);
+        var text = TextHistogram.Render(values, bucketCount);
 
         // Each bucket is one line; lines are separated by newlines.
-        string[] lines = text.Split('\n');
+        var lines = text.Split('\n');
         Assert.Equal(bucketCount, lines.Length);
     }
 
@@ -51,7 +51,7 @@ public class TextHistogramTests
     {
         IReadOnlyList<double> values = [5.0, 5.0, 5.0, 5.0, 5.0];
 
-        string text = TextHistogram.Render(values);
+        var text = TextHistogram.Render(values);
 
         Assert.NotNull(text);
     }
@@ -61,7 +61,7 @@ public class TextHistogramTests
     {
         IReadOnlyList<double> values = [];
 
-        string text = TextHistogram.Render(values);
+        var text = TextHistogram.Render(values);
 
         Assert.NotNull(text);
     }

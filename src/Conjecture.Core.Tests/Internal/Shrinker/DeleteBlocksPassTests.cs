@@ -23,10 +23,10 @@ public class DeleteBlocksPassTests
             IRNode.ForInteger(1, 0, 10),
             IRNode.ForInteger(2, 0, 10),
         ];
-        ShrinkState state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, AlwaysInteresting);
         DeleteBlocksPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.Single(state.Nodes); // one node deleted
@@ -41,14 +41,14 @@ public class DeleteBlocksPassTests
         // Predicate needs to draw — empty buffer causes Overrun → not interesting.
         static Status NeedsDraw(IReadOnlyList<IRNode> ns)
         {
-            ConjectureData data = ConjectureData.ForRecord(ns);
+            var data = ConjectureData.ForRecord(ns);
             try { data.NextInteger(0, 10); return Status.Interesting; }
             catch { return Status.Overrun; }
         }
-        ShrinkState state = MakeState(nodes, NeedsDraw);
+        var state = MakeState(nodes, NeedsDraw);
         DeleteBlocksPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
         Assert.Single(state.Nodes); // unchanged
@@ -65,10 +65,10 @@ public class DeleteBlocksPassTests
         ];
         static Status NeedsTwo(IReadOnlyList<IRNode> ns) =>
             ns.Count == 2 ? Status.Interesting : Status.Valid;
-        ShrinkState state = MakeState(nodes, NeedsTwo);
+        var state = MakeState(nodes, NeedsTwo);
         DeleteBlocksPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
         Assert.Equal(2, state.Nodes.Count); // unchanged
@@ -87,10 +87,10 @@ public class DeleteBlocksPassTests
         // Interesting only when there are ≤2 nodes — triggers on first deletion.
         static Status InterestingWhenShorter(IReadOnlyList<IRNode> ns) =>
             ns.Count <= 2 ? Status.Interesting : Status.Valid;
-        ShrinkState state = MakeState(nodes, InterestingWhenShorter);
+        var state = MakeState(nodes, InterestingWhenShorter);
         DeleteBlocksPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.Equal(2, state.Nodes.Count);

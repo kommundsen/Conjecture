@@ -41,7 +41,7 @@ internal sealed class CON105Analyzer : DiagnosticAnalyzer
             return;
         }
 
-        foreach (ParameterSyntax param in method.ParameterList.Parameters)
+        foreach (var param in method.ParameterList.Parameters)
         {
             if (param.Type is null)
             {

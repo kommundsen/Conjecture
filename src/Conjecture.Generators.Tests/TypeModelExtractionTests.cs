@@ -17,11 +17,11 @@ public sealed class TypeModelExtractionTests
     [Fact]
     public void Extract_RecordWithPrimaryConstructor_ExtractsMemberNamesAndTypes()
     {
-        INamedTypeSymbol symbol = CompileAndGetSymbol(
+        var symbol = CompileAndGetSymbol(
             "namespace MyApp; public partial record Point(int X, int Y);",
             "MyApp.Point");
 
-        (TypeModel? model, ImmutableArray<Diagnostic> diagnostics) = TypeModelExtractor.Extract(symbol);
+        (var model, var diagnostics) = TypeModelExtractor.Extract(symbol);
 
         Assert.Empty(diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
         Assert.NotNull(model);
@@ -35,11 +35,11 @@ public sealed class TypeModelExtractionTests
     [Fact]
     public void Extract_ClassWithPublicConstructor_ExtractsMemberNamesAndTypes()
     {
-        INamedTypeSymbol symbol = CompileAndGetSymbol(
+        var symbol = CompileAndGetSymbol(
             "namespace MyApp; public partial class Person { public Person(string name, int age) { } }",
             "MyApp.Person");
 
-        (TypeModel? model, ImmutableArray<Diagnostic> diagnostics) = TypeModelExtractor.Extract(symbol);
+        (var model, var diagnostics) = TypeModelExtractor.Extract(symbol);
 
         Assert.Empty(diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
         Assert.NotNull(model);
@@ -53,14 +53,14 @@ public sealed class TypeModelExtractionTests
     [Fact]
     public void Extract_NoAccessibleConstructor_ReturnsCon200Diagnostic()
     {
-        INamedTypeSymbol symbol = CompileAndGetSymbol(
+        var symbol = CompileAndGetSymbol(
             "namespace MyApp; public partial class Hidden { private Hidden() { } }",
             "MyApp.Hidden");
 
-        (TypeModel? model, ImmutableArray<Diagnostic> diagnostics) = TypeModelExtractor.Extract(symbol);
+        (var model, var diagnostics) = TypeModelExtractor.Extract(symbol);
 
         Assert.Null(model);
-        Diagnostic? diag = diagnostics.FirstOrDefault(d => d.Severity == DiagnosticSeverity.Error);
+        var diag = diagnostics.FirstOrDefault(d => d.Severity == DiagnosticSeverity.Error);
         Assert.NotNull(diag);
         Assert.Equal("CON200", diag.Id);
     }
@@ -68,14 +68,14 @@ public sealed class TypeModelExtractionTests
     [Fact]
     public void Extract_NonPartialType_ReturnsCon201Diagnostic()
     {
-        INamedTypeSymbol symbol = CompileAndGetSymbol(
+        var symbol = CompileAndGetSymbol(
             "namespace MyApp; public class Solid { public Solid(int x) { } }",
             "MyApp.Solid");
 
-        (TypeModel? model, ImmutableArray<Diagnostic> diagnostics) = TypeModelExtractor.Extract(symbol);
+        (var model, var diagnostics) = TypeModelExtractor.Extract(symbol);
 
         Assert.Null(model);
-        Diagnostic? diag = diagnostics.FirstOrDefault(d => d.Severity == DiagnosticSeverity.Error);
+        var diag = diagnostics.FirstOrDefault(d => d.Severity == DiagnosticSeverity.Error);
         Assert.NotNull(diag);
         Assert.Equal("CON201", diag.Id);
     }
@@ -83,11 +83,11 @@ public sealed class TypeModelExtractionTests
     [Fact]
     public void Extract_GenericType_CapturesTypeParameters()
     {
-        INamedTypeSymbol symbol = CompileAndGetSymbol(
+        var symbol = CompileAndGetSymbol(
             "namespace MyApp; public partial class Box<T> { public Box(T value) { } }",
             "MyApp.Box`1");
 
-        (TypeModel? model, ImmutableArray<Diagnostic> diagnostics) = TypeModelExtractor.Extract(symbol);
+        (var model, var diagnostics) = TypeModelExtractor.Extract(symbol);
 
         Assert.Empty(diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
         Assert.NotNull(model);
@@ -97,8 +97,8 @@ public sealed class TypeModelExtractionTests
 
     private static INamedTypeSymbol CompileAndGetSymbol(string source, string metadataName)
     {
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
-        CSharpCompilation compilation = CSharpCompilation.Create(
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var compilation = CSharpCompilation.Create(
             assemblyName: "TestAssembly",
             syntaxTrees: [CSharpSyntaxTree.ParseText(source)],
             references:
@@ -108,7 +108,7 @@ public sealed class TypeModelExtractionTests
             ],
             options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-        INamedTypeSymbol? symbol = compilation.GetTypeByMetadataName(metadataName);
+        var symbol = compilation.GetTypeByMetadataName(metadataName);
         Assert.NotNull(symbol);
         return symbol;
     }

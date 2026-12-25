@@ -38,7 +38,7 @@ public sealed class ConjectureObservabilityTests
     public void ActivitySource_HasListeners_DoesNotThrow()
     {
         // Verifies ActivitySource has not been disposed
-        bool result = ConjectureObservability.ActivitySource.HasListeners();
+        var result = ConjectureObservability.ActivitySource.HasListeners();
         Assert.False(result); // no listeners registered in unit tests
     }
 }

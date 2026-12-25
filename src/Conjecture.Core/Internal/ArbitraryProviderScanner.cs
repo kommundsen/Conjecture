@@ -26,13 +26,13 @@ internal static class ArbitraryProviderScanner
     [RequiresDynamicCode("Calls MakeGenericMethod to construct typed generate helper.")]
     internal static MethodInfo? FindGenerateMethod(Type paramType, MethodInfo generateFromProviderOpenMethod)
     {
-        string candidateName = paramType.Name + "Arbitrary";
+        var candidateName = paramType.Name + "Arbitrary";
         // Source-generated providers put [Arbitrary] on the record, not the provider class.
-        bool paramTypeMarked = paramType.GetCustomAttribute<ArbitraryAttribute>() is not null;
+        var paramTypeMarked = paramType.GetCustomAttribute<ArbitraryAttribute>() is not null;
 
         EnsureAssembliesLoaded();
 
-        foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+        foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
         {
             Type[] types;
             try
@@ -44,7 +44,7 @@ internal static class ArbitraryProviderScanner
                 types = ex.Types.Where(t => t is not null).ToArray()!;
             }
 
-            foreach (Type type in types)
+            foreach (var type in types)
             {
                 if (type.Name != candidateName)
                 {
@@ -92,7 +92,7 @@ internal static class ArbitraryProviderScanner
                 return;
             }
 
-            string? baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            var baseDir = AppDomain.CurrentDomain.BaseDirectory;
             if (baseDir is null)
             {
                 assembliesLoaded = true;
@@ -100,7 +100,7 @@ internal static class ArbitraryProviderScanner
             }
 
             HashSet<string> loaded = new(StringComparer.OrdinalIgnoreCase);
-            foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
                 if (!assembly.IsDynamic && assembly.Location is { Length: > 0 } loc)
                 {
@@ -108,7 +108,7 @@ internal static class ArbitraryProviderScanner
                 }
             }
 
-            foreach (string dll in Directory.EnumerateFiles(baseDir, "*.dll"))
+            foreach (var dll in Directory.EnumerateFiles(baseDir, "*.dll"))
             {
                 if (loaded.Contains(Path.GetFullPath(dll)))
                 {

@@ -26,7 +26,7 @@ public class StrategyProviderTests
     {
         IStrategyProvider<int> provider = new PositiveIntsProvider();
 
-        Strategy<int> strategy = provider.Create();
+        var strategy = provider.Create();
 
         Assert.NotNull(strategy);
     }
@@ -35,12 +35,12 @@ public class StrategyProviderTests
     public void Create_ReturnedStrategy_GeneratesValuesInRange()
     {
         IStrategyProvider<int> provider = new PositiveIntsProvider();
-        Strategy<int> strategy = provider.Create();
-        ConjectureData data = MakeData();
+        var strategy = provider.Create();
+        var data = MakeData();
 
-        for (int i = 0; i < 100; i++)
+        for (var i = 0; i < 100; i++)
         {
-            int value = strategy.Generate(data);
+            var value = strategy.Generate(data);
             Assert.True(value >= 1, $"Expected positive value, got {value}");
         }
     }
@@ -49,12 +49,12 @@ public class StrategyProviderTests
     public async Task Strategy_FromProvider_PassesTestRunner()
     {
         IStrategyProvider<int> provider = new PositiveIntsProvider();
-        Strategy<int> strategy = provider.Create();
+        var strategy = provider.Create();
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            int value = strategy.Generate(data);
+            var value = strategy.Generate(data);
             if (value <= 0)
             {
                 throw new InvalidOperationException($"Expected positive, got {value}");
@@ -68,12 +68,12 @@ public class StrategyProviderTests
     public void Create_ComposedWithWhere_GeneratesOnlyMatchingValues()
     {
         IStrategyProvider<int> provider = new EvenIntsProvider();
-        Strategy<int> strategy = provider.Create();
-        ConjectureData data = MakeData();
+        var strategy = provider.Create();
+        var data = MakeData();
 
-        for (int i = 0; i < 50; i++)
+        for (var i = 0; i < 50; i++)
         {
-            int value = strategy.Generate(data);
+            var value = strategy.Generate(data);
             Assert.Equal(0, value % 2);
         }
     }

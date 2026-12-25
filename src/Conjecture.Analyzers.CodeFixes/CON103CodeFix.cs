@@ -42,15 +42,15 @@ internal sealed class CON103CodeFix : CodeFixProvider
         Diagnostic diagnostic,
         CancellationToken cancellationToken)
     {
-        SyntaxNode? root = await document.GetSyntaxRootAsync(cancellationToken);
-        SemanticModel? semanticModel = await document.GetSemanticModelAsync(cancellationToken);
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
 
         if (root is null || semanticModel is null)
         {
             return document;
         }
 
-        InvocationExpressionSyntax? invocation =
+        var invocation =
             root.FindNode(diagnostic.Location.SourceSpan)
                 .AncestorsAndSelf()
                 .OfType<InvocationExpressionSyntax>()
@@ -61,27 +61,27 @@ internal sealed class CON103CodeFix : CodeFixProvider
             return document;
         }
 
-        SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(invocation, cancellationToken);
+        var symbolInfo = semanticModel.GetSymbolInfo(invocation, cancellationToken);
         if (symbolInfo.Symbol is not IMethodSymbol method)
         {
             return document;
         }
 
-        if (!StrategyBoundsHelper.TryFindMinMaxArgIndices(invocation, method, out int minArgPos, out int maxArgPos))
+        if (!StrategyBoundsHelper.TryFindMinMaxArgIndices(invocation, method, out var minArgPos, out var maxArgPos))
         {
             return document;
         }
 
-        SeparatedSyntaxList<ArgumentSyntax> args = invocation.ArgumentList.Arguments;
-        ArgumentSyntax minArg = args[minArgPos];
-        ArgumentSyntax maxArg = args[maxArgPos];
+        var args = invocation.ArgumentList.Arguments;
+        var minArg = args[minArgPos];
+        var maxArg = args[maxArgPos];
 
-        ArgumentSyntax newMinArg = minArg.WithExpression(
+        var newMinArg = minArg.WithExpression(
             maxArg.Expression.WithTriviaFrom(minArg.Expression));
-        ArgumentSyntax newMaxArg = maxArg.WithExpression(
+        var newMaxArg = maxArg.WithExpression(
             minArg.Expression.WithTriviaFrom(maxArg.Expression));
 
-        SyntaxNode newRoot = root.ReplaceNodes(
+        var newRoot = root.ReplaceNodes(
             new[] { minArg, maxArg },
             (original, _) =>
                 original == minArg ? newMinArg : original == maxArg ? newMaxArg : original);

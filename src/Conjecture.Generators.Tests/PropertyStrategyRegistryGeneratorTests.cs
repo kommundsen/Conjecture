@@ -6,10 +6,10 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 
+using Conjecture.Core;
+
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-
-using Conjecture.Core;
 
 namespace Conjecture.Generators.Tests;
 
@@ -43,7 +43,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
     [Fact]
     public void Generator_WithPropertyMethodHavingTimeProviderParam_EmitsRegistryFile()
     {
-        string source = """
+        var source = """
             using Conjecture.Xunit.V3;
             namespace MyTests
             {
@@ -55,7 +55,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
             }
             """;
 
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(source);
+        (var trees, _, _) = RunGenerator(source);
 
         Assert.Contains(trees, t => t.FilePath.EndsWith("ConjectureStrategyRegistry.g.cs", System.StringComparison.OrdinalIgnoreCase));
     }
@@ -63,7 +63,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
     [Fact]
     public void Generator_WithPropertyMethodHavingTimeProviderParam_EmittedCodeContainsTimeProviderResolveArm()
     {
-        string source = """
+        var source = """
             using Conjecture.Xunit.V3;
             namespace MyTests
             {
@@ -75,7 +75,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
             }
             """;
 
-        string text = GetGeneratedText(source, "ConjectureStrategyRegistry.g.cs");
+        var text = GetGeneratedText(source, "ConjectureStrategyRegistry.g.cs");
 
         Assert.Contains("typeof(global::System.TimeProvider)", text);
     }
@@ -83,7 +83,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
     [Fact]
     public void Generator_WithPropertyMethodHavingTimeProviderParam_EmittedCodeContainsModuleInitializer()
     {
-        string source = """
+        var source = """
             using Conjecture.Xunit.V3;
             namespace MyTests
             {
@@ -95,7 +95,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
             }
             """;
 
-        string text = GetGeneratedText(source, "ConjectureStrategyRegistry.g.cs");
+        var text = GetGeneratedText(source, "ConjectureStrategyRegistry.g.cs");
 
         Assert.Contains("ModuleInitializer", text);
     }
@@ -103,7 +103,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
     [Fact]
     public void Generator_WithPropertyMethodHavingTimeProviderParam_EmittedCodeRegistersWithConjectureStrategyRegistrar()
     {
-        string source = """
+        var source = """
             using Conjecture.Xunit.V3;
             namespace MyTests
             {
@@ -115,7 +115,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
             }
             """;
 
-        string text = GetGeneratedText(source, "ConjectureStrategyRegistry.g.cs");
+        var text = GetGeneratedText(source, "ConjectureStrategyRegistry.g.cs");
 
         Assert.Contains("global::Conjecture.Core.ConjectureStrategyRegistrar.Register", text);
     }
@@ -123,7 +123,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
     [Fact]
     public void Generator_WithNoPropertyMethods_EmitsNoRegistryFile()
     {
-        string source = """
+        var source = """
             namespace MyTests
             {
                 public class PlainTests
@@ -133,7 +133,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
             }
             """;
 
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(source);
+        (var trees, _, _) = RunGenerator(source);
 
         Assert.DoesNotContain(trees, t => t.FilePath.EndsWith("ConjectureStrategyRegistry.g.cs", System.StringComparison.OrdinalIgnoreCase));
     }
@@ -141,7 +141,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
     [Fact]
     public void Generator_WithPropertyMethodHavingOnlyBuiltInParams_EmitsNoRegistryFile()
     {
-        string source = """
+        var source = """
             using Conjecture.Xunit.V3;
             namespace MyTests
             {
@@ -153,7 +153,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
             }
             """;
 
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(source);
+        (var trees, _, _) = RunGenerator(source);
 
         Assert.DoesNotContain(trees, t => t.FilePath.EndsWith("ConjectureStrategyRegistry.g.cs", System.StringComparison.OrdinalIgnoreCase));
     }
@@ -161,7 +161,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
     [Fact]
     public void Generator_WithPropertyMethodHavingTimeProviderParam_OutputCompilationHasNoErrors()
     {
-        string source = """
+        var source = """
             using Conjecture.Xunit.V3;
             namespace MyTests
             {
@@ -173,17 +173,17 @@ public sealed class PropertyStrategyRegistryGeneratorTests
             }
             """;
 
-        (_, Compilation output, _) = RunGenerator(source);
+        (_, var output, _) = RunGenerator(source);
 
-        IEnumerable<Diagnostic> errors = output.GetDiagnostics()
+        var errors = output.GetDiagnostics()
             .Where(static d => d.Severity == DiagnosticSeverity.Error);
         Assert.Empty(errors);
     }
 
     private static string GetGeneratedText(string source, string fileName)
     {
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(source);
-        SyntaxTree? tree = trees.FirstOrDefault(
+        (var trees, _, _) = RunGenerator(source);
+        var tree = trees.FirstOrDefault(
             t => t.FilePath.EndsWith(fileName, System.StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(tree);
         return tree.GetText().ToString();
@@ -191,16 +191,16 @@ public sealed class PropertyStrategyRegistryGeneratorTests
 
     private static (ImmutableArray<SyntaxTree> GeneratedTrees, Compilation Output, ImmutableArray<Diagnostic> GeneratorDiagnostics) RunGenerator(string source)
     {
-        CSharpCompilation inputCompilation = CreateCompilation(source, includeTime: true);
+        var inputCompilation = CreateCompilation(source, includeTime: true);
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new PropertyStrategyRegistryGenerator());
-        GeneratorDriverRunResult result = driver.RunGenerators(inputCompilation).GetRunResult();
+        var result = driver.RunGenerators(inputCompilation).GetRunResult();
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);
         return (result.GeneratedTrees, outputCompilation, result.Diagnostics);
     }
 
     private static CSharpCompilation CreateCompilation(string source, bool includeTime = false)
     {
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
         List<MetadataReference> references =
         [
             MetadataReference.CreateFromFile(typeof(object).Assembly.Location),

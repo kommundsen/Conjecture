@@ -17,11 +17,11 @@ public class HostStrategyTests
     [Fact]
     public void Hosts_AllSamplesMatchHostShape()
     {
-        Strategy<string> strategy = Strategy.Hosts();
+        var strategy = Strategy.Hosts();
         Assert.All(strategy.WithSeed(42UL).Sample(200), host =>
         {
-            bool matchesMultiLabel = Regex.IsMatch(host, @"^[a-z0-9]+(\.[a-z0-9]+)*\.[a-z]{2,6}$");
-            bool matchesSingleLabel = Regex.IsMatch(host, @"^[a-z]{2,6}$");
+            var matchesMultiLabel = Regex.IsMatch(host, @"^[a-z0-9]+(\.[a-z0-9]+)*\.[a-z]{2,6}$");
+            var matchesSingleLabel = Regex.IsMatch(host, @"^[a-z]{2,6}$");
             Assert.True(matchesMultiLabel || matchesSingleLabel,
                 $"Host '{host}' does not match expected DNS shape");
         });
@@ -32,10 +32,10 @@ public class HostStrategyTests
     [Fact]
     public void Hosts_DefaultLabelCountWithinRange()
     {
-        Strategy<string> strategy = Strategy.Hosts();
+        var strategy = Strategy.Hosts();
         Assert.All(strategy.WithSeed(77UL).Sample(200), host =>
         {
-            int labelCount = host.Split('.').Length;
+            var labelCount = host.Split('.').Length;
             Assert.InRange(labelCount, 1, 3);
         });
     }
@@ -45,10 +45,10 @@ public class HostStrategyTests
     [Fact]
     public void Hosts_CustomRange_Respected()
     {
-        Strategy<string> strategy = Strategy.Hosts(2, 4);
+        var strategy = Strategy.Hosts(2, 4);
         Assert.All(strategy.WithSeed(55UL).Sample(200), host =>
         {
-            int labelCount = host.Split('.').Length;
+            var labelCount = host.Split('.').Length;
             Assert.InRange(labelCount, 2, 4);
         });
     }
@@ -58,11 +58,11 @@ public class HostStrategyTests
     [Fact]
     public void Hosts_TldLabelHasNoDigits()
     {
-        Strategy<string> strategy = Strategy.Hosts();
+        var strategy = Strategy.Hosts();
         Assert.All(strategy.WithSeed(13UL).Sample(200), host =>
         {
-            string[] labels = host.Split('.');
-            string tld = labels[^1];
+            var labels = host.Split('.');
+            var tld = labels[^1];
             Assert.Matches(@"^[a-z]+$", tld);
         });
     }
@@ -72,7 +72,7 @@ public class HostStrategyTests
     [Fact]
     public void Hosts_RoundTripsThroughUriHost()
     {
-        Strategy<string> strategy = Strategy.Hosts();
+        var strategy = Strategy.Hosts();
         Assert.All(strategy.WithSeed(99UL).Sample(100), host =>
         {
             UriBuilder builder = new() { Host = host };
@@ -85,12 +85,12 @@ public class HostStrategyTests
     [Fact]
     public async Task Hosts_ShrinksTowardMinimal_SingleLabel()
     {
-        Strategy<string> strategy = Strategy.Hosts(minLabels: 1, maxLabels: 1);
+        var strategy = Strategy.Hosts(minLabels: 1, maxLabels: 1);
         ConjectureSettings settings = new() { MaxExamples = 500, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            string host = strategy.Generate(data);
+            var host = strategy.Generate(data);
             if (host.Length > 0)
             {
                 throw new Exception("any host fails");
@@ -98,8 +98,8 @@ public class HostStrategyTests
         });
 
         Assert.False(result.Passed);
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        string shrunk = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunk = strategy.Generate(replay);
         Assert.Equal(2, shrunk.Length);
         Assert.Matches(@"^[a-z]{2}$", shrunk);
     }
@@ -107,12 +107,12 @@ public class HostStrategyTests
     [Fact]
     public async Task Hosts_ShrinksTowardMinimal_DefaultRange()
     {
-        Strategy<string> strategy = Strategy.Hosts();
+        var strategy = Strategy.Hosts();
         ConjectureSettings settings = new() { MaxExamples = 500, Seed = 2UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            string host = strategy.Generate(data);
+            var host = strategy.Generate(data);
             if (host.Length > 0)
             {
                 throw new Exception("any host fails");
@@ -120,8 +120,8 @@ public class HostStrategyTests
         });
 
         Assert.False(result.Passed);
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        string shrunk = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunk = strategy.Generate(replay);
         // Deterministic minimum for default (minLabels=1, maxLabels=3) with seed=2
         Assert.Equal("aaa.aa", shrunk);
     }
@@ -141,9 +141,9 @@ public class HostStrategyTests
     [Fact]
     public void Hosts_DeterministicWithSeed()
     {
-        Strategy<string> strategy = Strategy.Hosts();
-        IReadOnlyList<string> results1 = strategy.WithSeed(123UL).Sample(50);
-        IReadOnlyList<string> results2 = strategy.WithSeed(123UL).Sample(50);
+        var strategy = Strategy.Hosts();
+        var results1 = strategy.WithSeed(123UL).Sample(50);
+        var results2 = strategy.WithSeed(123UL).Sample(50);
         Assert.Equal(results1, results2);
     }
 }

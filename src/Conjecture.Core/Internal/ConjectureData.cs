@@ -43,7 +43,7 @@ internal sealed class ConjectureData
         ThrowIfNotActive();
         if (replayNodes is not null)
         {
-            IRNode node = ConsumeReplayNode();
+            var node = ConsumeReplayNode();
             if (node.Kind != IRNodeKind.Integer || node.Value < min || node.Value > max)
             {
                 Status = Status.Overrun;
@@ -52,7 +52,7 @@ internal sealed class ConjectureData
             nodes.Add(node);
             return node.Value;
         }
-        ulong value = PrngAdapter.NextUInt64(rng!, max - min) + min;
+        var value = PrngAdapter.NextUInt64(rng!, max - min) + min;
         nodes.Add(IRNode.ForInteger(value, min, max));
         return value;
     }
@@ -62,7 +62,7 @@ internal sealed class ConjectureData
         ThrowIfNotActive();
         if (replayNodes is not null)
         {
-            IRNode node = ConsumeReplayNode();
+            var node = ConsumeReplayNode();
             if (node.Kind != IRNodeKind.Boolean)
             {
                 Status = Status.Overrun;
@@ -86,7 +86,7 @@ internal sealed class ConjectureData
         ThrowIfNotActive();
         if (replayNodes is not null)
         {
-            IRNode node = ConsumeReplayNode();
+            var node = ConsumeReplayNode();
             if (node.Kind != kind || node.Value < min || node.Value > max)
             {
                 Status = Status.Overrun;
@@ -112,7 +112,7 @@ internal sealed class ConjectureData
         ThrowIfNotActive();
         if (replayNodes is not null)
         {
-            IRNode node = ConsumeReplayNode();
+            var node = ConsumeReplayNode();
             if (node.Kind != IRNodeKind.Bytes || (int)node.Value != length)
             {
                 Status = Status.Overrun;

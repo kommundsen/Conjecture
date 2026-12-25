@@ -49,16 +49,16 @@ public sealed class MSTestReportingTests
     public async Task BuildFailureMessage_ContainsFalsifyingExampleText()
     {
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 1UL };
-        ParameterInfo[] parameters = Params(nameof(PropertyWithInt));
+        var parameters = Params(nameof(PropertyWithInt));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            int x = Strategy.Integers<int>().Generate(data);
+            var x = Strategy.Integers<int>().Generate(data);
             if (x > 5) { throw new Exception("fail"); }
         });
 
         Assert.IsFalse(result.Passed);
-        string message = TestCaseHelper.BuildFailureMessage(result, parameters);
+        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.IsTrue(message.Contains("Falsifying example"), $"Expected 'Falsifying example' in: {message}");
     }
 
@@ -66,17 +66,17 @@ public sealed class MSTestReportingTests
     public async Task BuildFailureMessage_WhenShrunk_ContainsBothOriginalAndMinimalSections()
     {
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 42UL };
-        ParameterInfo[] parameters = Params(nameof(PropertyWithInt));
+        var parameters = Params(nameof(PropertyWithInt));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            int x = Strategy.Integers<int>().Generate(data);
+            var x = Strategy.Integers<int>().Generate(data);
             if (x > 5) { throw new Exception("fail"); }
         });
 
         Assert.IsFalse(result.Passed);
         Assert.IsTrue(result.ShrinkCount > 0, "Expected shrinking to occur; initial value should not already be minimal.");
-        string message = TestCaseHelper.BuildFailureMessage(result, parameters);
+        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.IsTrue(message.Contains("Falsifying example"), $"Expected 'Falsifying example' in: {message}");
         Assert.IsTrue(message.Contains("Minimal counterexample"), $"Expected 'Minimal counterexample' in: {message}");
     }
@@ -85,16 +85,16 @@ public sealed class MSTestReportingTests
     public async Task BuildFailureMessage_ContainsSeedReproductionLine()
     {
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 0xDEADBEEFUL };
-        ParameterInfo[] parameters = Params(nameof(PropertyWithInt));
+        var parameters = Params(nameof(PropertyWithInt));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            int x = Strategy.Integers<int>().Generate(data);
+            var x = Strategy.Integers<int>().Generate(data);
             if (x > 5) { throw new Exception("fail"); }
         });
 
         Assert.IsFalse(result.Passed);
-        string message = TestCaseHelper.BuildFailureMessage(result, parameters);
+        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.IsTrue(
             message.Contains("Reproduce with: [Property(Seed = 0xDEADBEEF)]"),
             $"Expected seed line in: {message}");
@@ -104,9 +104,9 @@ public sealed class MSTestReportingTests
     public async Task Database_FailingRun_BufferSavedToDatabase()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
-        MethodInfo method = typeof(MSTestReportingTests)
+        var method = typeof(MSTestReportingTests)
             .GetMethod(nameof(Database_FailingRun_BufferSavedToDatabase))!;
-        string testId = TestCaseHelper.ComputeTestId(method);
+        var testId = TestCaseHelper.ComputeTestId(method);
 
         await TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);
 
@@ -117,10 +117,10 @@ public sealed class MSTestReportingTests
     public async Task Database_SecondRun_ReplaysStoredBuffer()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
-        MethodInfo method = typeof(MSTestReportingTests)
+        var method = typeof(MSTestReportingTests)
             .GetMethod(nameof(Database_SecondRun_ReplaysStoredBuffer))!;
-        string testId = TestCaseHelper.ComputeTestId(method);
-        bool replayInvoked = false;
+        var testId = TestCaseHelper.ComputeTestId(method);
+        var replayInvoked = false;
 
         await TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);
 

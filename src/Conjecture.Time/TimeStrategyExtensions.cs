@@ -73,16 +73,16 @@ public static class TimeStrategyExtensions
                 throw new ArgumentOutOfRangeException(nameof(nodeCount), nodeCount, "nodeCount must be at least 2.");
             }
 
-            long halfSkewTicks = maxSkew.Ticks / 2;
-            Strategy<long> skewStrategy = Strategy.Integers<long>(-halfSkewTicks, halfSkewTicks);
+            var halfSkewTicks = maxSkew.Ticks / 2;
+            var skewStrategy = Strategy.Integers<long>(-halfSkewTicks, halfSkewTicks);
 
             return Strategy.Compose<FakeTimeProvider[]>(ctx =>
             {
-                DateTimeOffset now = DateTimeOffset.UtcNow;
-                FakeTimeProvider[] clocks = new FakeTimeProvider[nodeCount];
-                for (int i = 0; i < nodeCount; i++)
+                var now = DateTimeOffset.UtcNow;
+                var clocks = new FakeTimeProvider[nodeCount];
+                for (var i = 0; i < nodeCount; i++)
                 {
-                    long skewTicks = ctx.Generate(skewStrategy);
+                    var skewTicks = ctx.Generate(skewStrategy);
                     clocks[i] = new FakeTimeProvider(now + TimeSpan.FromTicks(skewTicks));
                 }
                 return clocks;
@@ -102,11 +102,11 @@ public static class TimeStrategyExtensions
             }
 
             DateTimeOffset anchor = new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
-            Strategy<DateTimeOffset> startStrategy = Strategy.DateTimeOffsets(anchor, anchor + maxJump);
+            var startStrategy = Strategy.DateTimeOffsets(anchor, anchor + maxJump);
 
             return Strategy.Compose<FakeTimeProvider>(ctx =>
             {
-                DateTimeOffset start = ctx.Generate(startStrategy);
+                var start = ctx.Generate(startStrategy);
                 return new FakeTimeProvider(start);
             });
         }
@@ -127,15 +127,15 @@ public static class TimeStrategyExtensions
                 throw new ArgumentOutOfRangeException(nameof(advanceCount), advanceCount, "advanceCount must be at least 1.");
             }
 
-            long minTicks = allowBackward ? -maxJump.Ticks : 0L;
-            Strategy<long> jumpStrategy = Strategy.Integers<long>(minTicks, maxJump.Ticks);
+            var minTicks = allowBackward ? -maxJump.Ticks : 0L;
+            var jumpStrategy = Strategy.Integers<long>(minTicks, maxJump.Ticks);
 
             return Strategy.Compose<(FakeTimeProvider Clock, IReadOnlyList<TimeSpan> Advances)>(ctx =>
             {
-                DateTimeOffset start = ctx.Generate(TimeStrategyExtensions.ClockStartStrategy);
+                var start = ctx.Generate(TimeStrategyExtensions.ClockStartStrategy);
                 FakeTimeProvider clock = new(start);
-                TimeSpan[] advances = new TimeSpan[advanceCount];
-                for (int i = 0; i < advanceCount; i++)
+                var advances = new TimeSpan[advanceCount];
+                for (var i = 0; i < advanceCount; i++)
                 {
                     advances[i] = TimeSpan.FromTicks(ctx.Generate(jumpStrategy));
                 }
@@ -154,11 +154,11 @@ public static class TimeStrategyExtensions
         {
             return Strategy.Compose<RecurringEventSample>(ctx =>
             {
-                DateTimeOffset windowStart = ctx.Generate(TimeStrategyExtensions.ClockStartStrategy);
-                DateTimeOffset windowEnd = windowStart + window;
+                var windowStart = ctx.Generate(TimeStrategyExtensions.ClockStartStrategy);
+                var windowEnd = windowStart + window;
                 List<DateTimeOffset> occurrences = [];
-                DateTimeOffset? current = nextOccurrence(windowStart);
-                int steps = 0;
+                var current = nextOccurrence(windowStart);
+                var steps = 0;
                 while (current is not null && current.Value <= windowEnd)
                 {
                     if (++steps > 10_000)
@@ -182,12 +182,12 @@ public static class TimeStrategyExtensions
         /// <summary>Returns a strategy that generates <see cref="CultureInfo"/> values whose default calendar is exactly <typeparamref name="TCalendar"/>.</summary>
         public static Strategy<CultureInfo> CulturesByCalendar<TCalendar>() where TCalendar : Calendar
         {
-            CultureInfo[] cultures = TimeStrategyExtensions.ByCalendarCache.GetOrAdd(
+            var cultures = TimeStrategyExtensions.ByCalendarCache.GetOrAdd(
                 typeof(TCalendar),
                 static calendarType =>
                 {
                     List<CultureInfo> result = [];
-                    foreach (CultureInfo culture in CultureInfo.GetCultures(CultureTypes.SpecificCultures))
+                    foreach (var culture in CultureInfo.GetCultures(CultureTypes.SpecificCultures))
                     {
                         if (culture.Calendar.GetType() == calendarType)
                         {
@@ -216,7 +216,7 @@ public static class TimeStrategyExtensions
     private static string[] BuildIanaDstIds()
     {
         List<string> result = [];
-        foreach (TimeZoneInfo tz in CrossPlatformZones)
+        foreach (var tz in CrossPlatformZones)
         {
             if (tz.SupportsDaylightSavingTime)
             {
@@ -230,9 +230,9 @@ public static class TimeStrategyExtensions
     {
         HashSet<string> seen = [];
         List<string> result = [];
-        foreach (string ianaId in CrossPlatformTimeZones.IanaIds)
+        foreach (var ianaId in CrossPlatformTimeZones.IanaIds)
         {
-            if (TimeZoneInfo.TryConvertIanaIdToWindowsId(ianaId, out string? winId)
+            if (TimeZoneInfo.TryConvertIanaIdToWindowsId(ianaId, out var winId)
                 && winId != ianaId
                 && TimeZoneInfo.TryFindSystemTimeZoneById(winId, out _) // some hosts lack legacy zones
                 && seen.Add(winId))
@@ -246,7 +246,7 @@ public static class TimeStrategyExtensions
     private static TimeZoneInfo[] BuildCrossPlatformZones()
     {
         List<TimeZoneInfo> result = [];
-        foreach (string id in CrossPlatformTimeZones.IanaIds)
+        foreach (var id in CrossPlatformTimeZones.IanaIds)
         {
             result.Add(TimeZoneInfo.FindSystemTimeZoneById(id));
         }
@@ -256,7 +256,7 @@ public static class TimeStrategyExtensions
     private static TimeZoneInfo[] BuildCrossPlatformDstZones()
     {
         List<TimeZoneInfo> result = [];
-        foreach (TimeZoneInfo tz in CrossPlatformZones)
+        foreach (var tz in CrossPlatformZones)
         {
             if (tz.SupportsDaylightSavingTime)
             {
@@ -268,9 +268,9 @@ public static class TimeStrategyExtensions
 
     private static TimeZoneInfo[] BuildSystemTimeZones()
     {
-        System.Collections.ObjectModel.ReadOnlyCollection<TimeZoneInfo> zones = TimeZoneInfo.GetSystemTimeZones();
+        var zones = TimeZoneInfo.GetSystemTimeZones();
         List<TimeZoneInfo> result = [TimeZoneInfo.Utc];
-        foreach (TimeZoneInfo tz in zones)
+        foreach (var tz in zones)
         {
             if (tz.Id != TimeZoneInfo.Utc.Id)
             {
@@ -283,7 +283,7 @@ public static class TimeStrategyExtensions
     private static CultureInfo[] BuildNonGregorianCultures()
     {
         List<CultureInfo> result = [];
-        foreach (CultureInfo culture in CultureInfo.GetCultures(CultureTypes.SpecificCultures))
+        foreach (var culture in CultureInfo.GetCultures(CultureTypes.SpecificCultures))
         {
             if (culture.Calendar.GetType() != typeof(GregorianCalendar))
             {

@@ -11,7 +11,7 @@ public class TestRunnerTests
     [Fact]
     public async Task Run_AllExamplesPass_RunsExactlyMaxExamplesTimes()
     {
-        int count = 0;
+        var count = 0;
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL };
 
         await TestRunner.Run(settings, _ => count++);
@@ -24,7 +24,7 @@ public class TestRunnerTests
     {
         ConjectureSettings settings = new() { MaxExamples = 5, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.Run(settings, _ => { });
+        var result = await TestRunner.Run(settings, _ => { });
 
         Assert.True(result.Passed);
     }
@@ -32,7 +32,7 @@ public class TestRunnerTests
     [Fact]
     public async Task Run_FirstExampleFails_StopsAfterOneInvocation()
     {
-        int count = 0;
+        var count = 0;
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL };
 
         await TestRunner.Run(settings, _ =>
@@ -49,7 +49,7 @@ public class TestRunnerTests
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.Run(settings, _ =>
+        var result = await TestRunner.Run(settings, _ =>
             throw new InvalidOperationException("fail"));
 
         Assert.False(result.Passed);
@@ -60,7 +60,7 @@ public class TestRunnerTests
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
             data.NextBoolean();
             throw new InvalidOperationException("fail");
@@ -75,20 +75,20 @@ public class TestRunnerTests
     public async Task Run_SameSeed_ProducesSameCounterexampleNodes()
     {
         ConjectureSettings settings = new() { MaxExamples = 20, Seed = 99UL };
-        int failOn = 5;
-        int callCount = 0;
+        var failOn = 5;
+        var callCount = 0;
 
         async Task<TestRunResult> RunOnce() => await TestRunner.Run(settings, data =>
         {
-            ulong v = data.NextInteger(0, 100);
+            var v = data.NextInteger(0, 100);
             callCount++;
             if (callCount == failOn) { throw new InvalidOperationException("fail"); }
         });
 
         callCount = 0;
-        TestRunResult first = await RunOnce();
+        var first = await RunOnce();
         callCount = 0;
-        TestRunResult second = await RunOnce();
+        var second = await RunOnce();
 
         Assert.Equal(
             first.Counterexample!.Select(n => n.Value),
@@ -98,13 +98,13 @@ public class TestRunnerTests
     [Fact]
     public async Task Run_UnsatisfiedAssumptions_NotCountedTowardMaxExamples()
     {
-        int validCount = 0;
+        var validCount = 0;
         // Throw UnsatisfiedAssumptionException for first 5 calls, then pass.
         // With MaxExamples=3, we expect exactly 3 valid runs beyond the invalid ones.
-        int totalCalls = 0;
+        var totalCalls = 0;
         ConjectureSettings settings = new() { MaxExamples = 3, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.Run(settings, _ =>
+        var result = await TestRunner.Run(settings, _ =>
         {
             totalCalls++;
             if (totalCalls <= 5)
@@ -123,7 +123,7 @@ public class TestRunnerTests
     {
         ConjectureSettings settings = new() { MaxExamples = 5, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.Run(settings, _ =>
+        var result = await TestRunner.Run(settings, _ =>
             throw new UnsatisfiedAssumptionException());
 
         // All examples were invalid — still not a failure

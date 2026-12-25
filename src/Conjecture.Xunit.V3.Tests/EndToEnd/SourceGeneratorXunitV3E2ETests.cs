@@ -66,15 +66,15 @@ public class SourceGeneratorXunitV3E2ETests
         Strategy<V3SourceCoord> strategy = new V3SourceCoordArbitrary().Create();
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            V3SourceCoord c = strategy.Generate(data);
+            var c = strategy.Generate(data);
             if (c.X > 5) { throw new Exception("X too large"); }
         });
 
         Assert.False(result.Passed);
         Assert.NotNull(result.Counterexample);
-        V3SourceCoord shrunk = strategy.Generate(ConjectureData.ForRecord(result.Counterexample!));
+        var shrunk = strategy.Generate(ConjectureData.ForRecord(result.Counterexample!));
         Assert.True(shrunk.X > 5, $"Shrunk {shrunk} does not trigger the failure condition");
     }
 
@@ -83,17 +83,17 @@ public class SourceGeneratorXunitV3E2ETests
     {
         // byte fields avoid the O(2^32) RedistributionPass issue with full int range.
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 3UL, Database = false };
-        ParameterInfo[] parameters = Params(nameof(V3SourceCoordMethod));
+        var parameters = Params(nameof(V3SourceCoordMethod));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            V3SourceCoord c = (V3SourceCoord)args[0];
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var c = (V3SourceCoord)args[0];
             if (c.X > 5) { throw new Exception("X too large"); }
         });
 
         Assert.False(result.Passed);
-        string message = TestCaseHelper.BuildFailureMessage(result, parameters);
+        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.Contains("c =", message);
         Assert.Contains("Reproduce with: [Property(Seed = 0x3)]", message);
     }
@@ -109,12 +109,12 @@ public class SourceGeneratorXunitV3E2ETests
     public async Task NestedArbitraryRecord_PassingProperty_GeneratesValidValues()
     {
         ConjectureSettings settings = new() { MaxExamples = 30, Seed = 5UL };
-        ParameterInfo[] parameters = Params(nameof(V3SourceEventMethod));
+        var parameters = Params(nameof(V3SourceEventMethod));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            V3SourceEvent e = (V3SourceEvent)args[0];
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var e = (V3SourceEvent)args[0];
             if (e.Tag is null) { throw new Exception("Tag must not be null"); }
         });
 
@@ -127,11 +127,11 @@ public class SourceGeneratorXunitV3E2ETests
     public async Task AutoDiscovery_WithoutExplicitFrom_ResolvesGeneratedProvider()
     {
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 10UL };
-        ParameterInfo[] parameters = Params(nameof(V3SourcePointMethod));
+        var parameters = Params(nameof(V3SourcePointMethod));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
             Assert.IsType<V3SourcePoint>(args[0]);
         });
 
@@ -141,17 +141,17 @@ public class SourceGeneratorXunitV3E2ETests
     [Fact]
     public async Task AutoDiscovery_ValuesAreDeterministicAcrossReplays()
     {
-        ParameterInfo[] parameters = Params(nameof(V3SourcePointMethod));
+        var parameters = Params(nameof(V3SourcePointMethod));
 
         V3SourcePoint First()
         {
-            ConjectureData data = ConjectureData.ForGeneration(new SplittableRandom(7UL));
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var data = ConjectureData.ForGeneration(new SplittableRandom(7UL));
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
             return (V3SourcePoint)args[0];
         }
 
-        V3SourcePoint p1 = First();
-        V3SourcePoint p2 = First();
+        var p1 = First();
+        var p2 = First();
         Assert.Equal(p1, p2);
     }
 }

@@ -23,7 +23,7 @@ public class RecursiveStrategySelfTests
 
     private static int ReplayDepth(IReadOnlyList<IRNode> nodes)
     {
-        int depth = 0;
+        var depth = 0;
         SelfTestHelpers.Replay(nodes, data => depth = DepthCountingStrategy.Generate(data));
         return depth;
     }
@@ -33,17 +33,17 @@ public class RecursiveStrategySelfTests
     {
         ConjectureSettings settings = new() { Seed = 7UL, MaxExamples = 50, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
             _ = DepthCountingStrategy.Generate(data);
             throw new InvalidOperationException("capture");
         });
 
         Assert.False(result.Passed);
-        IReadOnlyList<IRNode> nodes = result.Counterexample!;
+        var nodes = result.Counterexample!;
 
-        int first = ReplayDepth(nodes);
-        int second = ReplayDepth(nodes);
+        var first = ReplayDepth(nodes);
+        var second = ReplayDepth(nodes);
         Assert.Equal(first, second);
     }
 
@@ -52,9 +52,9 @@ public class RecursiveStrategySelfTests
     {
         ConjectureSettings settings = new() { Seed = 42UL, MaxExamples = 50, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            int depth = DepthCountingStrategy.Generate(data);
+            var depth = DepthCountingStrategy.Generate(data);
             if (depth > 0)
             {
                 throw new InvalidOperationException($"depth {depth} > 0");
@@ -62,8 +62,8 @@ public class RecursiveStrategySelfTests
         });
 
         Assert.False(result.Passed);
-        int originalDepth = ReplayDepth(result.OriginalCounterexample!);
-        int shrunkDepth = ReplayDepth(result.Counterexample!);
+        var originalDepth = ReplayDepth(result.OriginalCounterexample!);
+        var shrunkDepth = ReplayDepth(result.Counterexample!);
         Assert.True(shrunkDepth <= originalDepth,
             $"Shrunk depth {shrunkDepth} exceeded original depth {originalDepth}");
     }

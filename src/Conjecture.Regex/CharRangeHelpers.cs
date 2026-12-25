@@ -16,7 +16,7 @@ internal static class CharRangeHelpers
         char high)
     {
         List<(int Lo, int Hi)> sorted = [];
-        foreach (CharRange r in ranges)
+        foreach (var r in ranges)
         {
             sorted.Add((r.Low, r.High));
         }
@@ -25,14 +25,14 @@ internal static class CharRangeHelpers
 
         List<CharRange> result = [];
         int cursor = low;
-        foreach ((int rLo, int rHi) in sorted)
+        foreach ((var rLo, var rHi) in sorted)
         {
             if (rLo > cursor)
             {
                 result.Add(new CharRange((char)cursor, (char)(rLo - 1)));
             }
 
-            int next = rHi + 1;
+            var next = rHi + 1;
             if (next > cursor)
             {
                 cursor = next;
@@ -57,9 +57,9 @@ internal static class CharRangeHelpers
         IReadOnlyList<CharRange> b)
     {
         List<CharRange> result = [];
-        foreach (CharRange ra in a)
+        foreach (var ra in a)
         {
-            foreach (CharRange rb in b)
+            foreach (var rb in b)
             {
                 int lo = ra.Low > rb.Low ? ra.Low : rb.Low;
                 int hi = ra.High < rb.High ? ra.High : rb.High;
@@ -75,8 +75,8 @@ internal static class CharRangeHelpers
 
     internal static char SampleFromRanges(IReadOnlyList<CharRange> ranges, IGenerationContext ctx)
     {
-        int total = 0;
-        foreach (CharRange r in ranges)
+        var total = 0;
+        foreach (var r in ranges)
         {
             total += r.High - r.Low + 1;
         }
@@ -86,10 +86,10 @@ internal static class CharRangeHelpers
             return '\0';
         }
 
-        int pick = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0, total - 1));
-        foreach (CharRange r in ranges)
+        var pick = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0, total - 1));
+        foreach (var r in ranges)
         {
-            int size = r.High - r.Low + 1;
+            var size = r.High - r.Low + 1;
             if (pick < size)
             {
                 return (char)(r.Low + pick);
@@ -103,7 +103,7 @@ internal static class CharRangeHelpers
 
     internal static bool CharInRanges(char ch, IReadOnlyList<CharRange> ranges)
     {
-        foreach (CharRange r in ranges)
+        foreach (var r in ranges)
         {
             if (ch >= r.Low && ch <= r.High)
             {

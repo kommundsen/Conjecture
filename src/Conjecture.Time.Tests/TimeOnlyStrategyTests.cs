@@ -13,9 +13,9 @@ public class TimeOnlyStrategyTests
     {
         TimeOnly min = new(8, 0);
         TimeOnly max = new(18, 0);
-        Strategy<TimeOnly> strategy = Strategy.TimeOnlyValues(min, max);
+        var strategy = Strategy.TimeOnlyValues(min, max);
 
-        IReadOnlyList<TimeOnly> samples = strategy.WithSeed(1UL).Sample(50);
+        var samples = strategy.WithSeed(1UL).Sample(50);
 
         Assert.All(samples, t =>
         {
@@ -27,15 +27,15 @@ public class TimeOnlyStrategyTests
     [Fact]
     public void NearMidnight_ValuesAreWithin30SecondsOfMidnight()
     {
-        Strategy<TimeOnly> strategy = Strategy.TimeOnlyValues().NearMidnight();
-        long threshold = 30 * TimeSpan.TicksPerSecond;
+        var strategy = Strategy.TimeOnlyValues().NearMidnight();
+        var threshold = 30 * TimeSpan.TicksPerSecond;
 
-        IReadOnlyList<TimeOnly> samples = strategy.WithSeed(1UL).Sample(50);
+        var samples = strategy.WithSeed(1UL).Sample(50);
 
         Assert.All(samples, t =>
         {
-            bool nearStart = t.Ticks <= threshold;
-            bool nearEnd = t.Ticks >= TimeOnly.MaxValue.Ticks - threshold;
+            var nearStart = t.Ticks <= threshold;
+            var nearEnd = t.Ticks >= TimeOnly.MaxValue.Ticks - threshold;
             Assert.True(nearStart || nearEnd, $"{t} is not within 30 seconds of midnight");
         });
     }
@@ -43,15 +43,15 @@ public class TimeOnlyStrategyTests
     [Fact]
     public void NearNoon_ValuesAreWithin30SecondsOfNoon()
     {
-        Strategy<TimeOnly> strategy = Strategy.TimeOnlyValues().NearNoon();
+        var strategy = Strategy.TimeOnlyValues().NearNoon();
         TimeOnly noon = new(12, 0, 0);
-        long threshold = 30 * TimeSpan.TicksPerSecond;
+        var threshold = 30 * TimeSpan.TicksPerSecond;
 
-        IReadOnlyList<TimeOnly> samples = strategy.WithSeed(1UL).Sample(50);
+        var samples = strategy.WithSeed(1UL).Sample(50);
 
         Assert.All(samples, t =>
         {
-            long diff = Math.Abs(t.Ticks - noon.Ticks);
+            var diff = Math.Abs(t.Ticks - noon.Ticks);
             Assert.True(diff <= threshold, $"{t} is not within 30 seconds of noon");
         });
     }
@@ -59,10 +59,10 @@ public class TimeOnlyStrategyTests
     [Fact]
     public void NearEndOfDay_ValuesAreWithin30SecondsOfEndOfDay()
     {
-        Strategy<TimeOnly> strategy = Strategy.TimeOnlyValues().NearEndOfDay();
+        var strategy = Strategy.TimeOnlyValues().NearEndOfDay();
         TimeOnly threshold = new(23, 59, 29);
 
-        IReadOnlyList<TimeOnly> samples = strategy.WithSeed(1UL).Sample(50);
+        var samples = strategy.WithSeed(1UL).Sample(50);
 
         Assert.All(samples, t =>
             Assert.True(t.Ticks >= threshold.Ticks, $"{t} is not within 30 seconds of end of day"));

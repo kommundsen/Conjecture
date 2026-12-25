@@ -15,7 +15,7 @@ public class IdentifierStrategyTests
     [Fact]
     public void Identifiers_AllValuesMatchPattern()
     {
-        Strategy<string> strategy = Strategy.Identifiers();
+        var strategy = Strategy.Identifiers();
         Assert.All(strategy.WithSeed(42UL).Sample(200), value => Assert.Matches("^[a-z]+[0-9]+$", value));
     }
 
@@ -27,7 +27,7 @@ public class IdentifierStrategyTests
     [InlineData(3, 3)]
     public void Identifiers_PrefixLengthWithinBounds(int minPrefixLength, int maxPrefixLength)
     {
-        Strategy<string> strategy = Strategy.Identifiers(
+        var strategy = Strategy.Identifiers(
             minPrefixLength: minPrefixLength,
             maxPrefixLength: maxPrefixLength,
             minDigits: 1,
@@ -35,7 +35,7 @@ public class IdentifierStrategyTests
 
         Assert.All(strategy.WithSeed(77UL).Sample(100), value =>
         {
-            string prefix = value[..^1];
+            var prefix = value[..^1];
             Assert.InRange(prefix.Length, minPrefixLength, maxPrefixLength);
         });
     }
@@ -48,7 +48,7 @@ public class IdentifierStrategyTests
     [InlineData(4, 4)]
     public void Identifiers_DigitCountWithinBounds(int minDigits, int maxDigits)
     {
-        Strategy<string> strategy = Strategy.Identifiers(
+        var strategy = Strategy.Identifiers(
             minPrefixLength: 1,
             maxPrefixLength: 1,
             minDigits: minDigits,
@@ -56,7 +56,7 @@ public class IdentifierStrategyTests
 
         Assert.All(strategy.WithSeed(55UL).Sample(100), value =>
         {
-            string digits = value[1..];
+            var digits = value[1..];
             Assert.InRange(digits.Length, minDigits, maxDigits);
         });
     }
@@ -77,9 +77,9 @@ public class IdentifierStrategyTests
             IRNode.ForStringChar((ulong)'0', (ulong)'0', (ulong)'9'), // digit[0] = '0'
         ];
 
-        ConjectureData replay = ConjectureData.ForRecord(nodes);
-        Strategy<string> strategy = Strategy.Identifiers();
-        string value = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(nodes);
+        var strategy = Strategy.Identifiers();
+        var value = strategy.Generate(replay);
 
         Assert.Equal("a0", value);
     }

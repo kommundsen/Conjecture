@@ -17,10 +17,10 @@ public class AdvancedShrinkingE2ETests
     {
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            ulong raw = data.NextFloat64(0UL, ulong.MaxValue);
-            double x = Unsafe.BitCast<ulong, double>(raw);
+            var raw = data.NextFloat64(0UL, ulong.MaxValue);
+            var x = Unsafe.BitCast<ulong, double>(raw);
             if (x > 100.0)
             {
                 throw new Exception("too large");
@@ -28,8 +28,8 @@ public class AdvancedShrinkingE2ETests
         });
 
         Assert.False(result.Passed);
-        ulong shrunkBits = result.Counterexample![0].Value;
-        double shrunkValue = Unsafe.BitCast<ulong, double>(shrunkBits);
+        var shrunkBits = result.Counterexample![0].Value;
+        var shrunkValue = Unsafe.BitCast<ulong, double>(shrunkBits);
 
         Assert.True(shrunkValue > 100.0, $"Shrunk value {shrunkValue} must be > 100.0");
         Assert.False(double.IsNaN(shrunkValue), "Shrunk value must not be NaN");
@@ -42,12 +42,12 @@ public class AdvancedShrinkingE2ETests
     [Fact]
     public async Task String_ContainsErr_ShrinksToExactlyErr()
     {
-        Strategy<string> strategy = Strategy.Strings(alphabet: "er");
+        var strategy = Strategy.Strings(alphabet: "er");
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 2UL, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            string s = strategy.Generate(data);
+            var s = strategy.Generate(data);
             if (s.Contains("err", StringComparison.Ordinal))
             {
                 throw new Exception("contains err");
@@ -55,8 +55,8 @@ public class AdvancedShrinkingE2ETests
         });
 
         Assert.False(result.Passed);
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        string shrunk = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunk = strategy.Generate(replay);
 
         Assert.Equal("err", shrunk);
     }
@@ -66,12 +66,12 @@ public class AdvancedShrinkingE2ETests
     [Fact]
     public async Task List_SumGreaterThan100_ShrinksToSingleElementList()
     {
-        Strategy<List<int>> strategy = Strategy.Lists(Strategy.Integers<int>(0, 200));
+        var strategy = Strategy.Lists(Strategy.Integers<int>(0, 200));
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 3UL, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            List<int> xs = strategy.Generate(data);
+            var xs = strategy.Generate(data);
             if (xs.Sum() > 100)
             {
                 throw new Exception("sum too large");
@@ -79,10 +79,10 @@ public class AdvancedShrinkingE2ETests
         });
 
         Assert.False(result.Passed);
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        List<int> shrunk = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunk = strategy.Generate(replay);
 
-        int single = Assert.Single(shrunk);
+        var single = Assert.Single(shrunk);
         Assert.Equal(101, single);
     }
 
@@ -93,10 +93,10 @@ public class AdvancedShrinkingE2ETests
     {
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 4UL, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            ulong a = data.NextInteger(0, 200);
-            ulong b = data.NextInteger(0, 200);
+            var a = data.NextInteger(0, 200);
+            var b = data.NextInteger(0, 200);
             if (a + b > 100)
             {
                 throw new Exception("sum too large");
@@ -105,8 +105,8 @@ public class AdvancedShrinkingE2ETests
 
         Assert.False(result.Passed);
         Assert.Equal(2, result.Counterexample!.Count);
-        ulong shrunkA = result.Counterexample[0].Value;
-        ulong shrunkB = result.Counterexample[1].Value;
+        var shrunkA = result.Counterexample[0].Value;
+        var shrunkB = result.Counterexample[1].Value;
         Assert.True(shrunkA + shrunkB > 100, $"Sum {shrunkA + shrunkB} must still be > 100");
         Assert.Equal(0UL, shrunkA);
         Assert.Equal(101UL, shrunkB);
@@ -125,9 +125,9 @@ public class AdvancedShrinkingE2ETests
             Database = false,
         };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            ulong v = data.NextInteger(0, 10000);
+            var v = data.NextInteger(0, 10000);
             if (v >= 42)
             {
                 throw new Exception("too large");

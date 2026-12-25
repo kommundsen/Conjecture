@@ -43,7 +43,7 @@ public class LogTests
         CollectingLogger logger = new();
         Log.GenerationCompleted(logger, valid: 100, unsatisfied: 23, durationMs: 142.0);
         Assert.Single(logger.Entries);
-        (LogLevel level, EventId eventId, string _) = logger.Entries[0];
+        (var level, var eventId, var _) = logger.Entries[0];
         Assert.Equal(LogLevel.Information, level);
         Assert.Equal(1, eventId.Id);
     }
@@ -54,7 +54,7 @@ public class LogTests
         CollectingLogger logger = new();
         Log.ShrinkingStarted(logger, nodeCount: 47);
         Assert.Single(logger.Entries);
-        (LogLevel level, EventId eventId, string _) = logger.Entries[0];
+        (var level, var eventId, var _) = logger.Entries[0];
         Assert.Equal(LogLevel.Information, level);
         Assert.Equal(2, eventId.Id);
     }
@@ -65,7 +65,7 @@ public class LogTests
         CollectingLogger logger = new();
         Log.ShrinkingCompleted(logger, nodeCount: 12, shrinkCount: 31, durationMs: 18.0);
         Assert.Single(logger.Entries);
-        (LogLevel level, EventId eventId, string _) = logger.Entries[0];
+        (var level, var eventId, var _) = logger.Entries[0];
         Assert.Equal(LogLevel.Information, level);
         Assert.Equal(3, eventId.Id);
     }
@@ -76,7 +76,7 @@ public class LogTests
         CollectingLogger logger = new();
         Log.TargetingStarted(logger, labels: "score");
         Assert.Single(logger.Entries);
-        (LogLevel level, EventId eventId, string _) = logger.Entries[0];
+        (var level, var eventId, var _) = logger.Entries[0];
         Assert.Equal(LogLevel.Information, level);
         Assert.Equal(4, eventId.Id);
     }
@@ -87,7 +87,7 @@ public class LogTests
         CollectingLogger logger = new();
         Log.TargetingCompleted(logger, labels: "score", bestScores: "42.0");
         Assert.Single(logger.Entries);
-        (LogLevel level, EventId eventId, string _) = logger.Entries[0];
+        (var level, var eventId, var _) = logger.Entries[0];
         Assert.Equal(LogLevel.Information, level);
         Assert.Equal(5, eventId.Id);
     }
@@ -98,7 +98,7 @@ public class LogTests
         CollectingLogger logger = new();
         Log.DatabaseReplaying(logger, bufferCount: 3);
         Assert.Single(logger.Entries);
-        (LogLevel level, EventId eventId, string _) = logger.Entries[0];
+        (var level, var eventId, var _) = logger.Entries[0];
         Assert.Equal(LogLevel.Information, level);
         Assert.Equal(6, eventId.Id);
     }
@@ -109,7 +109,7 @@ public class LogTests
         CollectingLogger logger = new();
         Log.HighUnsatisfiedRatio(logger, unsatisfied: 80, valid: 20, limit: 100);
         Assert.Single(logger.Entries);
-        (LogLevel level, EventId eventId, string _) = logger.Entries[0];
+        (var level, var eventId, var _) = logger.Entries[0];
         Assert.Equal(LogLevel.Warning, level);
         Assert.Equal(7, eventId.Id);
     }
@@ -120,7 +120,7 @@ public class LogTests
         CollectingLogger logger = new();
         Log.DatabaseError(logger, errorMessage: "corrupt", exception: new Exception("x"));
         Assert.Single(logger.Entries);
-        (LogLevel level, EventId eventId, string _) = logger.Entries[0];
+        (var level, var eventId, var _) = logger.Entries[0];
         Assert.Equal(LogLevel.Warning, level);
         Assert.Equal(8, eventId.Id);
     }
@@ -131,7 +131,7 @@ public class LogTests
         CollectingLogger logger = new();
         Log.PropertyTestFailure(logger, exampleCount: 101, seed: "0xDEADBEEF");
         Assert.Single(logger.Entries);
-        (LogLevel level, EventId eventId, string _) = logger.Entries[0];
+        (var level, var eventId, var _) = logger.Entries[0];
         Assert.Equal(LogLevel.Error, level);
         Assert.Equal(9, eventId.Id);
     }
@@ -142,7 +142,7 @@ public class LogTests
         CollectingLogger logger = new();
         Log.ShrinkPassProgress(logger, passName: "DeleteBlocks", madeProgress: true);
         Assert.Single(logger.Entries);
-        (LogLevel level, EventId eventId, string _) = logger.Entries[0];
+        (var level, var eventId, var _) = logger.Entries[0];
         Assert.Equal(LogLevel.Debug, level);
         Assert.Equal(10, eventId.Id);
     }
@@ -153,7 +153,7 @@ public class LogTests
         CollectingLogger logger = new();
         Log.DatabaseSaved(logger, testIdHash: "abc123");
         Assert.Single(logger.Entries);
-        (LogLevel level, EventId eventId, string _) = logger.Entries[0];
+        (var level, var eventId, var _) = logger.Entries[0];
         Assert.Equal(LogLevel.Debug, level);
         Assert.Equal(11, eventId.Id);
     }

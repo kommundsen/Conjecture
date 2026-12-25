@@ -41,7 +41,7 @@ public class ReproFileBuilderReturnValueTests
     [InlineData(typeof(Task<int>), "    await new MyTests().MyProperty(x);")]
     public void Build_PropertyReturnsNoBool_OnlyCallsIt(Type returnType, string expected)
     {
-        string source = Build(returnType, TestFramework.Xunit);
+        var source = Build(returnType, TestFramework.Xunit);
 
         Assert.Contains(expected, source);
         Assert.DoesNotContain("Assert", source);

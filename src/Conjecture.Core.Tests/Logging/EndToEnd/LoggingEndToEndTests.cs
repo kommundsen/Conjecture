@@ -80,7 +80,7 @@ public class LoggingEndToEndTests
             Seed = 1UL,
         };
 
-        int callCount = 0;
+        var callCount = 0;
         await Assert.ThrowsAsync<ConjectureException>(() => TestRunner.RunAsync(settings, _ =>
         {
             callCount++;
@@ -104,7 +104,7 @@ public class LoggingEndToEndTests
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.Run(settings,
+        var result = await TestRunner.Run(settings,
             _ => throw new InvalidOperationException("always fails"));
 
         Assert.False(result.Passed);

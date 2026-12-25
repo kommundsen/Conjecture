@@ -46,14 +46,14 @@ internal sealed class CON104Analyzer : DiagnosticAnalyzer
             return;
         }
 
-        SymbolInfo symbolInfo = context.SemanticModel.GetSymbolInfo(invocation);
+        var symbolInfo = context.SemanticModel.GetSymbolInfo(invocation);
         if (symbolInfo.Symbol is not IMethodSymbol method ||
             method.ContainingType.ToDisplayString() != "Conjecture.Core.Assume")
         {
             return;
         }
 
-        SeparatedSyntaxList<ArgumentSyntax> args = invocation.ArgumentList.Arguments;
+        var args = invocation.ArgumentList.Arguments;
         if (args.Count != 1)
         {
             return;

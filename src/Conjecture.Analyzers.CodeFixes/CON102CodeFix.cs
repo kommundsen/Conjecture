@@ -43,16 +43,16 @@ internal sealed class CON102CodeFix : CodeFixProvider
         Diagnostic diagnostic,
         CancellationToken cancellationToken)
     {
-        SyntaxNode? root = await document.GetSyntaxRootAsync(cancellationToken);
-        SemanticModel? semanticModel = await document.GetSemanticModelAsync(cancellationToken);
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
 
         if (root is null || semanticModel is null)
         {
             return document;
         }
 
-        SyntaxNode? diagNode = root.FindNode(diagnostic.Location.SourceSpan);
-        MethodDeclarationSyntax? method = diagNode?
+        var diagNode = root.FindNode(diagnostic.Location.SourceSpan);
+        var method = diagNode?
             .AncestorsAndSelf()
             .OfType<MethodDeclarationSyntax>()
             .FirstOrDefault();
@@ -65,7 +65,7 @@ internal sealed class CON102CodeFix : CodeFixProvider
         SyntaxNode? syncNode = null;
         ExpressionSyntax? awaitTarget = null;
 
-        foreach (SyntaxNode node in method.DescendantNodes())
+        foreach (var node in method.DescendantNodes())
         {
             if (node is InvocationExpressionSyntax getResultCall &&
                 getResultCall.Expression is MemberAccessExpressionSyntax { Name.Identifier.Text: "GetResult" } getResultAccess &&
@@ -100,7 +100,7 @@ internal sealed class CON102CodeFix : CodeFixProvider
             return document;
         }
 
-        AwaitExpressionSyntax awaitExpression = SyntaxFactory
+        var awaitExpression = SyntaxFactory
             .AwaitExpression(
                 SyntaxFactory.Token(SyntaxKind.AwaitKeyword)
                     .WithTrailingTrivia(SyntaxFactory.Whitespace(" ")),
@@ -108,25 +108,25 @@ internal sealed class CON102CodeFix : CodeFixProvider
             .WithTriviaFrom(syncNode);
 
         // Replace sync node and apply async modifier in one tree rewrite
-        MethodDeclarationSyntax newMethod = MakeAsync(
+        var newMethod = MakeAsync(
             (MethodDeclarationSyntax)method.ReplaceNode(syncNode, awaitExpression));
-        SyntaxNode newRoot = root.ReplaceNode(method, newMethod);
+        var newRoot = root.ReplaceNode(method, newMethod);
 
         return document.WithSyntaxRoot(newRoot);
     }
 
     private static MethodDeclarationSyntax MakeAsync(MethodDeclarationSyntax method)
     {
-        SyntaxToken asyncToken = SyntaxFactory
+        var asyncToken = SyntaxFactory
             .Token(SyntaxKind.AsyncKeyword)
             .WithTrailingTrivia(SyntaxFactory.Whitespace(" "));
 
-        SyntaxTokenList modifiers = method.Modifiers.Add(asyncToken);
+        var modifiers = method.Modifiers.Add(asyncToken);
 
-        bool isVoid = method.ReturnType is PredefinedTypeSyntax predefined &&
+        var isVoid = method.ReturnType is PredefinedTypeSyntax predefined &&
             predefined.Keyword.IsKind(SyntaxKind.VoidKeyword);
 
-        TypeSyntax returnType = isVoid
+        var returnType = isVoid
             ? SyntaxFactory.IdentifierName("Task").WithTriviaFrom(method.ReturnType)
             : method.ReturnType;
 

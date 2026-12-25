@@ -34,7 +34,7 @@ internal sealed class CON101Analyzer : DiagnosticAnalyzer
 
     private static void AnalyzeInvocation(SyntaxNodeAnalysisContext context)
     {
-        InvocationExpressionSyntax invocation = (InvocationExpressionSyntax)context.Node;
+        var invocation = (InvocationExpressionSyntax)context.Node;
 
         if (invocation.Expression is not MemberAccessExpressionSyntax memberAccess)
         {
@@ -51,14 +51,14 @@ internal sealed class CON101Analyzer : DiagnosticAnalyzer
             return;
         }
 
-        SeparatedSyntaxList<ArgumentSyntax> args = invocation.ArgumentList.Arguments;
+        var args = invocation.ArgumentList.Arguments;
         if (args.Count != 1)
         {
             return;
         }
 
-        ExpressionSyntax predicate = args[0].Expression;
-        ExpressionSyntax? body = predicate switch
+        var predicate = args[0].Expression;
+        var body = predicate switch
         {
             SimpleLambdaExpressionSyntax simple => simple.ExpressionBody,
             ParenthesizedLambdaExpressionSyntax paren => paren.ExpressionBody,
@@ -78,19 +78,19 @@ internal sealed class CON101Analyzer : DiagnosticAnalyzer
 
     private static bool IsStrategyReceiver(SemanticModel model, MemberAccessExpressionSyntax memberAccess)
     {
-        ITypeSymbol? receiverType = model.GetTypeInfo(memberAccess.Expression).Type;
+        var receiverType = model.GetTypeInfo(memberAccess.Expression).Type;
         if (IsStrategyType(receiverType))
         {
             return true;
         }
 
-        SymbolInfo symbolInfo = model.GetSymbolInfo(memberAccess);
+        var symbolInfo = model.GetSymbolInfo(memberAccess);
         if (symbolInfo.Symbol is IMethodSymbol sym && IsStrategyExtensionsContaining(sym.ContainingType))
         {
             return true;
         }
 
-        foreach (ISymbol candidate in symbolInfo.CandidateSymbols)
+        foreach (var candidate in symbolInfo.CandidateSymbols)
         {
             if (candidate is IMethodSymbol cm && IsStrategyExtensionsContaining(cm.ContainingType))
             {
@@ -130,8 +130,8 @@ internal sealed class CON101Analyzer : DiagnosticAnalyzer
 
         if (body is BinaryExpressionSyntax binary && binary.IsKind(SyntaxKind.EqualsExpression))
         {
-            Optional<object?> leftConst = context.SemanticModel.GetConstantValue(binary.Left);
-            Optional<object?> rightConst = context.SemanticModel.GetConstantValue(binary.Right);
+            var leftConst = context.SemanticModel.GetConstantValue(binary.Left);
+            var rightConst = context.SemanticModel.GetConstantValue(binary.Right);
             return leftConst.HasValue || rightConst.HasValue;
         }
 

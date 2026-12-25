@@ -18,8 +18,8 @@ internal static class TestCaseHelper
         sb.Append('.');
         sb.Append(method.Name);
         sb.Append('(');
-        ParameterInfo[] parameters = method.GetParameters();
-        for (int i = 0; i < parameters.Length; i++)
+        var parameters = method.GetParameters();
+        for (var i = 0; i < parameters.Length; i++)
         {
             if (i > 0) { sb.Append(','); }
             sb.Append(parameters[i].ParameterType.FullName ?? parameters[i].ParameterType.Name);
@@ -32,17 +32,17 @@ internal static class TestCaseHelper
     [RequiresUnreferencedCode("Resolves parameter strategies by Type, which may be trimmed.")]
     internal static string BuildFailureMessage(TestRunResult result, ParameterInfo[] parameters)
     {
-        IEnumerable<(string name, object value)> shrunkPairs = ResolvePairs(result.Counterexample!);
-        string message = result.OriginalCounterexample is not null
+        var shrunkPairs = ResolvePairs(result.Counterexample!);
+        var message = result.OriginalCounterexample is not null
             ? CounterexampleFormatter.Format(ResolvePairs(result.OriginalCounterexample), shrunkPairs, result.Seed!.Value, result.ExampleCount, result.ShrinkCount, result.TargetingScores)
             : CounterexampleFormatter.Format(shrunkPairs, result.Seed!.Value, result.ExampleCount, result.ShrinkCount, result.TargetingScores);
-        string trimmedTrace = StackTraceTrimmer.Trim(result.FailureStackTrace);
+        var trimmedTrace = StackTraceTrimmer.Trim(result.FailureStackTrace);
         return string.IsNullOrEmpty(trimmedTrace) ? message : message + Environment.NewLine + trimmedTrace;
 
         IEnumerable<(string name, object value)> ResolvePairs(IReadOnlyList<IRNode> nodes)
         {
-            ConjectureData replay = ConjectureData.ForRecord(nodes);
-            object[] values = SharedParameterStrategyResolver.Resolve(parameters, replay);
+            var replay = ConjectureData.ForRecord(nodes);
+            var values = SharedParameterStrategyResolver.Resolve(parameters, replay);
             return parameters.Zip(values, (p, v) => (p.Name!, (object)v!));
         }
     }
@@ -86,7 +86,7 @@ internal static class TestCaseHelper
     [RequiresUnreferencedCode("Awaits ValueTask<T> results via reflection; not trim-safe.")]
     internal static async Task InvokeAsync(MethodInfo method, object? instance, object[] args)
     {
-        object? returnVal = InvokeUnwrapped(method, instance, args);
+        var returnVal = InvokeUnwrapped(method, instance, args);
         switch (returnVal)
         {
             case Task<bool> task:
@@ -139,7 +139,7 @@ internal static class TestCaseHelper
     [RequiresUnreferencedCode("Calls ValueTask<T>.AsTask via reflection; not trim-safe.")]
     private static Task ToTask(object genericValueTask)
     {
-        MethodInfo asTask = genericValueTask.GetType().GetMethod(nameof(ValueTask<>.AsTask))!;
+        var asTask = genericValueTask.GetType().GetMethod(nameof(ValueTask<>.AsTask))!;
         return (Task)asTask.Invoke(genericValueTask, null)!;
     }
 }

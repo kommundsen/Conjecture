@@ -78,13 +78,13 @@ public sealed class CON102Tests
         "{ await Task.Delay(0); }")]
     public async Task CodeFix_BlockingCall_ConvertsToAsyncAwait(string body, string fixedBody)
     {
-        string source = Preamble + $$"""
+        var source = Preamble + $$"""
             class Tests {
                 [Property]
                 public void Foo(int x) {{body}}
             }
             """;
-        string fixedSource = Preamble + $$"""
+        var fixedSource = Preamble + $$"""
             class Tests {
                 [Property]
                 public async Task Foo(int x) {{fixedBody}}

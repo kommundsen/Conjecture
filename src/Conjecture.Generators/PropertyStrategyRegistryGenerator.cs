@@ -17,14 +17,14 @@ public sealed class PropertyStrategyRegistryGenerator : IIncrementalGenerator
     /// <inheritdoc/>
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        IncrementalValuesProvider<IMethodSymbol> propertyMethods = context.SyntaxProvider
+        var propertyMethods = context.SyntaxProvider
             .CreateSyntaxProvider(
                 predicate: static (node, _) => IsPropertyMethodCandidate(node),
                 transform: static (ctx, _) => TryGetPropertyMethodSymbol(ctx))
             .Where(static m => m is not null)
             .Select(static (m, _) => m!);
 
-        IncrementalValueProvider<ImmutableDictionary<string, string>> registry =
+        var registry =
             context.CompilationProvider.Select(static (compilation, _) => ProviderRegistry.Build(compilation));
 
         IncrementalValuesProvider<(string TypeFqn, string ProviderFqn)> pairs =
@@ -32,13 +32,13 @@ public sealed class PropertyStrategyRegistryGenerator : IIncrementalGenerator
                 .Combine(registry)
                 .SelectMany(static (item, _) =>
                 {
-                    IMethodSymbol method = item.Left;
-                    ImmutableDictionary<string, string> reg = item.Right;
+                    var method = item.Left;
+                    var reg = item.Right;
                     List<(string, string)> result = [];
-                    foreach (IParameterSymbol param in method.Parameters)
+                    foreach (var param in method.Parameters)
                     {
-                        string typeFqn = param.Type.ToDisplayString(TypeModelExtractor.TypeNameFormat);
-                        if (reg.TryGetValue(typeFqn, out string? providerFqn))
+                        var typeFqn = param.Type.ToDisplayString(TypeModelExtractor.TypeNameFormat);
+                        if (reg.TryGetValue(typeFqn, out var providerFqn))
                         {
                             result.Add((typeFqn, providerFqn));
                         }
@@ -47,7 +47,7 @@ public sealed class PropertyStrategyRegistryGenerator : IIncrementalGenerator
                     return result;
                 });
 
-        IncrementalValueProvider<ImmutableArray<(string TypeFqn, string ProviderFqn)>> collected =
+        var collected =
             pairs.Collect();
 
         context.RegisterSourceOutput(collected, static (ctx, allPairs) =>
@@ -59,7 +59,7 @@ public sealed class PropertyStrategyRegistryGenerator : IIncrementalGenerator
 
             // Deduplicate by type FQN
             Dictionary<string, string> unique = new(StringComparer.Ordinal);
-            foreach ((string typeFqn, string providerFqn) in allPairs)
+            foreach ((var typeFqn, var providerFqn) in allPairs)
             {
                 if (!unique.ContainsKey(typeFqn))
                 {
@@ -67,7 +67,7 @@ public sealed class PropertyStrategyRegistryGenerator : IIncrementalGenerator
                 }
             }
 
-            string source = EmitRegistry(unique);
+            var source = EmitRegistry(unique);
             ctx.AddSource("ConjectureStrategyRegistry.g.cs", source);
         });
     }
@@ -79,11 +79,11 @@ public sealed class PropertyStrategyRegistryGenerator : IIncrementalGenerator
             return false;
         }
 
-        foreach (AttributeListSyntax attrList in method.AttributeLists)
+        foreach (var attrList in method.AttributeLists)
         {
-            foreach (AttributeSyntax attr in attrList.Attributes)
+            foreach (var attr in attrList.Attributes)
             {
-                string name = attr.Name.ToString();
+                var name = attr.Name.ToString();
                 if (name == "Property" || name == "PropertyAttribute")
                 {
                     return true;
@@ -96,22 +96,22 @@ public sealed class PropertyStrategyRegistryGenerator : IIncrementalGenerator
 
     private static IMethodSymbol? TryGetPropertyMethodSymbol(GeneratorSyntaxContext ctx)
     {
-        INamedTypeSymbol? markerInterface =
+        var markerInterface =
             ctx.SemanticModel.Compilation.GetTypeByMetadataName("Conjecture.Core.IPropertyTest");
 
-        MethodDeclarationSyntax method = (MethodDeclarationSyntax)ctx.Node;
-        foreach (AttributeListSyntax attrList in method.AttributeLists)
+        var method = (MethodDeclarationSyntax)ctx.Node;
+        foreach (var attrList in method.AttributeLists)
         {
-            foreach (AttributeSyntax attr in attrList.Attributes)
+            foreach (var attr in attrList.Attributes)
             {
-                SymbolInfo info = ctx.SemanticModel.GetSymbolInfo(attr);
-                ISymbol? sym = info.Symbol;
+                var info = ctx.SemanticModel.GetSymbolInfo(attr);
+                var sym = info.Symbol;
                 if (sym is null && info.CandidateSymbols.Length > 0)
                 {
                     sym = info.CandidateSymbols[0];
                 }
 
-                INamedTypeSymbol? attrType = sym?.ContainingType;
+                var attrType = sym?.ContainingType;
                 if (attrType is null)
                 {
                     continue;
@@ -127,7 +127,7 @@ public sealed class PropertyStrategyRegistryGenerator : IIncrementalGenerator
                     continue;
                 }
 
-                foreach (INamedTypeSymbol iface in attrType.AllInterfaces)
+                foreach (var iface in attrType.AllInterfaces)
                 {
                     if (SymbolEqualityComparer.Default.Equals(iface, markerInterface))
                     {
@@ -160,7 +160,7 @@ public sealed class PropertyStrategyRegistryGenerator : IIncrementalGenerator
         sb.AppendLine();
         sb.AppendLine("    private static object? Resolve(global::System.Type type)");
         sb.AppendLine("    {");
-        foreach (KeyValuePair<string, string> pair in pairs)
+        foreach (var pair in pairs)
         {
             sb.AppendLine($"        if (type == typeof(global::{pair.Key}))");
             sb.AppendLine($"            return ((global::Conjecture.Core.IStrategyProvider<global::{pair.Key}>)new global::{pair.Value}()).Create();");

@@ -24,33 +24,33 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, IPropertyTes
     [RequiresUnreferencedCode("Property test execution accesses parameter type metadata that may be trimmed.")]
     public override TestResult Execute(TestExecutionContext context)
     {
-        MethodInfo methodInfo = context.CurrentTest.Method!.MethodInfo;
-        object? testInstance = context.TestObject;
-        ParameterInfo[] methodParams = methodInfo.GetParameters();
+        var methodInfo = context.CurrentTest.Method!.MethodInfo;
+        var testInstance = context.TestObject;
+        var methodParams = methodInfo.GetParameters();
 
-        SampleAttribute[] sampleAttrs = methodInfo
+        var sampleAttrs = methodInfo
             .GetCustomAttributes(typeof(SampleAttribute), inherit: false)
             .Cast<SampleAttribute>()
             .ToArray();
 
-        foreach (SampleAttribute sa in sampleAttrs)
+        foreach (var sa in sampleAttrs)
         {
             TestCaseHelper.ValidateSampleArgs(sa, methodParams);
         }
 
-        ILogger logger = TestOutputLogger.FromWriteLine(msg => TestContext.Out.WriteLine(msg));
-        ConjectureSettings settings = ConjectureSettings.From(attr, logger);
+        var logger = TestOutputLogger.FromWriteLine(msg => TestContext.Out.WriteLine(msg));
+        var settings = ConjectureSettings.From(attr, logger);
 
-        string dbPath = Path.Combine(settings.DatabasePath, "conjecture.db");
-        string testIdHash = TestCaseHelper.ComputeTestId(methodInfo);
-        bool isAsync = TestCaseHelper.IsAsyncReturnType(methodInfo.ReturnType);
+        var dbPath = Path.Combine(settings.DatabasePath, "conjecture.db");
+        var testIdHash = TestCaseHelper.ComputeTestId(methodInfo);
+        var isAsync = TestCaseHelper.IsAsyncReturnType(methodInfo.ReturnType);
 
         try
         {
-            int explicitCount = 0;
+            var explicitCount = 0;
             Exception? explicitFailure = null;
 
-            foreach (SampleAttribute sa in sampleAttrs)
+            foreach (var sa in sampleAttrs)
             {
                 try
                 {
@@ -73,22 +73,22 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, IPropertyTes
             }
 
             using ExampleDatabase db = new(dbPath, settings.Logger);
-            Task<TestRunResult> runTask = isAsync
+            var runTask = isAsync
                 ? TestRunner.RunAsync(settings, async data =>
                 {
-                    object[] args = SharedParameterStrategyResolver.Resolve(methodParams, data);
+                    var args = SharedParameterStrategyResolver.Resolve(methodParams, data);
                     await TestCaseHelper.InvokeAsync(methodInfo, testInstance, args);
                 }, db, testIdHash)
                 : TestRunner.Run(settings, data =>
                 {
-                    object[] args = SharedParameterStrategyResolver.Resolve(methodParams, data);
+                    var args = SharedParameterStrategyResolver.Resolve(methodParams, data);
                     TestCaseHelper.InvokeSync(methodInfo, testInstance, args);
                 }, db, testIdHash);
 
             // NUnit constraint: DelegatingTestCommand.Execute() has no async override.
             // TODO: revisit when NUnit provides an async test command API.
             // GetAwaiter().GetResult() is unavoidable here; safe on NUnit's thread-pool threads.
-            TestRunResult result = runTask.GetAwaiter().GetResult();
+            var result = runTask.GetAwaiter().GetResult();
 
             if (explicitCount > 0)
             {
@@ -105,8 +105,8 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, IPropertyTes
                 {
                     try
                     {
-                        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample);
-                        object[] values = SharedParameterStrategyResolver.Resolve(methodParams, replay);
+                        var replay = ConjectureData.ForRecord(result.Counterexample);
+                        var values = SharedParameterStrategyResolver.Resolve(methodParams, replay);
                         IEnumerable<(string Name, object? Value, Type Type)> reproParams = methodParams.Zip(values,
                             static (p, v) => (p.Name!, (object?)v, p.ParameterType));
                         ReproContext reproContext = new(

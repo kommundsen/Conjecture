@@ -62,7 +62,7 @@ public static class Strategy
             throw new ArgumentException("At least one strategy is required.", nameof(strategies));
         }
 
-        Strategy<T>[] copy = strategies.ToArray();
+        var copy = strategies.ToArray();
         return new OneOfStrategy<T>(copy);
     }
 
@@ -355,7 +355,7 @@ public static class Strategy
     /// <summary>Returns a strategy that generates <see cref="Uri"/> values of the requested <paramref name="kind"/>, optionally restricted to <paramref name="schemes"/>.</summary>
     public static Strategy<Uri> Uris(UriKind kind = UriKind.Absolute, IReadOnlyList<string>? schemes = null)
     {
-        IReadOnlyList<string> resolvedSchemes = schemes ?? ["http", "https"];
+        var resolvedSchemes = schemes ?? ["http", "https"];
         return resolvedSchemes.Count == 0
             ? throw new ArgumentException("At least one scheme is required.", nameof(schemes))
             : new UriStrategy(kind, resolvedSchemes);
@@ -399,12 +399,12 @@ public static class Strategy
             ? throw new ArgumentOutOfRangeException(nameof(maxValue), maxValue, "maxValue must be non-negative.")
             : Tuples(Integers<int>(0, maxValue), Integers<int>(0, maxValue), Integers<int>(0, 1), Integers<int>(0, 1)).Select(t =>
             {
-                int startPos = t.Item1 <= t.Item2 ? t.Item1 : t.Item2;
-                int endPos = t.Item1 <= t.Item2 ? t.Item2 : t.Item1;
-                bool startFromEnd = t.Item3 == 1;
-                bool endFromEnd = t.Item4 == 1;
-                Index start = startFromEnd ? new Index(maxValue - startPos, true) : new Index(startPos, false);
-                Index end = endFromEnd ? new Index(maxValue - endPos, true) : new Index(endPos, false);
+                var startPos = t.Item1 <= t.Item2 ? t.Item1 : t.Item2;
+                var endPos = t.Item1 <= t.Item2 ? t.Item2 : t.Item1;
+                var startFromEnd = t.Item3 == 1;
+                var endFromEnd = t.Item4 == 1;
+                var start = startFromEnd ? new Index(maxValue - startPos, true) : new Index(startPos, false);
+                var end = endFromEnd ? new Index(maxValue - endPos, true) : new Index(endPos, false);
                 return new Range(start, end);
             });
 
@@ -421,7 +421,7 @@ public static class Strategy
     private static CultureInfo[] BuildCultures(CultureTypes types)
     {
         List<CultureInfo> result = [CultureInfo.InvariantCulture];
-        foreach (CultureInfo culture in CultureInfo.GetCultures(types))
+        foreach (var culture in CultureInfo.GetCultures(types))
         {
             if (culture.Name != CultureInfo.InvariantCulture.Name)
             {

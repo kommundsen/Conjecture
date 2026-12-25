@@ -9,8 +9,8 @@ internal sealed class GuidStrategy : Strategy<Guid>
 {
     internal override Guid Generate(ConjectureData data)
     {
-        ulong hi = data.NextInteger(0UL, ulong.MaxValue);
-        ulong lo = data.NextInteger(0UL, ulong.MaxValue);
+        var hi = data.NextInteger(0UL, ulong.MaxValue);
+        var lo = data.NextInteger(0UL, ulong.MaxValue);
         Span<byte> bytes = stackalloc byte[16];
         BitConverter.TryWriteBytes(bytes, hi);
         BitConverter.TryWriteBytes(bytes[8..], lo);

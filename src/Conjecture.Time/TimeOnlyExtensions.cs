@@ -16,9 +16,9 @@ public static class TimeOnlyExtensions
         /// </summary>
         public Strategy<TimeOnly> NearMidnight()
         {
-            long threshold = 30 * TimeSpan.TicksPerSecond;
-            Strategy<TimeOnly> nearStart = Strategy.TimeOnlyValues(TimeOnly.MinValue, new TimeOnly(threshold));
-            Strategy<TimeOnly> nearEnd = Strategy.TimeOnlyValues(new TimeOnly(TimeOnly.MaxValue.Ticks - threshold), TimeOnly.MaxValue);
+            var threshold = 30 * TimeSpan.TicksPerSecond;
+            var nearStart = Strategy.TimeOnlyValues(TimeOnly.MinValue, new TimeOnly(threshold));
+            var nearEnd = Strategy.TimeOnlyValues(new TimeOnly(TimeOnly.MaxValue.Ticks - threshold), TimeOnly.MaxValue);
             return Strategy.OneOf(nearStart, nearEnd);
         }
 
@@ -28,8 +28,8 @@ public static class TimeOnlyExtensions
         /// </summary>
         public Strategy<TimeOnly> NearNoon()
         {
-            long noonTicks = new TimeOnly(12, 0, 0).Ticks;
-            long threshold = 30 * TimeSpan.TicksPerSecond;
+            var noonTicks = new TimeOnly(12, 0, 0).Ticks;
+            var threshold = 30 * TimeSpan.TicksPerSecond;
             return Strategy.TimeOnlyValues(new TimeOnly(noonTicks - threshold), new TimeOnly(noonTicks + threshold));
         }
 
@@ -39,7 +39,7 @@ public static class TimeOnlyExtensions
         /// </summary>
         public Strategy<TimeOnly> NearEndOfDay()
         {
-            long threshold = 30 * TimeSpan.TicksPerSecond;
+            var threshold = 30 * TimeSpan.TicksPerSecond;
             return Strategy.TimeOnlyValues(new TimeOnly(TimeOnly.MaxValue.Ticks - threshold), TimeOnly.MaxValue);
         }
     }

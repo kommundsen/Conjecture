@@ -43,7 +43,7 @@ public class ReproExportIntegrationTests
     [Test]
     public async Task ExportReproductionOnFailureTrue_FailingProperty_WritesCsFile()
     {
-        string tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        var tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         Directory.CreateDirectory(tempDir);
         try
         {
@@ -54,18 +54,18 @@ public class ReproExportIntegrationTests
                 ExportReproductionOnFailure = true,
                 ReproductionOutputPath = tempDir,
             };
-            ParameterInfo[] parameters = Params(nameof(IntProperty));
+            var parameters = Params(nameof(IntProperty));
 
-            TestRunResult result = await TestRunner.Run(settings, data =>
+            var result = await TestRunner.Run(settings, data =>
             {
-                object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
+                var args = SharedParameterStrategyResolver.Resolve(parameters, data);
                 if ((int)args[0] > 5) { throw new Exception("fail"); }
             });
 
             Assert.That(result.Passed, Is.False);
 
-            ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-            object[] shrunkArgs = SharedParameterStrategyResolver.Resolve(parameters, replay);
+            var replay = ConjectureData.ForRecord(result.Counterexample!);
+            var shrunkArgs = SharedParameterStrategyResolver.Resolve(parameters, replay);
             IEnumerable<(string Name, object? Value, Type Type)> paramTuples =
                 parameters.Select((p, i) => (p.Name!, (object?)shrunkArgs[i], p.ParameterType));
             ReproContext context = new(
@@ -80,7 +80,7 @@ public class ReproExportIntegrationTests
                 DateTimeOffset.UtcNow);
 
             ReproFileBuilder.WriteToFile(context, settings.ReproductionOutputPath);
-            string[] files = Directory.GetFiles(tempDir, "*.cs");
+            var files = Directory.GetFiles(tempDir, "*.cs");
             Assert.That(files, Is.Not.Empty);
         }
         finally

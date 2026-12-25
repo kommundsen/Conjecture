@@ -21,8 +21,8 @@ internal sealed class BufferRandom : IRandom
 
     public void NextBytes(Span<byte> output)
     {
-        int available = buffer.Length - position;
-        int fromBuffer = Math.Min(available, output.Length);
+        var available = buffer.Length - position;
+        var fromBuffer = Math.Min(available, output.Length);
         if (fromBuffer > 0)
         {
             buffer.AsSpan(position, fromBuffer).CopyTo(output);

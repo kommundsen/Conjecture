@@ -24,11 +24,11 @@ internal sealed class StateMachineStrategy<TMachine, TState, TCommand>(int maxSt
     internal override StateMachineRun<TState> Generate(ConjectureData data)
     {
         TMachine machine = new();
-        TState state = machine.InitialState();
-        int length = (int)data.NextInteger(0, (ulong)maxSteps);
+        var state = machine.InitialState();
+        var length = (int)data.NextInteger(0, (ulong)maxSteps);
         List<TCommand> generated = new(length);
 
-        for (int i = 0; i < length; i++)
+        for (var i = 0; i < length; i++)
         {
             Strategy<TCommand>[] commands = [.. machine.Commands(state)];
             if (commands.Length == 0)
@@ -37,15 +37,15 @@ internal sealed class StateMachineStrategy<TMachine, TState, TCommand>(int maxSt
             }
 
             data.InsertCommandStart();
-            TCommand command = new OneOfStrategy<TCommand>(commands).Generate(data);
+            var command = new OneOfStrategy<TCommand>(commands).Generate(data);
             generated.Add(command);
             state = machine.RunCommand(state, command);
         }
 
-        (StateMachineRun<TState> run, Exception? invariantException) = StateMachineRunner.Execute(machine, generated);
+        (var run, var invariantException) = StateMachineRunner.Execute(machine, generated);
         if (!run.Passed)
         {
-            string message = StateMachineRunner.FormatSteps(run.Steps, run.FailureStepIndex);
+            var message = StateMachineRunner.FormatSteps(run.Steps, run.FailureStepIndex);
             throw new Exception(message, invariantException);
         }
         return run;

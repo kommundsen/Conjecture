@@ -9,7 +9,7 @@ public class StateMachineFormatterTests
 {
     private static StateMachineRun<int> MakeRun(int? failAt, params string[] labels)
     {
-        List<ExecutedStep<int>> steps = labels
+        var steps = labels
             .Select((label, i) => new ExecutedStep<int>(i + 1, label))
             .ToList();
         return new StateMachineRun<int>(steps, 0, failAt);
@@ -19,9 +19,9 @@ public class StateMachineFormatterTests
     public void Format_PassingRun_ReturnsNeutralPlaceholder()
     {
         StateMachineFormatter<int> formatter = new();
-        StateMachineRun<int> run = MakeRun(null);
+        var run = MakeRun(null);
 
-        string result = formatter.Format(run);
+        var result = formatter.Format(run);
 
         Assert.False(string.IsNullOrEmpty(result));
         // Passing runs don't have a failure annotation.
@@ -32,9 +32,9 @@ public class StateMachineFormatterTests
     public void Format_FailingRun_StartsWithInitialStateDeclaration()
     {
         StateMachineFormatter<int> formatter = new();
-        StateMachineRun<int> run = MakeRun(0, "Push(1)");
+        var run = MakeRun(0, "Push(1)");
 
-        string result = formatter.Format(run);
+        var result = formatter.Format(run);
 
         Assert.Contains("state = InitialState();", result);
     }
@@ -43,9 +43,9 @@ public class StateMachineFormatterTests
     public void Format_FailingRun_ContainsRunCommandForEachStep()
     {
         StateMachineFormatter<int> formatter = new();
-        StateMachineRun<int> run = MakeRun(1, "Push(1)", "Push(2)");
+        var run = MakeRun(1, "Push(1)", "Push(2)");
 
-        string result = formatter.Format(run);
+        var result = formatter.Format(run);
 
         Assert.Contains("RunCommand(state, Push(1));", result);
         Assert.Contains("RunCommand(state, Push(2));", result);
@@ -55,9 +55,9 @@ public class StateMachineFormatterTests
     public void Format_FailingRun_InvariantAnnotationAtFailureStep()
     {
         StateMachineFormatter<int> formatter = new();
-        StateMachineRun<int> run = MakeRun(1, "Push(1)", "Push(2)");
+        var run = MakeRun(1, "Push(1)", "Push(2)");
 
-        string result = formatter.Format(run);
+        var result = formatter.Format(run);
 
         // After the failing step (index 1), there should be an invariant annotation.
         Assert.Contains("Invariant(state); // ← fails here", result);
@@ -68,14 +68,14 @@ public class StateMachineFormatterTests
     {
         StateMachineFormatter<int> formatter = new();
         // Fails at step index 0 (first step), so invariant annotation is after Push(1)
-        StateMachineRun<int> run = MakeRun(0, "Push(1)", "Push(2)");
+        var run = MakeRun(0, "Push(1)", "Push(2)");
 
-        string result = formatter.Format(run);
+        var result = formatter.Format(run);
 
-        string[] lines = result.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        var lines = result.Split('\n', StringSplitOptions.RemoveEmptyEntries);
         // Find the line with fails here
-        int failLine = Array.FindIndex(lines, l => l.Contains("fails here"));
-        int pushLine = Array.FindIndex(lines, l => l.Contains("RunCommand(state, Push(1))"));
+        var failLine = Array.FindIndex(lines, l => l.Contains("fails here"));
+        var pushLine = Array.FindIndex(lines, l => l.Contains("RunCommand(state, Push(1))"));
         // Invariant annotation comes after the failing step's RunCommand
         Assert.True(failLine > pushLine, "Invariant annotation must appear after the failing RunCommand.");
         // Step 2 (Push(2)) must NOT appear — commands after failure are not in the run
@@ -86,9 +86,9 @@ public class StateMachineFormatterTests
     public void Format_EmptyPassingRun_ReturnsPlaceholder()
     {
         StateMachineFormatter<int> formatter = new();
-        StateMachineRun<int> run = MakeRun(null);
+        var run = MakeRun(null);
 
-        string result = formatter.Format(run);
+        var result = formatter.Format(run);
 
         Assert.False(string.IsNullOrEmpty(result));
     }
@@ -100,7 +100,7 @@ public class StateMachineFormatterTests
         StateMachineFormatter<int> formatter = new();
         FormatterRegistry.Register(formatter);
 
-        IStrategyFormatter<StateMachineRun<int>>? registered = FormatterRegistry.Get<StateMachineRun<int>>();
+        var registered = FormatterRegistry.Get<StateMachineRun<int>>();
 
         Assert.NotNull(registered);
     }

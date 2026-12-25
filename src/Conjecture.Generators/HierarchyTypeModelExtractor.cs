@@ -12,7 +12,7 @@ internal static class HierarchyTypeModelExtractor
     internal static (HierarchyTypeModel? Model, ImmutableArray<Diagnostic> Diagnostics)
         Extract(INamedTypeSymbol baseSymbol, IEnumerable<INamedTypeSymbol> allArbitrarySymbols, Compilation? compilation = null)
     {
-        ImmutableArray<Diagnostic>.Builder diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
+        var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
 
         if (!baseSymbol.IsAbstract)
         {
@@ -33,20 +33,20 @@ internal static class HierarchyTypeModelExtractor
             return (null, diagnostics.ToImmutable());
         }
 
-        ImmutableArray<string>.Builder typeParams = ImmutableArray.CreateBuilder<string>();
-        foreach (ITypeParameterSymbol typeParam in baseSymbol.TypeParameters)
+        var typeParams = ImmutableArray.CreateBuilder<string>();
+        foreach (var typeParam in baseSymbol.TypeParameters)
         {
             typeParams.Add(typeParam.Name);
         }
 
         // OriginalDefinition so generic Base<T> matches Base<int> in subtype chains
-        string baseOriginalFqn = baseSymbol.OriginalDefinition.ToDisplayString(TypeModelExtractor.TypeNameFormat);
-        string baseFullyQualifiedName = baseSymbol.ToDisplayString(TypeModelExtractor.TypeNameFormat);
+        var baseOriginalFqn = baseSymbol.OriginalDefinition.ToDisplayString(TypeModelExtractor.TypeNameFormat);
+        var baseFullyQualifiedName = baseSymbol.ToDisplayString(TypeModelExtractor.TypeNameFormat);
 
         HashSet<string> processedFqns = [];
 
-        ImmutableArray<SubtypeModel>.Builder subtypes = ImmutableArray.CreateBuilder<SubtypeModel>();
-        foreach (INamedTypeSymbol arbitrarySymbol in allArbitrarySymbols)
+        var subtypes = ImmutableArray.CreateBuilder<SubtypeModel>();
+        foreach (var arbitrarySymbol in allArbitrarySymbols)
         {
             if (arbitrarySymbol.IsAbstract)
             {
@@ -58,7 +58,7 @@ internal static class HierarchyTypeModelExtractor
                 continue;
             }
 
-            string fullyQualifiedName = arbitrarySymbol.ToDisplayString(TypeModelExtractor.TypeNameFormat);
+            var fullyQualifiedName = arbitrarySymbol.ToDisplayString(TypeModelExtractor.TypeNameFormat);
             processedFqns.Add(fullyQualifiedName);
 
             if (!SymbolHelpers.HasArbitraryAttribute(arbitrarySymbol))
@@ -88,8 +88,8 @@ internal static class HierarchyTypeModelExtractor
             return (null, diagnostics.ToImmutable());
         }
 
-        string baseNamespace = baseSymbol.ContainingNamespace.ToDisplayString();
-        string baseTypeName = baseSymbol.Name;
+        var baseNamespace = baseSymbol.ContainingNamespace.ToDisplayString();
+        var baseTypeName = baseSymbol.Name;
 
         HierarchyTypeModel model = new(
             FullyQualifiedName: baseFullyQualifiedName,
@@ -103,7 +103,7 @@ internal static class HierarchyTypeModelExtractor
 
     private static bool IsInHierarchy(INamedTypeSymbol symbol, string baseOriginalFqn)
     {
-        INamedTypeSymbol? current = symbol.BaseType;
+        var current = symbol.BaseType;
         while (current is not null)
         {
             if (current.OriginalDefinition.ToDisplayString(TypeModelExtractor.TypeNameFormat) == baseOriginalFqn)
@@ -124,12 +124,12 @@ internal static class HierarchyTypeModelExtractor
         ImmutableArray<Diagnostic>.Builder diagnostics,
         HashSet<string> processedFqns)
     {
-        foreach (INamedTypeSymbol typeSymbol in ns.GetTypeMembers())
+        foreach (var typeSymbol in ns.GetTypeMembers())
         {
             CheckTypeForMissingArbitraryAttribute(typeSymbol, baseSymbol, baseOriginalFqn, diagnostics, processedFqns);
         }
 
-        foreach (INamespaceSymbol childNs in ns.GetNamespaceMembers())
+        foreach (var childNs in ns.GetNamespaceMembers())
         {
             WalkNamespace(childNs, baseSymbol, baseOriginalFqn, diagnostics, processedFqns);
         }
@@ -149,7 +149,7 @@ internal static class HierarchyTypeModelExtractor
 
         if (!IsInHierarchy(typeSymbol, baseOriginalFqn))
         {
-            foreach (INamedTypeSymbol nestedType in typeSymbol.GetTypeMembers())
+            foreach (var nestedType in typeSymbol.GetTypeMembers())
             {
                 CheckTypeForMissingArbitraryAttribute(nestedType, baseSymbol, baseOriginalFqn, diagnostics, processedFqns);
             }
@@ -157,7 +157,7 @@ internal static class HierarchyTypeModelExtractor
             return;
         }
 
-        string typeFqn = typeSymbol.ToDisplayString(TypeModelExtractor.TypeNameFormat);
+        var typeFqn = typeSymbol.ToDisplayString(TypeModelExtractor.TypeNameFormat);
         if (!processedFqns.Add(typeFqn))
         {
             return;
@@ -172,7 +172,7 @@ internal static class HierarchyTypeModelExtractor
                 baseSymbol.Name));
         }
 
-        foreach (INamedTypeSymbol nestedType in typeSymbol.GetTypeMembers())
+        foreach (var nestedType in typeSymbol.GetTypeMembers())
         {
             CheckTypeForMissingArbitraryAttribute(nestedType, baseSymbol, baseOriginalFqn, diagnostics, processedFqns);
         }

@@ -36,22 +36,22 @@ internal sealed class CON107Analyzer : DiagnosticAnalyzer
 
     private static void AnalyzeInvocation(SyntaxNodeAnalysisContext context)
     {
-        InvocationExpressionSyntax invocation = (InvocationExpressionSyntax)context.Node;
+        var invocation = (InvocationExpressionSyntax)context.Node;
 
         if (invocation.Expression is not MemberAccessExpressionSyntax memberAccess)
         {
             return;
         }
 
-        string type = memberAccess.Expression.ToString();
-        string member = memberAccess.Name.Identifier.Text;
+        var type = memberAccess.Expression.ToString();
+        var member = memberAccess.Name.Identifier.Text;
 
         if (type != "Guid" || member != "NewGuid")
         {
             return;
         }
 
-        MethodDeclarationSyntax? method = invocation.FirstAncestorOrSelf<MethodDeclarationSyntax>();
+        var method = invocation.FirstAncestorOrSelf<MethodDeclarationSyntax>();
         if (method is null)
         {
             return;
@@ -67,14 +67,14 @@ internal sealed class CON107Analyzer : DiagnosticAnalyzer
 
     private static void AnalyzeObjectCreation(SyntaxNodeAnalysisContext context)
     {
-        ObjectCreationExpressionSyntax creation = (ObjectCreationExpressionSyntax)context.Node;
+        var creation = (ObjectCreationExpressionSyntax)context.Node;
 
         if (creation.Type.ToString() != "Random")
         {
             return;
         }
 
-        MethodDeclarationSyntax? method = creation.FirstAncestorOrSelf<MethodDeclarationSyntax>();
+        var method = creation.FirstAncestorOrSelf<MethodDeclarationSyntax>();
         if (method is null)
         {
             return;
@@ -90,7 +90,7 @@ internal sealed class CON107Analyzer : DiagnosticAnalyzer
 
     private static void AnalyzeMemberAccess(SyntaxNodeAnalysisContext context)
     {
-        MemberAccessExpressionSyntax memberAccess = (MemberAccessExpressionSyntax)context.Node;
+        var memberAccess = (MemberAccessExpressionSyntax)context.Node;
 
         // Skip if this member access is the callee of an invocation — handled by AnalyzeInvocation
         if (memberAccess.Parent is InvocationExpressionSyntax)
@@ -98,13 +98,13 @@ internal sealed class CON107Analyzer : DiagnosticAnalyzer
             return;
         }
 
-        string? display = TryGetNonDeterministicMemberDisplay(memberAccess);
+        var display = TryGetNonDeterministicMemberDisplay(memberAccess);
         if (display is null)
         {
             return;
         }
 
-        MethodDeclarationSyntax? method = memberAccess.FirstAncestorOrSelf<MethodDeclarationSyntax>();
+        var method = memberAccess.FirstAncestorOrSelf<MethodDeclarationSyntax>();
         if (method is null)
         {
             return;
@@ -120,8 +120,8 @@ internal sealed class CON107Analyzer : DiagnosticAnalyzer
 
     private static string? TryGetNonDeterministicMemberDisplay(MemberAccessExpressionSyntax memberAccess)
     {
-        string type = memberAccess.Expression.ToString();
-        string member = memberAccess.Name.Identifier.Text;
+        var type = memberAccess.Expression.ToString();
+        var member = memberAccess.Name.Identifier.Text;
 
         return (type, member) switch
         {

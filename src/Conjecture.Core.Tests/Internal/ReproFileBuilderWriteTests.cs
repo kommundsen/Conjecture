@@ -48,7 +48,7 @@ public class ReproFileBuilderWriteTests
     [Fact]
     public async Task WriteToFile_FailingProperty_CreatesFileInOutputPath()
     {
-        string tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        var tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         Directory.CreateDirectory(tempDir);
         try
         {
@@ -57,11 +57,11 @@ public class ReproFileBuilderWriteTests
                 MaxExamples = 50,
                 Seed = 1UL,
             };
-            ParameterInfo[] parameters = Params(nameof(IntProperty));
+            var parameters = Params(nameof(IntProperty));
 
-            TestRunResult result = await TestRunner.Run(settings, data =>
+            var result = await TestRunner.Run(settings, data =>
             {
-                object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
+                var args = SharedParameterStrategyResolver.Resolve(parameters, data);
                 if ((int)args[0] > 5)
                 {
                     throw new Exception("fail");
@@ -70,13 +70,13 @@ public class ReproFileBuilderWriteTests
 
             Assert.False(result.Passed);
 
-            ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-            object[] shrunkArgs = SharedParameterStrategyResolver.Resolve(parameters, replay);
-            ReproContext context = BuildContext(result, parameters, shrunkArgs);
+            var replay = ConjectureData.ForRecord(result.Counterexample!);
+            var shrunkArgs = SharedParameterStrategyResolver.Resolve(parameters, replay);
+            var context = BuildContext(result, parameters, shrunkArgs);
 
             ReproFileBuilder.WriteToFile(context, tempDir);
 
-            string[] files = Directory.GetFiles(tempDir, "*.cs");
+            var files = Directory.GetFiles(tempDir, "*.cs");
             Assert.True(files.Length > 0, $"Expected at least one .cs file in {tempDir} but found none.");
         }
         finally
@@ -88,7 +88,7 @@ public class ReproFileBuilderWriteTests
     [Fact]
     public async Task WriteToFile_WithSeedAndParams_FileContainsSeedAndParameterValues()
     {
-        string tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        var tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         Directory.CreateDirectory(tempDir);
         try
         {
@@ -97,11 +97,11 @@ public class ReproFileBuilderWriteTests
                 MaxExamples = 50,
                 Seed = 0xABCDUL,
             };
-            ParameterInfo[] parameters = Params(nameof(IntProperty));
+            var parameters = Params(nameof(IntProperty));
 
-            TestRunResult result = await TestRunner.Run(settings, data =>
+            var result = await TestRunner.Run(settings, data =>
             {
-                object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
+                var args = SharedParameterStrategyResolver.Resolve(parameters, data);
                 if ((int)args[0] > 5)
                 {
                     throw new Exception("fail");
@@ -110,15 +110,15 @@ public class ReproFileBuilderWriteTests
 
             Assert.False(result.Passed);
 
-            ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-            object[] shrunkArgs = SharedParameterStrategyResolver.Resolve(parameters, replay);
-            ReproContext context = BuildContext(result, parameters, shrunkArgs);
+            var replay = ConjectureData.ForRecord(result.Counterexample!);
+            var shrunkArgs = SharedParameterStrategyResolver.Resolve(parameters, replay);
+            var context = BuildContext(result, parameters, shrunkArgs);
 
             ReproFileBuilder.WriteToFile(context, tempDir);
 
-            string[] files = Directory.GetFiles(tempDir, "*.cs");
+            var files = Directory.GetFiles(tempDir, "*.cs");
             Assert.True(files.Length > 0, "Expected at least one .cs repro file.");
-            string fileContents = File.ReadAllText(files[0]);
+            var fileContents = File.ReadAllText(files[0]);
             Assert.Contains("0xABCD", fileContents);
             Assert.Contains("int x", fileContents);
         }
@@ -138,11 +138,11 @@ public class ReproFileBuilderWriteTests
             MaxExamples = 50,
             Seed = 1UL,
         };
-        ParameterInfo[] parameters = Params(nameof(IntProperty));
+        var parameters = Params(nameof(IntProperty));
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            object[] args = SharedParameterStrategyResolver.Resolve(parameters, data);
+            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
             if ((int)args[0] > 5)
             {
                 throw new Exception("fail");
@@ -152,15 +152,15 @@ public class ReproFileBuilderWriteTests
         Assert.False(result.Passed);
 
         // Create a file where the output directory is expected; this causes an IOException.
-        string collisionPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        var collisionPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         File.WriteAllText(collisionPath, "I am a file, not a directory");
         try
         {
-            ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-            object[] shrunkArgs = SharedParameterStrategyResolver.Resolve(parameters, replay);
-            ReproContext context = BuildContext(result, parameters, shrunkArgs);
+            var replay = ConjectureData.ForRecord(result.Counterexample!);
+            var shrunkArgs = SharedParameterStrategyResolver.Resolve(parameters, replay);
+            var context = BuildContext(result, parameters, shrunkArgs);
 
-            Exception? thrown = Record.Exception(() => ReproFileBuilder.WriteToFile(context, collisionPath));
+            var thrown = Record.Exception(() => ReproFileBuilder.WriteToFile(context, collisionPath));
 
             Assert.Null(thrown);
         }

@@ -17,7 +17,7 @@ public class MailAddressStrategyTests
     [Fact]
     public void EmailAddresses_AllSamplesParseAsMailAddress()
     {
-        Strategy<MailAddress> strategy = Strategy.EmailAddresses();
+        var strategy = Strategy.EmailAddresses();
         Assert.All(strategy.WithSeed(42UL).Sample(200), addr =>
         {
             Assert.Equal(addr.User + "@" + addr.Host, addr.Address);
@@ -29,7 +29,7 @@ public class MailAddressStrategyTests
     [Fact]
     public void EmailAddressStrings_RoundTripThroughMailAddress()
     {
-        Strategy<string> strategy = Strategy.EmailAddressStrings();
+        var strategy = Strategy.EmailAddressStrings();
         Assert.All(strategy.WithSeed(42UL).Sample(200), s =>
         {
             MailAddress parsed = new(s);
@@ -42,7 +42,7 @@ public class MailAddressStrategyTests
     [Fact]
     public void EmailAddressStrings_MatchLocalAtHostShape()
     {
-        Strategy<string> strategy = Strategy.EmailAddressStrings();
+        var strategy = Strategy.EmailAddressStrings();
         Assert.All(strategy.WithSeed(77UL).Sample(200), s =>
         {
             Assert.Matches(@"^[a-z0-9]+@[a-z0-9.]+$", s);
@@ -54,7 +54,7 @@ public class MailAddressStrategyTests
     [Fact]
     public void EmailAddresses_HostHasAtLeastOneDot()
     {
-        Strategy<MailAddress> strategy = Strategy.EmailAddresses();
+        var strategy = Strategy.EmailAddresses();
         Assert.All(strategy.WithSeed(55UL).Sample(200), addr =>
         {
             Assert.Contains('.', addr.Host);
@@ -66,8 +66,8 @@ public class MailAddressStrategyTests
     [Fact]
     public void EmailAddresses_DefaultResolvesViaForT()
     {
-        Strategy<MailAddress> strategy = Strategy.For<MailAddress>();
-        IReadOnlyList<MailAddress> samples = strategy.WithSeed(42UL).Sample(10);
+        var strategy = Strategy.For<MailAddress>();
+        var samples = strategy.WithSeed(42UL).Sample(10);
         Assert.Equal(10, samples.Count);
     }
 
@@ -76,12 +76,12 @@ public class MailAddressStrategyTests
     [Fact]
     public async System.Threading.Tasks.Task EmailAddresses_ShrinksTowardMinimal()
     {
-        Strategy<MailAddress> strategy = Strategy.EmailAddresses();
+        var strategy = Strategy.EmailAddresses();
         ConjectureSettings settings = new() { MaxExamples = 500, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            MailAddress addr = strategy.Generate(data);
+            var addr = strategy.Generate(data);
             throw new System.Exception($"address {addr.Address} always fails");
         });
 
@@ -89,15 +89,15 @@ public class MailAddressStrategyTests
 
         // Probe the deterministic minimum by running with failing predicate to get the shrunk value,
         // then verify it equals what the strategy actually produces from the counterexample record.
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
-        MailAddress shrunk = strategy.Generate(replay);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunk = strategy.Generate(replay);
 
         // Minimal form is a@b.cc shape: shortest alphanumeric local + shortest TLD host
         Assert.Matches(@"^[a-z0-9]+@[a-z0-9]+\.[a-z]{2,}$", shrunk.Address);
 
         // Verify it equals the probe minimum obtained the same way
-        ConjectureData replay2 = ConjectureData.ForRecord(result.Counterexample!);
-        MailAddress shrunk2 = strategy.Generate(replay2);
+        var replay2 = ConjectureData.ForRecord(result.Counterexample!);
+        var shrunk2 = strategy.Generate(replay2);
         Assert.Equal(shrunk.Address, shrunk2.Address);
     }
 
@@ -106,11 +106,11 @@ public class MailAddressStrategyTests
     [Fact]
     public void EmailAddresses_DeterministicWithSeed()
     {
-        Strategy<MailAddress> strategy = Strategy.EmailAddresses();
-        IReadOnlyList<MailAddress> results1 = strategy.WithSeed(123UL).Sample(50);
-        IReadOnlyList<MailAddress> results2 = strategy.WithSeed(123UL).Sample(50);
+        var strategy = Strategy.EmailAddresses();
+        var results1 = strategy.WithSeed(123UL).Sample(50);
+        var results2 = strategy.WithSeed(123UL).Sample(50);
         Assert.Equal(results1.Count, results2.Count);
-        for (int i = 0; i < results1.Count; i++)
+        for (var i = 0; i < results1.Count; i++)
         {
             Assert.Equal(results1[i].Address, results2[i].Address);
         }

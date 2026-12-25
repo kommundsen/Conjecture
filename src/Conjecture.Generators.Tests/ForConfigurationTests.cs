@@ -22,11 +22,11 @@ public sealed class ForConfigurationTests
     public void Override_SingleProperty_TryGetReturnsOverriddenStrategy()
     {
         ForConfiguration<SampleRecord> cfg = new();
-        Strategy<int> overrideStrategy = Strategy.Just(42);
+        var overrideStrategy = Strategy.Just(42);
 
         cfg.Override(static (SampleRecord r) => r.Id, overrideStrategy);
 
-        Strategy<int>? result = cfg.TryGet<int>("Id");
+        var result = cfg.TryGet<int>("Id");
         Assert.Equal(overrideStrategy, result);
     }
 
@@ -34,11 +34,11 @@ public sealed class ForConfigurationTests
     public void Override_UnspecifiedProperty_TryGetReturnsNull()
     {
         ForConfiguration<SampleRecord> cfg = new();
-        Strategy<int> overrideStrategy = Strategy.Just(42);
+        var overrideStrategy = Strategy.Just(42);
 
         cfg.Override(static (SampleRecord r) => r.Id, overrideStrategy);
 
-        Strategy<string>? result = cfg.TryGet<string>("Name");
+        var result = cfg.TryGet<string>("Name");
         Assert.Null(result);
     }
 
@@ -46,8 +46,8 @@ public sealed class ForConfigurationTests
     public void Override_AllProperties_TryGetReturnsEachOverride()
     {
         ForConfiguration<SampleRecord> cfg = new();
-        Strategy<int> idStrategy = Strategy.Just(99);
-        Strategy<string> nameStrategy = Strategy.Just("test");
+        var idStrategy = Strategy.Just(99);
+        var nameStrategy = Strategy.Just("test");
 
         cfg.Override(static (SampleRecord r) => r.Id, idStrategy)
            .Override(static (SampleRecord r) => r.Name, nameStrategy);
@@ -60,13 +60,13 @@ public sealed class ForConfigurationTests
     public void Override_ReturnsThis_ForFluentChaining()
     {
         ForConfiguration<SampleRecord> cfg = new();
-        Strategy<int> s1 = Strategy.Just(1);
-        Strategy<string> s2 = Strategy.Just("a");
-        Strategy<int> s3 = Strategy.Just(2);
+        var s1 = Strategy.Just(1);
+        var s2 = Strategy.Just("a");
+        var s3 = Strategy.Just(2);
 
-        ForConfiguration<SampleRecord> r1 = cfg.Override(static (SampleRecord r) => r.Id, s1);
-        ForConfiguration<SampleRecord> r2 = r1.Override(static (SampleRecord r) => r.Name, s2);
-        ForConfiguration<SampleRecord> r3 = r2.Override(static (SampleRecord r) => r.Id, s3);
+        var r1 = cfg.Override(static (SampleRecord r) => r.Id, s1);
+        var r2 = r1.Override(static (SampleRecord r) => r.Name, s2);
+        var r3 = r2.Override(static (SampleRecord r) => r.Id, s3);
 
         Assert.Same(cfg, r1);
         Assert.Same(cfg, r2);
@@ -77,9 +77,9 @@ public sealed class ForConfigurationTests
     public void Override_ChainThreeCalls_AllApplied()
     {
         ForConfiguration<ThreePropertyRecord> cfg = new();
-        Strategy<int> s1 = Strategy.Just(1);
-        Strategy<string> s2 = Strategy.Just("b");
-        Strategy<bool> s3 = Strategy.Just(true);
+        var s1 = Strategy.Just(1);
+        var s2 = Strategy.Just("b");
+        var s3 = Strategy.Just(true);
 
         cfg.Override(static (ThreePropertyRecord r) => r.Alpha, s1)
            .Override(static (ThreePropertyRecord r) => r.Beta, s2)
@@ -95,7 +95,7 @@ public sealed class ForConfigurationTests
     {
         ForConfiguration<SampleRecord> cfg = new();
 
-        Strategy<string>? result = cfg.TryGet<string>("DoesNotExist");
+        var result = cfg.TryGet<string>("DoesNotExist");
 
         Assert.Null(result);
     }
@@ -104,12 +104,12 @@ public sealed class ForConfigurationTests
     public void Override_InvalidMemberExpression_ThrowsInvalidOperationException()
     {
         ForConfiguration<SampleRecord> cfg = new();
-        Strategy<int> strategy = Strategy.Just(0);
+        var strategy = Strategy.Just(0);
 
         // Expression that doesn't refer to a direct member — e.g. a constant expression
         Expression<Func<SampleRecord, int>> badExpr = static _ => 42;
 
-        bool threw = false;
+        var threw = false;
         try
         {
             cfg.Override(badExpr, strategy);
@@ -134,7 +134,7 @@ public sealed class ForConfigurationTests
     [Fact]
     public void GenFor_WithConfigureOverload_ReturnsNonNullStrategy()
     {
-        Strategy<SampleRecord> strategy = Strategy.For<SampleRecord>(
+        var strategy = Strategy.For<SampleRecord>(
             static cfg => cfg.Override(static (SampleRecord r) => r.Id, Strategy.Just(7)));
 
         Assert.NotNull(strategy);
@@ -156,7 +156,7 @@ public sealed class ForConfigurationTests
     [Fact]
     public void Generator_Record_EmitsCreateWithOverridesMethod()
     {
-        string text = GetGeneratedArbitraryText(
+        var text = GetGeneratedArbitraryText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Customer, decimal Total);",
             "OrderArbitrary.g.cs");
 
@@ -166,7 +166,7 @@ public sealed class ForConfigurationTests
     [Fact]
     public void Generator_Record_CreateWithOverridesAcceptsForConfigurationParameter()
     {
-        string text = GetGeneratedArbitraryText(
+        var text = GetGeneratedArbitraryText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Customer);",
             "OrderArbitrary.g.cs");
 
@@ -177,7 +177,7 @@ public sealed class ForConfigurationTests
     [Fact]
     public void Generator_Record_CreateWithOverridesCallsTryGetForEachProperty()
     {
-        string text = GetGeneratedArbitraryText(
+        var text = GetGeneratedArbitraryText(
             "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Customer);",
             "OrderArbitrary.g.cs");
 
@@ -189,14 +189,14 @@ public sealed class ForConfigurationTests
     [Fact]
     public void Generator_Record_CreateWithOverridesCompilesWithoutErrors()
     {
-        string source = """
+        var source = """
             using Conjecture.Core;
             namespace MyApp;
             [Arbitrary] public partial record Order(int Id, string Customer, decimal Total);
             """;
-        (_, Compilation output, _) = RunGenerator(source);
+        (_, var output, _) = RunGenerator(source);
 
-        ImmutableArray<Diagnostic> errors = output.GetDiagnostics()
+        var errors = output.GetDiagnostics()
             .Where(static d => d.Severity == DiagnosticSeverity.Error)
             .ToImmutableArray();
         Assert.Empty(errors);
@@ -206,8 +206,8 @@ public sealed class ForConfigurationTests
 
     private static string GetGeneratedArbitraryText(string source, string fileName)
     {
-        (ImmutableArray<SyntaxTree> trees, _, _) = RunGenerator(source);
-        SyntaxTree? tree = trees.FirstOrDefault(
+        (var trees, _, _) = RunGenerator(source);
+        var tree = trees.FirstOrDefault(
             t => t.FilePath.EndsWith(fileName, StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(tree);
         return tree.GetText().ToString();
@@ -215,8 +215,8 @@ public sealed class ForConfigurationTests
 
     private static (ImmutableArray<SyntaxTree> GeneratedTrees, Compilation Output, ImmutableArray<Diagnostic> GeneratorDiagnostics) RunGenerator(string source)
     {
-        string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
-        CSharpCompilation inputCompilation = CSharpCompilation.Create(
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var inputCompilation = CSharpCompilation.Create(
             assemblyName: "TestAssembly",
             syntaxTrees: [CSharpSyntaxTree.ParseText(source)],
             references:
@@ -230,7 +230,7 @@ public sealed class ForConfigurationTests
                 nullableContextOptions: NullableContextOptions.Enable));
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new GenerateForGenerator());
-        GeneratorDriverRunResult result = driver.RunGenerators(inputCompilation).GetRunResult();
+        var result = driver.RunGenerators(inputCompilation).GetRunResult();
 
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);
         return (result.GeneratedTrees, outputCompilation, result.Diagnostics);

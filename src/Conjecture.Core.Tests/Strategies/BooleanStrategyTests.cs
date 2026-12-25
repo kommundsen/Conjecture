@@ -13,7 +13,7 @@ public class BooleanStrategyTests
     [Fact]
     public void Booleans_ReturnsStrategy()
     {
-        Strategy<bool> strategy = Strategy.Booleans();
+        var strategy = Strategy.Booleans();
         Assert.NotNull(strategy);
         Assert.IsAssignableFrom<Strategy<bool>>(strategy);
     }
@@ -21,8 +21,8 @@ public class BooleanStrategyTests
     [Fact]
     public void Booleans_ReturnsBothValues()
     {
-        Strategy<bool> strategy = Strategy.Booleans();
-        IReadOnlyList<bool> values = strategy.WithSeed(42UL).Sample(1000);
+        var strategy = Strategy.Booleans();
+        var values = strategy.WithSeed(42UL).Sample(1000);
         Assert.Contains(values, v => v);
         Assert.Contains(values, v => !v);
     }
@@ -30,12 +30,12 @@ public class BooleanStrategyTests
     [Fact]
     public void BooleanStrategy_Next_RecordsIRNode()
     {
-        Strategy<bool> strategy = Strategy.Booleans();
-        ConjectureData data = ConjectureData.ForGeneration(new SplittableRandom(42UL));
+        var strategy = Strategy.Booleans();
+        var data = ConjectureData.ForGeneration(new SplittableRandom(42UL));
 
         strategy.Generate(data);
 
-        IRNode node = Assert.Single(data.IRNodes);
+        var node = Assert.Single(data.IRNodes);
         Assert.Equal(IRNodeKind.Boolean, node.Kind);
     }
 }

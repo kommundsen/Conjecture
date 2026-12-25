@@ -15,10 +15,10 @@ public class NotMatchingStrategyTests
     [Fact]
     public void NotMatching_FixedShapePattern_NoSampleMatches()
     {
-        string pattern = @"^\d{3}-\d{2}-\d{4}$";
+        var pattern = @"^\d{3}-\d{2}-\d{4}$";
         DotNetRegex regex = new(pattern);
 
-        IReadOnlyList<string> samples = Strategy.NotMatching(pattern).WithSeed(1UL).Sample(50);
+        var samples = Strategy.NotMatching(pattern).WithSeed(1UL).Sample(50);
 
         Assert.All(samples, s => Assert.False(regex.IsMatch(s), s));
     }
@@ -28,10 +28,10 @@ public class NotMatchingStrategyTests
     [Fact]
     public void NotMatching_LowercaseAlpha_SamplesAreNotAllLowercase()
     {
-        string pattern = @"[a-z]+";
+        var pattern = @"[a-z]+";
         DotNetRegex regex = new(pattern);
 
-        IReadOnlyList<string> samples = Strategy.NotMatching(pattern).WithSeed(2UL).Sample(50);
+        var samples = Strategy.NotMatching(pattern).WithSeed(2UL).Sample(50);
 
         Assert.All(samples, s => Assert.False(regex.IsMatch(s), s));
     }
@@ -41,10 +41,10 @@ public class NotMatchingStrategyTests
     [Fact]
     public void NotMatching_EmptyAnchor_SamplesAreNonEmpty()
     {
-        string pattern = @"^$";
+        var pattern = @"^$";
         DotNetRegex regex = new(pattern);
 
-        IReadOnlyList<string> samples = Strategy.NotMatching(pattern).WithSeed(3UL).Sample(50);
+        var samples = Strategy.NotMatching(pattern).WithSeed(3UL).Sample(50);
 
         Assert.All(samples, s =>
         {
@@ -58,10 +58,10 @@ public class NotMatchingStrategyTests
     [Fact]
     public void NotMatching_HardToMutatePattern_FilterFallbackProducesNonMatching()
     {
-        string pattern = @"^[a-zA-Z0-9]*$";
+        var pattern = @"^[a-zA-Z0-9]*$";
         DotNetRegex regex = new(pattern);
 
-        IReadOnlyList<string> samples = Strategy.NotMatching(pattern).WithSeed(4UL).Sample(20);
+        var samples = Strategy.NotMatching(pattern).WithSeed(4UL).Sample(20);
 
         Assert.All(samples, s => Assert.False(regex.IsMatch(s), s));
     }
@@ -71,7 +71,7 @@ public class NotMatchingStrategyTests
     [Fact]
     public void NotMatching_Sampling_TerminatesWithinTimeout()
     {
-        IReadOnlyList<string> samples = Strategy.NotMatching(@"^\d{3}$").WithSeed(5UL).Sample(30);
+        var samples = Strategy.NotMatching(@"^\d{3}$").WithSeed(5UL).Sample(30);
 
         Assert.Equal(30, samples.Count);
     }
@@ -83,7 +83,7 @@ public class NotMatchingStrategyTests
     {
         DotNetRegex regex = new(@"^\d{3}-\d{2}-\d{4}$");
 
-        IReadOnlyList<string> samples = Strategy.NotMatching(regex).WithSeed(1UL).Sample(50);
+        var samples = Strategy.NotMatching(regex).WithSeed(1UL).Sample(50);
 
         Assert.All(samples, s => Assert.False(regex.IsMatch(s), s));
     }

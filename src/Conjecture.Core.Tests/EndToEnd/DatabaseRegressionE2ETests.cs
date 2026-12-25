@@ -40,7 +40,7 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
     public async Task Fail_SavesCounterexampleToDatabase()
     {
         ConjectureSettings settings = new() { MaxExamples = 20, Database = true };
-        string testId = "e2e-roundtrip-fail-saves";
+        var testId = "e2e-roundtrip-fail-saves";
 
         using ExampleDatabase db = new(dbPath);
         await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
@@ -52,7 +52,7 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
     public async Task Fail_ThenRerun_ReplaysStoredBuffer()
     {
         ConjectureSettings settings = new() { MaxExamples = 20, Database = true };
-        string testId = "e2e-roundtrip-replay";
+        var testId = "e2e-roundtrip-replay";
 
         using ExampleDatabase db = new(dbPath);
 
@@ -61,7 +61,7 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
         Assert.NotEmpty(db.Load(testId));
 
         // Second run: verify the stored buffer is replayed
-        bool replayInvoked = false;
+        var replayInvoked = false;
         await TestRunner.Run(settings, data =>
         {
             if (data.IsReplay)
@@ -78,7 +78,7 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
     public async Task Fail_ThenFix_RemovesStoredBuffer()
     {
         ConjectureSettings settings = new() { MaxExamples = 20, Database = true };
-        string testId = "e2e-roundtrip-fix-cleans";
+        var testId = "e2e-roundtrip-fix-cleans";
 
         using ExampleDatabase db = new(dbPath);
 
@@ -98,7 +98,7 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
     public async Task FailingProperty_Database_DbFileExistsOnDisk()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
-        string testId = "e2e-db-file-exists";
+        var testId = "e2e-db-file-exists";
 
         using (ExampleDatabase db = new(dbPath))
         {
@@ -112,7 +112,7 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
     public async Task FailingProperty_Database_DbFileContainsSavedBuffer()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
-        string testId = "e2e-db-file-has-buffer";
+        var testId = "e2e-db-file-has-buffer";
 
         using ExampleDatabase db = new(dbPath);
         await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
@@ -127,21 +127,21 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
     [Fact]
     public async Task FailureMessage_IncludesSeed_ForReproduction()
     {
-        Strategy<int> strategy = Strategy.Integers<int>(0, 100);
+        var strategy = Strategy.Integers<int>(0, 100);
         ConjectureSettings settings = new() { MaxExamples = 50, Database = true };
-        string testId = "e2e-seed-in-message";
+        var testId = "e2e-seed-in-message";
 
         using ExampleDatabase db = new(dbPath);
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            int x = strategy.Generate(data);
+            var x = strategy.Generate(data);
             if (x > 5) { throw new Exception("too large"); }
         }, db, testId);
 
         Assert.False(result.Passed);
         Assert.NotNull(result.Seed);
 
-        string msg = CounterexampleFormatter.Format(
+        var msg = CounterexampleFormatter.Format(
             [("x", (object)6)],
             seed: result.Seed!.Value,
             exampleCount: result.ExampleCount,
@@ -153,14 +153,14 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
     [Fact]
     public async Task FailureMessage_SeedAllowsReproduction_ReplayProducesSameCounterexample()
     {
-        Strategy<int> strategy = Strategy.Integers<int>(0, 100);
+        var strategy = Strategy.Integers<int>(0, 100);
 
         // First run: no seed, find a failing example
         ConjectureSettings settings1 = new() { MaxExamples = 50, Database = false };
         using ExampleDatabase db = new(dbPath);
-        TestRunResult first = await TestRunner.Run(settings1, data =>
+        var first = await TestRunner.Run(settings1, data =>
         {
-            int x = strategy.Generate(data);
+            var x = strategy.Generate(data);
             if (x > 5) { throw new Exception("too large"); }
         }, db, "e2e-seed-reproduce-1");
 
@@ -174,9 +174,9 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
             Seed = first.Seed!.Value,
             Database = false
         };
-        TestRunResult second = await TestRunner.Run(settings2, data =>
+        var second = await TestRunner.Run(settings2, data =>
         {
-            int x = strategy.Generate(data);
+            var x = strategy.Generate(data);
             if (x > 5) { throw new Exception("too large"); }
         }, db, "e2e-seed-reproduce-2");
 

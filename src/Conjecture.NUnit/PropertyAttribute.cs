@@ -48,11 +48,11 @@ public sealed class PropertyAttribute : global::NUnit.Framework.NUnitAttribute, 
         NUnitTestCaseBuilder builder = new();
         // Supply default args so NUnitTestCaseBuilder doesn't mark the test NotRunnable.
         // PropertyTestCommand.Execute ignores these and generates values via strategy resolver.
-        IParameterInfo[] paramInfos = method.GetParameters();
-        object?[] dummyArgs = new object?[paramInfos.Length];
-        for (int i = 0; i < paramInfos.Length; i++)
+        var paramInfos = method.GetParameters();
+        var dummyArgs = new object?[paramInfos.Length];
+        for (var i = 0; i < paramInfos.Length; i++)
         {
-            Type paramType = paramInfos[i].ParameterInfo.ParameterType;
+            var paramType = paramInfos[i].ParameterInfo.ParameterType;
             dummyArgs[i] = paramType.IsValueType ? Activator.CreateInstance(paramType) : null;
         }
         TestCaseParameters parameters = new(dummyArgs);

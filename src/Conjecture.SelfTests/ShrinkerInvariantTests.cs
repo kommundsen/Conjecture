@@ -15,7 +15,7 @@ public class ShrinkerInvariantTests
 {
     private static void FailIfOver10(ConjectureData data)
     {
-        ulong v = data.NextInteger(0, 1000);
+        var v = data.NextInteger(0, 1000);
         if (v > 10)
         {
             throw new InvalidOperationException("too big");
@@ -24,7 +24,7 @@ public class ShrinkerInvariantTests
 
     private static void FailIfOver5(ConjectureData data)
     {
-        ulong v = data.NextInteger(0, 500);
+        var v = data.NextInteger(0, 500);
         if (v > 5)
         {
             throw new InvalidOperationException("too big");
@@ -36,11 +36,11 @@ public class ShrinkerInvariantTests
     {
         ConjectureSettings settings = new() { Seed = 42ul, MaxExamples = 20, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, FailIfOver10);
+        var result = await TestRunner.Run(settings, FailIfOver10);
 
         Assert.False(result.Passed);
 
-        (IReadOnlyList<IRNode> _, int additionalShrinks) = await ShrinkEngine.ShrinkAsync(
+        (var _, var additionalShrinks) = await ShrinkEngine.ShrinkAsync(
             result.Counterexample!,
             nodes => new ValueTask<Status>(SelfTestHelpers.Replay(nodes, FailIfOver10)));
 
@@ -52,7 +52,7 @@ public class ShrinkerInvariantTests
     {
         ConjectureSettings settings = new() { Seed = 1ul, MaxExamples = 20, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, FailIfOver5);
+        var result = await TestRunner.Run(settings, FailIfOver5);
 
         Assert.False(result.Passed);
         Assert.Equal(Status.Interesting, SelfTestHelpers.Replay(result.Counterexample!, FailIfOver5));
@@ -63,9 +63,9 @@ public class ShrinkerInvariantTests
     {
         ConjectureSettings settings = new() { Seed = 99ul, MaxExamples = 20, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            ulong v = data.NextInteger(0, 10000);
+            var v = data.NextInteger(0, 10000);
             if (v > 100)
             {
                 throw new InvalidOperationException("too big");
@@ -83,9 +83,9 @@ public class ShrinkerInvariantTests
     {
         ConjectureSettings settings = new() { Seed = 7ul, MaxExamples = 20, Database = false };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            ulong v = data.NextInteger(50, 200);
+            var v = data.NextInteger(50, 200);
             if (v > 75)
             {
                 throw new InvalidOperationException("too big");
@@ -94,7 +94,7 @@ public class ShrinkerInvariantTests
 
         Assert.False(result.Passed);
 
-        foreach (IRNode node in result.Counterexample!)
+        foreach (var node in result.Counterexample!)
         {
             Assert.True(node.Value >= node.Min,
                 $"Node value {node.Value} is below its min bound {node.Min}");

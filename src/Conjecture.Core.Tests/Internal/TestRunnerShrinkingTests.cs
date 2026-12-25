@@ -14,9 +14,9 @@ public class TestRunnerShrinkingTests
         // Property fails when integer > 5. After shrinking, counterexample should be 6 (smallest failing value).
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            ulong v = data.NextInteger(0, 1000);
+            var v = data.NextInteger(0, 1000);
             if (v > 5) { throw new Exception("too big"); }
         });
 
@@ -32,7 +32,7 @@ public class TestRunnerShrinkingTests
         // Passing run — no shrinking should occur, no counterexample stored.
         ConjectureSettings settings = new() { MaxExamples = 20, Seed = 1UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data => data.NextInteger(0, 100));
+        var result = await TestRunner.Run(settings, data => data.NextInteger(0, 100));
 
         Assert.True(result.Passed);
         Assert.Null(result.Counterexample);
@@ -45,9 +45,9 @@ public class TestRunnerShrinkingTests
         ConjectureSettings settings = new() { MaxExamples = 50, Seed = 42UL };
         Exception? captured = null;
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            ulong v = data.NextInteger(0, 500);
+            var v = data.NextInteger(0, 500);
             if (v > 3) { throw new InvalidOperationException($"fail at {v}"); }
         });
 
@@ -55,10 +55,10 @@ public class TestRunnerShrinkingTests
         Assert.NotNull(result.Counterexample);
 
         // Replay shrunk nodes — must still throw.
-        ConjectureData replay = ConjectureData.ForRecord(result.Counterexample!);
+        var replay = ConjectureData.ForRecord(result.Counterexample!);
         try
         {
-            ulong v = replay.NextInteger(0, 500);
+            var v = replay.NextInteger(0, 500);
             if (v > 3) { throw new InvalidOperationException($"fail at {v}"); }
         }
         catch (Exception ex)
@@ -75,17 +75,17 @@ public class TestRunnerShrinkingTests
         // Property fails when a + b > 10. Minimal counterexample should have a + b == 11.
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 7UL };
 
-        TestRunResult result = await TestRunner.Run(settings, data =>
+        var result = await TestRunner.Run(settings, data =>
         {
-            ulong a = data.NextInteger(0, 200);
-            ulong b = data.NextInteger(0, 200);
+            var a = data.NextInteger(0, 200);
+            var b = data.NextInteger(0, 200);
             if (a + b > 10) { throw new Exception("sum too big"); }
         });
 
         Assert.False(result.Passed);
         Assert.NotNull(result.Counterexample);
-        ulong shrunkA = result.Counterexample![0].Value;
-        ulong shrunkB = result.Counterexample![1].Value;
+        var shrunkA = result.Counterexample![0].Value;
+        var shrunkB = result.Counterexample![1].Value;
         Assert.Equal(11UL, shrunkA + shrunkB);
     }
 }

@@ -25,20 +25,20 @@ internal static class RegexNodeGenerator
     private static Dictionary<System.Globalization.UnicodeCategory, char[]> BuildBmpCandidates()
     {
         Dictionary<System.Globalization.UnicodeCategory, List<char>> buckets = [];
-        foreach (System.Globalization.UnicodeCategory cat in Enum.GetValues<System.Globalization.UnicodeCategory>())
+        foreach (var cat in Enum.GetValues<System.Globalization.UnicodeCategory>())
         {
             buckets[cat] = [];
         }
 
-        for (int cp = 0; cp <= 0xFFFF; cp++)
+        for (var cp = 0; cp <= 0xFFFF; cp++)
         {
-            char c = (char)cp;
-            System.Globalization.UnicodeCategory cat = CharUnicodeInfo.GetUnicodeCategory(c);
+            var c = (char)cp;
+            var cat = CharUnicodeInfo.GetUnicodeCategory(c);
             buckets[cat].Add(c);
         }
 
         Dictionary<System.Globalization.UnicodeCategory, char[]> result = [];
-        foreach (KeyValuePair<System.Globalization.UnicodeCategory, List<char>> kv in buckets)
+        foreach (var kv in buckets)
         {
             result[kv.Key] = [.. kv.Value];
         }
@@ -62,18 +62,18 @@ internal static class RegexNodeGenerator
 
             case CharClass cc:
                 {
-                    IReadOnlyList<CharRange> ranges = cc.Negated
+                    var ranges = cc.Negated
                         ? CharRangeHelpers.ComplementRanges(cc.Ranges, '\u0000', '\uFFFF')
                         : cc.Ranges;
-                    char ch = CharRangeHelpers.SampleFromRanges(ranges, ctx);
+                    var ch = CharRangeHelpers.SampleFromRanges(ranges, ctx);
                     sb.Append(ch);
                     break;
                 }
 
             case Quantifier q:
                 {
-                    int count = selectCount(ctx, q);
-                    for (int i = 0; i < count; i++)
+                    var count = selectCount(ctx, q);
+                    for (var i = 0; i < count; i++)
                     {
                         GenerateNode(ctx, q.Inner, sb, captures, namedCaptures, selectCount);
                     }
@@ -83,13 +83,13 @@ internal static class RegexNodeGenerator
 
             case Alternation alt:
                 {
-                    int idx = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0, alt.Arms.Count - 1));
+                    var idx = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0, alt.Arms.Count - 1));
                     GenerateNode(ctx, alt.Arms[idx], sb, captures, namedCaptures, selectCount);
                     break;
                 }
 
             case Sequence seq:
-                foreach (RegexNode item in seq.Items)
+                foreach (var item in seq.Items)
                 {
                     GenerateNode(ctx, item, sb, captures, namedCaptures, selectCount);
                 }
@@ -98,9 +98,9 @@ internal static class RegexNodeGenerator
 
             case Group grp:
                 {
-                    int startPos = sb.Length;
+                    var startPos = sb.Length;
                     GenerateNode(ctx, grp.Inner, sb, captures, namedCaptures, selectCount);
-                    string captured = sb.ToString(startPos, sb.Length - startPos);
+                    var captured = sb.ToString(startPos, sb.Length - startPos);
                     if (grp.CaptureIndex.HasValue)
                     {
                         captures[grp.CaptureIndex.Value] = captured;
@@ -119,7 +119,7 @@ internal static class RegexNodeGenerator
 
             case Dot:
                 {
-                    int cp = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0x00, 0xFF));
+                    var cp = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0x00, 0xFF));
                     sb.Append((char)cp);
                     break;
                 }
@@ -129,11 +129,11 @@ internal static class RegexNodeGenerator
                 break;
 
             case Backreference br:
-                sb.Append(captures.TryGetValue(br.Index, out string? text) ? text : string.Empty);
+                sb.Append(captures.TryGetValue(br.Index, out var text) ? text : string.Empty);
                 break;
 
             case NamedBackreference nbr:
-                sb.Append(namedCaptures.TryGetValue(nbr.Name, out string? namedText) ? namedText : string.Empty);
+                sb.Append(namedCaptures.TryGetValue(nbr.Name, out var namedText) ? namedText : string.Empty);
                 break;
 
             case LookaroundAssertion:
@@ -146,13 +146,13 @@ internal static class RegexNodeGenerator
 
     internal static void GenerateUnicodeCategory(IGenerationContext ctx, UnicodeCategory uc, StringBuilder sb)
     {
-        if (!CandidateCache.TryGetValue((uc.Category, uc.Negated), out char[]? candidates) || candidates.Length == 0)
+        if (!CandidateCache.TryGetValue((uc.Category, uc.Negated), out var candidates) || candidates.Length == 0)
         {
             sb.Append('a');
             return;
         }
 
-        char picked = ctx.Generate(Conjecture.Core.Strategy.SampledFrom(candidates));
+        var picked = ctx.Generate(Conjecture.Core.Strategy.SampledFrom(candidates));
         sb.Append(picked);
     }
 
@@ -171,7 +171,7 @@ internal static class RegexNodeGenerator
             "Z", "Zs", "Zl", "Zp",
             "C", "Cc", "Cf", "Cs", "Co", "Cn",
         ];
-        foreach (string key in keys)
+        foreach (var key in keys)
         {
             cache[key] = MapCategoryGroupCore(key);
         }
@@ -194,12 +194,12 @@ internal static class RegexNodeGenerator
             "Z", "Zs", "Zl", "Zp",
             "C", "Cc", "Cf", "Cs", "Co", "Cn",
         ];
-        foreach (string key in keys)
+        foreach (var key in keys)
         {
-            HashSet<System.Globalization.UnicodeCategory> targetCats = MapCategoryGroupCore(key);
+            var targetCats = MapCategoryGroupCore(key);
             List<char> positive = [];
             List<char> complement = [];
-            foreach (KeyValuePair<System.Globalization.UnicodeCategory, char[]> kv in BmpCandidates)
+            foreach (var kv in BmpCandidates)
             {
                 if (targetCats.Contains(kv.Key))
                 {
@@ -219,7 +219,7 @@ internal static class RegexNodeGenerator
     }
 
     internal static HashSet<System.Globalization.UnicodeCategory> MapCategoryGroup(string name) =>
-        CategoryGroupCache.TryGetValue(name, out HashSet<System.Globalization.UnicodeCategory>? cats)
+        CategoryGroupCache.TryGetValue(name, out var cats)
             ? cats
             : throw new ArgumentOutOfRangeException(nameof(name), name, "Unknown Unicode category name.");
 

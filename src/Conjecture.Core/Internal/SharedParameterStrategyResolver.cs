@@ -27,8 +27,8 @@ internal static class SharedParameterStrategyResolver
     [RequiresDynamicCode("Uses MakeGenericMethod for typed strategy dispatch; not NativeAOT-safe.")]
     internal static object[] Resolve(ParameterInfo[] parameters, ConjectureData data)
     {
-        object[] args = new object[parameters.Length];
-        for (int i = 0; i < parameters.Length; i++)
+        var args = new object[parameters.Length];
+        for (var i = 0; i < parameters.Length; i++)
         {
             args[i] = TryGenerateFromAttribute(parameters[i], data)
                 ?? TryGenerateFromMethod(parameters[i], data)
@@ -42,16 +42,16 @@ internal static class SharedParameterStrategyResolver
     [RequiresDynamicCode("Calls MakeGenericMethod to construct typed generate helper.")]
     private static object? TryGenerateFromAttribute(ParameterInfo parameter, ConjectureData data)
     {
-        foreach (Attribute attr in parameter.GetCustomAttributes())
+        foreach (var attr in parameter.GetCustomAttributes())
         {
-            Type attrType = attr.GetType();
+            var attrType = attr.GetType();
             if (!attrType.IsGenericType || attrType.GetGenericTypeDefinition() != OpenFromAttribute)
             {
                 continue;
             }
 
-            Type providerType = attrType.GetGenericArguments()[0];
-            Type? providerInterface = providerType.GetInterfaces()
+            var providerType = attrType.GetGenericArguments()[0];
+            var providerInterface = providerType.GetInterfaces()
                 .FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == OpenStrategyProvider);
 
             if (providerInterface is null)
@@ -60,7 +60,7 @@ internal static class SharedParameterStrategyResolver
                     $"Provider '{providerType.Name}' does not implement IStrategyProvider<T>.");
             }
 
-            Type strategyValueType = providerInterface.GetGenericArguments()[0];
+            var strategyValueType = providerInterface.GetGenericArguments()[0];
             if (strategyValueType != parameter.ParameterType)
             {
                 throw new InvalidOperationException(
@@ -68,7 +68,7 @@ internal static class SharedParameterStrategyResolver
                     $"but parameter '{parameter.Name}' has type '{parameter.ParameterType.Name}'.");
             }
 
-            MethodInfo drawMethod = GenerateFromProviderOpenMethod.MakeGenericMethod(providerType, strategyValueType);
+            var drawMethod = GenerateFromProviderOpenMethod.MakeGenericMethod(providerType, strategyValueType);
             return drawMethod.Invoke(null, [data])!;
         }
 
@@ -79,17 +79,17 @@ internal static class SharedParameterStrategyResolver
     [RequiresDynamicCode("Calls MakeGenericMethod to construct typed generate helper.")]
     private static object? TryGenerateFromMethod(ParameterInfo parameter, ConjectureData data)
     {
-        FromMethodAttribute? attr = parameter.GetCustomAttribute<FromMethodAttribute>();
+        var attr = parameter.GetCustomAttribute<FromMethodAttribute>();
         if (attr is null)
         {
             return null;
         }
 
-        Type declaringType = parameter.Member.DeclaringType
+        var declaringType = parameter.Member.DeclaringType
             ?? throw new InvalidOperationException(
                 $"[FromMethod] on parameter '{parameter.Name}' could not resolve its declaring type.");
 
-        MethodInfo? method = declaringType.GetMethod(
+        var method = declaringType.GetMethod(
             attr.MethodName,
             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance);
 
@@ -105,7 +105,7 @@ internal static class SharedParameterStrategyResolver
                 $"Method '{attr.MethodName}' on '{declaringType.Name}' must be static.");
         }
 
-        Type expectedStrategyType = typeof(Strategy<>).MakeGenericType(parameter.ParameterType);
+        var expectedStrategyType = typeof(Strategy<>).MakeGenericType(parameter.ParameterType);
         if (!method.ReturnType.IsAssignableTo(expectedStrategyType))
         {
             throw new InvalidOperationException(
@@ -113,7 +113,7 @@ internal static class SharedParameterStrategyResolver
                 $"but must return Strategy<{parameter.ParameterType.Name}>.");
         }
 
-        MethodInfo drawMethod = typeof(SharedParameterStrategyResolver)
+        var drawMethod = typeof(SharedParameterStrategyResolver)
             .GetMethod(nameof(GenerateFromMethod), BindingFlags.NonPublic | BindingFlags.Static)!
             .MakeGenericMethod(parameter.ParameterType);
 
@@ -125,14 +125,14 @@ internal static class SharedParameterStrategyResolver
     private static object? TryGenerateFromArbitraryProvider(ParameterInfo parameter, ConjectureData data)
     {
         // Check the source-generated AOT-safe registry first.
-        object? registered = ConjectureStrategyRegistrar.TryResolve(parameter.ParameterType, data);
+        var registered = ConjectureStrategyRegistrar.TryResolve(parameter.ParameterType, data);
         if (registered is not null)
         {
             return registered;
         }
 
-        Type paramType = parameter.ParameterType;
-        MethodInfo? drawMethod = ArbitraryProviderCache.GetOrAdd(paramType, FindArbitraryGenerateMethod);
+        var paramType = parameter.ParameterType;
+        var drawMethod = ArbitraryProviderCache.GetOrAdd(paramType, FindArbitraryGenerateMethod);
         if (drawMethod is null)
         {
             return null;
@@ -156,7 +156,7 @@ internal static class SharedParameterStrategyResolver
 
     private static object GenerateFromMethod<T>(MethodInfo method, ConjectureData data)
     {
-        Strategy<T> strategy = (Strategy<T>)method.Invoke(null, [])!;
+        var strategy = (Strategy<T>)method.Invoke(null, [])!;
         return strategy.Generate(data)!;
     }
 
@@ -164,7 +164,7 @@ internal static class SharedParameterStrategyResolver
         where TProvider : IStrategyProvider<T>, new()
     {
         TProvider provider = new();
-        Strategy<T> strategy = provider.Create();
+        var strategy = provider.Create();
         return strategy.Generate(data)!;
     }
 
@@ -211,7 +211,7 @@ internal static class SharedParameterStrategyResolver
 
     private static object? TryGenerateBinaryInteger(Type type, ConjectureData data)
     {
-        MethodInfo? method = BinaryIntegerCache.GetOrAdd(type, FindBinaryIntegerGenerator);
+        var method = BinaryIntegerCache.GetOrAdd(type, FindBinaryIntegerGenerator);
         if (method is null)
         {
             return null;
@@ -239,12 +239,12 @@ internal static class SharedParameterStrategyResolver
             return null;
         }
 
-        bool implementsBinaryInteger = false;
-        bool implementsMinMaxValue = false;
-        foreach (Type iface in type.GetInterfaces())
+        var implementsBinaryInteger = false;
+        var implementsMinMaxValue = false;
+        foreach (var iface in type.GetInterfaces())
         {
             if (!iface.IsGenericType) { continue; }
-            Type def = iface.GetGenericTypeDefinition();
+            var def = iface.GetGenericTypeDefinition();
             if (def == typeof(IBinaryInteger<>) && iface.GetGenericArguments()[0] == type)
             {
                 implementsBinaryInteger = true;
@@ -271,8 +271,8 @@ internal static class SharedParameterStrategyResolver
 
     private static object GenerateEnum(Type type, ConjectureData data)
     {
-        Array values = Enum.GetValues(type);
-        int idx = (int)data.NextInteger(0, (ulong)(values.Length - 1));
+        var values = Enum.GetValues(type);
+        var idx = (int)data.NextInteger(0, (ulong)(values.Length - 1));
         return values.GetValue(idx)!;
     }
 

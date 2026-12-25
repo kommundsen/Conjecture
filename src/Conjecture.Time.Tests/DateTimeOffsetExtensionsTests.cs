@@ -10,7 +10,7 @@ public class DateTimeOffsetExtensionsTests
 {
     private static TimeZoneInfo FindEasternTimeZone()
     {
-        foreach (string id in new[] { "America/New_York", "Eastern Standard Time" })
+        foreach (var id in new[] { "America/New_York", "Eastern Standard Time" })
         {
             try
             {
@@ -26,17 +26,17 @@ public class DateTimeOffsetExtensionsTests
 
     private static bool IsNearDstTransition(DateTimeOffset value, TimeZoneInfo zone)
     {
-        TimeSpan window = TimeSpan.FromHours(1);
-        TimeSpan step = TimeSpan.FromMinutes(1);
-        DateTimeOffset start = value - window;
-        DateTimeOffset end = value + window;
+        var window = TimeSpan.FromHours(1);
+        var step = TimeSpan.FromMinutes(1);
+        var start = value - window;
+        var end = value + window;
 
-        bool previouslyInDst = zone.IsDaylightSavingTime(start);
-        DateTimeOffset cursor = start + step;
+        var previouslyInDst = zone.IsDaylightSavingTime(start);
+        var cursor = start + step;
 
         while (cursor <= end)
         {
-            bool nowInDst = zone.IsDaylightSavingTime(cursor);
+            var nowInDst = zone.IsDaylightSavingTime(cursor);
             if (nowInDst != previouslyInDst)
             {
                 return true;
@@ -52,10 +52,10 @@ public class DateTimeOffsetExtensionsTests
     [Fact]
     public void NearDstTransition_WithEasternZone_AllValuesAreWithinOneHourOfTransition()
     {
-        TimeZoneInfo zone = FindEasternTimeZone();
-        Strategy<DateTimeOffset> strategy = Strategy.DateTimeOffsets().NearDstTransition(zone);
+        var zone = FindEasternTimeZone();
+        var strategy = Strategy.DateTimeOffsets().NearDstTransition(zone);
 
-        IReadOnlyList<DateTimeOffset> samples = strategy.WithSeed(1UL).Sample(20);
+        var samples = strategy.WithSeed(1UL).Sample(20);
 
         Assert.All(samples, value => Assert.True(
             IsNearDstTransition(value, zone),
@@ -65,9 +65,9 @@ public class DateTimeOffsetExtensionsTests
     [Fact]
     public void NearDstTransition_WithNullZone_AllValuesAreWithinOneHourOfTransitionInLocalZone()
     {
-        Strategy<DateTimeOffset> strategy = Strategy.DateTimeOffsets().NearDstTransition(null);
+        var strategy = Strategy.DateTimeOffsets().NearDstTransition(null);
 
-        IReadOnlyList<DateTimeOffset> samples = strategy.WithSeed(2UL).Sample(10);
+        var samples = strategy.WithSeed(2UL).Sample(10);
 
         // Only assert no exception thrown and values are non-default; correctness of local zone tested separately
         Assert.Equal(10, samples.Count);
@@ -76,14 +76,14 @@ public class DateTimeOffsetExtensionsTests
     [Fact]
     public void NearMidnight_AllValuesAreWithinThirtyMinutesOfMidnightUtc()
     {
-        Strategy<DateTimeOffset> strategy = Strategy.DateTimeOffsets().NearMidnight();
+        var strategy = Strategy.DateTimeOffsets().NearMidnight();
 
-        IReadOnlyList<DateTimeOffset> samples = strategy.WithSeed(3UL).Sample(30);
+        var samples = strategy.WithSeed(3UL).Sample(30);
 
         Assert.All(samples, value =>
         {
-            DateTimeOffset utc = value.ToUniversalTime();
-            bool nearMidnight = utc.Hour == 23 || utc.Hour == 0;
+            var utc = value.ToUniversalTime();
+            var nearMidnight = utc.Hour == 23 || utc.Hour == 0;
             Assert.True(nearMidnight, $"{value:O} (UTC hour={utc.Hour}) is not near midnight");
         });
     }
@@ -91,15 +91,15 @@ public class DateTimeOffsetExtensionsTests
     [Fact]
     public void NearLeapYear_AllValuesAreBetweenFeb28AndMar1OfALeapYear()
     {
-        Strategy<DateTimeOffset> strategy = Strategy.DateTimeOffsets().NearLeapYear();
+        var strategy = Strategy.DateTimeOffsets().NearLeapYear();
 
-        IReadOnlyList<DateTimeOffset> samples = strategy.WithSeed(4UL).Sample(20);
+        var samples = strategy.WithSeed(4UL).Sample(20);
 
         Assert.All(samples, value =>
         {
-            DateTimeOffset utc = value.ToUniversalTime();
-            bool isLeapYear = DateTime.IsLeapYear(utc.Year);
-            bool nearFeb29 =
+            var utc = value.ToUniversalTime();
+            var isLeapYear = DateTime.IsLeapYear(utc.Year);
+            var nearFeb29 =
                 (utc.Month == 2 && utc.Day >= 28) ||
                 (utc.Month == 3 && utc.Day == 1);
             Assert.True(isLeapYear && nearFeb29,
@@ -110,9 +110,9 @@ public class DateTimeOffsetExtensionsTests
     [Fact]
     public void NearEpoch_AtLeastOneValueHasYearInEpochRange()
     {
-        Strategy<DateTimeOffset> strategy = Strategy.DateTimeOffsets().NearEpoch();
+        var strategy = Strategy.DateTimeOffsets().NearEpoch();
 
-        IReadOnlyList<DateTimeOffset> samples = strategy.WithSeed(5UL).Sample(50);
+        var samples = strategy.WithSeed(5UL).Sample(50);
 
         Assert.Contains(samples, value => value.Year >= 1969 && value.Year <= 1971);
     }
@@ -120,9 +120,9 @@ public class DateTimeOffsetExtensionsTests
     [Fact]
     public void NearMidnight_ComposedOnDateTimeOffsets_DoesNotThrow()
     {
-        Strategy<DateTimeOffset> strategy = Strategy.DateTimeOffsets().NearMidnight();
+        var strategy = Strategy.DateTimeOffsets().NearMidnight();
 
-        Exception? caught = Record.Exception(() => strategy.WithSeed(6UL).Sample(1));
+        var caught = Record.Exception(() => strategy.WithSeed(6UL).Sample(1));
 
         Assert.Null(caught);
     }
@@ -130,8 +130,8 @@ public class DateTimeOffsetExtensionsTests
     [Fact]
     public void NearDstTransition_ReturnsNewStrategy_NotSameReferenceAsInput()
     {
-        Strategy<DateTimeOffset> input = Strategy.DateTimeOffsets();
-        Strategy<DateTimeOffset> result = input.NearDstTransition(FindEasternTimeZone());
+        var input = Strategy.DateTimeOffsets();
+        var result = input.NearDstTransition(FindEasternTimeZone());
 
         Assert.False(ReferenceEquals(input, result));
     }
@@ -139,8 +139,8 @@ public class DateTimeOffsetExtensionsTests
     [Fact]
     public void NearMidnight_ReturnsNewStrategy_NotSameReferenceAsInput()
     {
-        Strategy<DateTimeOffset> input = Strategy.DateTimeOffsets();
-        Strategy<DateTimeOffset> result = input.NearMidnight();
+        var input = Strategy.DateTimeOffsets();
+        var result = input.NearMidnight();
 
         Assert.False(ReferenceEquals(input, result));
     }
@@ -148,8 +148,8 @@ public class DateTimeOffsetExtensionsTests
     [Fact]
     public void NearLeapYear_ReturnsNewStrategy_NotSameReferenceAsInput()
     {
-        Strategy<DateTimeOffset> input = Strategy.DateTimeOffsets();
-        Strategy<DateTimeOffset> result = input.NearLeapYear();
+        var input = Strategy.DateTimeOffsets();
+        var result = input.NearLeapYear();
 
         Assert.False(ReferenceEquals(input, result));
     }
@@ -157,8 +157,8 @@ public class DateTimeOffsetExtensionsTests
     [Fact]
     public void NearEpoch_ReturnsNewStrategy_NotSameReferenceAsInput()
     {
-        Strategy<DateTimeOffset> input = Strategy.DateTimeOffsets();
-        Strategy<DateTimeOffset> result = input.NearEpoch();
+        var input = Strategy.DateTimeOffsets();
+        var result = input.NearEpoch();
 
         Assert.False(ReferenceEquals(input, result));
     }
@@ -166,9 +166,9 @@ public class DateTimeOffsetExtensionsTests
     [Fact]
     public void WithPrecision_Milliseconds_TicksAreRoundedToMillisecond()
     {
-        Strategy<DateTimeOffset> strategy = Strategy.DateTimeOffsets().WithPrecision(TimeSpan.FromMilliseconds(1));
+        var strategy = Strategy.DateTimeOffsets().WithPrecision(TimeSpan.FromMilliseconds(1));
 
-        IReadOnlyList<DateTimeOffset> samples = strategy.WithSeed(1UL).Sample(30);
+        var samples = strategy.WithSeed(1UL).Sample(30);
 
         Assert.All(samples, value => Assert.Equal(0L, value.Ticks % TimeSpan.TicksPerMillisecond));
     }
@@ -176,9 +176,9 @@ public class DateTimeOffsetExtensionsTests
     [Fact]
     public void WithPrecision_Seconds_TicksAreRoundedToSecond()
     {
-        Strategy<DateTimeOffset> strategy = Strategy.DateTimeOffsets().WithPrecision(TimeSpan.FromSeconds(1));
+        var strategy = Strategy.DateTimeOffsets().WithPrecision(TimeSpan.FromSeconds(1));
 
-        IReadOnlyList<DateTimeOffset> samples = strategy.WithSeed(1UL).Sample(30);
+        var samples = strategy.WithSeed(1UL).Sample(30);
 
         Assert.All(samples, value => Assert.Equal(0L, value.Ticks % TimeSpan.TicksPerSecond));
     }
@@ -186,10 +186,10 @@ public class DateTimeOffsetExtensionsTests
     [Fact]
     public void WithStrippedOffset_StrippedValueHasZeroOffset()
     {
-        Strategy<(DateTimeOffset Original, DateTimeOffset Stripped)> strategy =
+        var strategy =
             Strategy.DateTimeOffsets().WithStrippedOffset();
 
-        IReadOnlyList<(DateTimeOffset Original, DateTimeOffset Stripped)> samples =
+        var samples =
             strategy.WithSeed(1UL).Sample(30);
 
         Assert.All(samples, result => Assert.Equal(TimeSpan.Zero, result.Stripped.Offset));
@@ -198,10 +198,10 @@ public class DateTimeOffsetExtensionsTests
     [Fact]
     public void WithStrippedOffset_OriginalPreservesOffset()
     {
-        Strategy<(DateTimeOffset Original, DateTimeOffset Stripped)> strategy =
+        var strategy =
             Strategy.DateTimeOffsets().WithStrippedOffset();
 
-        IReadOnlyList<(DateTimeOffset Original, DateTimeOffset Stripped)> samples =
+        var samples =
             strategy.WithSeed(1UL).Sample(30);
 
         Assert.Contains(samples, result => result.Original.Offset != TimeSpan.Zero);
@@ -210,10 +210,10 @@ public class DateTimeOffsetExtensionsTests
     [Fact]
     public void WithStrippedOffset_TickValuesMatch()
     {
-        Strategy<(DateTimeOffset Original, DateTimeOffset Stripped)> strategy =
+        var strategy =
             Strategy.DateTimeOffsets().WithStrippedOffset();
 
-        IReadOnlyList<(DateTimeOffset Original, DateTimeOffset Stripped)> samples =
+        var samples =
             strategy.WithSeed(1UL).Sample(30);
 
         Assert.All(samples, result => Assert.Equal(result.Original.Ticks, result.Stripped.Ticks));

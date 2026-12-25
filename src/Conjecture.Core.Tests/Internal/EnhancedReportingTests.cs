@@ -14,7 +14,7 @@ public class EnhancedReportingTests
         (string, object)[] original = [("x", (object)100)];
         (string, object)[] shrunk = [("x", (object)1)];
 
-        string result = CounterexampleFormatter.Format(original, shrunk, 0UL, 5, 3);
+        var result = CounterexampleFormatter.Format(original, shrunk, 0UL, 5, 3);
 
         Assert.Contains("Falsifying example", result);
         Assert.Contains("Minimal counterexample", result);
@@ -26,12 +26,12 @@ public class EnhancedReportingTests
         (string, object)[] original = [("x", (object)100)];
         (string, object)[] shrunk = [("x", (object)1)];
 
-        string result = CounterexampleFormatter.Format(original, shrunk, 0UL, 5, 3);
+        var result = CounterexampleFormatter.Format(original, shrunk, 0UL, 5, 3);
 
-        int falsifyingIdx = result.IndexOf("Falsifying example", StringComparison.Ordinal);
-        int minimalIdx = result.IndexOf("Minimal counterexample", StringComparison.Ordinal);
+        var falsifyingIdx = result.IndexOf("Falsifying example", StringComparison.Ordinal);
+        var minimalIdx = result.IndexOf("Minimal counterexample", StringComparison.Ordinal);
         Assert.True(falsifyingIdx >= 0 && minimalIdx > falsifyingIdx);
-        string falsifyingSection = result[falsifyingIdx..minimalIdx];
+        var falsifyingSection = result[falsifyingIdx..minimalIdx];
         Assert.Contains("x = 100", falsifyingSection);
     }
 
@@ -41,10 +41,10 @@ public class EnhancedReportingTests
         (string, object)[] original = [("x", (object)100)];
         (string, object)[] shrunk = [("x", (object)1)];
 
-        string result = CounterexampleFormatter.Format(original, shrunk, 0UL, 5, 3);
+        var result = CounterexampleFormatter.Format(original, shrunk, 0UL, 5, 3);
 
-        int minimalIdx = result.IndexOf("Minimal counterexample", StringComparison.Ordinal);
-        string minimalSection = result[minimalIdx..];
+        var minimalIdx = result.IndexOf("Minimal counterexample", StringComparison.Ordinal);
+        var minimalSection = result[minimalIdx..];
         Assert.Contains("x = 1", minimalSection);
     }
 
@@ -53,7 +53,7 @@ public class EnhancedReportingTests
     {
         (string, object)[] parameters = [("x", (object)42)];
 
-        string result = CounterexampleFormatter.Format(parameters, parameters, 0UL, 5, 0);
+        var result = CounterexampleFormatter.Format(parameters, parameters, 0UL, 5, 0);
 
         Assert.Contains("Falsifying example", result);
         Assert.DoesNotContain("Minimal counterexample", result);
@@ -64,7 +64,7 @@ public class EnhancedReportingTests
     {
         (string, object)[] parameters = [("x", (object)1)];
 
-        string result = CounterexampleFormatter.Format(parameters, parameters, 0UL, 23, 14);
+        var result = CounterexampleFormatter.Format(parameters, parameters, 0UL, 23, 14);
 
         Assert.Contains("found after 23 examples (shrunk 14 times)", result);
     }
@@ -74,7 +74,7 @@ public class EnhancedReportingTests
     {
         (string, object)[] parameters = [("x", (object)1)];
 
-        string result = CounterexampleFormatter.Format(parameters, parameters, 0xDEADBEEFUL, 1, 0);
+        var result = CounterexampleFormatter.Format(parameters, parameters, 0xDEADBEEFUL, 1, 0);
 
         Assert.Contains("Reproduce with: [Property(Seed = 0xDEADBEEF)]", result);
     }
@@ -86,11 +86,11 @@ public class EnhancedReportingTests
         (string, object)[] original = [("n", (object)new TaggedInt(100))];
         (string, object)[] shrunk = [("n", (object)new TaggedInt(42))];
 
-        string result = CounterexampleFormatter.Format(original, shrunk, 0UL, 1, 5);
+        var result = CounterexampleFormatter.Format(original, shrunk, 0UL, 1, 5);
 
         FormatterRegistry.Register<TaggedInt>(null);
-        int minimalIdx = result.IndexOf("Minimal counterexample", StringComparison.Ordinal);
-        string minimalSection = result[minimalIdx..];
+        var minimalIdx = result.IndexOf("Minimal counterexample", StringComparison.Ordinal);
+        var minimalSection = result[minimalIdx..];
         Assert.Contains("n = TAGGED(42)", minimalSection);
     }
 
@@ -101,12 +101,12 @@ public class EnhancedReportingTests
         (string, object)[] original = [("n", (object)new TaggedInt(100))];
         (string, object)[] shrunk = [("n", (object)new TaggedInt(42))];
 
-        string result = CounterexampleFormatter.Format(original, shrunk, 0UL, 1, 5);
+        var result = CounterexampleFormatter.Format(original, shrunk, 0UL, 1, 5);
 
         FormatterRegistry.Register<TaggedInt>(null);
-        int falsifyingIdx = result.IndexOf("Falsifying example", StringComparison.Ordinal);
-        int minimalIdx = result.IndexOf("Minimal counterexample", StringComparison.Ordinal);
-        string falsifyingSection = result[falsifyingIdx..minimalIdx];
+        var falsifyingIdx = result.IndexOf("Falsifying example", StringComparison.Ordinal);
+        var minimalIdx = result.IndexOf("Minimal counterexample", StringComparison.Ordinal);
+        var falsifyingSection = result[falsifyingIdx..minimalIdx];
         Assert.Contains("n = TAGGED(100)", falsifyingSection);
     }
 

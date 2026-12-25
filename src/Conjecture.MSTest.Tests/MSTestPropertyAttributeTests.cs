@@ -90,7 +90,7 @@ public class MSTestPropertyAttributeTests
     [TestMethod]
     public void PropertyAttribute_AttributeUsage_TargetsMethod()
     {
-        AttributeUsageAttribute? usage = typeof(ConjecturePropertyAttribute)
+        var usage = typeof(ConjecturePropertyAttribute)
             .GetCustomAttributes(typeof(AttributeUsageAttribute), inherit: false)
             .OfType<AttributeUsageAttribute>()
             .SingleOrDefault();
@@ -102,7 +102,7 @@ public class MSTestPropertyAttributeTests
     [TestMethod]
     public void PropertyAttribute_AttributeUsage_AllowMultipleFalse()
     {
-        AttributeUsageAttribute? usage = typeof(ConjecturePropertyAttribute)
+        var usage = typeof(ConjecturePropertyAttribute)
             .GetCustomAttributes(typeof(AttributeUsageAttribute), inherit: false)
             .OfType<AttributeUsageAttribute>()
             .SingleOrDefault();

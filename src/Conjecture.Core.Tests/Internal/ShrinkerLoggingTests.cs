@@ -31,7 +31,7 @@ public class ShrinkerLoggingTests
     public async Task ShrinkAsync_LogsShrinkingStarted_AtInformation()
     {
         CollectingLogger logger = new();
-        IReadOnlyList<IRNode> nodes = OneIntegerNode();
+        var nodes = OneIntegerNode();
 
         await Conjecture.Core.Internal.Shrinker.ShrinkAsync(nodes, _ => ValueTask.FromResult(Status.Valid), logger);
 
@@ -42,7 +42,7 @@ public class ShrinkerLoggingTests
     public async Task ShrinkAsync_LogsShrinkingCompleted_AtInformation()
     {
         CollectingLogger logger = new();
-        IReadOnlyList<IRNode> nodes = OneIntegerNode();
+        var nodes = OneIntegerNode();
 
         await Conjecture.Core.Internal.Shrinker.ShrinkAsync(nodes, _ => ValueTask.FromResult(Status.Valid), logger);
 
@@ -53,7 +53,7 @@ public class ShrinkerLoggingTests
     public async Task ShrinkAsync_LogsShrinkPassProgress_AtDebug()
     {
         CollectingLogger logger = new();
-        IReadOnlyList<IRNode> nodes = OneIntegerNode();
+        var nodes = OneIntegerNode();
 
         await Conjecture.Core.Internal.Shrinker.ShrinkAsync(nodes, _ => ValueTask.FromResult(Status.Valid), logger);
 
@@ -63,9 +63,9 @@ public class ShrinkerLoggingTests
     [Fact]
     public async Task ShrinkAsync_WithNullLogger_DoesNotThrow()
     {
-        IReadOnlyList<IRNode> nodes = OneIntegerNode();
+        var nodes = OneIntegerNode();
 
-        (IReadOnlyList<IRNode> shrunk, int shrinkCount) = await Conjecture.Core.Internal.Shrinker.ShrinkAsync(
+        (var shrunk, var shrinkCount) = await Conjecture.Core.Internal.Shrinker.ShrinkAsync(
             nodes, _ => ValueTask.FromResult(Status.Valid), NullLogger.Instance);
 
         Assert.Equal(nodes.Count, shrunk.Count);

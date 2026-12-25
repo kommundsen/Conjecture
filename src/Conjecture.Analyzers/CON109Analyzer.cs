@@ -34,27 +34,27 @@ internal sealed class CON109Analyzer : DiagnosticAnalyzer
 
     private static void AnalyzeMethod(SyntaxNodeAnalysisContext context)
     {
-        MethodDeclarationSyntax method = (MethodDeclarationSyntax)context.Node;
+        var method = (MethodDeclarationSyntax)context.Node;
 
         if (!PropertyAttributeHelper.HasPropertyAttribute(method, context.SemanticModel))
         {
             return;
         }
 
-        foreach (ParameterSyntax parameter in method.ParameterList.Parameters)
+        foreach (var parameter in method.ParameterList.Parameters)
         {
             if (PropertyAttributeHelper.HasFromAttribute(parameter, context.SemanticModel))
             {
                 continue;
             }
 
-            TypeSyntax? typeSyntax = parameter.Type;
+            var typeSyntax = parameter.Type;
             if (typeSyntax is null)
             {
                 continue;
             }
 
-            ITypeSymbol? typeSymbol = context.SemanticModel.GetTypeInfo(typeSyntax).Type;
+            var typeSymbol = context.SemanticModel.GetTypeInfo(typeSyntax).Type;
 
             if (typeSymbol is null)
             {
@@ -71,8 +71,8 @@ internal sealed class CON109Analyzer : DiagnosticAnalyzer
                 continue;
             }
 
-            string paramName = parameter.Identifier.Text;
-            string typeName = typeSyntax.ToString();
+            var paramName = parameter.Identifier.Text;
+            var typeName = typeSyntax.ToString();
             context.ReportDiagnostic(
                 Diagnostic.Create(Rule, parameter.Identifier.GetLocation(), paramName, typeName));
         }

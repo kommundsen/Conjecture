@@ -10,7 +10,7 @@ internal sealed class FromBytesStrategy<T>(ReadOnlySpan<byte> buffer, Strategy<T
 
     internal override T Generate(ConjectureData data)
     {
-        ConjectureData seeded = ConjectureData.FromBuffer(buffer);
+        var seeded = ConjectureData.FromBuffer(buffer);
         return inner.Generate(seeded);
     }
 }

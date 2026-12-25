@@ -14,9 +14,9 @@ public class ExtensionPropertyTests
     [Fact]
     public void Positive_ReturnsOnlyPositiveIntegers()
     {
-        Strategy<int> strategy = Strategy.Integers<int>().Positive;
-        ConjectureData data = MakeData();
-        for (int i = 0; i < 100; i++)
+        var strategy = Strategy.Integers<int>().Positive;
+        var data = MakeData();
+        for (var i = 0; i < 100; i++)
         {
             Assert.True(strategy.Generate(data) > 0, "Positive drew a non-positive integer");
         }
@@ -25,9 +25,9 @@ public class ExtensionPropertyTests
     [Fact]
     public void Negative_ReturnsOnlyNegativeIntegers()
     {
-        Strategy<int> strategy = Strategy.Integers<int>().Negative;
-        ConjectureData data = MakeData();
-        for (int i = 0; i < 100; i++)
+        var strategy = Strategy.Integers<int>().Negative;
+        var data = MakeData();
+        for (var i = 0; i < 100; i++)
         {
             Assert.True(strategy.Generate(data) < 0, "Negative drew a non-negative integer");
         }
@@ -36,9 +36,9 @@ public class ExtensionPropertyTests
     [Fact]
     public void NonZero_NeverReturnsZero()
     {
-        Strategy<int> strategy = Strategy.Integers<int>().NonZero;
-        ConjectureData data = MakeData();
-        for (int i = 0; i < 100; i++)
+        var strategy = Strategy.Integers<int>().NonZero;
+        var data = MakeData();
+        for (var i = 0; i < 100; i++)
         {
             Assert.NotEqual(0, strategy.Generate(data));
         }
@@ -47,9 +47,9 @@ public class ExtensionPropertyTests
     [Fact]
     public void String_NonEmpty_NeverReturnsEmptyString()
     {
-        Strategy<string> strategy = Strategy.Strings().NonEmpty;
-        ConjectureData data = MakeData();
-        for (int i = 0; i < 100; i++)
+        var strategy = Strategy.Strings().NonEmpty;
+        var data = MakeData();
+        for (var i = 0; i < 100; i++)
         {
             Assert.NotEqual(string.Empty, strategy.Generate(data));
         }
@@ -58,9 +58,9 @@ public class ExtensionPropertyTests
     [Fact]
     public void List_NonEmpty_NeverReturnsEmptyList()
     {
-        Strategy<List<int>> strategy = Strategy.Lists<int>(Strategy.Integers<int>()).NonEmpty;
-        ConjectureData data = MakeData();
-        for (int i = 0; i < 100; i++)
+        var strategy = Strategy.Lists<int>(Strategy.Integers<int>()).NonEmpty;
+        var data = MakeData();
+        for (var i = 0; i < 100; i++)
         {
             Assert.True(strategy.Generate(data).Count > 0, "NonEmpty drew an empty list");
         }
@@ -69,9 +69,9 @@ public class ExtensionPropertyTests
     [Fact]
     public void ExtensionProperties_ComposeWithSelectAndZip()
     {
-        Strategy<int> doubled = Strategy.Integers<int>().Positive.Select(x => x % (int.MaxValue / 2) + 1);
-        ConjectureData data = MakeData();
-        for (int i = 0; i < 100; i++)
+        var doubled = Strategy.Integers<int>().Positive.Select(x => x % (int.MaxValue / 2) + 1);
+        var data = MakeData();
+        for (var i = 0; i < 100; i++)
         {
             Assert.True(doubled.Generate(data) > 0, "Positive.Select(x => x % (int.MaxValue / 2) + 1) returned a non-positive value");
         }
@@ -83,9 +83,9 @@ public class PipeOperatorTests
     private static List<T> Collect<T>(Strategy<T> strategy, int count, ulong seed = 42UL)
     {
         List<T> results = new(count);
-        for (int i = 0; i < count; i++)
+        for (var i = 0; i < count; i++)
         {
-            ConjectureData data = ConjectureData.ForGeneration(new SplittableRandom(seed + (ulong)i));
+            var data = ConjectureData.ForGeneration(new SplittableRandom(seed + (ulong)i));
             results.Add(strategy.Generate(data));
         }
 
@@ -95,11 +95,11 @@ public class PipeOperatorTests
     [Fact]
     public void PipeOperator_ProducesValuesFromBothStrategies()
     {
-        Strategy<int> a = Strategy.Integers<int>().Positive;
-        Strategy<int> b = Strategy.Integers<int>().Negative;
-        Strategy<int> combined = a | b;
+        var a = Strategy.Integers<int>().Positive;
+        var b = Strategy.Integers<int>().Negative;
+        var combined = a | b;
 
-        List<int> values = Collect(combined, 200);
+        var values = Collect(combined, 200);
 
         Assert.True(values.Exists(static x => x > 0), "| operator never produced a value from the left strategy");
         Assert.True(values.Exists(static x => x < 0), "| operator never produced a value from the right strategy");
@@ -108,12 +108,12 @@ public class PipeOperatorTests
     [Fact]
     public void PipeOperator_IsLeftAssociative()
     {
-        Strategy<int> a = Strategy.Just(-1);
-        Strategy<int> b = Strategy.Just(0);
-        Strategy<int> c = Strategy.Just(1);
-        Strategy<int> combined = a | b | c;
+        var a = Strategy.Just(-1);
+        var b = Strategy.Just(0);
+        var c = Strategy.Just(1);
+        var combined = a | b | c;
 
-        List<int> values = Collect(combined, 300);
+        var values = Collect(combined, 300);
 
         Assert.True(values.Exists(static x => x == -1), "| operator never produced a value from the first strategy");
         Assert.True(values.Exists(static x => x == 0), "| operator never produced a value from the second strategy");
@@ -123,9 +123,9 @@ public class PipeOperatorTests
     [Fact]
     public void PipeOperator_WorksWithExtensionProperties()
     {
-        Strategy<int> combined = Strategy.Integers<int>().Positive | Strategy.Just(0);
+        var combined = Strategy.Integers<int>().Positive | Strategy.Just(0);
 
-        List<int> values = Collect(combined, 200);
+        var values = Collect(combined, 200);
 
         Assert.True(values.Exists(static x => x > 0), "| operator with .Positive never produced a positive integer");
         Assert.True(values.Exists(static x => x == 0), "| operator with Strategy.Just(0) never produced zero");

@@ -23,10 +23,10 @@ public class IntervalDeletionPassTests
         IRNode[] nodes = [Int(1), Int(2), Int(3), Int(4)];
         static Status InterestingWhenTwo(IReadOnlyList<IRNode> ns) =>
             ns.Count <= 2 ? Status.Interesting : Status.Valid;
-        ShrinkState state = MakeState(nodes, InterestingWhenTwo);
+        var state = MakeState(nodes, InterestingWhenTwo);
         IntervalDeletionPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.True(state.Nodes.Count <= 2);
@@ -37,16 +37,16 @@ public class IntervalDeletionPassTests
     {
         // After deleting an interval the remaining nodes still satisfy the predicate.
         IRNode[] nodes = [Int(5), Int(6), Int(7)];
-        int calls = 0;
+        var calls = 0;
         Status Interesting(IReadOnlyList<IRNode> ns)
         {
             calls++;
             return ns.Count < 3 ? Status.Interesting : Status.Valid;
         }
-        ShrinkState state = MakeState(nodes, Interesting);
+        var state = MakeState(nodes, Interesting);
         IntervalDeletionPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         // The predicate must have accepted the new nodes as interesting.
@@ -64,13 +64,13 @@ public class IntervalDeletionPassTests
             ns.Count == 1 ? Status.Interesting : Status.Valid;
 
         // Verify DeleteBlocksPass cannot make progress.
-        ShrinkState deleteState = MakeState(nodes, InterestingWhenOne);
-        bool deleteProgress = await new DeleteBlocksPass().TryReduce(deleteState);
+        var deleteState = MakeState(nodes, InterestingWhenOne);
+        var deleteProgress = await new DeleteBlocksPass().TryReduce(deleteState);
         Assert.False(deleteProgress);
 
         // IntervalDeletionPass should succeed where DeleteBlocksPass cannot.
-        ShrinkState intervalState = MakeState(nodes, InterestingWhenOne);
-        bool intervalProgress = await new IntervalDeletionPass().TryReduce(intervalState);
+        var intervalState = MakeState(nodes, InterestingWhenOne);
+        var intervalProgress = await new IntervalDeletionPass().TryReduce(intervalState);
         Assert.True(intervalProgress);
         Assert.Single(intervalState.Nodes);
     }
@@ -82,10 +82,10 @@ public class IntervalDeletionPassTests
         IRNode[] nodes = [Int(1), Int(2), Int(3), Int(4), Int(5)];
         static Status NeedsExactlyFive(IReadOnlyList<IRNode> ns) =>
             ns.Count == 5 ? Status.Interesting : Status.Valid;
-        ShrinkState state = MakeState(nodes, NeedsExactlyFive);
+        var state = MakeState(nodes, NeedsExactlyFive);
         IntervalDeletionPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
         Assert.Equal(5, state.Nodes.Count);
@@ -101,17 +101,17 @@ public class IntervalDeletionPassTests
         // Build a list that is exactly intervalSize+1 long.
         // Predicate: interesting only when 1 node remains, so only deleting `intervalSize`
         // nodes at once (the maximum matching interval) succeeds.
-        IRNode[] nodes = new IRNode[intervalSize + 1];
-        for (int i = 0; i < nodes.Length; i++)
+        var nodes = new IRNode[intervalSize + 1];
+        for (var i = 0; i < nodes.Length; i++)
         {
             nodes[i] = Int((ulong)(i + 1));
         }
         static Status InterestingWhenOne(IReadOnlyList<IRNode> ns) =>
             ns.Count == 1 ? Status.Interesting : Status.Valid;
-        ShrinkState state = MakeState(nodes, InterestingWhenOne);
+        var state = MakeState(nodes, InterestingWhenOne);
         IntervalDeletionPass pass = new();
 
-        bool progress = await pass.TryReduce(state);
+        var progress = await pass.TryReduce(state);
 
         Assert.True(progress);
         Assert.Single(state.Nodes);

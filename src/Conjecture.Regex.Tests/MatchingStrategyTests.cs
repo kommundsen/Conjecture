@@ -18,11 +18,11 @@ public class MatchingStrategyTests
     [Fact]
     public void Matching_FixedShapePattern_EverySampleMatches()
     {
-        string pattern = @"\d{3}-\d{2}-\d{4}";
+        var pattern = @"\d{3}-\d{2}-\d{4}";
         DotNetRegex regex = new(pattern);
-        ulong seed = 42UL;
+        var seed = 42UL;
 
-        IReadOnlyList<string> samples = Strategy.Matching(pattern).WithSeed(seed).Sample(100);
+        var samples = Strategy.Matching(pattern).WithSeed(seed).Sample(100);
 
         Assert.All(samples, s => Assert.Matches(regex, s));
     }
@@ -33,9 +33,9 @@ public class MatchingStrategyTests
     public void Matching_IgnoreCase_ProducesMixedCase()
     {
         DotNetRegex regex = new(@"[a-z]+", RegexOptions.IgnoreCase);
-        ulong seed = 42UL;
+        var seed = 42UL;
 
-        IReadOnlyList<string> samples = Strategy.Matching(regex).WithSeed(seed).Sample(100);
+        var samples = Strategy.Matching(regex).WithSeed(seed).Sample(100);
 
         Assert.All(samples, s => Assert.Matches(regex, s));
         Assert.Contains(samples, static s => s.Any(static c => c is >= 'A' and <= 'Z'));
@@ -47,9 +47,9 @@ public class MatchingStrategyTests
     public void Matching_SinglelineDot_SometimesIncludesNewline()
     {
         DotNetRegex regex = new(@".+", RegexOptions.Singleline);
-        ulong seed = 42UL;
+        var seed = 42UL;
 
-        IReadOnlyList<string> samples = Strategy.Matching(regex).WithSeed(seed).Sample(100);
+        var samples = Strategy.Matching(regex).WithSeed(seed).Sample(100);
 
         Assert.All(samples, s => Assert.Matches(regex, s));
         Assert.Contains(samples, static s => s.Contains('\n'));
@@ -61,9 +61,9 @@ public class MatchingStrategyTests
     public void Matching_MultilineAnchors_ProducesValidIntegers()
     {
         DotNetRegex regex = new(@"^\d+$", RegexOptions.Multiline);
-        ulong seed = 42UL;
+        var seed = 42UL;
 
-        IReadOnlyList<string> samples = Strategy.Matching(regex).WithSeed(seed).Sample(100);
+        var samples = Strategy.Matching(regex).WithSeed(seed).Sample(100);
 
         Assert.All(samples, s => Assert.Matches(regex, s));
     }
@@ -73,10 +73,10 @@ public class MatchingStrategyTests
     [Fact]
     public void Matching_UnicodeCategoryDefault_IsAscii()
     {
-        string pattern = @"\p{L}+";
-        ulong seed = 42UL;
+        var pattern = @"\p{L}+";
+        var seed = 42UL;
 
-        IReadOnlyList<string> samples = Strategy.Matching(pattern).WithSeed(seed).Sample(100);
+        var samples = Strategy.Matching(pattern).WithSeed(seed).Sample(100);
 
         Assert.All(samples, static s => Assert.All(s, static c => Assert.True(char.IsLetter(c) && c <= '\u007F',
                     $"Character '{c}' (U+{(int)c:X4}) is not an ASCII letter")));
@@ -87,12 +87,12 @@ public class MatchingStrategyTests
     [Fact]
     public void Matching_UnicodeCategoryFull_AllowsNonAscii()
     {
-        string pattern = @"\p{L}+";
+        var pattern = @"\p{L}+";
         RegexGenOptions options = new() { UnicodeCategories = UnicodeCoverage.Full };
         DotNetRegex regex = new(pattern);
-        ulong seed = 42UL;
+        var seed = 42UL;
 
-        IReadOnlyList<string> samples = Strategy.Matching(pattern, options).WithSeed(seed).Sample(200);
+        var samples = Strategy.Matching(pattern, options).WithSeed(seed).Sample(200);
 
         Assert.All(samples, s => Assert.Matches(regex, s));
         Assert.Contains(samples, static s => s.Any(static c => c > '\u007F'));
@@ -106,11 +106,11 @@ public class MatchingStrategyTests
     [Fact]
     public void Matching_FailingProperty_ShrinksTowardShortestMatch()
     {
-        string pattern = @"\d{2,6}";
+        var pattern = @"\d{2,6}";
         DotNetRegex regex = new(pattern);
-        ulong seed = 1UL;
+        var seed = 1UL;
 
-        IReadOnlyList<string> samples = Strategy.Matching(pattern).WithSeed(seed).Sample(200);
+        var samples = Strategy.Matching(pattern).WithSeed(seed).Sample(200);
 
         Assert.All(samples, s => Assert.Matches(regex, s));
         Assert.Contains(samples, static s => s.Length == 2);
