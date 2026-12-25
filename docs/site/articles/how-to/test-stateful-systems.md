@@ -130,6 +130,55 @@ State-dependent `Commands` also prevents unrelated errors (like `InvalidOperatio
 
 If `Commands` returns an empty sequence, the engine stops generating further steps and moves on to the next run.
 
+## Test a service or a database
+
+When commands need `await`, implement `IStateMachineAsync<TState, TCommand>` instead. It has the same members, and `Property.ForAll` runs it:
+
+```csharp
+public sealed class CartMachine(CartClient client) : IStateMachineAsync<int, string>
+{
+    public async ValueTask<int> InitialState(CancellationToken cancellationToken)
+    {
+        await client.ClearAsync(cancellationToken);
+        return 0;
+    }
+
+    public IEnumerable<Strategy<string>> Commands(int state)
+    {
+        yield return Strategy.Just("add");
+        if (state > 0)
+        {
+            yield return Strategy.Just("remove");
+        }
+    }
+
+    public async ValueTask<int> RunCommand(int state, string command, CancellationToken cancellationToken)
+    {
+        if (command == "add")
+        {
+            await client.AddAsync(cancellationToken);
+            return state + 1;
+        }
+
+        await client.RemoveAsync(cancellationToken);
+        return state - 1;
+    }
+
+    public async ValueTask Invariant(int state, CancellationToken cancellationToken)
+    {
+        Assert.Equal(state, await client.CountAsync(cancellationToken));
+    }
+}
+
+[Fact]
+public Task Cart_CountMatchesTheModel()
+{
+    return Property.ForAll(new CartMachine(client), maxSteps: 20);
+}
+```
+
+`InitialState` runs once per example, so reset the system there. When a command or the invariant fails, the message lists the smallest sequence of commands that still fails.
+
 ## Read the failure output
 
 When an invariant violation is found and shrunk to a minimal sequence, the counterexample shows the exact execution:

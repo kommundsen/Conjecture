@@ -123,7 +123,7 @@ internal static class TestCaseHelper
         }
     }
 
-    private static void ThrowIfFalse(object? returnVal)
+    internal static void ThrowIfFalse(object? returnVal)
     {
         if (returnVal is false)
         {

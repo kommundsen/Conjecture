@@ -2,7 +2,6 @@
   <Project Path="Conjecture.Core/Conjecture.Core.csproj" />
   <Project Path="Conjecture.Core.Abstractions/Conjecture.Core.Abstractions.csproj" />
   <Project Path="Conjecture.Testing.Abstractions/Conjecture.Testing.Abstractions.csproj" />
-  <Project Path="Conjecture.Interactions.Abstractions/Conjecture.Interactions.Abstractions.csproj" />
   <Project Path="Conjecture.Core.Tests/Conjecture.Core.Tests.csproj" />
   <Project Path="Conjecture.Benchmarks.Tests/Conjecture.Benchmarks.Tests.csproj" />
   <Project Path="Conjecture.Benchmarks/Conjecture.Benchmarks.csproj" />
@@ -26,9 +25,6 @@
   <Project Path="Conjecture.Interactive.Tests/Conjecture.Interactive.Tests.csproj" />
   <Project Path="Conjecture.Money/Conjecture.Money.csproj" />
   <Project Path="Conjecture.Money.Tests/Conjecture.Money.Tests.csproj" />
-  <Project Path="Conjecture.Interactions/Conjecture.Interactions.csproj" />
-  <Project Path="Conjecture.Interactions.Tests/Conjecture.Interactions.Tests.csproj" />
   <Project Path="Conjecture.Core.Abstractions.Tests/Conjecture.Core.Abstractions.Tests.csproj" />
   <Project Path="Conjecture.Testing.Abstractions.Tests/Conjecture.Testing.Abstractions.Tests.csproj" />
-  <Project Path="Conjecture.Interactions.Abstractions.Tests/Conjecture.Interactions.Abstractions.Tests.csproj" />
 </Solution>

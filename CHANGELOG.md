@@ -8,6 +8,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Added
+
+- `IStateMachineAsync<TState, TCommand>` for stateful tests of services and databases. Failures list the smallest sequence of commands that still fails (#710)
+- `Property.ForAll` is in `Conjecture.Core`, takes sync, async and `bool` assertions, and keeps the original failure as the inner exception (#710)
+
 ### Removed
 
 - These packages get no new versions, so that Conjecture can focus on the engine (#701). Published versions keep working, and the code stays available at tag `v0.30.0`:
@@ -18,6 +23,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
   - FSharp and FSharp.Expecto (#707)
   - Mcp, Formatters and LinqPad (#708)
   - Xunit, for xUnit v2, and TestingPlatform. Use Xunit.V3 instead (#709)
+- Interactions and Interactions.Abstractions. Use `IStateMachineAsync` instead of `InteractionStateMachine`, and `Property.ForAll` without an interaction target (#710)
 - `IOutputFormatter`, which only the removed packages used (#708)
 
 ---
