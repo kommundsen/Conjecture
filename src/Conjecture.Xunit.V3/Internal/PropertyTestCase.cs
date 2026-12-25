@@ -254,7 +254,8 @@ internal sealed class PropertyTestCase : XunitTestCase, ISelfExecutingXunitTestC
                                 result.ExampleCount,
                                 result.ShrinkCount,
                                 Conjecture.Core.Internal.TestFramework.Xunit,
-                                DateTimeOffset.UtcNow);
+                                DateTimeOffset.UtcNow,
+                                TestCaseHelper.ReturnsBool(methodInfo.ReturnType));
                             ReproFileBuilder.WriteToFile(context, settings.ReproductionOutputPath);
                         }
                         catch (Exception ex)

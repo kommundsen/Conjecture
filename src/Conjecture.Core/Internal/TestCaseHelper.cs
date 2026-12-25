@@ -70,6 +70,13 @@ internal static class TestCaseHelper
             || IsGenericValueTask(returnType);
     }
 
+    internal static bool ReturnsBool(Type returnType)
+    {
+        return returnType == typeof(bool)
+            || returnType == typeof(Task<bool>)
+            || returnType == typeof(ValueTask<bool>);
+    }
+
     internal static void InvokeSync(MethodInfo method, object? instance, object[] args)
     {
         ThrowIfFalse(InvokeUnwrapped(method, instance, args));

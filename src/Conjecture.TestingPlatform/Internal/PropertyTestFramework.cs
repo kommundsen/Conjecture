@@ -282,7 +282,8 @@ internal sealed class PropertyTestFramework : ITestFramework, IDataProducer
                         result.ExampleCount,
                         result.ShrinkCount,
                         Conjecture.Core.Internal.TestFramework.Xunit,
-                        DateTimeOffset.UtcNow);
+                        DateTimeOffset.UtcNow,
+                        TestCaseHelper.ReturnsBool(method.ReturnType));
                     string? reproFilePath = ReproFileBuilder.WriteToFile(reproContext, settings.ReproductionOutputPath);
                     if (reproFilePath is not null)
                     {

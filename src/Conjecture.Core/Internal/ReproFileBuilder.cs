@@ -85,6 +85,16 @@ internal static class ReproFileBuilder
         };
     }
 
+    private static string GetTrueAssertion(TestFramework framework, string expression)
+    {
+        return framework switch
+        {
+            TestFramework.NUnit => $"Assert.That({expression}, Is.True);",
+            TestFramework.MSTest => $"Assert.IsTrue({expression});",
+            _ => $"Assert.True({expression});",
+        };
+    }
+
     private static void AppendFileHeader(StringBuilder sb, ulong seed, DateTimeOffset generatedAt)
     {
         string os = RuntimeInformation.OSDescription;
@@ -190,12 +200,11 @@ internal static class ReproFileBuilder
 
         if (context.IsAsync)
         {
-            sb.AppendLine($"    await {call};");
+            call = $"await {call}";
         }
-        else
-        {
-            sb.AppendLine($"    {call};");
-        }
+
+        string statement = context.ReturnsBool ? GetTrueAssertion(context.Framework, call) : $"{call};";
+        sb.AppendLine($"    {statement}");
 
         sb.AppendLine("}");
 
