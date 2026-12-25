@@ -108,7 +108,8 @@ public class MathTests
 
 ```csharp
 using Conjecture.Core;
-using Conjecture.NUnit;
+using NUnit.Framework;
+using PropertyAttribute = Conjecture.NUnit.PropertyAttribute;
 
 namespace MyProject.Tests;
 

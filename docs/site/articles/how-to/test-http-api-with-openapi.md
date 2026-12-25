@@ -101,8 +101,8 @@ using System.Text;
 using System.Text.Json;
 using Conjecture.Core;
 using Conjecture.OpenApi;
-using Conjecture.NUnit;
 using NUnit.Framework;
+using PropertyAttribute = Conjecture.NUnit.PropertyAttribute;
 
 [TestFixture]
 public class OrderApiTests

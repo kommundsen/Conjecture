@@ -105,9 +105,9 @@ public class PersonSchemaTests
 ```csharp
 using Conjecture.Core;
 using Conjecture.JsonSchema;
-using Conjecture.NUnit;
-using NUnit.Framework;
 using System.Text.Json;
+using NUnit.Framework;
+using PropertyAttribute = Conjecture.NUnit.PropertyAttribute;
 
 [TestFixture]
 public class PersonSchemaTests

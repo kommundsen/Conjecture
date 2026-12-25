@@ -60,8 +60,8 @@ public class StringUtilsTests
 # [NUnit](#tab/nunit)
 
 ```csharp
-using Conjecture.NUnit;
 using NUnit.Framework;
+using PropertyAttribute = Conjecture.NUnit.PropertyAttribute;
 
 [TestFixture]
 public class StringUtilsTests

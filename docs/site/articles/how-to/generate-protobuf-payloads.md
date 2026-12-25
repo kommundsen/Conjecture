@@ -80,10 +80,10 @@ public class OrderRequestTests
 ```csharp
 using Conjecture.Core;
 using Conjecture.Protobuf;
-using Conjecture.NUnit;
-using NUnit.Framework;
 using System.Text.Json;
 using MyApp.Protos;
+using NUnit.Framework;
+using PropertyAttribute = Conjecture.NUnit.PropertyAttribute;
 
 [TestFixture]
 public class OrderRequestTests

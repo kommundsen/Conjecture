@@ -70,7 +70,8 @@ using Conjecture.Xunit.V3;  // [Property], [Example], [From<T>], [FromMethod], .
 
 ```csharp
 using Conjecture.Core;   // Generate, Strategy<T>, Assume, ConjectureSettings, ...
-using Conjecture.NUnit;  // [Property], [Example], [From<T>], [FromMethod], ...
+using NUnit.Framework;
+using PropertyAttribute = Conjecture.NUnit.PropertyAttribute;
 ```
 
 # [MSTest](#tab/mstest)

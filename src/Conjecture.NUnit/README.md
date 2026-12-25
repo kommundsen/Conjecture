@@ -12,7 +12,8 @@ dotnet add package Conjecture.NUnit
 ## Usage
 
 ```csharp
-using Conjecture.NUnit;
+using NUnit.Framework;
+using PropertyAttribute = Conjecture.NUnit.PropertyAttribute;
 
 [TestFixture]
 public class SortTests
@@ -27,9 +28,11 @@ public class SortTests
 }
 ```
 
+NUnit has its own `[Property]` attribute, so the `using` alias picks the one from Conjecture.
+
 Run with `dotnet test`. Conjecture executes the property 100 times against random `List<int>` inputs; on failure, it shrinks to the minimal failing list and reports a reproducible seed.
 
-Set `[ConjectureSettings(ExportReproductionOnFailure = true)]` to write a runnable `.cs` repro alongside the failure. See [Export reproductions](https://ommundsen.dev/Conjecture/articles/how-to/export-repros.html).
+Set `[Property(ExportReproductionOnFailure = true)]` to write a runnable `.cs` repro alongside the failure. See [Export reproductions](https://ommundsen.dev/Conjecture/articles/how-to/export-repros.html).
 
 
 ## Links

@@ -126,7 +126,8 @@ public class OrderRoundtripTests : IAsyncDisposable
 ```csharp
 using Conjecture.Core;
 using Conjecture.EFCore;
-using Conjecture.NUnit;
+using NUnit.Framework;
+using PropertyAttribute = Conjecture.NUnit.PropertyAttribute;
 
 public class OrderRoundtripTests
 {

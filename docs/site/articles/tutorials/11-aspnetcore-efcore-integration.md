@@ -152,7 +152,8 @@ public class OrderEndpointTests : IClassFixture<AppFixture>, IAsyncDisposable
 ```csharp
 using Conjecture.AspNetCore.EFCore;
 using Conjecture.Http;
-using Conjecture.NUnit;
+using NUnit.Framework;
+using PropertyAttribute = Conjecture.NUnit.PropertyAttribute;
 
 public class OrderEndpointTests
 {
