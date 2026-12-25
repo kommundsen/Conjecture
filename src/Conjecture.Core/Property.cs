@@ -178,6 +178,7 @@ public static class Property
             result.Seed!.Value,
             result.ExampleCount,
             result.ShrinkCount,
-            result.TargetingScores);
+            result.TargetingScores,
+            hasAttribute: false);
     }
 }

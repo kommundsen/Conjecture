@@ -61,7 +61,7 @@ internal sealed class AsyncStateMachineRunner<TState, TCommand>(
             message.AppendLine($"{marker}[{i}] {lastFailedSteps[i]}");
         }
 
-        message.Append($"Reproduce with: new ConjectureSettings {{ Seed = 0x{result.Seed!.Value:X} }}");
+        CounterexampleFormatter.AppendReproduceLine(message, result.Seed!.Value, hasAttribute: false);
         return message.ToString();
     }
 }

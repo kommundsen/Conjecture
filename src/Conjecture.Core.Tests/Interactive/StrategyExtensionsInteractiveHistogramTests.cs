@@ -2,8 +2,9 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using Conjecture.Core;
+using Conjecture.Interactive;
 
-namespace Conjecture.Interactive.Tests;
+namespace Conjecture.Core.Tests.Interactive;
 
 public class StrategyExtensionsInteractiveHistogramTests
 {

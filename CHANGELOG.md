@@ -12,6 +12,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 - `IStateMachineAsync<TState, TCommand>` for stateful tests of services and databases. Failures list the smallest sequence of commands that still fails (#710)
 - `Property.ForAll` is in `Conjecture.Core`, takes sync, async and `bool` assertions, and keeps the original failure as the inner exception (#710)
+- `Strategy.Decimals(min, max, scale)` and `Strategy.RoundingModes()` in Core. Unlike `Decimal(…)` in Money, limits between two steps are respected (#711)
+
+### Changed
+
+- `Conjecture.Core` now holds everything from Core.Abstractions, Testing.Abstractions and Interactive, so those packages get no new versions. The types from the Abstractions packages moved to the namespace `Conjecture.Core` (#711)
 
 ### Removed
 
@@ -23,6 +28,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
   - FSharp and FSharp.Expecto (#707)
   - Mcp, Formatters and LinqPad (#708)
   - Xunit, for xUnit v2, and TestingPlatform. Use Xunit.V3 instead (#709)
+- Money. `Strategy.Decimals(min, max, scale)` and `Strategy.RoundingModes()` are in Core. The currency and culture lists are gone (#711)
 - Interactions and Interactions.Abstractions. Use `IStateMachineAsync` instead of `InteractionStateMachine`, and `Property.ForAll` without an interaction target (#710)
 - `IOutputFormatter`, which only the removed packages used (#708)
 

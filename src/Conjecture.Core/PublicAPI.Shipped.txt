@@ -236,12 +236,12 @@ Conjecture.Core.ConjectureSettings.ExportReproductionOnFailure.get -> bool
 Conjecture.Core.ConjectureSettings.ExportReproductionOnFailure.init -> void
 Conjecture.Core.ConjectureSettings.ReproductionOutputPath.get -> string!
 Conjecture.Core.ConjectureSettings.ReproductionOutputPath.init -> void
-static Conjecture.Core.ConjectureSettings.From(Conjecture.Abstractions.Testing.IPropertyTest! attr, Microsoft.Extensions.Logging.ILogger? logger = null) -> Conjecture.Core.ConjectureSettings!
-static Conjecture.Core.FormatterRegistry.Get<T>() -> Conjecture.Abstractions.Strategies.IStrategyFormatter<T>?
-static Conjecture.Core.FormatterRegistry.Register<T>(Conjecture.Abstractions.Strategies.IStrategyFormatter<T>? formatter) -> void
-static Conjecture.Core.BuiltInFormatters.Int32.get -> Conjecture.Abstractions.Strategies.IStrategyFormatter<int>!
-static Conjecture.Core.BuiltInFormatters.Boolean.get -> Conjecture.Abstractions.Strategies.IStrategyFormatter<bool>!
-static Conjecture.Core.BuiltInFormatters.Double.get -> Conjecture.Abstractions.Strategies.IStrategyFormatter<double>!
-static Conjecture.Core.BuiltInFormatters.Single.get -> Conjecture.Abstractions.Strategies.IStrategyFormatter<float>!
-static Conjecture.Core.BuiltInFormatters.String.get -> Conjecture.Abstractions.Strategies.IStrategyFormatter<string!>!
-static Conjecture.Core.BuiltInFormatters.ByteArray.get -> Conjecture.Abstractions.Strategies.IStrategyFormatter<byte[]!>!
+static Conjecture.Core.ConjectureSettings.From(Conjecture.Core.IPropertyTest! attr, Microsoft.Extensions.Logging.ILogger? logger = null) -> Conjecture.Core.ConjectureSettings!
+static Conjecture.Core.FormatterRegistry.Get<T>() -> Conjecture.Core.IStrategyFormatter<T>?
+static Conjecture.Core.FormatterRegistry.Register<T>(Conjecture.Core.IStrategyFormatter<T>? formatter) -> void
+static Conjecture.Core.BuiltInFormatters.Int32.get -> Conjecture.Core.IStrategyFormatter<int>!
+static Conjecture.Core.BuiltInFormatters.Boolean.get -> Conjecture.Core.IStrategyFormatter<bool>!
+static Conjecture.Core.BuiltInFormatters.Double.get -> Conjecture.Core.IStrategyFormatter<double>!
+static Conjecture.Core.BuiltInFormatters.Single.get -> Conjecture.Core.IStrategyFormatter<float>!
+static Conjecture.Core.BuiltInFormatters.String.get -> Conjecture.Core.IStrategyFormatter<string!>!
+static Conjecture.Core.BuiltInFormatters.ByteArray.get -> Conjecture.Core.IStrategyFormatter<byte[]!>!

@@ -10,3 +10,42 @@ static Conjecture.Core.Property.ForAll<T>(Conjecture.Core.Strategy<T>! strategy,
 static Conjecture.Core.Property.ForAll<T>(Conjecture.Core.Strategy<T>! strategy, System.Func<T, System.Threading.Tasks.Task!>! assertion, Conjecture.Core.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Conjecture.Core.Property.ForAll<T>(Conjecture.Core.Strategy<T>! strategy, System.Func<T, System.Threading.Tasks.Task<bool>!>! assertion, Conjecture.Core.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Conjecture.Core.Property.ForAll<TState, TCommand>(Conjecture.Core.IStateMachineAsync<TState, TCommand>! machine, int maxSteps = 50, Conjecture.Core.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Conjecture.Core.IStrategyFormatter<T>
+Conjecture.Core.IStrategyFormatter<T>.Format(T value) -> string!
+Conjecture.Core.IPropertyTest
+Conjecture.Core.IPropertyTest.Database.get -> bool
+Conjecture.Core.IPropertyTest.DeadlineMs.get -> int
+Conjecture.Core.IPropertyTest.MaxExamples.get -> int
+Conjecture.Core.IPropertyTest.MaxStrategyRejections.get -> int
+Conjecture.Core.IPropertyTest.Seed.get -> ulong
+Conjecture.Core.IPropertyTest.Targeting.get -> bool
+Conjecture.Core.IPropertyTest.TargetingProportion.get -> double
+Conjecture.Core.IReproductionExport
+Conjecture.Core.IReproductionExport.ExportReproductionOnFailure.get -> bool
+Conjecture.Core.IReproductionExport.ReproductionOutputPath.get -> string!
+Conjecture.Core.TestOutputLogger
+Conjecture.Core.TestOutputLogger.TestOutputLogger(System.Action<string!>! writeLine, Microsoft.Extensions.Logging.LogLevel minLevel = Microsoft.Extensions.Logging.LogLevel.Information) -> void
+Conjecture.Core.TestOutputLogger.IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) -> bool
+Conjecture.Core.TestOutputLogger.Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, System.Exception? exception, System.Func<TState, System.Exception?, string!>! formatter) -> void
+Conjecture.Core.TestOutputLogger.BeginScope<TState>(TState state) -> System.IDisposable!
+static Conjecture.Core.TestOutputLogger.FromWriteLine(System.Action<string!>? writeLine, Microsoft.Extensions.Logging.LogLevel minLevel = Microsoft.Extensions.Logging.LogLevel.Information) -> Microsoft.Extensions.Logging.ILogger!
+Conjecture.Interactive.ShrinkStep<T>
+Conjecture.Interactive.ShrinkStep<T>.ShrinkStep() -> void
+Conjecture.Interactive.ShrinkStep<T>.ShrinkStep(T Value) -> void
+Conjecture.Interactive.ShrinkStep<T>.Value.get -> T
+Conjecture.Interactive.ShrinkStep<T>.Value.init -> void
+Conjecture.Interactive.ShrinkTraceResult<T>
+Conjecture.Interactive.ShrinkTraceResult<T>.Steps.get -> System.Collections.Generic.IReadOnlyList<Conjecture.Interactive.ShrinkStep<T>>!
+Conjecture.Interactive.StrategyExtensionsInteractive
+Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Core.Strategy<T>!)
+Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Core.Strategy<T>!).Preview(int count = 20, ulong? seed = null) -> string!
+Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Core.Strategy<T>!).SampleTable(int count = 10, ulong? seed = null) -> string!
+Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Core.Strategy<T>!).ShrinkTrace(ulong seed, System.Func<T, bool>! failingProperty) -> Conjecture.Interactive.ShrinkTraceResult<T>!
+Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Core.Strategy<T>!).Histogram(System.Func<T, double>! selector, int sampleSize = 1000, int bucketCount = 20, ulong? seed = null) -> string!
+Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Core.Strategy<T>!).Histogram(int sampleSize = 1000, int bucketCount = 20, ulong? seed = null) -> string!
+Conjecture.Interactive.ShrinkTraceResult<T>.ShrinkTraceResult(System.Collections.Generic.IReadOnlyList<Conjecture.Interactive.ShrinkStep<T>>! steps, string! text) -> void
+Conjecture.Interactive.ShrinkTraceResult<T>.Text.get -> string!
+Conjecture.Interactive.TextHistogram
+static Conjecture.Interactive.TextHistogram.Render(System.Collections.Generic.IReadOnlyList<double>! values, int bucketCount = 20) -> string!
+static Conjecture.Core.Strategy.Decimals(decimal min, decimal max, int scale) -> Conjecture.Core.Strategy<decimal>!
+static Conjecture.Core.Strategy.RoundingModes() -> Conjecture.Core.Strategy<System.MidpointRounding>!

@@ -7,7 +7,7 @@ using System.ComponentModel;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Conjecture.Abstractions.Testing;
+namespace Conjecture.Core;
 
 /// <summary>An <see cref="ILogger"/> implementation that forwards messages to a test-framework write-line callback.</summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
