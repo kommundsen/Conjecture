@@ -16,7 +16,7 @@ using ILogger = Microsoft.Extensions.Logging.ILogger;
 
 namespace Conjecture.NUnit.Internal;
 
-internal sealed class PropertyTestCommand(TestCommand innerCommand, IPropertyTest attr)
+internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOverrides overrides)
     : DelegatingTestCommand(innerCommand)
 {
 
@@ -39,7 +39,7 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, IPropertyTes
         }
 
         var logger = TestOutputLogger.FromWriteLine(msg => TestContext.Out.WriteLine(msg));
-        var settings = ConjectureSettings.From(attr, logger);
+        var settings = SettingsResolver.Resolve(methodInfo, overrides, logger);
 
         var dbPath = Path.Combine(settings.DatabasePath, "conjecture.db");
         var testIdHash = TestCaseHelper.ComputeTestId(methodInfo);

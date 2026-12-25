@@ -14,12 +14,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - `Property.ForAll` is in `Conjecture.Core`, takes sync, async and `bool` assertions, and keeps the original failure as the inner exception (#710)
 - `Strategy.Decimals(min, max, scale)` and `Strategy.RoundingModes()` in Core. Unlike `Decimal(…)` in Money, limits between two steps are respected (#711)
 
+### Fixed
+
+- `[assembly: ConjectureSettings]` now applies to every `[Property]` test. It did nothing before, so **an attribute you already have starts to count**. A value on the test wins, also when it equals the default (#727)
+- `Seed = 0` on `[Property]` is a real seed. Leave `Seed` out for a random one (#727)
+
 ### Changed
 
+- `[assembly: ConjectureSettings]` also takes `Seed`, `DeadlineMs`, `ExportReproductionOnFailure` and `ReproductionOutputPath` (#727)
 - `Conjecture.Core` now holds everything from Core.Abstractions, Testing.Abstractions and Interactive, so those packages get no new versions. The types from the Abstractions packages moved to the namespace `Conjecture.Core` (#711)
 
 ### Removed
 
+- `.conjecture/settings.json`, which never had any effect, and `ConjectureSettings.From` (#727)
 - These packages get no new versions, so that Conjecture can focus on the engine (#701). Published versions keep working, and the code stays available at tag `v0.30.0`:
   - Aspire, Aspire.Abstractions, Aspire.EFCore and Aspire.Http (#703)
   - AspNetCore, EFCore and AspNetCore.EFCore (#704)

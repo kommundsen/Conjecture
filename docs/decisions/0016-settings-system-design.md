@@ -1,7 +1,7 @@
 # 0016. Settings System Design
 
 **Date:** 2026-03-25
-**Status:** Accepted
+**Status:** Accepted. The JSON settings file was removed in 0.31.0: `[assembly: ConjectureSettings]` covers every setting, including the database path.
 
 ## Context
 

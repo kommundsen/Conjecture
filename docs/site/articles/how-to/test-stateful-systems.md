@@ -200,8 +200,7 @@ Each line is one step. The `// ← fails here` marker identifies the command who
 Every failure is tied to a seed, shown in the failure message. Pin it to replay deterministically:
 
 ```csharp
-[Property]
-[ConjectureSettings(Seed = 1234567890UL)]
+[Property(Seed = 1234567890UL)]
 public void Stack_InvariantHoldsForAllCommandSequences(
     [From<StackMachineProvider>] StateMachineRun<StackState> run)
 {

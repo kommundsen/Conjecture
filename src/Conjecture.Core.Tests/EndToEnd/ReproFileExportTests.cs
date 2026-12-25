@@ -57,22 +57,4 @@ public sealed class ReproFileExportTests
         PropertyAttribute attr = new() { ReproductionOutputPath = "/tmp/my-repros/" };
         Assert.Equal("/tmp/my-repros/", attr.ReproductionOutputPath);
     }
-
-    // ── ConjectureSettings.From carries export settings from attribute ────
-
-    [Fact]
-    public void ConjectureSettingsFrom_CarriesExportReproductionOnFailure()
-    {
-        PropertyAttribute attr = new() { ExportReproductionOnFailure = true };
-        var settings = ConjectureSettings.From(attr);
-        Assert.True(settings.ExportReproductionOnFailure);
-    }
-
-    [Fact]
-    public void ConjectureSettingsFrom_CarriesReproductionOutputPath()
-    {
-        PropertyAttribute attr = new() { ReproductionOutputPath = "/custom/path/" };
-        var settings = ConjectureSettings.From(attr);
-        Assert.Equal("/custom/path/", settings.ReproductionOutputPath);
-    }
 }

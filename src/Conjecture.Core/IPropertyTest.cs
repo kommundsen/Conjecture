@@ -16,7 +16,7 @@ public interface IPropertyTest
     /// <summary>Maximum number of examples to generate.</summary>
     int MaxExamples { get; }
 
-    /// <summary>Optional fixed seed for deterministic runs. 0 means use a random seed.</summary>
+    /// <summary>Fixed seed for deterministic runs. When not set, each run uses a random seed.</summary>
     ulong Seed { get; }
 
     /// <summary>Whether to use the example database.</summary>
