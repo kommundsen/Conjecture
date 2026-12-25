@@ -18,7 +18,7 @@ public record ProductCode([RegularExpression(@"^[A-Z]{3}-\d{4}$")] string Value)
 Write a property that feeds only matching strings:
 
 ```csharp
-using Conjecture.Core;
+using Conjecture;
 using System.ComponentModel.DataAnnotations;
 
 [Property]

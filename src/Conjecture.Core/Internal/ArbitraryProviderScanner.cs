@@ -5,7 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.Loader;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal static class ArbitraryProviderScanner
 {

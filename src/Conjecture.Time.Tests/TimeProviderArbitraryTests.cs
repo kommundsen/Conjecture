@@ -3,9 +3,7 @@
 
 using System.Collections.Concurrent;
 
-using Conjecture.Core;
-using Conjecture.Time;
-using Conjecture.Xunit.V3;
+using Conjecture;
 
 using Microsoft.Extensions.Time.Testing;
 

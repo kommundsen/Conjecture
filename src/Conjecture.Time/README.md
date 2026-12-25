@@ -11,8 +11,7 @@ dotnet add package Conjecture.Time
 ## Usage
 
 ```csharp
-using Conjecture.Core;
-using Conjecture.Time;
+using Conjecture;
 
 // Generate values near DST transitions
 [Property]

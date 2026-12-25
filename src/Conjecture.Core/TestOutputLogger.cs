@@ -5,7 +5,7 @@ using System;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 /// <summary>An <see cref="ILogger"/> implementation that forwards messages to a test-framework write-line callback.</summary>
 internal sealed class TestOutputLogger(Action<string> writeLine, LogLevel minLevel = LogLevel.Information) : ILogger

@@ -6,8 +6,8 @@ using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
+using Conjecture;
+using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Strategies;
 

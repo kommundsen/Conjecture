@@ -4,6 +4,6 @@
 // Derived from the Python Hypothesis library.
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal enum IRNodeKind { Integer, Boolean, Bytes, Float64 = 3, Float32 = 4, StringLength = 5, StringChar = 6, CommandStart = 7 }

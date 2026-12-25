@@ -3,9 +3,9 @@
 
 using System.Numerics;
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 internal sealed class BigIntegerStrategy(BigInteger min, BigInteger max) : Strategy<BigInteger>
 {

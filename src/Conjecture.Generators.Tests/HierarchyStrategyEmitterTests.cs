@@ -40,7 +40,7 @@ public sealed class HierarchyStrategyEmitterTests
         var model = BuildTwoCaseHierarchyModel();
         var emitted = HierarchyStrategyEmitter.Emit(model);
 
-        Assert.Contains("global::Conjecture.Core.IStrategyProvider<global::Animal>", emitted);
+        Assert.Contains("global::Conjecture.IStrategyProvider<global::Animal>", emitted);
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class HierarchyStrategyEmitterTests
         var model = BuildTwoCaseHierarchyModel();
         var emitted = HierarchyStrategyEmitter.Emit(model);
 
-        Assert.Contains("global::Conjecture.Core.Strategy<global::Animal> Create()", emitted);
+        Assert.Contains("global::Conjecture.Strategy<global::Animal> Create()", emitted);
     }
 
     // --- uses Strategy.OneOf with .Select() projection, not array initialization ---
@@ -60,7 +60,7 @@ public sealed class HierarchyStrategyEmitterTests
         var model = BuildTwoCaseHierarchyModel();
         var emitted = HierarchyStrategyEmitter.Emit(model);
 
-        Assert.Contains("global::Conjecture.Core.Strategy.OneOf(", emitted);
+        Assert.Contains("global::Conjecture.Strategy.OneOf(", emitted);
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public sealed class HierarchyStrategyEmitterTests
         var model = BuildGenericHierarchyModel();
         var emitted = HierarchyStrategyEmitter.Emit(model);
 
-        Assert.Contains("global::Conjecture.Core.IStrategyProvider<global::Container<T>>", emitted);
+        Assert.Contains("global::Conjecture.IStrategyProvider<global::Container<T>>", emitted);
     }
 
     [Fact]
@@ -144,7 +144,7 @@ public sealed class HierarchyStrategyEmitterTests
         var model = BuildGenericHierarchyModel();
         var emitted = HierarchyStrategyEmitter.Emit(model);
 
-        Assert.Contains("global::Conjecture.Core.Strategy<global::Container<T>> Create()", emitted);
+        Assert.Contains("global::Conjecture.Strategy<global::Container<T>> Create()", emitted);
     }
 
     // --- file header and namespace are correct ---
@@ -193,7 +193,7 @@ public sealed class HierarchyStrategyEmitterTests
         var model = BuildTwoCaseHierarchyModel();
         var emitted = HierarchyStrategyEmitter.Emit(model);
         const string stubs = """
-            using Conjecture.Core;
+            using Conjecture;
             public abstract class Animal { }
             public sealed class Dog : Animal { }
             public sealed class Cat : Animal { }
@@ -218,7 +218,7 @@ public sealed class HierarchyStrategyEmitterTests
         var model = BuildThreeCaseHierarchyModel();
         var emitted = HierarchyStrategyEmitter.Emit(model);
         const string stubs = """
-            using Conjecture.Core;
+            using Conjecture;
             public abstract class Animal { }
             public sealed class Dog : Animal { }
             public sealed class Cat : Animal { }
@@ -247,7 +247,7 @@ public sealed class HierarchyStrategyEmitterTests
         var model = BuildGenericHierarchyModel();
         var emitted = HierarchyStrategyEmitter.Emit(model);
         const string stubs = """
-            using Conjecture.Core;
+            using Conjecture;
             public abstract class Container<T> { }
             public sealed class ListContainer<T> : Container<T> { }
             public sealed class ArrayContainer<T> : Container<T> { }
@@ -368,7 +368,7 @@ public sealed class HierarchyStrategyEmitterTests
             [
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.Core.Strategy).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.Strategy).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,

@@ -13,28 +13,28 @@ internal static class StrategyEmitter
 {
     private static readonly Dictionary<string, (string GenExpr, string ShortName)> PrimitiveData = new()
     {
-        ["System.Int32"] = ("global::Conjecture.Core.Strategy.Integers<int>()", "int"),
-        ["System.Int64"] = ("global::Conjecture.Core.Strategy.Integers<long>()", "long"),
-        ["System.Byte"] = ("global::Conjecture.Core.Strategy.Integers<byte>()", "byte"),
-        ["System.Boolean"] = ("global::Conjecture.Core.Strategy.Booleans()", "bool"),
-        ["System.String"] = ("global::Conjecture.Core.Strategy.Strings()", "string"),
-        ["System.Double"] = ("global::Conjecture.Core.Strategy.Doubles()", "double"),
-        ["System.Single"] = ("global::Conjecture.Core.Strategy.Floats()", "float"),
-        ["System.Decimal"] = ("global::Conjecture.Core.Strategy.Decimals()", "decimal"),
-        ["System.Char"] = ("global::Conjecture.Core.Strategy.Chars()", "char"),
-        ["System.Guid"] = ("global::Conjecture.Core.Strategy.Guids()", "global::System.Guid"),
-        ["System.DateTime"] = ("global::Conjecture.Core.Strategy.DateTimes()", "global::System.DateTime"),
-        ["System.DateTimeOffset"] = ("global::Conjecture.Core.Strategy.DateTimeOffsets()", "global::System.DateTimeOffset"),
-        ["System.DateOnly"] = ("global::Conjecture.Core.Strategy.DateOnlyValues()", "global::System.DateOnly"),
-        ["System.TimeOnly"] = ("global::Conjecture.Core.Strategy.TimeOnlyValues()", "global::System.TimeOnly"),
-        ["System.TimeSpan"] = ("global::Conjecture.Core.Strategy.TimeSpans()", "global::System.TimeSpan"),
-        ["System.UInt32"] = ("global::Conjecture.Core.Strategy.Integers<uint>()", "uint"),
-        ["System.UInt64"] = ("global::Conjecture.Core.Strategy.Integers<ulong>()", "ulong"),
-        ["System.Int16"] = ("global::Conjecture.Core.Strategy.Integers<short>()", "short"),
-        ["System.UInt16"] = ("global::Conjecture.Core.Strategy.Integers<ushort>()", "ushort"),
-        ["System.SByte"] = ("global::Conjecture.Core.Strategy.Integers<sbyte>()", "sbyte"),
-        ["System.IntPtr"] = ("global::Conjecture.Core.Strategy.Integers<nint>()", "nint"),
-        ["System.UIntPtr"] = ("global::Conjecture.Core.Strategy.Integers<nuint>()", "nuint"),
+        ["System.Int32"] = ("global::Conjecture.Strategy.Integers<int>()", "int"),
+        ["System.Int64"] = ("global::Conjecture.Strategy.Integers<long>()", "long"),
+        ["System.Byte"] = ("global::Conjecture.Strategy.Integers<byte>()", "byte"),
+        ["System.Boolean"] = ("global::Conjecture.Strategy.Booleans()", "bool"),
+        ["System.String"] = ("global::Conjecture.Strategy.Strings()", "string"),
+        ["System.Double"] = ("global::Conjecture.Strategy.Doubles()", "double"),
+        ["System.Single"] = ("global::Conjecture.Strategy.Floats()", "float"),
+        ["System.Decimal"] = ("global::Conjecture.Strategy.Decimals()", "decimal"),
+        ["System.Char"] = ("global::Conjecture.Strategy.Chars()", "char"),
+        ["System.Guid"] = ("global::Conjecture.Strategy.Guids()", "global::System.Guid"),
+        ["System.DateTime"] = ("global::Conjecture.Strategy.DateTimes()", "global::System.DateTime"),
+        ["System.DateTimeOffset"] = ("global::Conjecture.Strategy.DateTimeOffsets()", "global::System.DateTimeOffset"),
+        ["System.DateOnly"] = ("global::Conjecture.Strategy.DateOnlyValues()", "global::System.DateOnly"),
+        ["System.TimeOnly"] = ("global::Conjecture.Strategy.TimeOnlyValues()", "global::System.TimeOnly"),
+        ["System.TimeSpan"] = ("global::Conjecture.Strategy.TimeSpans()", "global::System.TimeSpan"),
+        ["System.UInt32"] = ("global::Conjecture.Strategy.Integers<uint>()", "uint"),
+        ["System.UInt64"] = ("global::Conjecture.Strategy.Integers<ulong>()", "ulong"),
+        ["System.Int16"] = ("global::Conjecture.Strategy.Integers<short>()", "short"),
+        ["System.UInt16"] = ("global::Conjecture.Strategy.Integers<ushort>()", "ushort"),
+        ["System.SByte"] = ("global::Conjecture.Strategy.Integers<sbyte>()", "sbyte"),
+        ["System.IntPtr"] = ("global::Conjecture.Strategy.Integers<nint>()", "nint"),
+        ["System.UIntPtr"] = ("global::Conjecture.Strategy.Integers<nuint>()", "nuint"),
     };
 
     internal static string Emit(TypeModel model)
@@ -53,7 +53,7 @@ internal static class StrategyEmitter
         var fqn = model.FullyQualifiedName;
         var className = model.TypeName + "Arbitrary";
 
-        sb.AppendLine("internal sealed class " + className + " : global::Conjecture.Core.IStrategyProvider<" + fqn + ">");
+        sb.AppendLine("internal sealed class " + className + " : global::Conjecture.IStrategyProvider<" + fqn + ">");
         sb.AppendLine("{");
 
         var isPartialCtor = model.ConstructionMode == ConstructionMode.PartialConstructor;
@@ -71,16 +71,16 @@ internal static class StrategyEmitter
                     continue;
                 }
 
-                sb.AppendLine("    " + fieldVisibility + " static readonly global::Conjecture.Core.Strategy<" + ResolveStrategyType(member) + "> _s" + i + " = " + ResolveGenExpr(member) + ";");
+                sb.AppendLine("    " + fieldVisibility + " static readonly global::Conjecture.Strategy<" + ResolveStrategyType(member) + "> _s" + i + " = " + ResolveGenExpr(member) + ";");
             }
             sb.AppendLine();
         }
 
         if (isPartialCtor)
         {
-            sb.AppendLine("    public global::Conjecture.Core.Strategy<" + fqn + "> Create()");
+            sb.AppendLine("    public global::Conjecture.Strategy<" + fqn + "> Create()");
             sb.AppendLine("    {");
-            sb.AppendLine("        return global::Conjecture.Core.Strategy.Compose<" + fqn + ">(ctx =>");
+            sb.AppendLine("        return global::Conjecture.Strategy.Compose<" + fqn + ">(ctx =>");
             sb.AppendLine("        {");
             sb.AppendLine("            using global::System.IDisposable _scope = global::Conjecture.Generated.StrategyRegistry.UseContext(ctx);");
             sb.AppendLine("            return new " + fqn + "();");
@@ -93,15 +93,15 @@ internal static class StrategyEmitter
         }
         else
         {
-            sb.AppendLine("    public global::Conjecture.Core.Strategy<" + fqn + "> Create() =>");
+            sb.AppendLine("    public global::Conjecture.Strategy<" + fqn + "> Create() =>");
 
             if (model.Members.IsEmpty)
             {
-                sb.AppendLine("        global::Conjecture.Core.Strategy.Compose<" + fqn + ">(_ => new " + fqn + "());");
+                sb.AppendLine("        global::Conjecture.Strategy.Compose<" + fqn + ">(_ => new " + fqn + "());");
             }
             else if (model.ConstructionMode == ConstructionMode.ObjectInitializer)
             {
-                sb.AppendLine("        global::Conjecture.Core.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + " {");
+                sb.AppendLine("        global::Conjecture.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + " {");
 
                 for (var i = 0; i < model.Members.Length; i++)
                 {
@@ -113,7 +113,7 @@ internal static class StrategyEmitter
             }
             else
             {
-                sb.AppendLine("        global::Conjecture.Core.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + "(");
+                sb.AppendLine("        global::Conjecture.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + "(");
 
                 for (var i = 0; i < model.Members.Length; i++)
                 {
@@ -162,8 +162,8 @@ internal static class StrategyEmitter
 
     private static void EmitRecursiveCreate(StringBuilder sb, TypeModel model, string fqn)
     {
-        sb.AppendLine("    public global::Conjecture.Core.Strategy<" + fqn + "> Create() =>");
-        sb.AppendLine("        global::Conjecture.Core.Strategy.Recursive<" + fqn + ">(");
+        sb.AppendLine("    public global::Conjecture.Strategy<" + fqn + "> Create() =>");
+        sb.AppendLine("        global::Conjecture.Strategy.Recursive<" + fqn + ">(");
 
         if (model.ConstructionMode == ConstructionMode.ObjectInitializer)
         {
@@ -172,12 +172,12 @@ internal static class StrategyEmitter
         else
         {
             // Base case: all recursive members get null, others use their strategy
-            sb.Append("            global::Conjecture.Core.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + "(");
+            sb.Append("            global::Conjecture.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + "(");
             EmitConstructorArgs(sb, model, isBaseCase: true);
             sb.AppendLine("),");
 
             // Recursive case: recursive members use ctx.Generate(inner)
-            sb.Append("            inner => global::Conjecture.Core.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + "(");
+            sb.Append("            inner => global::Conjecture.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + "(");
             EmitConstructorArgs(sb, model, isBaseCase: false);
             sb.AppendLine("),");
         }
@@ -188,7 +188,7 @@ internal static class StrategyEmitter
     private static void EmitObjectInitializerRecursiveCases(StringBuilder sb, TypeModel model, string fqn)
     {
         // Base case
-        sb.AppendLine("            global::Conjecture.Core.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + " {");
+        sb.AppendLine("            global::Conjecture.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + " {");
         for (var i = 0; i < model.Members.Length; i++)
         {
             var member = model.Members[i];
@@ -199,7 +199,7 @@ internal static class StrategyEmitter
         }
 
         // Recursive case
-        sb.AppendLine("            inner => global::Conjecture.Core.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + " {");
+        sb.AppendLine("            inner => global::Conjecture.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + " {");
         for (var i = 0; i < model.Members.Length; i++)
         {
             var member = model.Members[i];
@@ -274,10 +274,10 @@ internal static class StrategyEmitter
         return member.Kind switch
         {
             MemberGenerationKind.Enum =>
-                "global::Conjecture.Core.Strategy.Enums<global::" + member.TypeFullName + ">()",
+                "global::Conjecture.Strategy.Enums<global::" + member.TypeFullName + ">()",
             MemberGenerationKind.NullableValue =>
                 PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out var nv)
-                    ? "global::Conjecture.Core.Strategy.Nullable<" + nv.ShortName + ">(" + nv.GenExpr + ")"
+                    ? "global::Conjecture.Strategy.Nullable<" + nv.ShortName + ">(" + nv.GenExpr + ")"
                     : $"/* unsupported nullable inner type: {member.AuxiliaryTypeName} */",
             MemberGenerationKind.List =>
                 BuildWrappedExpr(member.AuxiliaryTypeName, "Lists"),
@@ -292,7 +292,7 @@ internal static class StrategyEmitter
             MemberGenerationKind.ArbitraryReference =>
                 "new global::" + member.TypeFullName + "Arbitrary().Create()",
             MemberGenerationKind.ExternalStrategyProvider =>
-                "((global::Conjecture.Core.IStrategyProvider<global::" + member.TypeFullName + ">)new global::" + member.AuxiliaryTypeName + "()).Create()",
+                "((global::Conjecture.IStrategyProvider<global::" + member.TypeFullName + ">)new global::" + member.AuxiliaryTypeName + "()).Create()",
             MemberGenerationKind.Primitive =>
                 BuildPrimitiveExpr(member),
             MemberGenerationKind.Recursive =>
@@ -314,17 +314,17 @@ internal static class StrategyEmitter
 
             var expr = m.TypeFullName switch
             {
-                "System.Int32" => $"global::Conjecture.Core.Strategy.Integers<int>({(int)min}, {(int)max})",
-                "System.Int64" => $"global::Conjecture.Core.Strategy.Integers<long>({(long)min}, {(long)max})",
-                "System.Int16" => $"global::Conjecture.Core.Strategy.Integers<short>({(short)min}, {(short)max})",
-                "System.Byte" => $"global::Conjecture.Core.Strategy.Integers<byte>({(byte)min}, {(byte)max})",
-                "System.UInt32" => $"global::Conjecture.Core.Strategy.Integers<uint>({(uint)min}, {(uint)max})",
-                "System.UInt64" => $"global::Conjecture.Core.Strategy.Integers<ulong>({(ulong)min}, {(ulong)max})",
-                "System.UInt16" => $"global::Conjecture.Core.Strategy.Integers<ushort>({(ushort)min}, {(ushort)max})",
-                "System.SByte" => $"global::Conjecture.Core.Strategy.Integers<sbyte>({(sbyte)min}, {(sbyte)max})",
-                "System.Double" => $"global::Conjecture.Core.Strategy.Doubles({min.ToString("R", CultureInfo.InvariantCulture)}D, {max.ToString("R", CultureInfo.InvariantCulture)}D)",
-                "System.Single" => $"global::Conjecture.Core.Strategy.Floats({((float)min).ToString("R", CultureInfo.InvariantCulture)}F, {((float)max).ToString("R", CultureInfo.InvariantCulture)}F)",
-                "System.Decimal" => $"global::Conjecture.Core.Strategy.Decimals({((decimal)min).ToString("G", CultureInfo.InvariantCulture)}m, {((decimal)max).ToString("G", CultureInfo.InvariantCulture)}m)",
+                "System.Int32" => $"global::Conjecture.Strategy.Integers<int>({(int)min}, {(int)max})",
+                "System.Int64" => $"global::Conjecture.Strategy.Integers<long>({(long)min}, {(long)max})",
+                "System.Int16" => $"global::Conjecture.Strategy.Integers<short>({(short)min}, {(short)max})",
+                "System.Byte" => $"global::Conjecture.Strategy.Integers<byte>({(byte)min}, {(byte)max})",
+                "System.UInt32" => $"global::Conjecture.Strategy.Integers<uint>({(uint)min}, {(uint)max})",
+                "System.UInt64" => $"global::Conjecture.Strategy.Integers<ulong>({(ulong)min}, {(ulong)max})",
+                "System.UInt16" => $"global::Conjecture.Strategy.Integers<ushort>({(ushort)min}, {(ushort)max})",
+                "System.SByte" => $"global::Conjecture.Strategy.Integers<sbyte>({(sbyte)min}, {(sbyte)max})",
+                "System.Double" => $"global::Conjecture.Strategy.Doubles({min.ToString("R", CultureInfo.InvariantCulture)}D, {max.ToString("R", CultureInfo.InvariantCulture)}D)",
+                "System.Single" => $"global::Conjecture.Strategy.Floats({((float)min).ToString("R", CultureInfo.InvariantCulture)}F, {((float)max).ToString("R", CultureInfo.InvariantCulture)}F)",
+                "System.Decimal" => $"global::Conjecture.Strategy.Decimals({((decimal)min).ToString("G", CultureInfo.InvariantCulture)}m, {((decimal)max).ToString("G", CultureInfo.InvariantCulture)}m)",
                 _ => string.Empty,
             };
 
@@ -337,14 +337,14 @@ internal static class StrategyEmitter
         if (m.RegexPattern is not null && m.TypeFullName == "System.String")
         {
             // Called as a static method, because extension members need C# 14 in the user's project.
-            return $"global::Conjecture.Core.Strategy.Matching({SymbolDisplay.FormatLiteral(m.RegexPattern, quote: true)})";
+            return $"global::Conjecture.Strategy.Matching({SymbolDisplay.FormatLiteral(m.RegexPattern, quote: true)})";
         }
 
         if (hasStrLen && m.TypeFullName == "System.String")
         {
             var minLen = m.StringMinLength ?? 0;
             var maxLen = m.StringMaxLength ?? 20;
-            return $"global::Conjecture.Core.Strategy.Strings(minLength: {minLen}, maxLength: {maxLen})";
+            return $"global::Conjecture.Strategy.Strings(minLength: {minLen}, maxLength: {maxLen})";
         }
 
         return PrimitiveData.TryGetValue(m.TypeFullName, out var d)
@@ -355,7 +355,7 @@ internal static class StrategyEmitter
     private static string BuildWrappedExpr(string innerFqn, string wrapper)
     {
         return PrimitiveData.TryGetValue(innerFqn, out var data)
-            ? "global::Conjecture.Core.Strategy." + wrapper + "(" + data.GenExpr + ")"
+            ? "global::Conjecture.Strategy." + wrapper + "(" + data.GenExpr + ")"
             : $"/* unsupported {wrapper} inner type: {innerFqn} */";
     }
 
@@ -386,7 +386,7 @@ internal static class StrategyEmitter
         var valFqn = aux.Substring(pipe + 1);
         var keyExpr = PrimitiveData.TryGetValue(keyFqn, out var k) ? k.GenExpr : "/* unsupported */";
         var valExpr = PrimitiveData.TryGetValue(valFqn, out var v) ? v.GenExpr : "/* unsupported */";
-        return "global::Conjecture.Core.Strategy.Dictionaries(" + keyExpr + ", " + valExpr + ")";
+        return "global::Conjecture.Strategy.Dictionaries(" + keyExpr + ", " + valExpr + ")";
     }
 
     private static string BuildValueTupleStrategyType(string aux)
@@ -410,7 +410,7 @@ internal static class StrategyEmitter
     private static string BuildValueTupleGenExpr(string aux)
     {
         var parts = aux.Split('|');
-        StringBuilder sb = new("global::Conjecture.Core.Strategy.Tuples(");
+        StringBuilder sb = new("global::Conjecture.Strategy.Tuples(");
         for (var i = 0; i < parts.Length; i++)
         {
             if (i > 0)

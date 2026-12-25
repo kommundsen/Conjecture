@@ -4,9 +4,9 @@
 using System;
 using System.Net;
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 internal sealed class IPEndPointStrategy(Strategy<IPAddress> addresses, Strategy<int> ports) : Strategy<IPEndPoint>
 {

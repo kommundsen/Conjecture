@@ -12,7 +12,7 @@ dotnet add package Conjecture.Xunit.V3
 ## Usage
 
 ```csharp
-using Conjecture.Xunit.V3;
+using Conjecture;
 
 public class SortTests
 {

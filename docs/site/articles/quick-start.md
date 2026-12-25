@@ -37,8 +37,7 @@ Replace the default test class with:
 # [xUnit v3](#tab/xunit-v3)
 
 ```csharp
-using Conjecture.Core;
-using Conjecture.Xunit.V3;
+using Conjecture;
 
 namespace MyProject.Tests;
 
@@ -63,9 +62,9 @@ public class MathTests
 # [NUnit](#tab/nunit)
 
 ```csharp
-using Conjecture.Core;
+using Conjecture;
 using NUnit.Framework;
-using PropertyAttribute = Conjecture.NUnit.PropertyAttribute;
+using PropertyAttribute = Conjecture.PropertyAttribute;
 
 namespace MyProject.Tests;
 
@@ -90,8 +89,7 @@ public class MathTests
 # [MSTest](#tab/mstest)
 
 ```csharp
-using Conjecture.Core;
-using Conjecture.MSTest;
+using Conjecture;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace MyProject.Tests;

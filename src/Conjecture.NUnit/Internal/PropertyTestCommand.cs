@@ -4,8 +4,8 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
+using Conjecture;
+using Conjecture.Internal;
 
 using NUnit.Framework;
 using NUnit.Framework.Interfaces;
@@ -14,7 +14,7 @@ using NUnit.Framework.Internal.Commands;
 
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 
-namespace Conjecture.NUnit.Internal;
+namespace Conjecture.Internal;
 
 internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOverrides overrides)
     : DelegatingTestCommand(innerCommand)
@@ -117,7 +117,7 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
                             result.Seed!.Value,
                             result.ExampleCount,
                             result.ShrinkCount,
-                            Conjecture.Core.Internal.TestFramework.NUnit,
+                            Conjecture.Internal.TestFramework.NUnit,
                             DateTimeOffset.UtcNow,
                             TestCaseHelper.ReturnsBool(methodInfo.ReturnType));
                         ReproFileBuilder.WriteToFile(reproContext, settings.ReproductionOutputPath);

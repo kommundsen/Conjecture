@@ -6,13 +6,13 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
+using Conjecture;
+using Conjecture.Internal;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-namespace Conjecture.MSTest;
+namespace Conjecture;
 
 /// <summary>Marks a method as a Conjecture property-based test (MSTest).</summary>
 /// <inheritdoc/>
@@ -164,7 +164,7 @@ public sealed class PropertyAttribute(
                     result.Seed!.Value,
                     result.ExampleCount,
                     result.ShrinkCount,
-                    Conjecture.Core.Internal.TestFramework.MSTest,
+                    Conjecture.Internal.TestFramework.MSTest,
                     DateTimeOffset.UtcNow);
                 ReproFileBuilder.WriteToFile(reproContext, settings.ReproductionOutputPath);
             }

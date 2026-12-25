@@ -4,7 +4,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 /// <summary>
 /// Handles <see cref="LookaroundAssertion"/> nodes during string generation.
@@ -107,7 +107,7 @@ internal static class LookaroundStrategy
                     var maxPos = body.Length;
                     var pos = minPos >= maxPos
                         ? maxPos
-                        : ctx.Generate(Conjecture.Core.Strategy.Integers<int>(minPos, maxPos));
+                        : ctx.Generate(Conjecture.Strategy.Integers<int>(minPos, maxPos));
                     body.Insert(pos, needed);
                 }
             }

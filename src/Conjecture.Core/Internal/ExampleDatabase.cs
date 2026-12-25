@@ -8,7 +8,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal sealed class ExampleDatabase : IDisposable
 {

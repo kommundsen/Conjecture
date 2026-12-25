@@ -3,7 +3,7 @@
 
 using System.ComponentModel;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 /// <summary>Non-generic marker interface used as a generic constraint on <see cref="FromAttribute{TProvider}"/>.</summary>
 [EditorBrowsable(EditorBrowsableState.Never)]

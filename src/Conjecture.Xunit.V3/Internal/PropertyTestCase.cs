@@ -5,8 +5,8 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
+using Conjecture;
+using Conjecture.Internal;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -15,7 +15,7 @@ using Xunit;
 using Xunit.Sdk;
 using Xunit.v3;
 
-namespace Conjecture.Xunit.V3.Internal;
+namespace Conjecture.Internal;
 
 internal sealed class PropertyTestCase : XunitTestCase, ISelfExecutingXunitTestCase
 {
@@ -183,7 +183,7 @@ internal sealed class PropertyTestCase : XunitTestCase, ISelfExecutingXunitTestC
                                 result.Seed!.Value,
                                 result.ExampleCount,
                                 result.ShrinkCount,
-                                Conjecture.Core.Internal.TestFramework.Xunit,
+                                Conjecture.Internal.TestFramework.Xunit,
                                 DateTimeOffset.UtcNow,
                                 TestCaseHelper.ReturnsBool(methodInfo.ReturnType));
                             ReproFileBuilder.WriteToFile(context, settings.ReproductionOutputPath);

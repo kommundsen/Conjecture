@@ -4,6 +4,6 @@
 // Derived from the Python Hypothesis library.
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal enum Status { Valid, Invalid, Interesting, Overrun }

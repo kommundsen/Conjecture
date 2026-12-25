@@ -3,9 +3,8 @@
 
 using System.Reflection;
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
-using Conjecture.MSTest;
+using Conjecture;
+using Conjecture.Internal;
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 

@@ -27,11 +27,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Changed
 
-- The regex strategies are part of `Conjecture.Core`, so `Conjecture.Regex` gets no new version. Remove the package and `using Conjecture.Regex;`. The types are in the namespace `Conjecture.Core` (#743)
+- **All types are in the namespace `Conjecture`.** Replace `using Conjecture.Core;`, `Conjecture.Time`, `Conjecture.Regex`, `Conjecture.Xunit.V3`, `Conjecture.NUnit` and `Conjecture.MSTest` with `using Conjecture;`. The packages keep their names, and so do the trace source and the meter, `Conjecture.Core`. Only `ShrinkTrace` and its steps are apart, in `Conjecture.Interactive` (#730)
+- The regex strategies are part of `Conjecture.Core`, so `Conjecture.Regex` gets no new version. Remove the package. (#743)
 - `IStrategyFormatter<T>` is now `IValueFormatter<T>`. It and `IStrategyProvider<T>` show up in IntelliSense (#729)
 - Generated code registers itself with `Conjecture.Generated.StrategyRegistry`, which replaces `GenerateForRegistry`, `ConjectureStrategyRegistrar` and `PartialConstructorContext`. Rebuild projects that have `[Arbitrary]` types (#729)
 - `[assembly: ConjectureSettings]` also takes `Seed`, `DeadlineMs`, `ExportReproductionOnFailure` and `ReproductionOutputPath` (#727)
-- `Conjecture.Core` now holds everything from Core.Abstractions, Testing.Abstractions and Interactive, so those packages get no new versions. The types from the Abstractions packages moved to the namespace `Conjecture.Core` (#711)
+- `Conjecture.Core` now holds everything from Core.Abstractions, Testing.Abstractions and Interactive, so those packages get no new versions. (#711)
 
 ### Removed
 

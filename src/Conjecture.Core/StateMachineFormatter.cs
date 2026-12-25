@@ -6,7 +6,7 @@
 
 using System.Text;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 /// <summary>
 /// Formats a <see cref="StateMachineRun{TState}"/> counterexample as a human-readable

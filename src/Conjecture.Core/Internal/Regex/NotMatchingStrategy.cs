@@ -3,7 +3,7 @@
 
 using System.Text.RegularExpressions;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal sealed class NotMatchingStrategy : Strategy<string>
 {
@@ -25,7 +25,7 @@ internal sealed class NotMatchingStrategy : Strategy<string>
 
     internal override string Generate(ConjectureData data)
     {
-        return Conjecture.Core.Strategy.Compose<string>(ctx =>
+        return Conjecture.Strategy.Compose<string>(ctx =>
         {
             var candidate = ctx.Generate(matchingStrategy);
 
@@ -38,7 +38,7 @@ internal sealed class NotMatchingStrategy : Strategy<string>
                 }
             }
 
-            var fallback = Conjecture.Core.Strategy.Strings(minLength: 0, maxLength: 32);
+            var fallback = Conjecture.Strategy.Strings(minLength: 0, maxLength: 32);
             for (var i = 0; i < FallbackAttempts; i++)
             {
                 var s = ctx.Generate(fallback);
@@ -56,7 +56,7 @@ internal sealed class NotMatchingStrategy : Strategy<string>
     private string Mutate(IGenerationContext ctx, string s)
     {
         Op[] ops = [Op.Insert, Op.Delete, Op.Replace];
-        var op = ctx.Generate(Conjecture.Core.Strategy.SampledFrom(ops));
+        var op = ctx.Generate(Conjecture.Strategy.SampledFrom(ops));
 
         if (op == Op.Delete && s.Length == 0)
         {
@@ -79,21 +79,21 @@ internal sealed class NotMatchingStrategy : Strategy<string>
 
     private static string DoInsert(IGenerationContext ctx, string s)
     {
-        var index = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0, s.Length));
-        var ch = (char)ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0x20, 0x7E));
+        var index = ctx.Generate(Conjecture.Strategy.Integers<int>(0, s.Length));
+        var ch = (char)ctx.Generate(Conjecture.Strategy.Integers<int>(0x20, 0x7E));
         return s.Insert(index, new string(ch, 1));
     }
 
     private static string DoDelete(IGenerationContext ctx, string s)
     {
-        var index = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0, s.Length - 1));
+        var index = ctx.Generate(Conjecture.Strategy.Integers<int>(0, s.Length - 1));
         return s.Remove(index, 1);
     }
 
     private static string DoReplace(IGenerationContext ctx, string s)
     {
-        var index = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0, s.Length - 1));
-        var charCode = ctx.Generate(Conjecture.Core.Strategy.Integers<int>(0x20, 0x7E));
+        var index = ctx.Generate(Conjecture.Strategy.Integers<int>(0, s.Length - 1));
+        var charCode = ctx.Generate(Conjecture.Strategy.Integers<int>(0x20, 0x7E));
         if (charCode == s[index])
         {
             charCode ^= 1;

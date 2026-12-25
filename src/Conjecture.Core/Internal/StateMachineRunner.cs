@@ -7,7 +7,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal static class StateMachineRunner
 {

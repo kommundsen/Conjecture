@@ -15,7 +15,7 @@ public sealed class CON101Tests
     public async Task Integers_EqualityPredicate_EmitsCon101()
     {
         await VerifyAsync("""
-            using Conjecture.Core;
+            using Conjecture;
             class Test { void M() { var s = {|CON101:Strategy.Integers<int>().Where(x => x == 42)|}; } }
             """);
     }
@@ -25,7 +25,7 @@ public sealed class CON101Tests
     {
         await VerifyAsync(
             """
-            using Conjecture.Core;
+            using Conjecture;
             class Test { void M() { var s = {|#0:Strategy.Integers<int>().Where(x => x == 42)|}; } }
             """,
             new DiagnosticResult("CON101", DiagnosticSeverity.Warning).WithLocation(0));
@@ -37,7 +37,7 @@ public sealed class CON101Tests
     public async Task Booleans_EqualityToTrue_EmitsCon101()
     {
         await VerifyAsync("""
-            using Conjecture.Core;
+            using Conjecture;
             class Test { void M() { var s = {|CON101:Strategy.Booleans().Where(b => b == true)|}; } }
             """);
     }
@@ -48,7 +48,7 @@ public sealed class CON101Tests
     public async Task Where_FalseLiteralPredicate_EmitsCon101()
     {
         await VerifyAsync("""
-            using Conjecture.Core;
+            using Conjecture;
             class Test { void M() { var s = {|CON101:Strategy.Integers<int>().Where(x => false)|}; } }
             """);
     }
@@ -59,7 +59,7 @@ public sealed class CON101Tests
     public async Task Where_ComplexPredicate_NoCon101()
     {
         await VerifyAsync("""
-            using Conjecture.Core;
+            using Conjecture;
             class Test { void M() { var s = Strategy.Integers<int>().Where(x => x > 0 && x < 100); } }
             """);
     }

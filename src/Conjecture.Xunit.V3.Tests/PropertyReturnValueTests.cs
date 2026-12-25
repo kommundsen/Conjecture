@@ -3,8 +3,8 @@
 
 using System.Reflection;
 
-using Conjecture.Core;
-using Conjecture.Xunit.V3.Internal;
+using Conjecture;
+using Conjecture.Internal;
 
 using Xunit;
 using Xunit.Sdk;

@@ -6,7 +6,7 @@
 
 using System.Collections.Generic;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 /// <summary>
 /// Defines a stateful system under test for use with Conjecture's stateful testing engine.

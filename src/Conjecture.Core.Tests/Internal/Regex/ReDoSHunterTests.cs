@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Internal;
 

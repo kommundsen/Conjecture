@@ -12,7 +12,7 @@ generated string:
 ```csharp
 using System.Diagnostics;
 using System.Text.RegularExpressions;
-using Conjecture.Core;
+using Conjecture;
 
 [Property]
 public bool UserInputPattern_DoesNotBacktrackCatastrophically()

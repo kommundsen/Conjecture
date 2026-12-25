@@ -11,7 +11,7 @@ public sealed class CON111Tests
 {
     private const string Preamble = """
         using System;
-        using Conjecture.Core;
+        using Conjecture;
         [AttributeUsage(AttributeTargets.Method)] class PropertyAttribute : Attribute {}
 
         """;
@@ -122,7 +122,7 @@ public sealed class CON111Tests
                 .WithArguments("Minimize"));
     }
 
-    // --- Silent: user-defined Target type (not Conjecture.Core.Target) ---
+    // --- Silent: user-defined Target type (not Conjecture.Target) ---
 
     [Fact]
     public async Task UserDefinedTarget_Maximize_NonPropertyMethod_NoCon111()

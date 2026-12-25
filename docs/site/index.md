@@ -11,7 +11,7 @@ Write tests that describe *what* your code should do, and let Conjecture generat
 ## Quick Example
 
 ```csharp
-using Conjecture.Xunit.V3;
+using Conjecture;
 
 public class SortTests
 {
@@ -60,5 +60,5 @@ Version 0.31.0 cut Conjecture down to 5 packages: Core, Xunit.V3, NUnit, MSTest 
 - [Install](articles/how-to/install.md) — package names and requirements
 - [Quick Start](articles/quick-start.md) — write your first property test in 5 minutes
 - [Tutorials](articles/tutorials/01-your-first-property-test.md) — learn property-based testing step by step
-- <xref:Conjecture.Core?text=API+Reference> — auto-generated from source
+- <xref:Conjecture?text=API+Reference> — auto-generated from source
 - [Porting Guide](articles/porting-guide.md) — coming from Python Hypothesis?

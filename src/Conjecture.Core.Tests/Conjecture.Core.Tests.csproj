@@ -20,7 +20,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
-    <Using Include="Conjecture.Xunit.V3" />
+    <Using Include="Conjecture" />
   </ItemGroup>
 
   <ItemGroup>

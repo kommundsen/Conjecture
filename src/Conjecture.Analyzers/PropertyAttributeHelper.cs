@@ -13,7 +13,7 @@ internal static class PropertyAttributeHelper
     internal static bool HasPropertyAttribute(MethodDeclarationSyntax method, SemanticModel model)
     {
         var markerInterface =
-            model.Compilation.GetTypeByMetadataName("Conjecture.Core.IPropertyTest");
+            model.Compilation.GetTypeByMetadataName("Conjecture.IPropertyTest");
 
         foreach (var attrList in method.AttributeLists)
         {
@@ -55,8 +55,7 @@ internal static class PropertyAttributeHelper
         return method.AttributeLists
             .SelectMany(static list => list.Attributes)
             .Select(attr => model.GetSymbolInfo(attr).Symbol?.ContainingType)
-            .Any(static type => type?.Name == "PropertyAttribute"
-                && type.ContainingNamespace.ToDisplayString() == "Conjecture.MSTest");
+            .Any(static type => type is { Name: "PropertyAttribute", BaseType.Name: "TestMethodAttribute" });
     }
 
     internal static bool HasFromAttribute(ParameterSyntax parameter, SemanticModel model)
@@ -90,7 +89,7 @@ internal static class PropertyAttributeHelper
         {
             var attrClass = attr.AttributeClass;
             if (attrClass?.Name is "ArbitraryAttribute" or "Arbitrary" &&
-                attrClass.ContainingNamespace?.ToDisplayString() == "Conjecture.Core")
+                attrClass.ContainingNamespace?.ToDisplayString() == "Conjecture")
             {
                 return true;
             }

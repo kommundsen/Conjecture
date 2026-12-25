@@ -3,13 +3,13 @@
 
 using System.Runtime.CompilerServices;
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
+using Conjecture;
+using Conjecture.Internal;
 
 using Xunit;
 using Xunit.v3;
 
-namespace Conjecture.Xunit.V3;
+namespace Conjecture;
 
 /// <summary>Marks a method as a Conjecture property-based test (xUnit v3).</summary>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]

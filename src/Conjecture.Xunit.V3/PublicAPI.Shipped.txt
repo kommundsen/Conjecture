@@ -1,19 +1,19 @@
 #nullable enable
-Conjecture.Xunit.V3.PropertyAttribute
-Conjecture.Xunit.V3.PropertyAttribute.PropertyAttribute(string? sourceFilePath = null, int sourceLineNumber = -1) -> void
-Conjecture.Xunit.V3.PropertyAttribute.MaxExamples.get -> int
-Conjecture.Xunit.V3.PropertyAttribute.MaxExamples.set -> void
-Conjecture.Xunit.V3.PropertyAttribute.Seed.get -> ulong
-Conjecture.Xunit.V3.PropertyAttribute.Seed.set -> void
-Conjecture.Xunit.V3.PropertyAttribute.DeadlineMs.get -> int
-Conjecture.Xunit.V3.PropertyAttribute.DeadlineMs.set -> void
-Conjecture.Xunit.V3.PropertyAttribute.Targeting.get -> bool
-Conjecture.Xunit.V3.PropertyAttribute.Targeting.set -> void
-Conjecture.Xunit.V3.PropertyAttribute.TargetingProportion.get -> double
-Conjecture.Xunit.V3.PropertyAttribute.TargetingProportion.set -> void
-Conjecture.Xunit.V3.PropertyAttribute.Database.get -> bool
-Conjecture.Xunit.V3.PropertyAttribute.Database.set -> void
-Conjecture.Xunit.V3.PropertyAttribute.ExportReproductionOnFailure.get -> bool
-Conjecture.Xunit.V3.PropertyAttribute.ExportReproductionOnFailure.set -> void
-Conjecture.Xunit.V3.PropertyAttribute.ReproductionOutputPath.get -> string!
-Conjecture.Xunit.V3.PropertyAttribute.ReproductionOutputPath.set -> void
+Conjecture.PropertyAttribute
+Conjecture.PropertyAttribute.PropertyAttribute(string? sourceFilePath = null, int sourceLineNumber = -1) -> void
+Conjecture.PropertyAttribute.MaxExamples.get -> int
+Conjecture.PropertyAttribute.MaxExamples.set -> void
+Conjecture.PropertyAttribute.Seed.get -> ulong
+Conjecture.PropertyAttribute.Seed.set -> void
+Conjecture.PropertyAttribute.DeadlineMs.get -> int
+Conjecture.PropertyAttribute.DeadlineMs.set -> void
+Conjecture.PropertyAttribute.Targeting.get -> bool
+Conjecture.PropertyAttribute.Targeting.set -> void
+Conjecture.PropertyAttribute.TargetingProportion.get -> double
+Conjecture.PropertyAttribute.TargetingProportion.set -> void
+Conjecture.PropertyAttribute.Database.get -> bool
+Conjecture.PropertyAttribute.Database.set -> void
+Conjecture.PropertyAttribute.ExportReproductionOnFailure.get -> bool
+Conjecture.PropertyAttribute.ExportReproductionOnFailure.set -> void
+Conjecture.PropertyAttribute.ReproductionOutputPath.get -> string!
+Conjecture.PropertyAttribute.ReproductionOutputPath.set -> void

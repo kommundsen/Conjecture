@@ -3,9 +3,9 @@
 
 using System.Text;
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 internal sealed class NumericStringStrategy(
     int minDigits,

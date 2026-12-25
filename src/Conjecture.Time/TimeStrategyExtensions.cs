@@ -4,11 +4,11 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 
-using Conjecture.Core;
+using Conjecture;
 
 using Microsoft.Extensions.Time.Testing;
 
-namespace Conjecture.Time;
+namespace Conjecture;
 
 /// <summary>Extension methods on <see cref="Strategy"/> for time-related test value generation.</summary>
 public static class TimeStrategyExtensions

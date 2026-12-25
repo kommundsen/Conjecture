@@ -4,7 +4,7 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 
-using Conjecture.Core;
+using Conjecture;
 
 namespace Conjecture.Core.Tests;
 

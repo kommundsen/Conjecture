@@ -7,7 +7,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 /// <summary>Immutable configuration settings for a Conjecture property test.</summary>
 public record ConjectureSettings

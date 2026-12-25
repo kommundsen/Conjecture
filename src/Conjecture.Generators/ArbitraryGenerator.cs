@@ -17,7 +17,7 @@ public sealed class ArbitraryGenerator : IIncrementalGenerator
     {
         var types = context.SyntaxProvider
             .ForAttributeWithMetadataName(
-                "Conjecture.Core.ArbitraryAttribute",
+                "Conjecture.ArbitraryAttribute",
                 predicate: static (node, _) => node is TypeDeclarationSyntax,
                 transform: static (ctx, _) => (INamedTypeSymbol)ctx.TargetSymbol);
 

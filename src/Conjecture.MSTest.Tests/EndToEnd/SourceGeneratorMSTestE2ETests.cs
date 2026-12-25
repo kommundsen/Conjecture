@@ -3,12 +3,12 @@
 
 using System.Reflection;
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
+using Conjecture;
+using Conjecture.Internal;
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-using ConjectureProperty = Conjecture.MSTest.PropertyAttribute;
+using ConjectureProperty = Conjecture.PropertyAttribute;
 
 namespace Conjecture.MSTest.Tests.EndToEnd;
 

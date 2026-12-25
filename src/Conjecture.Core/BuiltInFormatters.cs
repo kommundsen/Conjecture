@@ -4,7 +4,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 /// <summary>Built-in <see cref="IValueFormatter{T}"/> instances for common primitive types.</summary>
 internal static class BuiltInFormatters

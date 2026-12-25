@@ -4,7 +4,7 @@
 using System;
 using System.Collections.Generic;
 
-using Conjecture.Core;
+using Conjecture;
 using Conjecture.Interactive;
 
 namespace Conjecture.Core.Tests.Interactive;

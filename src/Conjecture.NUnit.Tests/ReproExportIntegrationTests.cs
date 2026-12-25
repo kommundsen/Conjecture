@@ -3,12 +3,12 @@
 
 using System.Reflection;
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
+using Conjecture;
+using Conjecture.Internal;
 
 using NUnit.Framework;
 
-using ConjecturePropertyAttribute = Conjecture.NUnit.PropertyAttribute;
+using ConjecturePropertyAttribute = Conjecture.PropertyAttribute;
 
 namespace Conjecture.NUnit.Tests;
 

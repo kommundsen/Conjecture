@@ -1,20 +1,20 @@
 #nullable enable
-Conjecture.MSTest.PropertyAttribute
-Conjecture.MSTest.PropertyAttribute.PropertyAttribute(string! sourceFile = "", int sourceLine = -1) -> void
-Conjecture.MSTest.PropertyAttribute.MaxExamples.get -> int
-Conjecture.MSTest.PropertyAttribute.MaxExamples.set -> void
-Conjecture.MSTest.PropertyAttribute.Seed.get -> ulong
-Conjecture.MSTest.PropertyAttribute.Seed.set -> void
-Conjecture.MSTest.PropertyAttribute.DeadlineMs.get -> int
-Conjecture.MSTest.PropertyAttribute.DeadlineMs.set -> void
-Conjecture.MSTest.PropertyAttribute.Targeting.get -> bool
-Conjecture.MSTest.PropertyAttribute.Targeting.set -> void
-Conjecture.MSTest.PropertyAttribute.TargetingProportion.get -> double
-Conjecture.MSTest.PropertyAttribute.TargetingProportion.set -> void
-override Conjecture.MSTest.PropertyAttribute.ExecuteAsync(Microsoft.VisualStudio.TestTools.UnitTesting.ITestMethod! testMethod) -> System.Threading.Tasks.Task<Microsoft.VisualStudio.TestTools.UnitTesting.TestResult![]!>!
-Conjecture.MSTest.PropertyAttribute.Database.get -> bool
-Conjecture.MSTest.PropertyAttribute.Database.set -> void
-Conjecture.MSTest.PropertyAttribute.ExportReproductionOnFailure.get -> bool
-Conjecture.MSTest.PropertyAttribute.ExportReproductionOnFailure.set -> void
-Conjecture.MSTest.PropertyAttribute.ReproductionOutputPath.get -> string!
-Conjecture.MSTest.PropertyAttribute.ReproductionOutputPath.set -> void
+Conjecture.PropertyAttribute
+Conjecture.PropertyAttribute.PropertyAttribute(string! sourceFile = "", int sourceLine = -1) -> void
+Conjecture.PropertyAttribute.MaxExamples.get -> int
+Conjecture.PropertyAttribute.MaxExamples.set -> void
+Conjecture.PropertyAttribute.Seed.get -> ulong
+Conjecture.PropertyAttribute.Seed.set -> void
+Conjecture.PropertyAttribute.DeadlineMs.get -> int
+Conjecture.PropertyAttribute.DeadlineMs.set -> void
+Conjecture.PropertyAttribute.Targeting.get -> bool
+Conjecture.PropertyAttribute.Targeting.set -> void
+Conjecture.PropertyAttribute.TargetingProportion.get -> double
+Conjecture.PropertyAttribute.TargetingProportion.set -> void
+override Conjecture.PropertyAttribute.ExecuteAsync(Microsoft.VisualStudio.TestTools.UnitTesting.ITestMethod! testMethod) -> System.Threading.Tasks.Task<Microsoft.VisualStudio.TestTools.UnitTesting.TestResult![]!>!
+Conjecture.PropertyAttribute.Database.get -> bool
+Conjecture.PropertyAttribute.Database.set -> void
+Conjecture.PropertyAttribute.ExportReproductionOnFailure.get -> bool
+Conjecture.PropertyAttribute.ExportReproductionOnFailure.set -> void
+Conjecture.PropertyAttribute.ReproductionOutputPath.get -> string!
+Conjecture.PropertyAttribute.ReproductionOutputPath.set -> void

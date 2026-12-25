@@ -1,19 +1,19 @@
 #nullable enable
-Conjecture.NUnit.PropertyAttribute
-Conjecture.NUnit.PropertyAttribute.PropertyAttribute() -> void
-Conjecture.NUnit.PropertyAttribute.MaxExamples.get -> int
-Conjecture.NUnit.PropertyAttribute.MaxExamples.set -> void
-Conjecture.NUnit.PropertyAttribute.Seed.get -> ulong
-Conjecture.NUnit.PropertyAttribute.Seed.set -> void
-Conjecture.NUnit.PropertyAttribute.DeadlineMs.get -> int
-Conjecture.NUnit.PropertyAttribute.DeadlineMs.set -> void
-Conjecture.NUnit.PropertyAttribute.Targeting.get -> bool
-Conjecture.NUnit.PropertyAttribute.Targeting.set -> void
-Conjecture.NUnit.PropertyAttribute.TargetingProportion.get -> double
-Conjecture.NUnit.PropertyAttribute.TargetingProportion.set -> void
-Conjecture.NUnit.PropertyAttribute.Database.get -> bool
-Conjecture.NUnit.PropertyAttribute.Database.set -> void
-Conjecture.NUnit.PropertyAttribute.ExportReproductionOnFailure.get -> bool
-Conjecture.NUnit.PropertyAttribute.ExportReproductionOnFailure.set -> void
-Conjecture.NUnit.PropertyAttribute.ReproductionOutputPath.get -> string!
-Conjecture.NUnit.PropertyAttribute.ReproductionOutputPath.set -> void
+Conjecture.PropertyAttribute
+Conjecture.PropertyAttribute.PropertyAttribute() -> void
+Conjecture.PropertyAttribute.MaxExamples.get -> int
+Conjecture.PropertyAttribute.MaxExamples.set -> void
+Conjecture.PropertyAttribute.Seed.get -> ulong
+Conjecture.PropertyAttribute.Seed.set -> void
+Conjecture.PropertyAttribute.DeadlineMs.get -> int
+Conjecture.PropertyAttribute.DeadlineMs.set -> void
+Conjecture.PropertyAttribute.Targeting.get -> bool
+Conjecture.PropertyAttribute.Targeting.set -> void
+Conjecture.PropertyAttribute.TargetingProportion.get -> double
+Conjecture.PropertyAttribute.TargetingProportion.set -> void
+Conjecture.PropertyAttribute.Database.get -> bool
+Conjecture.PropertyAttribute.Database.set -> void
+Conjecture.PropertyAttribute.ExportReproductionOnFailure.get -> bool
+Conjecture.PropertyAttribute.ExportReproductionOnFailure.set -> void
+Conjecture.PropertyAttribute.ReproductionOutputPath.get -> string!
+Conjecture.PropertyAttribute.ReproductionOutputPath.set -> void

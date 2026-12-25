@@ -1,14 +1,14 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture.Core;
+using Conjecture;
 
 using NUnit.Framework;
 using NUnit.Framework.Interfaces;
 using NUnit.Framework.Internal;
 using NUnit.Framework.Internal.Commands;
 
-using ConjecturePropertyAttribute = Conjecture.NUnit.PropertyAttribute;
+using ConjecturePropertyAttribute = Conjecture.PropertyAttribute;
 
 namespace Conjecture.NUnit.Tests;
 

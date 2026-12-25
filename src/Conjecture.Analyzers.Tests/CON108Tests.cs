@@ -13,7 +13,7 @@ public sealed class CON108Tests
     // Assume and From<T> come from Conjecture.Core via AddRuntimeReferences.
     private const string Preamble = """
         using System;
-        using Conjecture.Core;
+        using Conjecture;
         [AttributeUsage(AttributeTargets.Method)] class PropertyAttribute : Attribute {}
         class PositiveInts : IStrategyProvider {}
         class NegativeInts : IStrategyProvider {}

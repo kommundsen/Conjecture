@@ -5,7 +5,7 @@ using System.Linq;
 
 using BenchmarkDotNet.Attributes;
 
-using Conjecture.Core;
+using Conjecture;
 
 using DotNetRegex = System.Text.RegularExpressions.Regex;
 

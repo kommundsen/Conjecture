@@ -106,19 +106,19 @@ internal sealed class CON101Analyzer : DiagnosticAnalyzer
         return type is INamedTypeSymbol named &&
                named.Name == "Strategy" &&
                named.IsGenericType &&
-               named.ContainingNamespace.ToDisplayString() == "Conjecture.Core";
+               named.ContainingNamespace.ToDisplayString() == "Conjecture";
     }
 
     private static bool IsStrategyExtensionsContaining(INamedTypeSymbol type)
     {
-        if (type.ToDisplayString() == "Conjecture.Core.StrategyExtensions")
+        if (type.ToDisplayString() == "Conjecture.StrategyExtensions")
         {
             return true;
         }
 
         // C# 14 extension block: method's containing type is the extension group nested inside StrategyExtensions
         return type.ContainingType is not null &&
-               type.ContainingType.ToDisplayString() == "Conjecture.Core.StrategyExtensions";
+               type.ContainingType.ToDisplayString() == "Conjecture.StrategyExtensions";
     }
 
     private static bool IsHighRejection(ExpressionSyntax body, SyntaxNodeAnalysisContext context)

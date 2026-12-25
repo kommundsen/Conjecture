@@ -68,7 +68,7 @@ See [How to use source generators](use-source-generators.md) for full requiremen
 Check:
 
 - Correct adapter package installed (`Conjecture.Xunit.V3`, `Conjecture.NUnit`, etc.)
-- Correct `using` namespace (`using Conjecture.Xunit.V3;`)
+- Correct `using` namespace (`using Conjecture;`)
 - `[Property]` attribute applied to the method
 - Test class is `public`
 - MSTest: test class must also have `[TestClass]`

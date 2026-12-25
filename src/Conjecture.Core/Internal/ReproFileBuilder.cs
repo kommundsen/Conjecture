@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal static class ReproFileBuilder
 {

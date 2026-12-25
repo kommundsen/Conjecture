@@ -18,7 +18,7 @@ public sealed class GenerateForDiagnosticTests
     public void InterfaceTypeArgument_EmitsCon310()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public interface IShape { }
             public class Usage
@@ -36,7 +36,7 @@ public sealed class GenerateForDiagnosticTests
     public void InterfaceTypeArgument_Con310IsError()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public interface IShape { }
             public class Usage
@@ -56,7 +56,7 @@ public sealed class GenerateForDiagnosticTests
     public void InterfaceTypeArgument_NoCodeGenerated()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public interface IShape { }
             public class Usage
@@ -76,7 +76,7 @@ public sealed class GenerateForDiagnosticTests
     public void InterfaceTypeArgument_DiagnosticPointsToCallSite()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public interface IShape { }
             public class Usage
@@ -98,7 +98,7 @@ public sealed class GenerateForDiagnosticTests
     public void AbstractTypeWithNoArbitrarySubtypes_EmitsCon311()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public abstract class AbstractBase { }
             public class ConcreteChild : AbstractBase { }
@@ -117,7 +117,7 @@ public sealed class GenerateForDiagnosticTests
     public void AbstractTypeWithNoArbitrarySubtypes_Con311IsError()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public abstract class AbstractBase { }
             public class ConcreteChild : AbstractBase { }
@@ -138,7 +138,7 @@ public sealed class GenerateForDiagnosticTests
     public void AbstractTypeWithNoArbitrarySubtypes_DiagnosticPointsToCallSite()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public abstract class AbstractBase { }
             public class ConcreteChild : AbstractBase { }
@@ -161,7 +161,7 @@ public sealed class GenerateForDiagnosticTests
     public void ConcreteTypeWithNoArbitraryAndNoProvider_EmitsCon312()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public class Order { public int Id { get; set; } }
             public class Usage
@@ -179,7 +179,7 @@ public sealed class GenerateForDiagnosticTests
     public void ConcreteTypeWithNoArbitraryAndNoProvider_Con312IsError()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public class Order { public int Id { get; set; } }
             public class Usage
@@ -199,7 +199,7 @@ public sealed class GenerateForDiagnosticTests
     public void ConcreteTypeWithNoArbitraryAndNoProvider_DiagnosticPointsToCallSite()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public class Order { public int Id { get; set; } }
             public class Usage
@@ -221,7 +221,7 @@ public sealed class GenerateForDiagnosticTests
     public void ArbitraryDecoratedType_ProducesNoCon310Con311Con312()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial record Order(int Id, string Name);
             public class Usage
@@ -241,7 +241,7 @@ public sealed class GenerateForDiagnosticTests
     public void ArbitraryDecoratedType_RegistryEntryEmitted()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial record Order(int Id, string Name);
             public class Usage
@@ -263,7 +263,7 @@ public sealed class GenerateForDiagnosticTests
     public void AbstractTypeWithNestedArbitrarySubtype_NoCon311()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             using System.Threading;
 
             namespace Tests;
@@ -310,7 +310,7 @@ public sealed class GenerateForDiagnosticTests
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Collections.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.Core.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,

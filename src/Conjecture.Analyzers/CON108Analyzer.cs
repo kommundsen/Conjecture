@@ -130,7 +130,7 @@ internal sealed class CON108Analyzer : DiagnosticAnalyzer
         var info = model.GetSymbolInfo(invocation);
         if (info.Symbol is IMethodSymbol method)
         {
-            return method.ContainingType.ToDisplayString() == "Conjecture.Core.Assume";
+            return method.ContainingType.ToDisplayString() == "Conjecture.Assume";
         }
 
         // Fallback when semantic resolution is unavailable

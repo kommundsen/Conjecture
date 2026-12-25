@@ -6,8 +6,8 @@ using System.Text;
 
 using BenchmarkDotNet.Attributes;
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
+using Conjecture;
+using Conjecture.Internal;
 using Conjecture.Generators;
 
 using Microsoft.CodeAnalysis;
@@ -55,7 +55,7 @@ public class GeneratorCompilationBenchmarks
     private static string BuildSource(int typeCount)
     {
         StringBuilder sb = new();
-        sb.AppendLine("using Conjecture.Core; namespace Bench;");
+        sb.AppendLine("using Conjecture; namespace Bench;");
         for (var i = 0; i < typeCount; i++)
         {
             sb.AppendLine($"[Arbitrary] public partial record Type{i}(int X, int Y);");

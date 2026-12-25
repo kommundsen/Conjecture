@@ -3,7 +3,7 @@
 
 using System.Runtime.CompilerServices;
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Internal.Shrinker;
 

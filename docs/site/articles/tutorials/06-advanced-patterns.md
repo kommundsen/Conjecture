@@ -9,7 +9,7 @@ The source generator (bundled in `Conjecture.Core`) auto-derives strategies for 
 Mark a type with `[Arbitrary]`:
 
 ```csharp
-using Conjecture.Core;
+using Conjecture;
 
 [Arbitrary]
 public partial record Address(string Street, string City, int ZipCode);
@@ -172,4 +172,4 @@ public bool Normalize_is_idempotent(string input)
 - [Reference: Settings](../reference/settings.md) — all settings
 - [How to use source generators](../how-to/use-source-generators.md) — `[Arbitrary]` in depth
 - [Reference: Analyzers](../reference/analyzers.md) — all diagnostic rules
-- <xref:Conjecture.Core?text=API+Reference> — generated docs
+- <xref:Conjecture?text=API+Reference> — generated docs

@@ -4,8 +4,7 @@
 // Derived from the Python Hypothesis library.
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
-
-namespace Conjecture.Core;
+namespace Conjecture;
 
 /// <summary>Provides imperative generation and assumption operations within a <c>Strategy.Compose</c> body.</summary>
 public interface IGenerationContext

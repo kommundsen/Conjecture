@@ -3,7 +3,7 @@
 
 using Microsoft.Extensions.Logging;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal static partial class Log
 {

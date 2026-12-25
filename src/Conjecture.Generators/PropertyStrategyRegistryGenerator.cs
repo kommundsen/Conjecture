@@ -97,7 +97,7 @@ public sealed class PropertyStrategyRegistryGenerator : IIncrementalGenerator
     private static IMethodSymbol? TryGetPropertyMethodSymbol(GeneratorSyntaxContext ctx)
     {
         var markerInterface =
-            ctx.SemanticModel.Compilation.GetTypeByMetadataName("Conjecture.Core.IPropertyTest");
+            ctx.SemanticModel.Compilation.GetTypeByMetadataName("Conjecture.IPropertyTest");
 
         var method = (MethodDeclarationSyntax)ctx.Node;
         foreach (var attrList in method.AttributeLists)
@@ -163,7 +163,7 @@ public sealed class PropertyStrategyRegistryGenerator : IIncrementalGenerator
         foreach (var pair in pairs)
         {
             sb.AppendLine($"        if (type == typeof(global::{pair.Key}))");
-            sb.AppendLine($"            return ((global::Conjecture.Core.IStrategyProvider<global::{pair.Key}>)new global::{pair.Value}()).Create();");
+            sb.AppendLine($"            return ((global::Conjecture.IStrategyProvider<global::{pair.Key}>)new global::{pair.Value}()).Create();");
         }
 
         sb.AppendLine("        return null;");

@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Conjecture</RootNamespace>
     <Description>Time-focused strategies for Conjecture property-based testing. Boundary-aware DateTimeOffset extensions and FakeTimeProvider generation.</Description>
     <PackageTags>property-based-testing;testing;hypothesis;dotnet;datetime;time-provider;clock;dst</PackageTags>
   </PropertyGroup>

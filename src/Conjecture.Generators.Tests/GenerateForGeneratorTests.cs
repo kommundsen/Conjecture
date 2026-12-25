@@ -16,7 +16,7 @@ public sealed class GenerateForGeneratorTests
     public void Record_WithPrimitiveFields_EmitsStrategyRegistrationFile()
     {
         (var trees, _, _) = RunGenerator(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Name);");
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Name);");
 
         var tree = trees.FirstOrDefault(
             t => t.FilePath.EndsWith("StrategyRegistration.g.cs", StringComparison.OrdinalIgnoreCase));
@@ -27,7 +27,7 @@ public sealed class GenerateForGeneratorTests
     public void Record_WithPrimitiveFields_EmittedCodeContainsModuleInitializer()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Name);",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Name);",
             "StrategyRegistration.g.cs");
 
         Assert.Contains("[ModuleInitializer]", text);
@@ -37,7 +37,7 @@ public sealed class GenerateForGeneratorTests
     public void Record_WithPrimitiveFields_EmittedCodeRegistersProviderForRecordType()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Name);",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Name);",
             "StrategyRegistration.g.cs");
 
         Assert.Contains("typeof(global::MyApp.Order)", text);
@@ -47,7 +47,7 @@ public sealed class GenerateForGeneratorTests
     public void Record_WithPrimitiveFields_EmittedCodeRegistersArbitraryFactory()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Name);",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Name);",
             "StrategyRegistration.g.cs");
 
         Assert.Contains("OrderArbitrary", text);
@@ -57,7 +57,7 @@ public sealed class GenerateForGeneratorTests
     public void Struct_WithInitProperties_EmitsRegistryEntry()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial struct Point { public int X { get; init; } public int Y { get; init; } }",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial struct Point { public int X { get; init; } public int Y { get; init; } }",
             "StrategyRegistration.g.cs");
 
         Assert.Contains("typeof(global::MyApp.Point)", text);
@@ -68,7 +68,7 @@ public sealed class GenerateForGeneratorTests
     public void Class_WithConstructorParameters_EmitsRegistryEntry()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial class Box { public Box(int Width, int Height) {} }",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial class Box { public Box(int Width, int Height) {} }",
             "StrategyRegistration.g.cs");
 
         Assert.Contains("typeof(global::MyApp.Box)", text);
@@ -79,7 +79,7 @@ public sealed class GenerateForGeneratorTests
     public void TwoArbitraryTypes_BothEntriesPresentInRegistry()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Order(int Id); [Arbitrary] public partial record Product(string Name);",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Order(int Id); [Arbitrary] public partial record Product(string Name);",
             "StrategyRegistration.g.cs");
 
         Assert.Contains("typeof(global::MyApp.Order)", text);
@@ -102,13 +102,13 @@ public sealed class GenerateForGeneratorTests
     {
         // Include a hand-written OrderArbitrary so the StrategyRegistration.g.cs reference compiles independently of ArbitraryGenerator.
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial record Order(int Id, string Name);
-            public sealed class OrderArbitrary : global::Conjecture.Core.IStrategyProvider<Order>
+            public sealed class OrderArbitrary : global::Conjecture.IStrategyProvider<Order>
             {
-                public global::Conjecture.Core.Strategy<Order> Create() =>
-                    global::Conjecture.Core.Strategy.Compose<Order>(ctx => new Order(0, ""));
+                public global::Conjecture.Strategy<Order> Create() =>
+                    global::Conjecture.Strategy.Compose<Order>(ctx => new Order(0, ""));
             }
             """;
         (_, var output, _) = RunGenerator(source);
@@ -138,7 +138,7 @@ public sealed class GenerateForGeneratorTests
             [
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.Core.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,

@@ -3,8 +3,8 @@
 
 using System.Reflection;
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
+using Conjecture;
+using Conjecture.Internal;
 
 using NUnit.Framework;
 
@@ -58,10 +58,10 @@ public sealed class NUnitAdapterE2ETests
     // ── Basic [Property] ─────────────────────────────────────────────────────────
 
 #pragma warning disable IDE0060
-    [Conjecture.NUnit.Property(MaxExamples = 20, Seed = 1UL)]
+    [Conjecture.Property(MaxExamples = 20, Seed = 1UL)]
     public void BasicProperty_IntParam_Passes(int x) { }
 
-    [Conjecture.NUnit.Property(MaxExamples = 20, Seed = 2UL)]
+    [Conjecture.Property(MaxExamples = 20, Seed = 2UL)]
     public void BasicProperty_BoolParam_Passes(bool b) { }
 #pragma warning restore IDE0060
 
@@ -146,7 +146,7 @@ public sealed class NUnitAdapterE2ETests
     // ── [Sample] ───────────────────────────────────────────────────────────────
 
 #pragma warning disable IDE0060
-    [Conjecture.NUnit.Property(MaxExamples = 5, Seed = 1UL)]
+    [Conjecture.Property(MaxExamples = 5, Seed = 1UL)]
     [Sample(42, true)]
     [Sample(0, false)]
     public void SampleAttribute_ExplicitCasesRunAlongGenerated(int x, bool flag) { }
@@ -166,7 +166,7 @@ public sealed class NUnitAdapterE2ETests
 
     // ── [From<T>] ───────────────────────────────────────────────────────────────
 
-    [Conjecture.NUnit.Property(MaxExamples = 50, Seed = 1UL)]
+    [Conjecture.Property(MaxExamples = 50, Seed = 1UL)]
     public void FromAttribute_BoundedPositiveInts_AllValuesInRange([From<BoundedPositiveInts>] int x)
     {
         Assert.That(x >= 1 && x <= 100, Is.True, $"Expected x in [1, 100], got {x}");
@@ -206,7 +206,7 @@ public sealed class NUnitAdapterE2ETests
 
     // ── [FromMethod] ────────────────────────────────────────────────────────────
 
-    [Conjecture.NUnit.Property(MaxExamples = 20, Seed = 1UL)]
+    [Conjecture.Property(MaxExamples = 20, Seed = 1UL)]
     public void FromMethodAttribute_EvenPositiveInts_AllValuesEvenAndInRange(
         [FromMethod(nameof(EvenPositiveInts))] int x)
     {
@@ -232,7 +232,7 @@ public sealed class NUnitAdapterE2ETests
     // ── Async ────────────────────────────────────────────────────────────────────
 
 #pragma warning disable IDE0060
-    [Conjecture.NUnit.Property(MaxExamples = 20, Seed = 1UL)]
+    [Conjecture.Property(MaxExamples = 20, Seed = 1UL)]
     public async Task AsyncProperty_TaskReturn_Passes(int x)
     {
         await Task.Yield();

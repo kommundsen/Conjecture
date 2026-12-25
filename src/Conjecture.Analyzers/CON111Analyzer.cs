@@ -74,7 +74,7 @@ internal sealed class CON111Analyzer : DiagnosticAnalyzer
         var symbol = info.Symbol ?? info.CandidateSymbols.FirstOrDefault();
         if (symbol is IMethodSymbol methodSymbol)
         {
-            if (methodSymbol.ContainingType.ToDisplayString() == "Conjecture.Core.Target")
+            if (methodSymbol.ContainingType.ToDisplayString() == "Conjecture.Target")
             {
                 methodName = name;
                 return true;
@@ -84,12 +84,12 @@ internal sealed class CON111Analyzer : DiagnosticAnalyzer
         }
 
         // Fallback when semantic resolution is unavailable.
-        // Check the receiver type: if it resolves to a type other than Conjecture.Core.Target, reject.
+        // Check the receiver type: if it resolves to a type other than Conjecture.Target, reject.
         if (memberAccess.Expression.ToString() == "Target")
         {
             var receiverType = model.GetTypeInfo(memberAccess.Expression);
             if (receiverType.Type is INamedTypeSymbol receiverSymbol &&
-                receiverSymbol.ToDisplayString() != "Conjecture.Core.Target")
+                receiverSymbol.ToDisplayString() != "Conjecture.Target")
             {
                 return false;
             }

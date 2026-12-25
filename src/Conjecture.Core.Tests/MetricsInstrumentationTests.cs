@@ -4,8 +4,8 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.Metrics;
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
+using Conjecture;
+using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests;
 

@@ -8,7 +8,7 @@ using System.Diagnostics;
 
 using Microsoft.Extensions.Logging;
 
-namespace Conjecture.Core.Internal;
+namespace Conjecture.Internal;
 
 internal static class TestRunner
 {

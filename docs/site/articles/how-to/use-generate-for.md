@@ -14,7 +14,7 @@ See [How to use source generators](use-source-generators.md) for the full list o
 ### 1. Annotate the type
 
 ```csharp
-using Conjecture.Core;
+using Conjecture;
 
 [Arbitrary]
 public partial record Order(Guid Id, string Customer, decimal Total, DateOnly PlacedOn);

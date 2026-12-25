@@ -16,7 +16,7 @@ public sealed class ClassAndStructGeneratorTests
     public void Class_WithConstructor_GeneratesConstructorBasedStrategy()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial class Box { public Box(int Width, int Height) {} }",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial class Box { public Box(int Width, int Height) {} }",
             "Box.g.cs");
 
         Assert.Contains("new MyApp.Box(", text);
@@ -27,7 +27,7 @@ public sealed class ClassAndStructGeneratorTests
     public void Struct_WithInitProperties_GeneratesObjectInitializerStrategy()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial struct Point { public int X { get; init; } public int Y { get; init; } }",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial struct Point { public int X { get; init; } public int Y { get; init; } }",
             "Point.g.cs");
 
         Assert.Contains("new MyApp.Point {", text);
@@ -39,7 +39,7 @@ public sealed class ClassAndStructGeneratorTests
     public void Class_WithMultipleConstructors_UsesConstructorWithMostParameters()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial class Box { public Box(int W) {} public Box(int W, int H) {} }",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial class Box { public Box(int W) {} public Box(int W, int H) {} }",
             "Box.g.cs");
 
         Assert.Equal(2, CountOccurrences(text, "ctx.Generate("));
@@ -49,7 +49,7 @@ public sealed class ClassAndStructGeneratorTests
     public void Class_WithOnlyPrivateConstructor_EmitsCon200Diagnostic()
     {
         var diagnostics = GetGeneratorDiagnostics(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial class Singleton { private Singleton() {} }");
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial class Singleton { private Singleton() {} }");
 
         Assert.Contains(diagnostics, d => d.Id == "CON200");
     }
@@ -92,7 +92,7 @@ public sealed class ClassAndStructGeneratorTests
             [
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.Core.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,

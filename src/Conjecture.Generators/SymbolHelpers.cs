@@ -7,7 +7,7 @@ namespace Conjecture.Generators;
 
 internal static class SymbolHelpers
 {
-    /// <summary>Returns <see langword="true"/> if <paramref name="symbol"/> carries <c>[Conjecture.Core.Arbitrary]</c>.</summary>
+    /// <summary>Returns <see langword="true"/> if <paramref name="symbol"/> carries <c>[Conjecture.Arbitrary]</c>.</summary>
     internal static bool HasArbitraryAttribute(INamedTypeSymbol symbol)
     {
         foreach (var attr in symbol.GetAttributes())
@@ -15,8 +15,7 @@ internal static class SymbolHelpers
             if (attr.AttributeClass is
                 {
                     Name: "ArbitraryAttribute",
-                    ContainingNamespace.Name: "Core",
-                    ContainingNamespace.ContainingNamespace.Name: "Conjecture",
+                    ContainingNamespace: { Name: "Conjecture", ContainingNamespace.IsGlobalNamespace: true },
                 })
             {
                 return true;

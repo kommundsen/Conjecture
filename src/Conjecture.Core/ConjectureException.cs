@@ -4,7 +4,7 @@
 // Derived from the Python Hypothesis library.
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 /// <summary>Thrown when a run stops early: a deadline passed, or assumptions rejected too many examples.</summary>
 public sealed class ConjectureException : Exception

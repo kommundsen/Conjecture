@@ -3,7 +3,7 @@
 
 using System.Globalization;
 
-using Conjecture.Core;
+using Conjecture;
 
 namespace Conjecture.Core.Tests.Formatting;
 

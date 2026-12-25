@@ -3,8 +3,8 @@
 
 using System.Numerics;
 
-using Conjecture.Core;
-using Conjecture.Core.Internal;
+using Conjecture;
+using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Strategies;
 

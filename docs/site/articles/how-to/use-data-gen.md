@@ -5,7 +5,7 @@ Any strategy can generate values without a test runner. Use that for seed data, 
 ## Generate a list of values
 
 ```csharp
-using Conjecture.Core;
+using Conjecture;
 
 // 100 random integers
 IReadOnlyList<int> ints = Strategy.Integers<int>(1, 1000).Sample(100);
@@ -80,7 +80,7 @@ ASCII-only fixtures hide bugs that surface only with surrogate pairs, supplement
 
 ```csharp
 using System.Text;
-using Conjecture.Core;
+using Conjecture;
 
 Strategy<string> unicodeText =
     from runes in Strategy.Lists(Strategy.Runes(), minSize: 1, maxSize: 32)

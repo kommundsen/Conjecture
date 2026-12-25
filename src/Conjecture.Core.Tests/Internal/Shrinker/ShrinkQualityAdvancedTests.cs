@@ -3,7 +3,7 @@
 
 using System.Runtime.CompilerServices;
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Internal.Shrinker;
 
@@ -32,7 +32,7 @@ public class ShrinkQualityAdvancedTests
             }
         }
 
-        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Conjecture.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(FloatAboveOne(n)));
 
         var resultBits = result[0].Value;
@@ -82,7 +82,7 @@ public class ShrinkQualityAdvancedTests
             }
         }
 
-        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Conjecture.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(ContainsError(n)));
 
         var replay = ConjectureData.ForRecord(result);
@@ -130,7 +130,7 @@ public class ShrinkQualityAdvancedTests
             }
         }
 
-        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Conjecture.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(SumOver100(n)));
 
         var replay = ConjectureData.ForRecord(result);
@@ -173,7 +173,7 @@ public class ShrinkQualityAdvancedTests
             }
         }
 
-        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Conjecture.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(AGreaterThanB(n)));
 
         Assert.Equal(Status.Interesting, AGreaterThanB(result));
@@ -225,7 +225,7 @@ public class ShrinkQualityAdvancedTests
             }
         }
 
-        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Conjecture.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(InnerSumOver3(n)));
 
         var replay = ConjectureData.ForRecord(result);

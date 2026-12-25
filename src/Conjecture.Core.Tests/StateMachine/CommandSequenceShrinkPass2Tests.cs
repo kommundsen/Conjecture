@@ -3,7 +3,7 @@
 
 using System.Collections.Generic;
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.StateMachine;
 

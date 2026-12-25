@@ -3,7 +3,7 @@
 
 using System;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 /// <summary>Caps the recursive generation depth for a self-referential or mutually recursive type to <paramref name="maxDepth"/>.</summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct)]

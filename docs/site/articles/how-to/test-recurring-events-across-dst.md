@@ -10,8 +10,7 @@ Recurring jobs (daily reports, billing cycles, cron tasks) fail silently across 
 `Strategy.RecurringEvents` accepts a `Func<DateTimeOffset, DateTimeOffset?> nextOccurrence` delegate. It must return the next firing time strictly after the given instant, or `null` to signal no further occurrences:
 
 ```csharp
-using Conjecture.Core;
-using Conjecture.Time;
+using Conjecture;
 
 static DateTimeOffset? NextDailyAt2Am(DateTimeOffset after)
 {

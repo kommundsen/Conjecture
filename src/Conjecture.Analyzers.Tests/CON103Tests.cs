@@ -19,7 +19,7 @@ public sealed class CON103Tests
     public async Task InvertedBounds_EmitsCon103(string callExpr)
     {
         await VerifyAnalyzerAsync($$"""
-            using Conjecture.Core;
+            using Conjecture;
             class Test { void M() { var s = {{callExpr}}; } }
             """);
     }
@@ -29,7 +29,7 @@ public sealed class CON103Tests
     {
         await VerifyAnalyzerAsync(
             """
-            using Conjecture.Core;
+            using Conjecture;
             class Test { void M() { var s = {|#0:Strategy.Integers(10, 5)|}; } }
             """,
             new DiagnosticResult("CON103", DiagnosticSeverity.Error).WithLocation(0));
@@ -41,7 +41,7 @@ public sealed class CON103Tests
     public async Task Integers_ValidBounds_NoCon103()
     {
         await VerifyAnalyzerAsync("""
-            using Conjecture.Core;
+            using Conjecture;
             class Test { void M() { var s = Strategy.Integers(0, 100); } }
             """);
     }
@@ -50,7 +50,7 @@ public sealed class CON103Tests
     public async Task Integers_NonConstantArgs_NoCon103()
     {
         await VerifyAnalyzerAsync("""
-            using Conjecture.Core;
+            using Conjecture;
             class Test { void M(int a, int b) { var s = Strategy.Integers(a, b); } }
             """);
     }
@@ -59,7 +59,7 @@ public sealed class CON103Tests
     public async Task Strings_ValidBounds_NoCon103()
     {
         await VerifyAnalyzerAsync("""
-            using Conjecture.Core;
+            using Conjecture;
             class Test { void M() { var s = Strategy.Strings(minLength: 0, maxLength: 20); } }
             """);
     }
@@ -76,11 +76,11 @@ public sealed class CON103Tests
     {
         await VerifyCodeFixAsync(
             $$"""
-            using Conjecture.Core;
+            using Conjecture;
             class Test { void M() { var s = {{sourceExpr}}; } }
             """,
             $$"""
-            using Conjecture.Core;
+            using Conjecture;
             class Test { void M() { var s = {{fixedExpr}}; } }
             """);
     }

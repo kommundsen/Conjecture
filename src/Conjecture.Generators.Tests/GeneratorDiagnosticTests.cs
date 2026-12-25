@@ -18,7 +18,7 @@ public sealed class GeneratorDiagnosticTests
     public void NoAccessibleConstructor_EmitsCon200()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial class Hidden { private Hidden() { } }
             """;
@@ -32,7 +32,7 @@ public sealed class GeneratorDiagnosticTests
     public void NoAccessibleConstructor_Con200IsError()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial class Hidden { private Hidden() { } }
             """;
@@ -48,7 +48,7 @@ public sealed class GeneratorDiagnosticTests
     public void NoAccessibleConstructor_NoSourceGenerated()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial class Hidden { private Hidden() { } }
             """;
@@ -64,7 +64,7 @@ public sealed class GeneratorDiagnosticTests
     public void NonPartialType_EmitsCon201()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public class Solid { public Solid(int x) { } }
             """;
@@ -78,7 +78,7 @@ public sealed class GeneratorDiagnosticTests
     public void NonPartialType_Con201IsError()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public class Solid { public Solid(int x) { } }
             """;
@@ -94,7 +94,7 @@ public sealed class GeneratorDiagnosticTests
     public void NonPartialType_NoSourceGenerated()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public class Solid { public Solid(int x) { } }
             """;
@@ -110,7 +110,7 @@ public sealed class GeneratorDiagnosticTests
     public void UnsupportedMemberType_EmitsCon202()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public class Custom {}
             [Arbitrary] public partial record W(Custom Item);
@@ -125,7 +125,7 @@ public sealed class GeneratorDiagnosticTests
     public void UnsupportedMemberType_Con202IsWarning()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             public class Custom {}
             [Arbitrary] public partial record W(Custom Item);
@@ -144,7 +144,7 @@ public sealed class GeneratorDiagnosticTests
     public void ValidRecord_ProducesNoDiagnostics()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial record Point(int X, int Y);
             """;
@@ -158,7 +158,7 @@ public sealed class GeneratorDiagnosticTests
     public void ValidClass_ProducesNoDiagnostics()
     {
         var source = """
-            using Conjecture.Core;
+            using Conjecture;
             namespace MyApp;
             [Arbitrary] public partial class Box { public Box(int value) { } }
             """;
@@ -187,7 +187,7 @@ public sealed class GeneratorDiagnosticTests
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Collections.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.Core.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,

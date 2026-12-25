@@ -13,8 +13,7 @@ dotnet add package Conjecture.Time
 Chain extension methods on `Strategy.DateTimeOffsets()` to target problematic time regions:
 
 ```csharp
-using Conjecture.Core;
-using Conjecture.Time;
+using Conjecture;
 
 [Property]
 public bool MidnightRollover_HandledCorrectly(int x)

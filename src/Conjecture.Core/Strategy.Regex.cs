@@ -4,9 +4,9 @@
 using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
-namespace Conjecture.Core;
+namespace Conjecture;
 
 // Strings that match, or don't match, a regular expression.
 public static partial class Strategy

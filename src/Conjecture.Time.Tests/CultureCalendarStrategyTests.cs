@@ -3,9 +3,7 @@
 
 using System.Globalization;
 
-using Conjecture.Core;
-using Conjecture.Time;
-using Conjecture.Xunit.V3;
+using Conjecture;
 
 namespace Conjecture.Time.Tests;
 

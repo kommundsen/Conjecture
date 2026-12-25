@@ -4,7 +4,7 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
-using Conjecture.Core.Internal;
+using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Internal.Shrinker;
 
@@ -14,7 +14,7 @@ public class ShrinkerPassOrderTests
     // grouping passes by priority tier (0 = cheap, 2 = expensive).
     private static IShrinkPass[][] GetPassTiers()
     {
-        var field = typeof(Core.Internal.Shrinker)
+        var field = typeof(Conjecture.Internal.Shrinker)
             .GetField("PassTiers", BindingFlags.NonPublic | BindingFlags.Static);
         Assert.NotNull(field);
         return (IShrinkPass[][])field!.GetValue(null)!;
@@ -93,7 +93,7 @@ public class ShrinkerPassOrderTests
             catch { return Status.Overrun; }
         }
 
-        (var result, var shrinkCount) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var shrinkCount) = await Conjecture.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(IsInteresting(n)));
 
         Assert.Equal(Status.Interesting, IsInteresting(result));
@@ -123,7 +123,7 @@ public class ShrinkerPassOrderTests
             catch { return Status.Overrun; }
         }
 
-        (var result, var _) = await Core.Internal.Shrinker.ShrinkAsync(
+        (var result, var _) = await Conjecture.Internal.Shrinker.ShrinkAsync(
             nodes, n => new ValueTask<Status>(IsInteresting(n)));
 
         Assert.Equal(Status.Interesting, IsInteresting(result));

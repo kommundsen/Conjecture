@@ -28,22 +28,22 @@ public sealed class TrimSafeGeneratorTests
 
     [Theory]
     [InlineData(
-        "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);",
+        "using Conjecture; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);",
         "Point.g.cs")]
     [InlineData(
-        "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record AllPrims(bool B, int I, long L, byte By, double D, float F, string S);",
+        "using Conjecture; namespace MyApp; [Arbitrary] public partial record AllPrims(bool B, int I, long L, byte By, double D, float F, string S);",
         "AllPrims.g.cs")]
     [InlineData(
-        "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Wrapper(int? Value);",
+        "using Conjecture; namespace MyApp; [Arbitrary] public partial record Wrapper(int? Value);",
         "Wrapper.g.cs")]
     [InlineData(
-        "using System.Collections.Generic; using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Container(List<int> Items);",
+        "using System.Collections.Generic; using Conjecture; namespace MyApp; [Arbitrary] public partial record Container(List<int> Items);",
         "Container.g.cs")]
     [InlineData(
-        "using Conjecture.Core; namespace MyApp; public enum Color { Red, Green, Blue } [Arbitrary] public partial record Palette(Color Primary);",
+        "using Conjecture; namespace MyApp; public enum Color { Red, Green, Blue } [Arbitrary] public partial record Palette(Color Primary);",
         "Palette.g.cs")]
     [InlineData(
-        "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial class Box { public int Width { get; init; } public int Height { get; init; } }",
+        "using Conjecture; namespace MyApp; [Arbitrary] public partial class Box { public int Width { get; init; } public int Height { get; init; } }",
         "Box.g.cs")]
     public void GeneratedCode_ContainsNoReflectionCalls(string source, string expectedFileName)
     {
@@ -55,7 +55,7 @@ public sealed class TrimSafeGeneratorTests
     public void GeneratedCode_PrimitiveRecord_UsesOnlyTrimSafeApiPatterns()
     {
         var text = GetGeneratedText(
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);",
             "Point.g.cs");
 
         Assert.Contains("Strategy.Compose<", text);
@@ -68,9 +68,9 @@ public sealed class TrimSafeGeneratorTests
     {
         string[] sources =
         [
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);",
-            "using Conjecture.Core; namespace MyApp; [Arbitrary] public partial class Box { public int W { get; init; } }",
-            "using System.Collections.Generic; using Conjecture.Core; namespace MyApp; [Arbitrary] public partial record Container(List<int> Items);",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);",
+            "using Conjecture; namespace MyApp; [Arbitrary] public partial class Box { public int W { get; init; } }",
+            "using System.Collections.Generic; using Conjecture; namespace MyApp; [Arbitrary] public partial record Container(List<int> Items);",
         ];
 
         foreach (var source in sources)
@@ -110,7 +110,7 @@ public sealed class TrimSafeGeneratorTests
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Collections.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.Core.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,

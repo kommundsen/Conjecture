@@ -3,7 +3,7 @@
 
 using NUnit.Framework;
 
-using ConjecturePropertyAttribute = Conjecture.NUnit.PropertyAttribute;
+using ConjecturePropertyAttribute = Conjecture.PropertyAttribute;
 
 namespace Conjecture.NUnit.Tests;
 

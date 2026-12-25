@@ -17,7 +17,7 @@ public static class UrlInspector
 Write a property that proves the parser agrees with `Uri.Host` for any well-formed URL Conjecture can produce:
 
 ```csharp
-using Conjecture.Core;
+using Conjecture;
 using Xunit;
 
 public class UrlInspectorTests

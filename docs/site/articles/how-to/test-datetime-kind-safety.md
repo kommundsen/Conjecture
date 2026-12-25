@@ -10,8 +10,7 @@
 `.WithKinds()` generates each `DateTime` value paired with a randomly chosen `DateTimeKind`, covering `Utc`, `Local`, and `Unspecified` uniformly:
 
 ```csharp
-using Conjecture.Core;
-using Conjecture.Time;
+using Conjecture;
 
 [Property]
 public bool Serializer_PreservesKind(int x)
