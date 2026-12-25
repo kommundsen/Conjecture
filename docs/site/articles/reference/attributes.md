@@ -34,7 +34,7 @@ public async Task<bool> Api_returns_200(int id)
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `MaxExamples` | `int` | `100` | Number of examples to generate |
-| `Seed` | `ulong` | `0` | `0` = random; any other value pins the seed |
+| `Seed` | `ulong` | not set | Pins the seed. Not set = random |
 | `Database` | `bool` | `true` | Persist and replay failures |
 | `MaxStrategyRejections` | `int` | `5` | Max consecutive `Where()` rejections |
 | `DeadlineMs` | `int` | `0` | `0` = no deadline; otherwise per-example timeout in ms |
@@ -42,22 +42,6 @@ public async Task<bool> Api_returns_200(int id)
 | `TargetingProportion` | `double` | `0.5` | Fraction of examples spent on targeting |
 | `ExportReproductionOnFailure` | `bool` | `false` | Write shrunk counterexample to file on failure |
 | `ReproductionOutputPath` | `string` | `".conjecture/repros/"` | Output directory for repro files |
-
-## `[ConjectureSettings]`
-
-Applies settings to a test method, or at assembly level to all tests in the assembly.
-
-```csharp
-// Per-test (same effect as [Property] properties):
-[Property]
-[ConjectureSettings(MaxExamples = 1000, Seed = 42UL)]
-public bool My_property(int value) => ...;
-
-// Assembly-level:
-[assembly: ConjectureSettings(MaxExamples = 500, Database = false)]
-```
-
-All `ConjectureSettings` record properties are available. See [Reference: Settings](settings.md) for the full table.
 
 ## `[From<TProvider>]`
 
@@ -163,7 +147,7 @@ Applied to constructor parameters or `init` properties of `[Arbitrary]` types to
 
 ## `[assembly: ConjectureSettings]`
 
-Applies `ConjectureSettings` to every `[Property]` test in the assembly. See `[ConjectureSettings]` above for properties.
+Sets the defaults for every `[Property]` test in the assembly. A value on the test's own `[Property]` wins. See [Reference: Settings](settings.md) for all properties.
 
 ```csharp
 // In any .cs file in your test project:

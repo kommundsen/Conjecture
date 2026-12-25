@@ -1,122 +1,93 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture.Core;
 using Conjecture.Core.Internal;
+
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Conjecture.Core.Tests.Internal;
 
 public class SettingsResolverTests
 {
-    private static string MakeTempDir()
+    private static ConjectureSettings Resolve(ConjectureSettingsAttribute? assemblyLevel, SettingsOverrides testLevel)
     {
-        var dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-        Directory.CreateDirectory(dir);
-        return dir;
-    }
-
-    private static void WriteSettings(string baseDir, string json)
-    {
-        var settingsDir = Path.Combine(baseDir, ".conjecture");
-        Directory.CreateDirectory(settingsDir);
-        File.WriteAllText(Path.Combine(settingsDir, "settings.json"), json);
+        return SettingsResolver.Resolve(assemblyLevel, testLevel, NullLogger.Instance);
     }
 
     [Fact]
-    public void Resolve_NoOverrides_ReturnsDefaults()
+    public void Resolve_NothingSet_ReturnsDefaults()
     {
-        var dir = MakeTempDir();
-
-        var result = SettingsResolver.Resolve(dir);
-
-        Assert.Equal(new ConjectureSettings(), result);
+        Assert.Equal(new ConjectureSettings(), Resolve(null, new()));
+        Assert.Equal(new ConjectureSettings(), Resolve(new(), new()));
     }
 
     [Fact]
-    public void Resolve_JsonSetsMaxExamples_JsonOverridesDefaults()
+    public void Resolve_AssemblyLevelSet_WinsOverDefaults()
     {
-        var dir = MakeTempDir();
-        WriteSettings(dir, """{"maxExamples": 42}""");
+        ConjectureSettingsAttribute assemblyLevel = new()
+        {
+            MaxExamples = 7,
+            Seed = 42,
+            Database = false,
+            DatabasePath = "db/",
+            DeadlineMs = 250,
+            MaxStrategyRejections = 9,
+            MaxUnsatisfiedRatio = 11,
+            Targeting = false,
+            TargetingProportion = 0.25,
+            ExportReproductionOnFailure = true,
+            ReproductionOutputPath = "repros/",
+        };
 
-        var result = SettingsResolver.Resolve(dir);
-
-        Assert.Equal(42, result.MaxExamples);
+        ConjectureSettings expected = new()
+        {
+            MaxExamples = 7,
+            Seed = 42,
+            Database = false,
+            DatabasePath = "db/",
+            Deadline = TimeSpan.FromMilliseconds(250),
+            MaxStrategyRejections = 9,
+            MaxUnsatisfiedRatio = 11,
+            Targeting = false,
+            TargetingProportion = 0.25,
+            ExportReproductionOnFailure = true,
+            ReproductionOutputPath = "repros/",
+        };
+        Assert.Equal(expected, Resolve(assemblyLevel, new()));
     }
 
     [Fact]
-    public void Resolve_AssemblyAttributeSetsMaxExamples_AttributeOverridesJson()
+    public void Resolve_TestLevelSet_WinsOverAssemblyLevel()
     {
-        var dir = MakeTempDir();
-        WriteSettings(dir, """{"maxExamples": 50}""");
-        var attribute = new ConjectureSettingsAttribute { MaxExamples = 200 };
+        ConjectureSettingsAttribute assemblyLevel = new() { MaxExamples = 7, Targeting = false };
 
-        var result = SettingsResolver.Resolve(dir, attribute);
+        var result = Resolve(assemblyLevel, new() { MaxExamples = 3 });
 
-        Assert.Equal(200, result.MaxExamples);
+        Assert.Equal(3, result.MaxExamples);
+        Assert.False(result.Targeting);
     }
 
     [Fact]
-    public void Resolve_AssemblyAttributeDoesNotSetMaxExamples_JsonValuePreserved()
+    public void Resolve_TestLevelSetToDefaultValues_StillWinsOverAssemblyLevel()
     {
-        var dir = MakeTempDir();
-        WriteSettings(dir, """{"maxExamples": 77}""");
-        var attribute = new ConjectureSettingsAttribute { Database = false };
+        ConjectureSettingsAttribute assemblyLevel = new()
+        {
+            MaxExamples = 7,
+            Seed = 42,
+            Database = false,
+            DeadlineMs = 250,
+        };
 
-        var result = SettingsResolver.Resolve(dir, attribute);
+        var result = Resolve(assemblyLevel, new() { MaxExamples = 100, Seed = 0, Database = true, DeadlineMs = 0 });
 
-        Assert.Equal(77, result.MaxExamples);
-        Assert.False(result.Database);
+        Assert.Equal(new ConjectureSettings { Seed = 0 }, result);
     }
 
     [Fact]
-    public void Resolve_TestLevelSettings_OverridesAssemblyAttribute()
+    public void Resolve_KeepsLogger()
     {
-        var dir = MakeTempDir();
-        WriteSettings(dir, """{"maxExamples": 50}""");
-        var attribute = new ConjectureSettingsAttribute { MaxExamples = 200 };
-        var testLevel = new ConjectureSettings { MaxExamples = 999 };
+        var logger = TestOutputLogger.FromWriteLine(_ => { });
 
-        var result = SettingsResolver.Resolve(dir, attribute, testLevel);
-
-        Assert.Equal(999, result.MaxExamples);
-    }
-
-    [Fact]
-    public void Resolve_TestLevelSettings_OverridesAllLowerLayers()
-    {
-        var dir = MakeTempDir();
-        WriteSettings(dir, """{"maxExamples": 50, "database": false}""");
-        var attribute = new ConjectureSettingsAttribute { MaxExamples = 200 };
-        var testLevel = new ConjectureSettings { MaxExamples = 1, Database = true };
-
-        var result = SettingsResolver.Resolve(dir, attribute, testLevel);
-
-        Assert.Equal(1, result.MaxExamples);
-        Assert.True(result.Database);
-    }
-
-    [Fact]
-    public void Resolve_NoJsonNoAttribute_DefaultsPassThrough()
-    {
-        var dir = MakeTempDir();
-        var attribute = new ConjectureSettingsAttribute();
-
-        var result = SettingsResolver.Resolve(dir, attribute);
-
-        var defaults = new ConjectureSettings();
-        Assert.Equal(defaults.MaxExamples, result.MaxExamples);
-        Assert.Equal(defaults.Database, result.Database);
-        Assert.Equal(defaults.MaxStrategyRejections, result.MaxStrategyRejections);
-    }
-
-    [Fact]
-    public void Resolve_JsonSetsSeed_SeedFlowsThroughAllLayers()
-    {
-        var dir = MakeTempDir();
-        WriteSettings(dir, """{"seed": 12345}""");
-
-        var result = SettingsResolver.Resolve(dir);
-
-        Assert.Equal(12345UL, result.Seed);
+        Assert.Same(logger, SettingsResolver.Resolve(new ConjectureSettingsAttribute(), new(), logger).Logger);
     }
 }

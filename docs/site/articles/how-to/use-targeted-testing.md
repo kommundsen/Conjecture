@@ -88,8 +88,7 @@ Strategy<List<int>> longListStrategy = Strategy.Compose(ctx =>
 | `TargetingProportion` | `0.5` | Fraction of `MaxExamples` reserved for targeting. Must be in `[0.0, 1.0)` |
 
 ```csharp
-[Property]
-[ConjectureSettings(Targeting = true, TargetingProportion = 0.7)]
+[Property(TargetingProportion = 0.7)]
 public void Heavy_targeting(List<int> xs)
 {
     Target.Maximize(xs.Count);
@@ -117,4 +116,4 @@ When targeting is enabled and a failure is found, the failure message includes b
 
 **Use one label per logical dimension.** Mixing unrelated scores into one label loses information.
 
-**Combine with seeds for debugging.** When a targeted run finds a bug, pin the seed with `[ConjectureSettings(Seed = ...)]` to reproduce the exact targeting path. See [How to reproduce a failure](reproduce-a-failure.md).
+**Combine with seeds for debugging.** When a targeted run finds a bug, pin the seed with `[Property(Seed = ...)]` to reproduce the exact targeting path. See [How to reproduce a failure](reproduce-a-failure.md).

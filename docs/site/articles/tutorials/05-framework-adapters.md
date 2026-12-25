@@ -81,7 +81,7 @@ All adapters support the same `[Property]` properties:
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `MaxExamples` | `int` | 100 | Examples to generate |
-| `Seed` | `ulong` | 0 (random) | Fixed seed for reproducibility |
+| `Seed` | `ulong` | not set (random) | Fixed seed for reproducibility |
 | `Database` | `bool` | `true` | Persist failing examples |
 | `MaxStrategyRejections` | `int` | 5 | Max filter rejections per strategy |
 | `DeadlineMs` | `int` | 0 (none) | Per-example timeout in ms |

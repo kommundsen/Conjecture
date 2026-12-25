@@ -15,15 +15,10 @@ Conjecture can persist failing test inputs in a local SQLite database, ensuring 
 
 ## Configure the database path
 
-The default path is `.conjecture/examples/`. Override it at the assembly or test level:
+The default path is `.conjecture/examples/`. Override it for the assembly:
 
 ```csharp
-// Assembly-level
 [assembly: ConjectureSettings(DatabasePath = ".test-data/conjecture/")]
-
-// Per-test
-[Property(Database = true)]
-public bool My_property(int value) => ...;
 ```
 
 ## Disable the database

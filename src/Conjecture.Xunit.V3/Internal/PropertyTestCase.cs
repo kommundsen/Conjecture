@@ -19,16 +19,6 @@ namespace Conjecture.Xunit.V3.Internal;
 
 internal sealed class PropertyTestCase : XunitTestCase, ISelfExecutingXunitTestCase
 {
-    internal int MaxExamples { get; private set; }
-    internal ulong? Seed { get; private set; }
-    internal bool Database { get; private set; }
-    internal int MaxStrategyRejections { get; private set; }
-    internal int DeadlineMs { get; private set; }
-    internal bool Targeting { get; private set; } = true;
-    internal double TargetingProportion { get; private set; } = 0.5;
-    internal bool ExportReproductionOnFailure { get; private set; }
-    internal string ReproductionOutputPath { get; private set; } = ".conjecture/repros/";
-
     [Obsolete("For deserialization only", error: false)]
     public PropertyTestCase() { }
 
@@ -45,58 +35,11 @@ internal sealed class PropertyTestCase : XunitTestCase, ISelfExecutingXunitTestC
         Dictionary<string, HashSet<string>>? traits,
         object[]? testMethodArguments,
         string? sourceFilePath,
-        int? sourceLineNumber,
-        int maxExamples,
-        ulong? seed,
-        bool database,
-        int maxStrategyRejections,
-        int deadlineMs,
-        bool targeting,
-        double targetingProportion,
-        bool exportReproductionOnFailure,
-        string reproductionOutputPath)
+        int? sourceLineNumber)
         : base(testMethod, testCaseDisplayName, uniqueID, @explicit, skipExceptions,
                skipReason, skipType, skipUnless, skipWhen, traits,
                testMethodArguments, sourceFilePath, sourceLineNumber, timeout: null)
     {
-        MaxExamples = maxExamples;
-        Seed = seed;
-        Database = database;
-        MaxStrategyRejections = maxStrategyRejections;
-        DeadlineMs = deadlineMs;
-        Targeting = targeting;
-        TargetingProportion = targetingProportion;
-        ExportReproductionOnFailure = exportReproductionOnFailure;
-        ReproductionOutputPath = reproductionOutputPath;
-    }
-
-    protected override void Serialize(IXunitSerializationInfo info)
-    {
-        base.Serialize(info);
-        info.AddValue("MaxExamples", MaxExamples);
-        info.AddValue("Seed", Seed.HasValue ? Seed.Value.ToString() : null);
-        info.AddValue("Database", Database);
-        info.AddValue("MaxStrategyRejections", MaxStrategyRejections);
-        info.AddValue("DeadlineMs", DeadlineMs);
-        info.AddValue("Targeting", Targeting);
-        info.AddValue("TargetingProportion", TargetingProportion);
-        info.AddValue("ExportReproductionOnFailure", ExportReproductionOnFailure);
-        info.AddValue("ReproductionOutputPath", ReproductionOutputPath);
-    }
-
-    protected override void Deserialize(IXunitSerializationInfo info)
-    {
-        base.Deserialize(info);
-        MaxExamples = info.GetValue<int>("MaxExamples");
-        var seedStr = info.GetValue<string?>("Seed");
-        Seed = seedStr is not null ? ulong.Parse(seedStr) : null;
-        Database = info.GetValue<bool>("Database");
-        MaxStrategyRejections = info.GetValue<int>("MaxStrategyRejections");
-        DeadlineMs = info.GetValue<int>("DeadlineMs");
-        Targeting = info.GetValue<bool>("Targeting");
-        TargetingProportion = info.GetValue<double>("TargetingProportion");
-        ExportReproductionOnFailure = info.GetValue<bool>("ExportReproductionOnFailure");
-        ReproductionOutputPath = info.GetValue<string?>("ReproductionOutputPath") ?? ".conjecture/repros/";
     }
 
     [RequiresDynamicCode("xUnit test execution invokes test methods via reflection.")]
@@ -161,19 +104,8 @@ internal sealed class PropertyTestCase : XunitTestCase, ISelfExecutingXunitTestC
                 testInstance = Activator.CreateInstance(TestMethod.TestClass.Class);
             }
 
-            ConjectureSettings settings = new()
-            {
-                MaxExamples = MaxExamples,
-                Seed = Seed,
-                Database = Database,
-                MaxStrategyRejections = MaxStrategyRejections,
-                Deadline = DeadlineMs > 0 ? TimeSpan.FromMilliseconds(DeadlineMs) : null,
-                Targeting = Targeting,
-                TargetingProportion = TargetingProportion,
-                Logger = logger,
-                ExportReproductionOnFailure = ExportReproductionOnFailure,
-                ReproductionOutputPath = ReproductionOutputPath,
-            };
+            var attribute = methodInfo.GetCustomAttribute<PropertyAttribute>()!;
+            var settings = SettingsResolver.Resolve(methodInfo, attribute.Overrides, logger);
 
             var dbPath = Path.Combine(settings.DatabasePath, "conjecture.db");
             var testIdHash = TestCaseHelper.ComputeTestId(methodInfo);

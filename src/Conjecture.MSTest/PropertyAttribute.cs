@@ -21,33 +21,70 @@ public sealed class PropertyAttribute(
     [CallerFilePath] string sourceFile = "",
     [CallerLineNumber] int sourceLine = -1) : TestMethodAttribute(sourceFile, sourceLine), IPropertyTest, IReproductionExport
 {
+    internal SettingsOverrides Overrides { get; } = new();
 
     /// <summary>Maximum number of examples to generate. Defaults to 100.</summary>
-    public int MaxExamples { get; set; } = 100;
+    public int MaxExamples
+    {
+        get => Overrides.MaxExamples ?? 100;
+        set => Overrides.MaxExamples = value;
+    }
 
-    /// <summary>Optional fixed seed for deterministic runs. 0 means use a random seed.</summary>
-    public ulong Seed { get; set; }
+    /// <summary>Fixed seed for deterministic runs. When not set, each run uses a random seed.</summary>
+    public ulong Seed
+    {
+        get => Overrides.Seed ?? 0UL;
+        set => Overrides.Seed = value;
+    }
 
     /// <summary>Whether to use the example database. Defaults to <see langword="true"/>.</summary>
-    public bool Database { get; set; } = true;
+    public bool Database
+    {
+        get => Overrides.Database ?? true;
+        set => Overrides.Database = value;
+    }
 
     /// <summary>Maximum number of times a strategy may reject a value. Defaults to 5.</summary>
-    public int MaxStrategyRejections { get; set; } = 5;
+    public int MaxStrategyRejections
+    {
+        get => Overrides.MaxStrategyRejections ?? 5;
+        set => Overrides.MaxStrategyRejections = value;
+    }
 
     /// <summary>Deadline for each test run in milliseconds. 0 means no deadline.</summary>
-    public int DeadlineMs { get; set; }
+    public int DeadlineMs
+    {
+        get => Overrides.DeadlineMs ?? 0;
+        set => Overrides.DeadlineMs = value;
+    }
 
     /// <summary>Whether to run a targeting phase after generation. Defaults to <see langword="true"/>.</summary>
-    public bool Targeting { get; set; } = true;
+    public bool Targeting
+    {
+        get => Overrides.Targeting ?? true;
+        set => Overrides.Targeting = value;
+    }
 
     /// <summary>Fraction of MaxExamples budget allocated to the targeting phase. Defaults to 0.5.</summary>
-    public double TargetingProportion { get; set; } = 0.5;
+    public double TargetingProportion
+    {
+        get => Overrides.TargetingProportion ?? 0.5;
+        set => Overrides.TargetingProportion = value;
+    }
 
     /// <summary>Whether to export a reproduction file on test failure. Defaults to <see langword="false"/>.</summary>
-    public bool ExportReproductionOnFailure { get; set; } = false;
+    public bool ExportReproductionOnFailure
+    {
+        get => Overrides.ExportReproductionOnFailure ?? false;
+        set => Overrides.ExportReproductionOnFailure = value;
+    }
 
     /// <summary>Output path for exported reproduction files. Defaults to <c>.conjecture/repros/</c>.</summary>
-    public string ReproductionOutputPath { get; set; } = ".conjecture/repros/";
+    public string ReproductionOutputPath
+    {
+        get => Overrides.ReproductionOutputPath ?? ".conjecture/repros/";
+        set => Overrides.ReproductionOutputPath = value;
+    }
 
     /// <inheritdoc/>
     [RequiresDynamicCode("Property test execution uses MakeGenericMethod for typed strategy dispatch.")]
@@ -68,7 +105,7 @@ public sealed class PropertyAttribute(
         }
 
         var logger = TestOutputLogger.FromWriteLine(Console.WriteLine);
-        var settings = ConjectureSettings.From(this, logger);
+        var settings = SettingsResolver.Resolve(methodInfo, Overrides, logger);
 
         var dbPath = Path.Combine(settings.DatabasePath, "conjecture.db");
         var testIdHash = TestCaseHelper.ComputeTestId(methodInfo);

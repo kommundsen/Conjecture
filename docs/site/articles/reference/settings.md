@@ -15,10 +15,10 @@ Settings are resolved in this order (most specific wins):
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `MaxExamples` | `int` | `100` | Number of generated examples per test. Must be > 0. |
-| `Seed` | `ulong?` | `null` | Fixed PRNG seed for reproducibility. `null` = random. On `[Property]`, use `ulong` where `0` = random. |
+| `Seed` | `ulong?` | `null` | Fixed PRNG seed for reproducibility. `null` = random. On the attributes, leave it out for a random seed. |
 | `Database` | `bool` | `true` | Persist and replay failing examples across runs. |
 | `DatabasePath` | `string` | `".conjecture/examples/"` | Directory for the example database. |
-| `Deadline` | `TimeSpan?` | `null` | Per-example timeout. `null` = no deadline. On `[Property]`, use `DeadlineMs` (int milliseconds; `0` = no deadline). |
+| `Deadline` | `TimeSpan?` | `null` | Per-example timeout. `null` = no deadline. On the attributes, use `DeadlineMs` (int milliseconds; `0` = no deadline). |
 | `MaxStrategyRejections` | `int` | `5` | Max consecutive rejections by a single `Where()` filter before throwing. Must be ≥ 0. |
 | `MaxUnsatisfiedRatio` | `int` | `200` | Max ratio of skipped-to-valid examples before the test is marked as too flaky. Must be ≥ 0. |
 | `Targeting` | `bool` | `true` | Enable or disable the targeted testing phase (hill climbing after generation). |
@@ -31,12 +31,12 @@ Settings are resolved in this order (most specific wins):
 
 ## `[Property]` attribute properties
 
-These properties are available on the `[Property]` attribute (per-test only):
+`[Property]` has these properties. `[assembly: ConjectureSettings]` has them too, plus `DatabasePath` and `MaxUnsatisfiedRatio`. The defaults apply when neither attribute sets a value:
 
 | Property | Type | Default | Notes |
 |---|---|---|---|
 | `MaxExamples` | `int` | `100` | |
-| `Seed` | `ulong` | `0` | `0` = random seed |
+| `Seed` | `ulong` | not set | Not set = random seed |
 | `Database` | `bool` | `true` | |
 | `MaxStrategyRejections` | `int` | `5` | |
 | `DeadlineMs` | `int` | `0` | `0` = no deadline |
@@ -55,6 +55,8 @@ using Conjecture.Core;
 
 [assembly: ConjectureSettings(MaxExamples = 500, Database = false)]
 ```
+
+A value on `[Property]` always wins, even when it equals the default. `Property.ForAll` doesn't use the assembly settings: pass a `ConjectureSettings` instead.
 
 ## Programmatic settings
 

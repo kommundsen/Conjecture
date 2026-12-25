@@ -1,26 +1,25 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-// Derived from the Python Hypothesis library.
-// Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
+using System.Reflection;
 
-using System.Diagnostics.CodeAnalysis;
+using Microsoft.Extensions.Logging;
 
 namespace Conjecture.Core.Internal;
 
 internal static class SettingsResolver
 {
-    [RequiresUnreferencedCode("Loads settings from JSON via SettingsLoader, which uses reflection-based deserialization.")]
-    internal static ConjectureSettings Resolve(
-        string baseDirectory,
-        ConjectureSettingsAttribute? assemblyAttribute = null,
-        ConjectureSettings? testLevel = null)
+    /// <summary>Settings for one test: the test's own values win over the assembly attribute, which wins over the defaults.</summary>
+    internal static ConjectureSettings Resolve(MethodInfo testMethod, SettingsOverrides testLevel, ILogger logger)
     {
-        if (testLevel != null)
-        {
-            return testLevel;
-        }
-        var fromJson = SettingsLoader.Load(baseDirectory);
-        return assemblyAttribute?.Apply(fromJson) ?? fromJson;
+        // For an inherited test, the assembly of the class that runs decides, not the base class's.
+        var testClass = testMethod.ReflectedType ?? testMethod.DeclaringType;
+        return Resolve(testClass?.Assembly.GetCustomAttribute<ConjectureSettingsAttribute>(), testLevel, logger);
+    }
+
+    internal static ConjectureSettings Resolve(ConjectureSettingsAttribute? assemblyLevel, SettingsOverrides testLevel, ILogger logger)
+    {
+        ConjectureSettings defaults = new() { Logger = logger };
+        return testLevel.Apply(assemblyLevel?.Apply(defaults) ?? defaults);
     }
 }
