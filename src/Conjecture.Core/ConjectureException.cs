@@ -7,4 +7,15 @@
 namespace Conjecture.Core;
 
 /// <summary>Thrown when a Conjecture health check fails (e.g., too many unsatisfied assumptions).</summary>
-public sealed class ConjectureException(string message) : Exception(message);
+public sealed class ConjectureException : Exception
+{
+    /// <summary>Creates an exception with a message.</summary>
+    /// <param name="message">What went wrong.</param>
+    public ConjectureException(string message) : base(message)
+    {
+    }
+
+    internal ConjectureException(string message, Exception? innerException) : base(message, innerException)
+    {
+    }
+}

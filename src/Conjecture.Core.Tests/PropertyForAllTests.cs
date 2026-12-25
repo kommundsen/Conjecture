@@ -1,183 +1,110 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
-
-using Conjecture.Core;
-
-using Conjecture.Abstractions.Interactions;
-
 namespace Conjecture.Core.Tests;
 
 public sealed class PropertyForAllTests
 {
-    private sealed class NoOpTarget : IInteractionTarget
+    private static readonly Strategy<int> Numbers = Strategy.Integers<int>(0, 100);
+
+    private static ConjectureSettings Settings(int maxExamples = 200)
     {
-        internal static readonly NoOpTarget Instance = new();
-
-        public Task<object?> ExecuteAsync(IInteraction interaction, CancellationToken ct) =>
-            Task.FromResult<object?>(null);
-    }
-
-    // ── Strategy overload ──────────────────────────────────────────────────
-
-    [Fact]
-    public async Task StrategyOverload_PassingAssertion_CompletesWithoutThrowing()
-    {
-        Strategy<int> strategy = Strategy.Integers<int>(0, 10);
-        ConjectureSettings settings = new() { MaxExamples = 20, Seed = 1UL };
-
-        await Property.ForAll(
-            NoOpTarget.Instance,
-            strategy,
-            static (IInteractionTarget _, int value) => value < 0 ? throw new InvalidOperationException("impossible") : Task.CompletedTask,
-            settings);
+        return new() { MaxExamples = maxExamples, Seed = 1UL };
     }
 
     [Fact]
-    public async Task StrategyOverload_FailingAssertion_ThrowsConjectureException()
+    public async Task ForAll_PassingAssertion_RunsEveryExample()
     {
-        Strategy<int> strategy = Strategy.Integers<int>(0, 100);
-        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL };
+        var count = 0;
 
-        await Assert.ThrowsAsync<ConjectureException>(async () =>
-            await Property.ForAll(
-                NoOpTarget.Instance,
-                strategy,
-                static (IInteractionTarget _, int value) => value > 5 ? throw new InvalidOperationException("too large") : Task.CompletedTask,
-                settings));
+        await Property.ForAll(Numbers, _ => { count++; }, Settings(20));
+
+        Assert.Equal(20, count);
     }
 
     [Fact]
-    public async Task StrategyOverload_FailingAssertion_ShrinksToBoundary()
+    public async Task ForAll_ThrowingAssertion_ShrinksAndKeepsTheFailure()
     {
-        Strategy<int> strategy = Strategy.Integers<int>(0, 100);
-        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL };
+        var ex = await Assert.ThrowsAsync<ConjectureException>(
+            () => Property.ForAll(Numbers, value => Assert.True(value <= 5, $"{value} is too large"), Settings()));
 
-        ConjectureException ex = await Assert.ThrowsAsync<ConjectureException>(async () =>
-            await Property.ForAll(
-                NoOpTarget.Instance,
-                strategy,
-                static (IInteractionTarget _, int value) => value > 5 ? throw new InvalidOperationException("too large") : Task.CompletedTask,
-                settings));
-
-        // The shrunk counterexample should appear in the message
-        Assert.Contains("6", ex.Message);
+        Assert.Contains("value = 6", ex.Message);
+        Assert.Equal("6 is too large", ex.InnerException?.Message);
     }
 
     [Fact]
-    public async Task StrategyOverload_CancelledToken_DoesNotRunManyExamples()
+    public async Task ForAll_AssertionReturnsFalse_Fails()
+    {
+        var ex = await Assert.ThrowsAsync<ConjectureException>(
+            () => Property.ForAll(Numbers, value => value <= 5, Settings()));
+
+        Assert.Contains("value = 6", ex.Message);
+    }
+
+    [Fact]
+    public async Task ForAll_AsyncAssertionThrows_Fails()
+    {
+        var ex = await Assert.ThrowsAsync<ConjectureException>(
+            () => Property.ForAll(Numbers, async value =>
+            {
+                await Task.Yield();
+                Assert.True(value <= 5);
+            }, Settings()));
+
+        Assert.Contains("value = 6", ex.Message);
+    }
+
+    [Fact]
+    public async Task ForAll_AsyncAssertionReturnsFalse_Fails()
+    {
+        var ex = await Assert.ThrowsAsync<ConjectureException>(
+            () => Property.ForAll(Numbers, value => Task.FromResult(value <= 5), Settings()));
+
+        Assert.Contains("value = 6", ex.Message);
+    }
+
+    [Fact]
+    public async Task ForAll_TaskOfFalseTypedAsTask_Fails()
+    {
+        Func<int, Task> assertion = value => Task.FromResult(value <= 5);
+
+        await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAll(Numbers, assertion, Settings()));
+    }
+
+    [Fact]
+    public async Task ForAll_UnsatisfiedAssumption_SkipsTheExample()
+    {
+        await Property.ForAll(Numbers, value =>
+        {
+            Assume.That(value % 2 == 0);
+            Assert.Equal(0, value % 2);
+        }, Settings(20));
+    }
+
+    [Fact]
+    public async Task ForAll_CancelledBeforeTheRun_RunsNothing()
+    {
+        var count = 0;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => Property.ForAll(Numbers, _ => { count++; }, cancellationToken: new CancellationToken(canceled: true)));
+
+        Assert.Equal(0, count);
+    }
+
+    [Fact]
+    public async Task ForAll_CancelledDuringTheRun_ThrowsCancellationAndNoFalsifyingExample()
     {
         using CancellationTokenSource cts = new();
-        cts.Cancel();
+        var count = 0;
 
-        Strategy<int> strategy = Strategy.Integers<int>(0, 100);
-        int executionCount = 0;
-
-        try
-        {
-            await Property.ForAll(
-                NoOpTarget.Instance,
-                strategy,
-                (IInteractionTarget _, int _) =>
-                {
-                    Interlocked.Increment(ref executionCount);
-                    return Task.CompletedTask;
-                },
-                ct: cts.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            // Expected: cancellation propagates as OperationCanceledException
-        }
-
-        Assert.True(executionCount < 10, $"Should not run many examples with cancelled token, ran {executionCount}");
-    }
-
-    [Fact]
-    public async Task StrategyOverload_SettingsOverride_UsesProvidedSettings()
-    {
-        Strategy<int> strategy = Strategy.Integers<int>(0, 10);
-        ConjectureSettings settings = new() { MaxExamples = 1, Seed = 1UL };
-        int executionCount = 0;
-
-        await Property.ForAll(
-            NoOpTarget.Instance,
-            strategy,
-            (IInteractionTarget _, int _) =>
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => Property.ForAll(Numbers, _ =>
             {
-                Interlocked.Increment(ref executionCount);
-                return Task.CompletedTask;
-            },
-            settings);
+                count++;
+                cts.Cancel();
+            }, Settings(), cts.Token));
 
-        Assert.Equal(1, executionCount);
-    }
-
-    // ── State machine overload ─────────────────────────────────────────────
-
-    private sealed class PassingCounterMachine : InteractionStateMachine<int>
-    {
-        private sealed class IncrementInteraction : IInteraction { }
-
-        public override int InitialState() => 0;
-
-        public override IEnumerable<Strategy<IInteraction>> Commands(int state)
-        {
-            yield return Strategy.Just<IInteraction>(new IncrementInteraction());
-        }
-
-        public override ValueTask<int> RunCommand(int state, IInteraction interaction, IInteractionTarget target, CancellationToken ct) => ValueTask.FromResult<int>(state + 1);
-
-        public override void Invariant(int state)
-        {
-            if (state < 0)
-            {
-                throw new InvalidOperationException("State must be non-negative.");
-            }
-        }
-    }
-
-    private sealed class FailingCounterMachine : InteractionStateMachine<int>
-    {
-        private sealed class IncrementInteraction : IInteraction { }
-
-        public override int InitialState() => 0;
-
-        public override IEnumerable<Strategy<IInteraction>> Commands(int state)
-        {
-            yield return Strategy.Just<IInteraction>(new IncrementInteraction());
-        }
-
-        public override ValueTask<int> RunCommand(int state, IInteraction interaction, IInteractionTarget target, CancellationToken ct) => ValueTask.FromResult<int>(state + 1);
-
-        public override void Invariant(int state)
-        {
-            if (state > 0)
-            {
-                throw new InvalidOperationException("Invariant violated: state exceeded zero.");
-            }
-        }
-    }
-
-    [Fact]
-    public async Task StateMachineOverload_PassingInvariant_CompletesWithoutThrowing()
-    {
-        PassingCounterMachine machine = new();
-        ConjectureSettings settings = new() { MaxExamples = 20, Seed = 1UL };
-
-        await Property.ForAll(NoOpTarget.Instance, machine, settings);
-    }
-
-    [Fact]
-    public async Task StateMachineOverload_FailingInvariant_ThrowsConjectureException()
-    {
-        FailingCounterMachine machine = new();
-        ConjectureSettings settings = new() { MaxExamples = 50, Seed = 1UL };
-
-        await Assert.ThrowsAsync<ConjectureException>(async () =>
-            await Property.ForAll(NoOpTarget.Instance, machine, settings));
+        Assert.Equal(1, count);
     }
 }

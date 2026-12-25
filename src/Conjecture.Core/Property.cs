@@ -1,0 +1,183 @@
+// Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
+// See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
+
+using System.Diagnostics.CodeAnalysis;
+
+using Conjecture.Core.Internal;
+
+namespace Conjecture.Core;
+
+/// <summary>Runs properties without a test attribute, for example in a script or inside another test.</summary>
+[SuppressMessage("ApiDesign", "RS0026", Justification = "The overloads differ in the type of the second argument.")]
+public static class Property
+{
+    /// <summary>Checks that <paramref name="assertion"/> doesn't throw for generated values.</summary>
+    /// <typeparam name="T">The type of value under test.</typeparam>
+    /// <param name="strategy">Strategy used to generate test inputs.</param>
+    /// <param name="assertion">The property body. Throws to fail.</param>
+    /// <param name="settings">Optional settings override. When <see langword="null"/>, defaults are used.</param>
+    /// <param name="cancellationToken">Stops the run when cancelled.</param>
+    /// <exception cref="ConjectureException">Thrown when a falsifying example is found.</exception>
+    public static Task ForAll<T>(
+        Strategy<T> strategy,
+        Action<T> assertion,
+        ConjectureSettings? settings = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(assertion);
+        return Run(strategy, value =>
+        {
+            assertion(value);
+            return Task.CompletedTask;
+        }, settings, cancellationToken);
+    }
+
+    /// <summary>Checks that <paramref name="assertion"/> returns <see langword="true"/> for generated values.</summary>
+    /// <typeparam name="T">The type of value under test.</typeparam>
+    /// <param name="strategy">Strategy used to generate test inputs.</param>
+    /// <param name="assertion">The property body. Returns <see langword="false"/> or throws to fail.</param>
+    /// <param name="settings">Optional settings override. When <see langword="null"/>, defaults are used.</param>
+    /// <param name="cancellationToken">Stops the run when cancelled.</param>
+    /// <exception cref="ConjectureException">Thrown when a falsifying example is found.</exception>
+    public static Task ForAll<T>(
+        Strategy<T> strategy,
+        Func<T, bool> assertion,
+        ConjectureSettings? settings = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(assertion);
+        return Run(strategy, value =>
+        {
+            TestCaseHelper.ThrowIfFalse(assertion(value));
+            return Task.CompletedTask;
+        }, settings, cancellationToken);
+    }
+
+    /// <summary>Checks that <paramref name="assertion"/> completes for generated values.</summary>
+    /// <typeparam name="T">The type of value under test.</typeparam>
+    /// <param name="strategy">Strategy used to generate test inputs.</param>
+    /// <param name="assertion">The property body. Throws to fail.</param>
+    /// <param name="settings">Optional settings override. When <see langword="null"/>, defaults are used.</param>
+    /// <param name="cancellationToken">Stops the run when cancelled.</param>
+    /// <exception cref="ConjectureException">Thrown when a falsifying example is found.</exception>
+    public static Task ForAll<T>(
+        Strategy<T> strategy,
+        Func<T, Task> assertion,
+        ConjectureSettings? settings = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(assertion);
+        return Run(strategy, async value =>
+        {
+            var task = assertion(value);
+            await task;
+            if (task is Task<bool> result)
+            {
+                TestCaseHelper.ThrowIfFalse(await result);
+            }
+        }, settings, cancellationToken);
+    }
+
+    /// <summary>Checks that <paramref name="assertion"/> returns <see langword="true"/> for generated values.</summary>
+    /// <typeparam name="T">The type of value under test.</typeparam>
+    /// <param name="strategy">Strategy used to generate test inputs.</param>
+    /// <param name="assertion">The property body. Returns <see langword="false"/> or throws to fail.</param>
+    /// <param name="settings">Optional settings override. When <see langword="null"/>, defaults are used.</param>
+    /// <param name="cancellationToken">Stops the run when cancelled.</param>
+    /// <exception cref="ConjectureException">Thrown when a falsifying example is found.</exception>
+    public static Task ForAll<T>(
+        Strategy<T> strategy,
+        Func<T, Task<bool>> assertion,
+        ConjectureSettings? settings = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(assertion);
+        return Run(strategy, async value => TestCaseHelper.ThrowIfFalse(await assertion(value)), settings, cancellationToken);
+    }
+
+    /// <summary>
+    /// Runs random command sequences against <paramref name="machine"/> and checks its invariant after each command.
+    /// </summary>
+    /// <typeparam name="TState">The type representing the system's state.</typeparam>
+    /// <typeparam name="TCommand">The type representing a command that can be applied to the state.</typeparam>
+    /// <param name="machine">The state machine that models the expected behavior.</param>
+    /// <param name="maxSteps">The most commands to run in one example.</param>
+    /// <param name="settings">Optional settings override. When <see langword="null"/>, defaults are used.</param>
+    /// <param name="cancellationToken">Stops the run when cancelled. Also passed to the machine.</param>
+    /// <exception cref="ConjectureException">Thrown when a command or the invariant fails.</exception>
+    public static async Task ForAll<TState, TCommand>(
+        IStateMachineAsync<TState, TCommand> machine,
+        int maxSteps = 50,
+        ConjectureSettings? settings = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(machine);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxSteps);
+
+        AsyncStateMachineRunner<TState, TCommand> runner = new(machine, maxSteps, cancellationToken);
+        var result = await RunExamples(runner.Run, settings, cancellationToken);
+        if (!result.Passed)
+        {
+            throw new ConjectureException(runner.FormatFailure(result), runner.LastFailure);
+        }
+    }
+
+    private static async Task Run<T>(
+        Strategy<T> strategy,
+        Func<T, Task> assertion,
+        ConjectureSettings? settings,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(strategy);
+
+        Exception? lastFailure = null;
+        var result = await RunExamples(async data =>
+        {
+            var value = strategy.Generate(data);
+            try
+            {
+                await assertion(value);
+            }
+            catch (Exception ex) when (ex is not UnsatisfiedAssumptionException)
+            {
+                // Shrinking keeps every smaller example that fails, so the last failure belongs to the smallest one.
+                lastFailure = ex;
+                throw;
+            }
+        }, settings, cancellationToken);
+
+        if (!result.Passed)
+        {
+            throw new ConjectureException(FormatFailure(result, strategy), lastFailure);
+        }
+    }
+
+    private static async Task<TestRunResult> RunExamples(
+        Func<ConjectureData, Task> example,
+        ConjectureSettings? settings,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var result = await TestRunner.RunAsync(settings ?? new ConjectureSettings(), async data =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await example(data);
+        });
+
+        // The runner counts a cancelled example as a failed one.
+        cancellationToken.ThrowIfCancellationRequested();
+        return result;
+    }
+
+    private static string FormatFailure<T>(TestRunResult result, Strategy<T> strategy)
+    {
+        var value = strategy.Generate(ConjectureData.ForRecord(result.Counterexample!));
+        return CounterexampleFormatter.Format(
+            [(strategy.Label ?? "value", (object)value!)],
+            result.Seed!.Value,
+            result.ExampleCount,
+            result.ShrinkCount,
+            result.TargetingScores);
+    }
+}

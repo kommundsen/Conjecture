@@ -1,1 +1,12 @@
 #nullable enable
+Conjecture.Core.IStateMachineAsync<TState, TCommand>
+Conjecture.Core.IStateMachineAsync<TState, TCommand>.InitialState(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TState>
+Conjecture.Core.IStateMachineAsync<TState, TCommand>.Commands(TState state) -> System.Collections.Generic.IEnumerable<Conjecture.Core.Strategy<TCommand>!>!
+Conjecture.Core.IStateMachineAsync<TState, TCommand>.RunCommand(TState state, TCommand command, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TState>
+Conjecture.Core.IStateMachineAsync<TState, TCommand>.Invariant(TState state, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+Conjecture.Core.Property
+static Conjecture.Core.Property.ForAll<T>(Conjecture.Core.Strategy<T>! strategy, System.Action<T>! assertion, Conjecture.Core.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Conjecture.Core.Property.ForAll<T>(Conjecture.Core.Strategy<T>! strategy, System.Func<T, bool>! assertion, Conjecture.Core.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Conjecture.Core.Property.ForAll<T>(Conjecture.Core.Strategy<T>! strategy, System.Func<T, System.Threading.Tasks.Task!>! assertion, Conjecture.Core.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Conjecture.Core.Property.ForAll<T>(Conjecture.Core.Strategy<T>! strategy, System.Func<T, System.Threading.Tasks.Task<bool>!>! assertion, Conjecture.Core.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Conjecture.Core.Property.ForAll<TState, TCommand>(Conjecture.Core.IStateMachineAsync<TState, TCommand>! machine, int maxSteps = 50, Conjecture.Core.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

@@ -1,7 +1,0 @@
-#nullable enable
-Conjecture.Interactions.CompositeInteractionTarget
-Conjecture.Core.Property
-Conjecture.Interactions.CompositeInteractionTarget.CompositeInteractionTarget(params (string! name, Conjecture.Abstractions.Interactions.IInteractionTarget! target)[]! targets) -> void
-Conjecture.Interactions.CompositeInteractionTarget.ExecuteAsync(Conjecture.Abstractions.Interactions.IInteraction! interaction, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<object?>!
-static Conjecture.Core.Property.ForAll<T>(Conjecture.Abstractions.Interactions.IInteractionTarget! target, Conjecture.Core.Strategy<T>! strategy, System.Func<Conjecture.Abstractions.Interactions.IInteractionTarget!, T, System.Threading.Tasks.Task!>! assertion, Conjecture.Core.ConjectureSettings? settings = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static Conjecture.Core.Property.ForAll<TState>(Conjecture.Abstractions.Interactions.IInteractionTarget! target, Conjecture.Abstractions.Interactions.InteractionStateMachine<TState>! machine, Conjecture.Core.ConjectureSettings? settings = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
