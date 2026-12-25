@@ -1,7 +1,7 @@
 # 0066. Conjecture.AspNetCore.EFCore package design
 
 **Date:** 2026-04-27
-**Status:** Accepted
+**Status:** Superseded by [0067](0067-focus-on-six-packages.md)
 
 ## Context
 

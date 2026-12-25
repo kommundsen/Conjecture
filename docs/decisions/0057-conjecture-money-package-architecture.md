@@ -1,7 +1,7 @@
 # 0057. Conjecture.Money Package Architecture
 
 **Date:** 2026-04-22
-**Status:** Accepted
+**Status:** Superseded by [0067](0067-focus-on-six-packages.md)
 
 ## Context
 

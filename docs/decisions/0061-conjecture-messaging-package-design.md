@@ -1,7 +1,7 @@
 # 0061. Conjecture.Messaging package design
 
 **Date:** 2026-04-25
-**Status:** Accepted
+**Status:** Superseded by [0067](0067-focus-on-six-packages.md)
 
 ## Context
 

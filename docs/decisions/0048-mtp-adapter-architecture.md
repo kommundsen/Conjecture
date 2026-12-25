@@ -1,7 +1,7 @@
 # 0048. MTP Adapter Architecture
 
 **Date:** 2026-04-14
-**Status:** Accepted
+**Status:** Superseded by [0067](0067-focus-on-six-packages.md)
 
 ## Context
 
