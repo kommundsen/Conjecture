@@ -148,7 +148,7 @@ and any labels mentioned in the thread:
 
 - **Labels** (multiSelect): `enhancement` (default), `needs-adr` (if the discussion
   flagged an architectural decision worth an ADR), domain labels mentioned in the thread
-  (`generators`, `shrinkers`, `mcp`, `docs`, etc.).
+  (`generators`, `shrinkers`, `docs`, etc.).
 - **Milestone** (single-select): list current open milestones via
   `gh api repos/kommundsen/Conjecture/milestones --jq '.[] | {number, title}'` and offer
   the most recent + "None".
@@ -223,7 +223,7 @@ From here on, the work is identical to creating sub-issues for any planned issue
 
 - **Step 7 (plan-issue)** — Design the sub-issues: title format `[<parent>.<N>] …`, body
   template with `## Implement` / `## Test` / `## Dependencies`, ADR sub-issue numbered
-  `0` if `needs-adr` is on the parent, then MCP and docs cross-cutting sub-issues per
+  `0` if `needs-adr` is on the parent, then docs cross-cutting sub-issues per
   the sequencing rules.
 - **Step 8 (plan-issue)** — Create each sub-issue, formally link it to the parent via
   `gh api repos/.../sub_issues`, and add every issue to project `2`.

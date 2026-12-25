@@ -53,12 +53,6 @@
     <!-- Logging -->
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
 
-    <!-- MCP server -->
-
-    <!-- CLI tool -->
-
-    <!-- LINQPad -->
-
     <!-- Microsoft Testing Platform -->
     <PackageVersion Include="Microsoft.Testing.Platform" Version="2.5.3" />
     <PackageVersion Include="Microsoft.Testing.Platform.MSBuild" Version="2.5.3" />
@@ -66,22 +60,5 @@
 
     <!-- xunit assertions (standalone, no runner) -->
     <PackageVersion Include="xunit.v3.assert" Version="3.2.2" />
-
-    <!-- OpenAPI -->
-
-    <!-- Protobuf -->
-
-    <!-- F# -->
-
-    <!-- Azure Service Bus -->
-
-    <!-- RabbitMQ -->
-
-    <!-- gRPC -->
-
-    <!-- ASP.NET Core integration testing -->
-
-    <!-- Aspire -->
-    <!-- Aspire.Hosting brings a vulnerable YamlDotNet (GHSA-r5w3-c3gf-w53h), so lift it -->
   </ItemGroup>
 </Project>
