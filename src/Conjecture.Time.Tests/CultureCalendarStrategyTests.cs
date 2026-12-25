@@ -58,10 +58,12 @@ public class CultureCalendarStrategyTests
     {
         Strategy<CultureInfo> strategy = Strategy.CulturesByCalendar<GregorianCalendar>();
 
-        IReadOnlyList<CultureInfo> samples = strategy.WithSeed(1UL).Sample(500);
+        // The number of cultures depends on the host. 20 draws per culture make a miss practically impossible.
+        int cultureCount = CultureInfo.GetCultures(CultureTypes.SpecificCultures).Length;
+        IReadOnlyList<CultureInfo> samples = strategy.WithSeed(1UL).Sample(cultureCount * 20);
 
         bool found = samples.Any(static c => c.Name == "en-US");
-        Assert.True(found, "en-US was not found among 500 samples from CulturesByCalendar<GregorianCalendar>");
+        Assert.True(found, $"en-US was not found among {samples.Count} samples from CulturesByCalendar<GregorianCalendar>");
     }
 
     [Fact]
