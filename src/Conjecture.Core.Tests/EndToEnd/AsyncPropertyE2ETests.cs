@@ -15,7 +15,7 @@ public sealed class AsyncPropertyE2ETests
         public Strategy<int> Create() => Strategy.Integers<int>(1, 50);
     }
 
-    // ── Async [Property] returning Task passes ────────────────────────────────
+    // ── Async [PropertyTest] returning Task passes ────────────────────────────────
 
     [Fact]
     public async Task AsyncTask_PassingLogic_RunsFullExampleCount()
@@ -45,12 +45,12 @@ public sealed class AsyncPropertyE2ETests
         Assert.Null(result.Counterexample);
     }
 
-    // ── Async [Property] that throws shrinks and reports counterexample ────────
+    // ── Async [PropertyTest] that throws shrinks and reports counterexample ────────
 
     [Fact]
     public async Task AsyncTask_FailingProperty_ShrinksToMinimalCounterexample()
     {
-        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, Database = false };
+        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, UseDatabase = false };
         var strategy = Strategy.Integers<int>(0, 100);
 
         var result = await TestRunner.RunAsync(settings, async data =>
@@ -72,7 +72,7 @@ public sealed class AsyncPropertyE2ETests
     [Fact]
     public async Task AsyncTask_FailingProperty_ShrunkCounterexampleStillFails()
     {
-        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 5UL, Database = false };
+        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 5UL, UseDatabase = false };
         var strategy = Strategy.Integers<int>(0, 200);
 
         var result = await TestRunner.RunAsync(settings, async data =>
@@ -178,7 +178,7 @@ public sealed class AsyncPropertyE2ETests
     {
         // PositiveIntsProvider generates [1, 50]; smallest failing value for v > 5 is 6.
         var strategy = new PositiveIntsProvider().Create();
-        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 20UL, Database = false };
+        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 20UL, UseDatabase = false };
 
         var result = await TestRunner.RunAsync(settings, async data =>
         {

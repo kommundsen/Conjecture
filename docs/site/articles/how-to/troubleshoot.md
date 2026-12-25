@@ -2,7 +2,7 @@
 
 ## Too many examples are rejected
 
-`Where()` tries up to 200 values and then rejects the example. `Assume.That()` rejects it at once.
+`Where()` tries up to 200 values and then rejects the example. `Property.Assume()` rejects it at once.
 
 **Fix:** Constrain the input range instead of filtering:
 
@@ -16,9 +16,9 @@ Strategy.SampledFrom(new[] { 2, 3, 5, 7, 11, 13 })
 
 ## `ConjectureException`
 
-This exception means that Conjecture stopped the test, not that your property is false. A false property throws `PropertyFailedException` from `Property.ForAll`, and fails the test directly with `[Property]`.
+This exception means that Conjecture stopped the test, not that your property is false. A false property throws `PropertyFailedException` from `Property.ForAll`, and fails the test directly with `[PropertyTest]`.
 
-It's thrown when an example takes longer than `DeadlineMs`, when more than 200 examples are rejected for each one that is tested (`MaxUnsatisfiedRatio`), or when no example gets through at all. The message has the reason.
+It's thrown when an example takes longer than `DeadlineMilliseconds`, when more than 200 examples are rejected for each one that is tested (`MaxUnsatisfiedRatio`), or when no example gets through at all. The message has the reason.
 
 **Fix:** Restructure the strategy to generate only valid inputs, or relax the ratio:
 
@@ -35,7 +35,7 @@ It's thrown when an example takes longer than `DeadlineMs`, when more than 200 e
 **Expensive property body** — add a per-example deadline to catch regressions:
 
 ```csharp
-[Property(DeadlineMs = 500)]
+[PropertyTest(DeadlineMilliseconds = 500)]
 public bool Should_be_fast(List<int> items) => ...;
 ```
 
@@ -45,13 +45,13 @@ public bool Should_be_fast(List<int> items) => ...;
 
 See [How to reproduce a failure](reproduce-a-failure.md).
 
-## `[Arbitrary]` type doesn't generate
+## `[GenerateStrategy]` type doesn't generate
 
 Check:
 
 - The type must be `partial`
 - Must have at least one accessible constructor
-- All constructor parameter types must be auto-resolvable (primitives, strings, collections, enums, or other `[Arbitrary]` types)
+- All constructor parameter types must be auto-resolvable (primitives, strings, collections, enums, or other `[GenerateStrategy]` types)
 
 The source generator reports diagnostics when requirements aren't met:
 
@@ -69,7 +69,7 @@ Check:
 
 - Correct adapter package installed (`Conjecture.Xunit.V3`, `Conjecture.NUnit`, etc.)
 - Correct `using` namespace (`using Conjecture;`)
-- `[Property]` attribute applied to the method
+- `[PropertyTest]` attribute applied to the method
 - Test class is `public`
 - MSTest: test class must also have `[TestClass]`
 - Method returns `void`, `Task`, `ValueTask`, `bool`, `Task<bool>`, or `ValueTask<bool>` (MSTest: only the first three)

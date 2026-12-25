@@ -93,7 +93,7 @@ public class CultureCalendarStrategyTests
         });
     }
 
-    [Property(MaxExamples = 50, Seed = 42UL)]
+    [PropertyTest(MaxExamples = 50, Seed = 42UL)]
     public void CulturesNonGregorian_CalendarAddMonths_DivergencePresentOrOutOfRange(
         [From<DateTimeWithNonGregorianCultureProvider>] (DateTime Dt, CultureInfo Culture) pair)
     {

@@ -9,47 +9,47 @@ namespace Conjecture.Analyzers.Tests;
 
 public sealed class CON104Tests
 {
-    // --- Assume.That(false) literal → CON104 ---
+    // --- Property.Assume(false) literal → CON104 ---
 
     [Fact]
-    public async Task AssumeThat_FalseLiteral_EmitsCon104()
+    public async Task Assume_FalseLiteral_EmitsCon104()
     {
         await VerifyAsync("""
             using Conjecture;
-            class Tests { void M() { {|CON104:Assume.That(false)|}; } }
+            class Tests { void M() { {|CON104:Property.Assume(false)|}; } }
             """);
     }
 
     [Fact]
-    public async Task AssumeThat_FalseLiteral_Con104IsWarning()
+    public async Task Assume_FalseLiteral_Con104IsWarning()
     {
         await VerifyAsync(
             """
             using Conjecture;
-            class Tests { void M() { {|#0:Assume.That(false)|}; } }
+            class Tests { void M() { {|#0:Property.Assume(false)|}; } }
             """,
             new DiagnosticResult("CON104", DiagnosticSeverity.Warning).WithLocation(0));
     }
 
-    // --- Assume.That(true) → no diagnostic ---
+    // --- Property.Assume(true) → no diagnostic ---
 
     [Fact]
-    public async Task AssumeThat_TrueLiteral_NoCon104()
+    public async Task Assume_TrueLiteral_NoCon104()
     {
         await VerifyAsync("""
             using Conjecture;
-            class Tests { void M() { Assume.That(true); } }
+            class Tests { void M() { Property.Assume(true); } }
             """);
     }
 
-    // --- Assume.That(variable) → no diagnostic ---
+    // --- Property.Assume(variable) → no diagnostic ---
 
     [Fact]
-    public async Task AssumeThat_VariableArgument_NoCon104()
+    public async Task Assume_VariableArgument_NoCon104()
     {
         await VerifyAsync("""
             using Conjecture;
-            class Tests { void M(bool condition) { Assume.That(condition); } }
+            class Tests { void M(bool condition) { Property.Assume(condition); } }
             """);
     }
 

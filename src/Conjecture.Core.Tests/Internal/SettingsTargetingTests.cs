@@ -12,7 +12,7 @@ public class SettingsTargetingTests
     {
         ConjectureSettings settings = new();
 
-        Assert.True(settings.Targeting);
+        Assert.True(settings.UseTargeting);
     }
 
     [Fact]

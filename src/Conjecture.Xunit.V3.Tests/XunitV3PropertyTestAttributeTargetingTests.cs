@@ -7,28 +7,28 @@ using Xunit;
 
 namespace Conjecture.Xunit.V3.Tests;
 
-public class XunitV3PropertyAttributeTargetingTests
+public class XunitV3PropertyTestAttributeTargetingTests
 {
     [Fact]
     public void Targeting_Default_IsTrue()
     {
-        PropertyAttribute attr = new();
+        PropertyTestAttribute attr = new();
 
-        Assert.True(attr.Targeting);
+        Assert.True(attr.UseTargeting);
     }
 
     [Fact]
     public void Targeting_CanBeSetToFalse()
     {
-        PropertyAttribute attr = new() { Targeting = false };
+        PropertyTestAttribute attr = new() { UseTargeting = false };
 
-        Assert.False(attr.Targeting);
+        Assert.False(attr.UseTargeting);
     }
 
     [Fact]
     public void TargetingProportion_Default_IsPointFive()
     {
-        PropertyAttribute attr = new();
+        PropertyTestAttribute attr = new();
 
         Assert.Equal(0.5, attr.TargetingProportion);
     }
@@ -36,7 +36,7 @@ public class XunitV3PropertyAttributeTargetingTests
     [Fact]
     public void TargetingProportion_CanBeSet()
     {
-        PropertyAttribute attr = new() { TargetingProportion = 0.25 };
+        PropertyTestAttribute attr = new() { TargetingProportion = 0.25 };
 
         Assert.Equal(0.25, attr.TargetingProportion);
     }

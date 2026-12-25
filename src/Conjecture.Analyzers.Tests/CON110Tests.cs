@@ -13,11 +13,11 @@ public sealed class CON110Tests
     private const string Preamble = """
         using System;
         using System.Threading.Tasks;
-        [AttributeUsage(AttributeTargets.Method)] class PropertyAttribute : Attribute {}
+        [AttributeUsage(AttributeTargets.Method)] class PropertyTestAttribute : Attribute {}
 
         """;
 
-    // --- async [Property] method with no await → CON110 ---
+    // --- async [PropertyTest] method with no await → CON110 ---
 
     [Theory]
     [InlineData("Task<bool>", "return x > 0;")]
@@ -26,7 +26,7 @@ public sealed class CON110Tests
     {
         await VerifyAsync(Preamble + $$"""
             class Tests {
-                [Property]
+                [PropertyTest]
                 public {|CON110:async|} {{returnType}} Foo(int x) { {{body}} }
             }
             """);
@@ -40,7 +40,7 @@ public sealed class CON110Tests
         await VerifyAsync(
             Preamble + """
             class Tests {
-                [Property]
+                [PropertyTest]
                 public {|#0:async|} Task<bool> Foo(int x) { return x > 0; }
             }
             """,
@@ -55,7 +55,7 @@ public sealed class CON110Tests
         await VerifyAsync(
             Preamble + """
             class Tests {
-                [Property]
+                [PropertyTest]
                 public {|#0:async|} Task<bool> Foo(int x) { return x > 0; }
             }
             """,
@@ -72,14 +72,14 @@ public sealed class CON110Tests
         await VerifyAsync(
             Preamble + """
             class Tests {
-                [Property]
+                [PropertyTest]
                 public {|#0:async|} Task Bar(int x) { }
             }
             """,
             new DiagnosticResult("CON110", DiagnosticSeverity.Info).WithLocation(0));
     }
 
-    // --- Silent when async [Property] method contains at least one await ---
+    // --- Silent when async [PropertyTest] method contains at least one await ---
 
     [Theory]
     [InlineData("{ await Task.Yield(); return x > 0; }")]
@@ -88,13 +88,13 @@ public sealed class CON110Tests
     {
         await VerifyAsync(Preamble + $$"""
             class Tests {
-                [Property]
+                [PropertyTest]
                 public async Task<bool> Foo(int x) {{body}}
             }
             """);
     }
 
-    // --- Silent for non-async [Property] methods ---
+    // --- Silent for non-async [PropertyTest] methods ---
 
     [Theory]
     [InlineData("bool", "x > 0")]
@@ -103,13 +103,13 @@ public sealed class CON110Tests
     {
         await VerifyAsync(Preamble + $$"""
             class Tests {
-                [Property]
+                [PropertyTest]
                 public {{returnType}} Foo(int x) => {{body}};
             }
             """);
     }
 
-    // --- Silent for async methods without [Property] ---
+    // --- Silent for async methods without [PropertyTest] ---
 
     [Theory]
     [InlineData("Task<bool> Foo(int x)", "{ return Task.FromResult(x > 0).Result; }")]

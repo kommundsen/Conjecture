@@ -9,7 +9,7 @@ namespace Conjecture.Generators;
 
 internal enum ConstructionMode { Constructor, ObjectInitializer, PartialConstructor }
 
-internal enum MemberGenerationKind { Primitive, Enum, NullableValue, List, ArbitraryReference, ExternalStrategyProvider, Unsupported, Dictionary, ImmutableArray, Set, ValueTuple, Recursive }
+internal enum MemberGenerationKind { Primitive, Enum, NullableValue, List, GenerateStrategyReference, ExternalStrategyProvider, Unsupported, Dictionary, ImmutableArray, Set, ValueTuple, Recursive }
 
 internal sealed record TypeModel(
     string FullyQualifiedName,

@@ -28,7 +28,7 @@ public class ShrinkingBenchmarks
         {
             MaxExamples = 200,
             Seed = 1UL,
-            Database = false,
+            UseDatabase = false,
         };
     }
 
@@ -93,7 +93,7 @@ public class ShrinkingBenchmarks
 }
 
 /// <summary>
-/// Overhead of async [Property] vs sync: compares TestRunner.Run (sync delegate)
+/// Overhead of async [PropertyTest] vs sync: compares TestRunner.Run (sync delegate)
 /// against TestRunner.RunAsync (async delegate) on the same failing property.
 /// </summary>
 [MemoryDiagnoser]
@@ -109,7 +109,7 @@ public class AsyncPropertyOverheadBenchmarks
         {
             MaxExamples = 100,
             Seed = 2UL,
-            Database = false,
+            UseDatabase = false,
         };
     }
 

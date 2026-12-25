@@ -20,7 +20,7 @@ public sealed class RecursiveTypeTests
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial record TreeNode(int Value, [Arbitrary] TreeNode? Child);
+            [GenerateStrategy] public partial record TreeNode(int Value, [GenerateStrategy] TreeNode? Child);
             """;
 
         var text = GetGeneratedText(source, "TreeNode.g.cs");
@@ -34,7 +34,7 @@ public sealed class RecursiveTypeTests
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial record TreeNode(int Value, [Arbitrary] TreeNode? Child);
+            [GenerateStrategy] public partial record TreeNode(int Value, [GenerateStrategy] TreeNode? Child);
             """;
 
         var text = GetGeneratedText(source, "TreeNode.g.cs");
@@ -50,7 +50,7 @@ public sealed class RecursiveTypeTests
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary, StrategyMaxDepth(3)] public partial record TreeNode(int Value, [Arbitrary] TreeNode? Child);
+            [GenerateStrategy, StrategyMaxDepth(3)] public partial record TreeNode(int Value, [GenerateStrategy] TreeNode? Child);
             """;
 
         var text = GetGeneratedText(source, "TreeNode.g.cs");
@@ -64,7 +64,7 @@ public sealed class RecursiveTypeTests
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary, StrategyMaxDepth(3)] public partial record TreeNode(int Value, [Arbitrary] TreeNode? Child);
+            [GenerateStrategy, StrategyMaxDepth(3)] public partial record TreeNode(int Value, [GenerateStrategy] TreeNode? Child);
             """;
 
         var text = GetGeneratedText(source, "TreeNode.g.cs");
@@ -80,8 +80,8 @@ public sealed class RecursiveTypeTests
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial record Alpha(int X, [Arbitrary] Beta? Next);
-            [Arbitrary] public partial record Beta(int Y, [Arbitrary] Alpha? Next);
+            [GenerateStrategy] public partial record Alpha(int X, [GenerateStrategy] Beta? Next);
+            [GenerateStrategy] public partial record Beta(int Y, [GenerateStrategy] Alpha? Next);
             """;
 
         var diagnostics = GetGeneratorDiagnostics(source);
@@ -95,8 +95,8 @@ public sealed class RecursiveTypeTests
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial record Alpha(int X, [Arbitrary] Beta? Next);
-            [Arbitrary] public partial record Beta(int Y, [Arbitrary] Alpha? Next);
+            [GenerateStrategy] public partial record Alpha(int X, [GenerateStrategy] Beta? Next);
+            [GenerateStrategy] public partial record Beta(int Y, [GenerateStrategy] Alpha? Next);
             """;
 
         var diagnostics = GetGeneratorDiagnostics(source);
@@ -112,8 +112,8 @@ public sealed class RecursiveTypeTests
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial record Alpha(int X, [Arbitrary] Beta? Next);
-            [Arbitrary] public partial record Beta(int Y, [Arbitrary] Alpha? Next);
+            [GenerateStrategy] public partial record Alpha(int X, [GenerateStrategy] Beta? Next);
+            [GenerateStrategy] public partial record Beta(int Y, [GenerateStrategy] Alpha? Next);
             """;
 
         (var trees, _, _) = RunGenerator(source);
@@ -129,7 +129,7 @@ public sealed class RecursiveTypeTests
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial record Person(string Name, int Age);
+            [GenerateStrategy] public partial record Person(string Name, int Age);
             """;
 
         var text = GetGeneratedText(source, "Person.g.cs");
@@ -145,7 +145,7 @@ public sealed class RecursiveTypeTests
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial record TreeNode(int Value, [Arbitrary] TreeNode? Child);
+            [GenerateStrategy] public partial record TreeNode(int Value, [GenerateStrategy] TreeNode? Child);
             """;
 
         var text = GetGeneratedText(source, "TreeNode.g.cs");
@@ -163,7 +163,7 @@ public sealed class RecursiveTypeTests
 
             namespace Tests;
 
-            [Arbitrary]
+            [GenerateStrategy]
             public class TreeClass
             {
                 public string Name { get; init; } = "";
@@ -171,7 +171,7 @@ public sealed class RecursiveTypeTests
             }
             """;
 
-        var text = GetGeneratedText(source, "TreeClassArbitrary.g.cs");
+        var text = GetGeneratedText(source, "TreeClassStrategyProvider.g.cs");
 
         Assert.Contains("Strategy.Recursive<", text);
         Assert.DoesNotContain("new global::Tests.TreeClass(", text);
@@ -187,14 +187,14 @@ public sealed class RecursiveTypeTests
 
             namespace Tests;
 
-            [Arbitrary]
+            [GenerateStrategy]
             public class NodeA
             {
                 public string Value { get; init; } = "";
                 public NodeB? Partner { get; init; }
             }
 
-            [Arbitrary]
+            [GenerateStrategy]
             public class NodeB
             {
                 public int Score { get; init; }
@@ -236,13 +236,13 @@ public sealed class RecursiveTypeTests
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Collections.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.GenerateStrategyAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
 
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new StrategyProviderGenerator());
         var result = driver.RunGenerators(inputCompilation).GetRunResult();
 
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);

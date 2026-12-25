@@ -8,49 +8,49 @@ using Xunit;
 
 namespace Conjecture.SelfTests;
 
-[Arbitrary]
+[GenerateStrategy]
 public partial record SelfPoint(int X, int Y);
 
-[Arbitrary]
+[GenerateStrategy]
 public partial record SelfLabel(string Text);
 
-[Arbitrary]
+[GenerateStrategy]
 public partial record SelfEvent(SelfLabel Label, bool Active);
 
-[Arbitrary]
+[GenerateStrategy]
 public partial record SelfCode([StrategyRegex("^[A-Z]{2}-[0-9]{3}$")] string Value);
 
 public class GeneratorSelfTests
 {
-    [Property(MaxExamples = 50)]
+    [PropertyTest(MaxExamples = 50)]
     public void GeneratedRecord_StrategyRegexMember_MatchesPattern(SelfCode code)
     {
         Assert.Matches("^[A-Z]{2}-[0-9]{3}$", code.Value);
     }
 
-    [Property(MaxExamples = 20, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 20, Seed = 1UL)]
     public void GeneratedRecord_UsedAsPropertyParameter_GeneratesValidInstances(SelfPoint p)
     {
         Assert.NotNull(p);
     }
 
-    [Property]
+    [PropertyTest]
     public async Task GeneratedStrategy_Select_TransformsValues()
     {
-        Strategy<int> xStrategy = new SelfPointArbitrary().Create().Select(p => p.X);
-        ConjectureSettings settings = new() { Seed = 2UL, MaxExamples = 20, Database = false };
+        Strategy<int> xStrategy = new SelfPointStrategyProvider().Create().Select(p => p.X);
+        ConjectureSettings settings = new() { Seed = 2UL, MaxExamples = 20, UseDatabase = false };
 
         var result = await TestRunner.Run(settings, data => _ = xStrategy.Generate(data));
 
         Assert.True(result.Passed);
     }
 
-    [Property]
+    [PropertyTest]
     public async Task GeneratedStrategy_Where_FiltersValues()
     {
-        Strategy<SelfPoint> positivePoints = new SelfPointArbitrary().Create()
+        Strategy<SelfPoint> positivePoints = new SelfPointStrategyProvider().Create()
             .Where(p => p.X > 0 && p.Y > 0);
-        ConjectureSettings settings = new() { Seed = 3UL, MaxExamples = 20, Database = false };
+        ConjectureSettings settings = new() { Seed = 3UL, MaxExamples = 20, UseDatabase = false };
 
         var result = await TestRunner.Run(settings, data =>
         {
@@ -64,7 +64,7 @@ public class GeneratorSelfTests
         Assert.True(result.Passed);
     }
 
-    [Property(MaxExamples = 20, Seed = 4UL)]
+    [PropertyTest(MaxExamples = 20, Seed = 4UL)]
     public void GeneratedNestedRecord_CrossReference_ResolvesInnerType(SelfEvent e)
     {
         Assert.NotNull(e);
@@ -72,15 +72,15 @@ public class GeneratorSelfTests
         Assert.NotNull(e.Label.Text);
     }
 
-    [Property]
+    [PropertyTest]
     public async Task GeneratedStrategy_SelectMany_ComposesCorrectly()
     {
-        Strategy<SelfLabel> labelStrategy = new SelfLabelArbitrary().Create();
+        Strategy<SelfLabel> labelStrategy = new SelfLabelStrategyProvider().Create();
         Strategy<(SelfPoint Point, SelfLabel Label)> paired =
-            new SelfPointArbitrary().Create()
+            new SelfPointStrategyProvider().Create()
                 .SelectMany(p => labelStrategy.Select(l => (Point: p, Label: l)));
 
-        ConjectureSettings settings = new() { Seed = 5UL, MaxExamples = 20, Database = false };
+        ConjectureSettings settings = new() { Seed = 5UL, MaxExamples = 20, UseDatabase = false };
 
         var result = await TestRunner.Run(settings, data =>
         {

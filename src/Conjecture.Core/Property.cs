@@ -11,6 +11,34 @@ namespace Conjecture;
 [SuppressMessage("ApiDesign", "RS0026", Justification = "The overloads differ in the type of the second argument.")]
 public static class Property
 {
+    /// <summary>Rejects the current example if <paramref name="condition"/> is <see langword="false"/>. Another example is tried instead.</summary>
+    /// <param name="condition">What must be true for the example to make sense.</param>
+    public static void Assume(bool condition)
+    {
+        if (!condition)
+        {
+            throw new UnsatisfiedAssumptionException();
+        }
+    }
+
+    /// <summary>Records a number that later examples try to make larger. Only works inside a property test.</summary>
+    /// <param name="observation">The value to maximize. Must be finite (not NaN or Infinity).</param>
+    /// <param name="label">Tells several observations in one test apart. Each label is maximized on its own.</param>
+    public static void Maximize(double observation, string label = "default")
+    {
+        var data = CurrentExample.Data.Value
+            ?? throw new InvalidOperationException("Property.Maximize and Property.Minimize only work inside a property test.");
+        data.RecordObservation(label, observation);
+    }
+
+    /// <summary>Records a number that later examples try to make smaller. Only works inside a property test.</summary>
+    /// <param name="observation">The value to minimize. Must be finite (not NaN or Infinity).</param>
+    /// <param name="label">Tells several observations in one test apart. Each label is minimized on its own.</param>
+    public static void Minimize(double observation, string label = "default")
+    {
+        Maximize(-observation, label);
+    }
+
     /// <summary>Checks that <paramref name="assertion"/> doesn't throw for generated values.</summary>
     /// <typeparam name="T">The type of value under test.</typeparam>
     /// <param name="strategy">Strategy used to generate test inputs.</param>

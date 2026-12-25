@@ -41,8 +41,8 @@ public sealed class TargetingDatabaseTests : IDisposable
         ConjectureSettings settings = new()
         {
             MaxExamples = 90,
-            Database = true,
-            Targeting = true,
+            UseDatabase = true,
+            UseTargeting = true,
             TargetingProportion = 0.9,
         };
         var testId = "targeting-db-stores";
@@ -51,7 +51,7 @@ public sealed class TargetingDatabaseTests : IDisposable
         var result = await TestRunner.Run(settings, data =>
         {
             var xs = ListStrategy.Generate(data);
-            Target.Maximize(xs.Count);
+            Property.Maximize(xs.Count);
             if (xs.Count >= 99)
             {
                 throw new InvalidOperationException("xs too large");
@@ -68,8 +68,8 @@ public sealed class TargetingDatabaseTests : IDisposable
         ConjectureSettings settings = new()
         {
             MaxExamples = 90,
-            Database = true,
-            Targeting = true,
+            UseDatabase = true,
+            UseTargeting = true,
             TargetingProportion = 0.9,
         };
         var testId = "targeting-db-replay";
@@ -79,7 +79,7 @@ public sealed class TargetingDatabaseTests : IDisposable
         var first = await TestRunner.Run(settings, data =>
         {
             var xs = ListStrategy.Generate(data);
-            Target.Maximize(xs.Count);
+            Property.Maximize(xs.Count);
             if (xs.Count >= 99)
             {
                 throw new InvalidOperationException("xs too large");
@@ -97,7 +97,7 @@ public sealed class TargetingDatabaseTests : IDisposable
             }
 
             var xs = ListStrategy.Generate(data);
-            Target.Maximize(xs.Count);
+            Property.Maximize(xs.Count);
             if (xs.Count >= 99)
             {
                 throw new InvalidOperationException("xs too large");
@@ -111,20 +111,20 @@ public sealed class TargetingDatabaseTests : IDisposable
     [Fact]
     public async Task TargetingFailure_SeedReproduction_RefindsFailure()
     {
-        // Database=false so the Seed property is not nullified by db logic.
+        // UseDatabase=false so the Seed property is not nullified by db logic.
         // Same seed must produce the same targeting path and re-find the failure.
         ConjectureSettings firstSettings = new()
         {
             MaxExamples = 200,
-            Database = false,
-            Targeting = true,
+            UseDatabase = false,
+            UseTargeting = true,
             TargetingProportion = 0.5,
         };
 
         var first = await TestRunner.Run(firstSettings, data =>
         {
             var xs = ListStrategy.Generate(data);
-            Target.Maximize(xs.Count);
+            Property.Maximize(xs.Count);
             if (xs.Count > 50)
             {
                 throw new InvalidOperationException("xs too large");
@@ -138,15 +138,15 @@ public sealed class TargetingDatabaseTests : IDisposable
         {
             MaxExamples = firstSettings.MaxExamples,
             Seed = first.Seed,
-            Database = false,
-            Targeting = firstSettings.Targeting,
+            UseDatabase = false,
+            UseTargeting = firstSettings.UseTargeting,
             TargetingProportion = firstSettings.TargetingProportion,
         };
 
         var replay = await TestRunner.Run(replaySettings, data =>
         {
             var xs = ListStrategy.Generate(data);
-            Target.Maximize(xs.Count);
+            Property.Maximize(xs.Count);
             if (xs.Count > 50)
             {
                 throw new InvalidOperationException("xs too large");

@@ -33,7 +33,7 @@ Child of `PropertyTest`. Wraps the generation loop.
 |---|---|---|
 | `examples` | `int` | Number of valid examples generated |
 | `failures` | `int` | Number of failures found during generation (`0` or `1`) |
-| `rejections` | `int` | Number of examples rejected by `Assume.That()` |
+| `rejections` | `int` | Number of examples rejected by `Property.Assume()` |
 
 #### `PropertyTest.Shrinking`
 
@@ -45,7 +45,7 @@ Child of `PropertyTest`. Only emitted when a failure was found and shrinking run
 
 #### `PropertyTest.Targeting`
 
-Child of `PropertyTest`. Only emitted when `ConjectureSettings.Targeting = true` and at least one label was observed during generation.
+Child of `PropertyTest`. Only emitted when `ConjectureSettings.UseTargeting = true` and at least one label was observed during generation.
 
 | Tag | Type | Description |
 |---|---|---|
@@ -89,7 +89,7 @@ End-to-end duration of each property test run, in seconds. Recorded once per run
 **Type:** Counter (`long`)
 **Unit:** `{rejections}`
 
-Total number of examples rejected by `Assume.That()`. High values relative to `examples_total` indicate an over-constrained strategy.
+Total number of examples rejected by `Property.Assume()`. High values relative to `examples_total` indicate an over-constrained strategy.
 
 #### `conjecture.shrink.passes_total`
 

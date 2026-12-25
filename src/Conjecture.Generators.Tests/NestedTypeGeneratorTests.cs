@@ -18,7 +18,7 @@ public sealed class NestedTypeGeneratorTests
     public void StringMember_EmitsGenStrings()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record W(string Name);",
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record W(string Name);",
             "W.g.cs");
         Assert.Contains("Strategy.Strings()", text);
     }
@@ -27,7 +27,7 @@ public sealed class NestedTypeGeneratorTests
     public void BoolMember_EmitsGenBooleans()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record W(bool Flag);",
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record W(bool Flag);",
             "W.g.cs");
         Assert.Contains("Strategy.Booleans()", text);
     }
@@ -36,7 +36,7 @@ public sealed class NestedTypeGeneratorTests
     public void LongMember_EmitsGenIntegersLong()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record W(long Value);",
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record W(long Value);",
             "W.g.cs");
         Assert.Contains("Strategy.Integers<long>()", text);
     }
@@ -45,7 +45,7 @@ public sealed class NestedTypeGeneratorTests
     public void ByteMember_EmitsGenIntegersByte()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record W(byte Value);",
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record W(byte Value);",
             "W.g.cs");
         Assert.Contains("Strategy.Integers<byte>()", text);
     }
@@ -54,7 +54,7 @@ public sealed class NestedTypeGeneratorTests
     public void FloatMember_EmitsGenFloats()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record W(float Value);",
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record W(float Value);",
             "W.g.cs");
         Assert.Contains("Strategy.Floats()", text);
     }
@@ -63,7 +63,7 @@ public sealed class NestedTypeGeneratorTests
     public void DoubleMember_EmitsGenDoubles()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record W(double Value);",
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record W(double Value);",
             "W.g.cs");
         Assert.Contains("Strategy.Doubles()", text);
     }
@@ -74,7 +74,7 @@ public sealed class NestedTypeGeneratorTests
     public void ListOfIntMember_EmitsGenListsWithInnerIntStrategy()
     {
         var text = GetGeneratedText(
-            "using Conjecture; using System.Collections.Generic; namespace MyApp; [Arbitrary] public partial record W(List<int> Items);",
+            "using Conjecture; using System.Collections.Generic; namespace MyApp; [GenerateStrategy] public partial record W(List<int> Items);",
             "W.g.cs");
         Assert.Contains("Strategy.Lists(", text);
         Assert.Contains("Strategy.Integers<int>()", text);
@@ -86,7 +86,7 @@ public sealed class NestedTypeGeneratorTests
     public void EnumMember_EmitsGenEnums()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp; public enum Color { Red, Green, Blue } [Arbitrary] public partial record W(Color C);",
+            "using Conjecture; namespace MyApp; public enum Color { Red, Green, Blue } [GenerateStrategy] public partial record W(Color C);",
             "W.g.cs");
         Assert.Contains("Strategy.Enums<", text);
         Assert.Contains("Color", text);
@@ -98,37 +98,37 @@ public sealed class NestedTypeGeneratorTests
     public void NullableIntMember_EmitsGenNullableWithInnerIntStrategy()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record W(int? Value);",
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record W(int? Value);",
             "W.g.cs");
         Assert.Contains("Strategy.Nullable<int>(", text);
         Assert.Contains("Strategy.Integers<int>()", text);
     }
 
-    // --- Cross-type [Arbitrary] reference ---
+    // --- Cross-type [GenerateStrategy] reference ---
 
     [Fact]
-    public void MemberTypeIsArbitraryAnnotated_EmitsArbitraryProviderReference()
+    public void MemberTypeIsGenerateStrategyAnnotated_EmitsProviderReference()
     {
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial record Address(string Street);
-            [Arbitrary] public partial record Person(Address Home);
+            [GenerateStrategy] public partial record Address(string Street);
+            [GenerateStrategy] public partial record Person(Address Home);
             """;
 
         var text = GetGeneratedText(source, "Person.g.cs");
-        Assert.Contains("AddressArbitrary", text);
+        Assert.Contains("AddressStrategyProvider", text);
         Assert.Contains(".Create()", text);
     }
 
     [Fact]
-    public void MemberTypeIsArbitraryAnnotated_OutputCompilationHasNoErrors()
+    public void MemberTypeIsGenerateStrategyAnnotated_OutputCompilationHasNoErrors()
     {
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial record Address(string Street);
-            [Arbitrary] public partial record Person(Address Home);
+            [GenerateStrategy] public partial record Address(string Street);
+            [GenerateStrategy] public partial record Person(Address Home);
             """;
 
         (_, var output, _) = RunGenerator(source);
@@ -143,7 +143,7 @@ public sealed class NestedTypeGeneratorTests
     public void TypeInDeeplyNestedNamespace_GeneratedCodeUsesFullyQualifiedName()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp.Models.Domain; [Arbitrary] public partial record Point(int X);",
+            "using Conjecture; namespace MyApp.Models.Domain; [GenerateStrategy] public partial record Point(int X);",
             "Point.g.cs");
         Assert.Contains("MyApp.Models.Domain.Point", text);
     }
@@ -157,7 +157,7 @@ public sealed class NestedTypeGeneratorTests
             using Conjecture;
             namespace MyApp;
             public class Custom {}
-            [Arbitrary] public partial record W(Custom Item);
+            [GenerateStrategy] public partial record W(Custom Item);
             """;
 
         var diagnostics = GetGeneratorDiagnostics(source);
@@ -171,7 +171,7 @@ public sealed class NestedTypeGeneratorTests
             using Conjecture;
             namespace MyApp;
             public class Custom {}
-            [Arbitrary] public partial record W(Custom Item);
+            [GenerateStrategy] public partial record W(Custom Item);
             """;
 
         var diagnostics = GetGeneratorDiagnostics(source);
@@ -208,13 +208,13 @@ public sealed class NestedTypeGeneratorTests
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Collections.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.GenerateStrategyAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
 
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new StrategyProviderGenerator());
         var result = driver.RunGenerators(inputCompilation).GetRunResult();
 
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);

@@ -12,14 +12,14 @@ namespace Conjecture.Generators.Tests;
 
 public sealed class PartialConstructorEmitterTests
 {
-    // --- generated file contains both Arbitrary class and partial type block ---
+    // --- generated file contains both the provider class and partial type block ---
 
     [Fact]
-    public void PartialConstructorType_GeneratedFileContainsArbitraryClass()
+    public void PartialConstructorType_GeneratedFileContainsProviderClass()
     {
         var text = GetGeneratedText(WidgetSource, "Widget.g.cs");
 
-        Assert.Contains("class WidgetArbitrary", text);
+        Assert.Contains("class WidgetStrategyProvider", text);
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public sealed class PartialConstructorEmitterTests
         Assert.Contains("return new MyApp.Widget()", text);
     }
 
-    // --- constructor body assigns each init property from the Arbitrary's static field ---
+    // --- constructor body assigns each init property from the provider's static field ---
 
     [Fact]
     public void PartialConstructorType_ConstructorBodyAssignsFirstProperty()
@@ -83,12 +83,12 @@ public sealed class PartialConstructorEmitterTests
     }
 
     [Fact]
-    public void PartialConstructorType_ConstructorBodyReferencesArbitraryStaticFields()
+    public void PartialConstructorType_ConstructorBodyReferencesProviderStaticFields()
     {
         var text = GetGeneratedText(WidgetSource, "Widget.g.cs");
 
-        Assert.Contains("WidgetArbitrary._s0", text);
-        Assert.Contains("WidgetArbitrary._s1", text);
+        Assert.Contains("WidgetStrategyProvider._s0", text);
+        Assert.Contains("WidgetStrategyProvider._s1", text);
     }
 
     // --- strategy fields are internal static readonly ---
@@ -115,7 +115,7 @@ public sealed class PartialConstructorEmitterTests
     public void ConstructorModeType_GeneratedFileDoesNotContainPartialConstructorBody()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial class Box { public Box(int Width, int Height) {} }",
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial class Box { public Box(int Width, int Height) {} }",
             "Box.g.cs");
 
         Assert.DoesNotContain("partial Box()", text);
@@ -125,7 +125,7 @@ public sealed class PartialConstructorEmitterTests
     public void ConstructorModeType_GeneratedFileDoesNotUseTheContext()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial class Box { public Box(int Width, int Height) {} }",
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial class Box { public Box(int Width, int Height) {} }",
             "Box.g.cs");
 
         Assert.DoesNotContain("Context(", text);
@@ -194,7 +194,7 @@ public sealed class PartialConstructorEmitterTests
     private const string WidgetSource = """
         using Conjecture;
         namespace MyApp;
-        [Arbitrary] public partial class Widget
+        [GenerateStrategy] public partial class Widget
         {
             public string Name { get; init; } = "";
             public int Value { get; init; }
@@ -205,7 +205,7 @@ public sealed class PartialConstructorEmitterTests
     private const string EmptyWidgetSource = """
         using Conjecture;
         namespace MyApp;
-        [Arbitrary] public partial class EmptyWidget
+        [GenerateStrategy] public partial class EmptyWidget
         {
             public partial EmptyWidget();
         }
@@ -214,7 +214,7 @@ public sealed class PartialConstructorEmitterTests
     private const string InternalWidgetSource = """
         using Conjecture;
         namespace MyApp;
-        [Arbitrary] internal partial class InternalWidget
+        [GenerateStrategy] internal partial class InternalWidget
         {
             public string Name { get; init; } = "";
             public int Value { get; init; }
@@ -243,14 +243,14 @@ public sealed class PartialConstructorEmitterTests
             [
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.GenerateStrategyAttribute).Assembly.Location),
                 MetadataReference.CreateFromFile(typeof(Conjecture.Generated.StrategyRegistry).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
 
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new StrategyProviderGenerator());
         var result = driver.RunGenerators(inputCompilation).GetRunResult();
 
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);

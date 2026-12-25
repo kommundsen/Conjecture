@@ -13,60 +13,60 @@ namespace Conjecture.Generators.Tests;
 public sealed class SimpleRecordGeneratorTests
 {
     [Fact]
-    public void ArbitraryRecord_GeneratesFileNamedTypeNameG()
+    public void GenerateStrategyRecord_GeneratesFileNamedTypeNameG()
     {
         (var trees, _) = RunGenerator(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);");
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record Point(int X, int Y);");
 
         var generated = trees.FirstOrDefault(t => t.FilePath.EndsWith("Point.g.cs", StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(generated);
     }
 
     [Fact]
-    public void ArbitraryRecord_GeneratedClassIsInternalSealedNamedTypeNameArbitrary()
+    public void GenerateStrategyRecord_GeneratedClassIsInternalSealedNamedTypeNameStrategyProvider()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);",
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record Point(int X, int Y);",
             "Point.g.cs");
 
-        Assert.Contains("internal sealed class PointArbitrary", text);
+        Assert.Contains("internal sealed class PointStrategyProvider", text);
     }
 
     [Fact]
-    public void ArbitraryRecord_GeneratedClassImplementsIStrategyProviderOfT()
+    public void GenerateStrategyRecord_GeneratedClassImplementsIStrategyProviderOfT()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);",
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record Point(int X, int Y);",
             "Point.g.cs");
 
         Assert.Contains("IStrategyProvider<", text);
     }
 
     [Fact]
-    public void ArbitraryRecord_GeneratedCreateUsesStrategiesCompose()
+    public void GenerateStrategyRecord_GeneratedCreateUsesStrategiesCompose()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);",
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record Point(int X, int Y);",
             "Point.g.cs");
 
         Assert.Contains("Strategy.Compose<", text);
     }
 
     [Fact]
-    public void ArbitraryRecord_GeneratedCreateUsesGenIntegersForIntParams()
+    public void GenerateStrategyRecord_GeneratedCreateUsesGenIntegersForIntParams()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);",
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record Point(int X, int Y);",
             "Point.g.cs");
 
         Assert.Contains("Strategy.Integers<int>()", text);
     }
 
     [Fact]
-    public void ArbitraryRecord_OutputCompilationHasNoErrors()
+    public void GenerateStrategyRecord_OutputCompilationHasNoErrors()
     {
         (_, var output) = RunGenerator(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Point(int X, int Y);");
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record Point(int X, int Y);");
 
         var errors = output.GetDiagnostics()
             .Where(d => d.Severity == DiagnosticSeverity.Error);
@@ -92,13 +92,13 @@ public sealed class SimpleRecordGeneratorTests
             [
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.GenerateStrategyAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
 
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new StrategyProviderGenerator());
         var result = driver.RunGenerators(inputCompilation).GetRunResult();
 
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);

@@ -11,21 +11,21 @@ using Xunit;
 namespace Conjecture.Xunit.V3.Tests;
 
 /// <summary>
-/// Integration tests for [Sample] + [Property] wiring.
-/// The [Property]-decorated methods below ARE tests — xUnit discovers and executes them.
+/// Integration tests for [Sample] + [PropertyTest] wiring.
+/// The [PropertyTest]-decorated methods below ARE tests — xUnit discovers and executes them.
 /// </summary>
-public class PropertyAttributeSampleTests
+public class PropertyTestAttributeSampleTests
 {
     // ── Happy-path: explicit examples run, generated still run ──────────────
 
 #pragma warning disable IDE0060
     [Sample(0, 0)]
-    [Property(MaxExamples = 5, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 5, Seed = 1UL)]
     public void TwoInts_SingleExample_BothExplicitAndGeneratedPass(int x, int y) { }
 
     [Sample(1, 2)]
     [Sample(3, 4)]
-    [Property(MaxExamples = 3, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 3, Seed = 1UL)]
     public void TwoInts_MultipleExamples_AllExecuteWithoutError(int x, int y) { }
 #pragma warning restore IDE0060
 
@@ -126,7 +126,7 @@ public class PropertyAttributeSampleTests
     // ── Helpers ──────────────────────────────────────────────────────────────
 
     private static ParameterInfo[] GetParams(string methodName) =>
-        typeof(PropertyAttributeSampleTests)
+        typeof(PropertyTestAttributeSampleTests)
             .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
 

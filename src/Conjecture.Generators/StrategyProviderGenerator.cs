@@ -8,16 +8,16 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Conjecture.Generators;
 
-/// <summary>Incremental source generator that emits <c>{TypeName}Arbitrary</c> implementations for types decorated with <c>[Arbitrary]</c>.</summary>
+/// <summary>Incremental source generator that emits <c>{TypeName}StrategyProvider</c> implementations for types decorated with <c>[GenerateStrategy]</c>.</summary>
 [Generator(LanguageNames.CSharp)]
-public sealed class ArbitraryGenerator : IIncrementalGenerator
+public sealed class StrategyProviderGenerator : IIncrementalGenerator
 {
     /// <inheritdoc/>
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var types = context.SyntaxProvider
             .ForAttributeWithMetadataName(
-                "Conjecture.ArbitraryAttribute",
+                "Conjecture.GenerateStrategyAttribute",
                 predicate: static (node, _) => node is TypeDeclarationSyntax,
                 transform: static (ctx, _) => (INamedTypeSymbol)ctx.TargetSymbol);
 
@@ -52,7 +52,7 @@ public sealed class ArbitraryGenerator : IIncrementalGenerator
             }
 
             var source = StrategyEmitter.Emit(model!);
-            var hintName = model!.IsPartial ? model.TypeName + ".g" : model.TypeName + "Arbitrary.g";
+            var hintName = model!.IsPartial ? model.TypeName + ".g" : model.TypeName + "StrategyProvider.g";
             ctx.AddSource(hintName, source);
         });
 
@@ -60,12 +60,12 @@ public sealed class ArbitraryGenerator : IIncrementalGenerator
         var abstractTypes = types
             .Where(static symbol => symbol.IsAbstract);
 
-        var allArbitrarySymbols = types.Collect();
+        var markedSymbols = types.Collect();
 
         var compilationProvider = context.CompilationProvider;
 
         IncrementalValuesProvider<((INamedTypeSymbol BaseSymbol, ImmutableArray<INamedTypeSymbol> AllSymbols) Left, Compilation Right)> hierarchyCombined =
-            abstractTypes.Combine(allArbitrarySymbols).Combine(compilationProvider);
+            abstractTypes.Combine(markedSymbols).Combine(compilationProvider);
 
         context.RegisterSourceOutput(hierarchyCombined, static (ctx, item) =>
         {

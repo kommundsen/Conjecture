@@ -12,7 +12,7 @@ public sealed class CON100Tests
     // Stub types so tests don't need external assembly references
     private const string Preamble = """
         using System;
-        [AttributeUsage(AttributeTargets.Method)] class PropertyAttribute : Attribute {}
+        [AttributeUsage(AttributeTargets.Method)] class PropertyTestAttribute : Attribute {}
         static class Assert {
             public static void Equal<T>(T a, T b) {}
             public static void True(bool c) {}
@@ -24,14 +24,14 @@ public sealed class CON100Tests
 
         """;
 
-    // --- Void [Property] method with Assert.Equal -> CON100 ---
+    // --- Void [PropertyTest] method with Assert.Equal -> CON100 ---
 
     [Fact]
     public async Task VoidPropertyMethod_WithAssertEqual_EmitsCon100()
     {
         await VerifyAsync(Preamble + """
             class Tests {
-                [Property]
+                [PropertyTest]
                 public void Foo(int x) { {|CON100:Assert.Equal(x, x)|}; }
             }
             """);
@@ -43,7 +43,7 @@ public sealed class CON100Tests
         await VerifyAsync(
             Preamble + """
             class Tests {
-                [Property]
+                [PropertyTest]
                 public void Foo(int x) { {|#0:Assert.Equal(x, x)|}; }
             }
             """,
@@ -58,42 +58,42 @@ public sealed class CON100Tests
         await VerifyAsync(Preamble + """
             namespace Conjecture {
                 class TestMethodAttribute : Attribute {}
-                class PropertyAttribute : TestMethodAttribute {}
+                class PropertyTestAttribute : TestMethodAttribute {}
             }
             class Tests {
-                [Conjecture.Property]
+                [Conjecture.PropertyTest]
                 public void Foo(int x) { Assert.Equal(x, x); }
             }
             """);
     }
 
-    // --- Void [Property] method with Assert.True -> CON100 ---
+    // --- Void [PropertyTest] method with Assert.True -> CON100 ---
 
     [Fact]
     public async Task VoidPropertyMethod_WithAssertTrue_EmitsCon100()
     {
         await VerifyAsync(Preamble + """
             class Tests {
-                [Property]
+                [PropertyTest]
                 public void Foo(int x) { {|CON100:Assert.True(x > 0)|}; }
             }
             """);
     }
 
-    // --- Void [Property] method with Fluent Assertions -> CON100 ---
+    // --- Void [PropertyTest] method with Fluent Assertions -> CON100 ---
 
     [Fact]
     public async Task VoidPropertyMethod_WithFluentShould_EmitsCon100()
     {
         await VerifyAsync(Preamble + """
             class Tests {
-                [Property]
+                [PropertyTest]
                 public void Foo(int x) { {|CON100:x.Should()|}.Be(x); }
             }
             """);
     }
 
-    // --- Non-[Property] method with Assert.Equal -> no diagnostic ---
+    // --- Non-[PropertyTest] method with Assert.Equal -> no diagnostic ---
 
     [Fact]
     public async Task NonPropertyMethod_WithAssertEqual_NoCon100()

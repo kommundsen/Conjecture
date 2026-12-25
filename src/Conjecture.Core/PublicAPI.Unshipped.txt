@@ -31,12 +31,12 @@ static Conjecture.Interactive.TextHistogram.Render(System.Collections.Generic.IR
 static Conjecture.Strategy.Decimals(decimal min, decimal max, int scale) -> Conjecture.Strategy<decimal>!
 static Conjecture.Strategy.RoundingModes() -> Conjecture.Strategy<System.MidpointRounding>!
 *REMOVED*static Conjecture.ConjectureSettings.From(Conjecture.IPropertyTest! attr, Microsoft.Extensions.Logging.ILogger? logger = null) -> Conjecture.ConjectureSettings!
-Conjecture.ConjectureSettingsAttribute.DeadlineMs.get -> int
-Conjecture.ConjectureSettingsAttribute.DeadlineMs.init -> void
-Conjecture.ConjectureSettingsAttribute.ExportReproductionOnFailure.get -> bool
-Conjecture.ConjectureSettingsAttribute.ExportReproductionOnFailure.init -> void
-Conjecture.ConjectureSettingsAttribute.ReproductionOutputPath.get -> string!
-Conjecture.ConjectureSettingsAttribute.ReproductionOutputPath.init -> void
+Conjecture.ConjectureSettingsAttribute.DeadlineMilliseconds.get -> int
+Conjecture.ConjectureSettingsAttribute.DeadlineMilliseconds.init -> void
+Conjecture.ConjectureSettingsAttribute.ExportReproduction.get -> bool
+Conjecture.ConjectureSettingsAttribute.ExportReproduction.init -> void
+Conjecture.ConjectureSettingsAttribute.ReproductionPath.get -> string!
+Conjecture.ConjectureSettingsAttribute.ReproductionPath.init -> void
 Conjecture.ConjectureSettingsAttribute.Seed.get -> ulong
 Conjecture.ConjectureSettingsAttribute.Seed.init -> void
 Conjecture.IValueFormatter<T>

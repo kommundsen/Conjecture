@@ -58,7 +58,7 @@ public class BigIntegerStrategyTests
         BigInteger min = new(500);
         BigInteger max = new(1000);
         var strategy = Strategy.Integers(min, max);
-        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, Database = false };
+        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, UseDatabase = false };
 
         var result = await TestRunner.Run(settings, data =>
         {
@@ -78,7 +78,7 @@ public class BigIntegerStrategyTests
         BigInteger min = new(-1000);
         BigInteger max = new(-500);
         var strategy = Strategy.Integers(min, max);
-        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, Database = false };
+        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, UseDatabase = false };
 
         var result = await TestRunner.Run(settings, data =>
         {
@@ -98,7 +98,7 @@ public class BigIntegerStrategyTests
         BigInteger min = new(-1000);
         BigInteger max = new(1000);
         var strategy = Strategy.Integers(min, max);
-        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, Database = false };
+        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, UseDatabase = false };
 
         var result = await TestRunner.Run(settings, data =>
         {

@@ -89,7 +89,7 @@ public sealed class PropertyForAllTests
     {
         await Property.ForAll(Numbers, value =>
         {
-            Assume.That(value % 2 == 0);
+            Property.Assume(value % 2 == 0);
             Assert.Equal(0, value % 2);
         }, Settings(20));
     }

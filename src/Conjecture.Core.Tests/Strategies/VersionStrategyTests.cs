@@ -36,7 +36,7 @@ public class VersionStrategyTests
     public async Task Versions_Shrinks_Toward_Zero_Components()
     {
         var strategy = Strategy.Versions();
-        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, Database = false };
+        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, UseDatabase = false };
         Version zero = new(0, 0, 0, 0);
 
         var result = await TestRunner.Run(settings, data =>

@@ -26,7 +26,7 @@ public class NumericAwareShrinkPassBenchmarks
         {
             MaxExamples = 200,
             Seed = 1UL,
-            Database = false,
+            UseDatabase = false,
         };
     }
 

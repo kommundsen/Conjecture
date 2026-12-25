@@ -16,12 +16,12 @@ internal sealed class CON110Analyzer : DiagnosticAnalyzer
 {
     internal static readonly DiagnosticDescriptor Rule = new(
         id: "CON110",
-        title: "Async [Property] method contains no await",
-        messageFormat: "[Property] method '{0}' is declared async but contains no await; remove 'async' or add an awaited call",
+        title: "Async [PropertyTest] method contains no await",
+        messageFormat: "[PropertyTest] method '{0}' is declared async but contains no await; remove 'async' or add an awaited call",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
-        description: "An async [Property] method with no await expression adds unnecessary overhead and may indicate a missing await.");
+        description: "An async [PropertyTest] method with no await expression adds unnecessary overhead and may indicate a missing await.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create(Rule);
@@ -37,7 +37,7 @@ internal sealed class CON110Analyzer : DiagnosticAnalyzer
     {
         var method = (MethodDeclarationSyntax)context.Node;
 
-        if (!PropertyAttributeHelper.HasPropertyAttribute(method, context.SemanticModel))
+        if (!PropertyTestHelper.HasPropertyTestAttribute(method, context.SemanticModel))
         {
             return;
         }

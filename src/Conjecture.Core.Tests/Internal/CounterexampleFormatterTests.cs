@@ -48,7 +48,7 @@ public class CounterexampleFormatterTests
 
         var result = CounterexampleFormatter.Format(parameters, seed: 0xDEADBEEFUL);
 
-        Assert.Contains("Reproduce with: [Property(Seed = 0xDEADBEEF)]", result);
+        Assert.Contains("Reproduce with: [PropertyTest(Seed = 0xDEADBEEF)]", result);
     }
 
     [Fact]

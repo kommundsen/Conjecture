@@ -2,20 +2,20 @@
 
 Conjecture includes a Roslyn incremental source generator (bundled in `Conjecture.Core`) that derives `IStrategyProvider<T>` implementations from your types at compile time. No additional packages needed.
 
-## Mark a type with `[Arbitrary]`
+## Mark a type with `[GenerateStrategy]`
 
 ```csharp
 using Conjecture;
 
-[Arbitrary]
+[GenerateStrategy]
 public partial record Person(string Name, int Age);
 ```
 
-The generator emits a `PersonArbitrary` class that implements `IStrategyProvider<Person>`:
+The generator emits a `PersonStrategyProvider` class that implements `IStrategyProvider<Person>`:
 
 ```csharp
 // Auto-generated
-public sealed class PersonArbitrary : IStrategyProvider<Person>
+public sealed class PersonStrategyProvider : IStrategyProvider<Person>
 {
     public Strategy<Person> Create() =>
         Strategy.Compose<Person>(ctx =>
@@ -30,8 +30,8 @@ public sealed class PersonArbitrary : IStrategyProvider<Person>
 ## Use it in tests
 
 ```csharp
-[Property]
-public bool People_have_names([From<PersonArbitrary>] Person person)
+[PropertyTest]
+public bool People_have_names([From<PersonStrategyProvider>] Person person)
 {
     return person.Name is not null;
 }
@@ -41,34 +41,34 @@ public bool People_have_names([From<PersonArbitrary>] Person person)
 
 - The type must be `partial` (the generator emits companion code alongside it)
 - Must have at least one accessible constructor
-- All constructor parameter types must have auto-resolvable strategies: primitives, strings, collections, enums, or other `[Arbitrary]` types
+- All constructor parameter types must have auto-resolvable strategies: primitives, strings, collections, enums, or other `[GenerateStrategy]` types
 
 ## Nested types
 
-`[Arbitrary]` types can reference each other — the generator resolves them automatically:
+`[GenerateStrategy]` types can reference each other — the generator resolves them automatically:
 
 ```csharp
-[Arbitrary]
+[GenerateStrategy]
 public partial record Address(string Street, string City, int ZipCode);
 
-[Arbitrary]
+[GenerateStrategy]
 public partial record Customer(string Name, Address ShippingAddress);
 ```
 
-When generating `Customer`, the generator uses `AddressArbitrary` to produce the `ShippingAddress` parameter.
+When generating `Customer`, the generator uses `AddressStrategyProvider` to produce the `ShippingAddress` parameter.
 
 ## Classes and structs
 
 Works with records, classes, and structs — any type with a constructor:
 
 ```csharp
-[Arbitrary]
+[GenerateStrategy]
 public partial class Order
 {
     public Order(int id, string product, int quantity) { /* ... */ }
 }
 
-[Arbitrary]
+[GenerateStrategy]
 public partial struct Point
 {
     public Point(double x, double y) { /* ... */ }
@@ -85,7 +85,7 @@ public partial struct Point
 | Nullable value types | `int?`, `double?`, etc. |
 | Enums | Any `enum` type |
 | Collections | `List<T>`, `IReadOnlyList<T>` (with supported element type) |
-| Nested `[Arbitrary]` | Other types marked with `[Arbitrary]` |
+| Nested `[GenerateStrategy]` | Other types marked with `[GenerateStrategy]` |
 
 ## Generator diagnostics
 
@@ -100,4 +100,4 @@ public partial struct Point
 - [How to use Strategy.For&lt;T&gt;()](use-generate-for.md) — overrides, constraint attributes, recursive types
 - [Reference: Strategy.For&lt;T&gt;()](../reference/generate-for.md) — attribute table, primitive mapping, diagnostics
 - [Reference: Analyzers](../reference/analyzers.md) — runtime analyzer rules (CON100–CON111, CJ0050)
-- [Reference: Attributes](../reference/attributes.md) — `[Arbitrary]`, `[From<T>]` full reference
+- [Reference: Attributes](../reference/attributes.md) — `[GenerateStrategy]`, `[From<T>]` full reference

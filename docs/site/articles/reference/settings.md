@@ -6,7 +6,7 @@
 
 Settings are resolved in this order (most specific wins):
 
-1. `[Property]` attribute — per-test overrides
+1. `[PropertyTest]` attribute — per-test overrides
 2. `[assembly: ConjectureSettings]` — assembly-level defaults
 3. Built-in defaults — `ConjectureSettings` record defaults
 
@@ -16,30 +16,30 @@ Settings are resolved in this order (most specific wins):
 |---|---|---|---|
 | `MaxExamples` | `int` | `100` | Number of generated examples per test. Must be > 0. |
 | `Seed` | `ulong?` | `null` | Fixed PRNG seed for reproducibility. `null` = random. On the attributes, leave it out for a random seed. |
-| `Database` | `bool` | `true` | Persist and replay failing examples across runs. |
+| `UseDatabase` | `bool` | `true` | Persist and replay failing examples across runs. |
 | `DatabasePath` | `string` | `".conjecture/examples/"` | Directory for the example database. |
-| `Deadline` | `TimeSpan?` | `null` | Per-example timeout. `null` = no deadline. On the attributes, use `DeadlineMs` (int milliseconds; `0` = no deadline). |
+| `Deadline` | `TimeSpan?` | `null` | Per-example timeout. `null` = no deadline. On the attributes, use `DeadlineMilliseconds` (int milliseconds; `0` = no deadline). |
 | `MaxUnsatisfiedRatio` | `int` | `200` | How many examples may be rejected for each one that is tested, before Conjecture stops the test. Must be ≥ 0. |
-| `Targeting` | `bool` | `true` | Enable or disable the targeted testing phase (hill climbing after generation). |
+| `UseTargeting` | `bool` | `true` | Enable or disable the targeted testing phase (hill climbing after generation). |
 | `TargetingProportion` | `double` | `0.5` | Fraction of `MaxExamples` reserved for targeting. Must be in `[0.0, 1.0)`. |
 | `Logger` | `ILogger` | `NullLogger.Instance` | Structured logging sink. Adapters auto-wire framework output. |
-| `ExportReproductionOnFailure` | `bool` | `false` | Write the shrunk counterexample byte buffer to a file on failure. |
-| `ReproductionOutputPath` | `string` | `".conjecture/repros/"` | Directory for exported repro files. Used when `ExportReproductionOnFailure = true`. |
+| `ExportReproduction` | `bool` | `false` | Write the shrunk counterexample byte buffer to a file on failure. |
+| `ReproductionPath` | `string` | `".conjecture/repros/"` | Directory for exported repro files. Used when `ExportReproduction = true`. |
 
-## `[Property]` attribute properties
+## `[PropertyTest]` attribute properties
 
-`[Property]` has these properties. `[assembly: ConjectureSettings]` has them too, plus `DatabasePath` and `MaxUnsatisfiedRatio`. The defaults apply when neither attribute sets a value:
+`[PropertyTest]` has these properties. `[assembly: ConjectureSettings]` has them too, plus `DatabasePath` and `MaxUnsatisfiedRatio`. The defaults apply when neither attribute sets a value:
 
 | Property | Type | Default | Notes |
 |---|---|---|---|
 | `MaxExamples` | `int` | `100` | |
 | `Seed` | `ulong` | not set | Not set = random seed |
-| `Database` | `bool` | `true` | |
-| `DeadlineMs` | `int` | `0` | `0` = no deadline |
-| `Targeting` | `bool` | `true` | |
+| `UseDatabase` | `bool` | `true` | |
+| `DeadlineMilliseconds` | `int` | `0` | `0` = no deadline |
+| `UseTargeting` | `bool` | `true` | |
 | `TargetingProportion` | `double` | `0.5` | |
-| `ExportReproductionOnFailure` | `bool` | `false` | |
-| `ReproductionOutputPath` | `string` | `".conjecture/repros/"` | |
+| `ExportReproduction` | `bool` | `false` | |
+| `ReproductionPath` | `string` | `".conjecture/repros/"` | |
 
 ## Assembly-level defaults
 
@@ -49,10 +49,10 @@ Apply settings to all tests in an assembly:
 // In any .cs file in your test project:
 using Conjecture;
 
-[assembly: ConjectureSettings(MaxExamples = 500, Database = false)]
+[assembly: ConjectureSettings(MaxExamples = 500, UseDatabase = false)]
 ```
 
-A value on `[Property]` always wins, even when it equals the default. `Property.ForAll` doesn't use the assembly settings: pass a `ConjectureSettings` instead.
+A value on `[PropertyTest]` always wins, even when it equals the default. `Property.ForAll` doesn't use the assembly settings: pass a `ConjectureSettings` instead.
 
 ## Programmatic settings
 
@@ -60,7 +60,7 @@ The `ConjectureSettings` record is immutable and supports `with` expressions:
 
 ```csharp
 ConjectureSettings defaults = new();
-ConjectureSettings ci = defaults with { MaxExamples = 1000, Database = false };
+ConjectureSettings ci = defaults with { MaxExamples = 1000, UseDatabase = false };
 ConjectureSettings debug = defaults with { Seed = 42UL, Deadline = TimeSpan.FromSeconds(30) };
 ```
 
@@ -69,20 +69,20 @@ ConjectureSettings debug = defaults with { Seed = 42UL, Deadline = TimeSpan.From
 ### CI — more examples, no database
 
 ```csharp
-[assembly: ConjectureSettings(MaxExamples = 1000, Database = false)]
+[assembly: ConjectureSettings(MaxExamples = 1000, UseDatabase = false)]
 ```
 
 ### Debugging — reproduce a specific failure
 
 ```csharp
-[Property(Seed = 0xDEADBEEF12345678)]
+[PropertyTest(Seed = 0xDEADBEEF12345678)]
 public bool Debugging_this_test(int value) => ...;
 ```
 
 ### Per-example deadline — catch performance regressions
 
 ```csharp
-[Property(DeadlineMs = 1000)]
+[PropertyTest(DeadlineMilliseconds = 1000)]
 public bool Sort_is_fast(List<int> items)
 {
     MySort.Sort(items);
@@ -90,7 +90,7 @@ public bool Sort_is_fast(List<int> items)
 }
 ```
 
-### Relaxed filtering — heavy `Assume.That` usage
+### Relaxed filtering — heavy `Property.Assume` usage
 
 ```csharp
 [assembly: ConjectureSettings(MaxExamples = 500, MaxUnsatisfiedRatio = 500)]

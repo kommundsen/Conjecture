@@ -31,7 +31,7 @@ public class ShrinkQualityTests
         Assert.Equal(42UL, result.Counterexample![0].Value);
     }
 
-    [Property]
+    [PropertyTest]
     [Sample(1UL)]
     [Sample(7UL)]
     [Sample(42UL)]

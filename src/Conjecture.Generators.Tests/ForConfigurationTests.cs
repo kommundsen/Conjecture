@@ -157,9 +157,9 @@ public sealed class ForConfigurationTests
     [Fact]
     public void Generator_Record_EmitsCreateWithOverridesMethod()
     {
-        var text = GetGeneratedArbitraryText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Customer, decimal Total);",
-            "OrderArbitrary.g.cs");
+        var text = GetGeneratedProviderText(
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record Order(int Id, string Customer, decimal Total);",
+            "OrderStrategyProvider.g.cs");
 
         Assert.Contains("CreateWithOverrides", text);
     }
@@ -167,9 +167,9 @@ public sealed class ForConfigurationTests
     [Fact]
     public void Generator_Record_CreateWithOverridesAcceptsForConfigurationParameter()
     {
-        var text = GetGeneratedArbitraryText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Customer);",
-            "OrderArbitrary.g.cs");
+        var text = GetGeneratedProviderText(
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record Order(int Id, string Customer);",
+            "OrderStrategyProvider.g.cs");
 
         Assert.Contains("ForConfiguration<", text);
         Assert.Contains("Order>", text);
@@ -178,9 +178,9 @@ public sealed class ForConfigurationTests
     [Fact]
     public void Generator_Record_CreateWithOverridesCallsTryGetForEachProperty()
     {
-        var text = GetGeneratedArbitraryText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Order(int Id, string Customer);",
-            "OrderArbitrary.g.cs");
+        var text = GetGeneratedProviderText(
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record Order(int Id, string Customer);",
+            "OrderStrategyProvider.g.cs");
 
         Assert.Contains("TryGet", text);
         Assert.Contains("\"Id\"", text);
@@ -193,7 +193,7 @@ public sealed class ForConfigurationTests
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial record Order(int Id, string Customer, decimal Total);
+            [GenerateStrategy] public partial record Order(int Id, string Customer, decimal Total);
             """;
         (_, var output, _) = RunGenerator(source);
 
@@ -205,7 +205,7 @@ public sealed class ForConfigurationTests
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
-    private static string GetGeneratedArbitraryText(string source, string fileName)
+    private static string GetGeneratedProviderText(string source, string fileName)
     {
         (var trees, _, _) = RunGenerator(source);
         var tree = trees.FirstOrDefault(
@@ -224,7 +224,7 @@ public sealed class ForConfigurationTests
             [
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.GenerateStrategyAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,

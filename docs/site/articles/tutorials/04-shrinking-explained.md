@@ -36,7 +36,7 @@ This means shrinking is **universal** — it works for any type, any strategy, w
 ### Numbers Shrink Toward Zero
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Ints_are_small(int value) => Math.Abs(value) < 100;
 ```
 
@@ -45,7 +45,7 @@ Counterexample: `100` (or `-100`) — the smallest absolute value that violates 
 ### Strings Shrink Toward Short and Simple
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Strings_are_short(string value) => value.Length < 5;
 ```
 
@@ -54,7 +54,7 @@ Counterexample: `"     "` (5 spaces) or similar — shortest string that violate
 ### Collections Shrink by Removing Elements
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Lists_are_sorted(List<int> items)
 {
     for (int i = 1; i < items.Count; i++)

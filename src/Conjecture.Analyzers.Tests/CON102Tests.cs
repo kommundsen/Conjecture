@@ -9,15 +9,15 @@ namespace Conjecture.Analyzers.Tests;
 
 public sealed class CON102Tests
 {
-    // Stub types — no external assembly required for [Property]
+    // Stub types — no external assembly required for [PropertyTest]
     private const string Preamble = """
         using System;
         using System.Threading.Tasks;
-        [AttributeUsage(AttributeTargets.Method)] class PropertyAttribute : Attribute {}
+        [AttributeUsage(AttributeTargets.Method)] class PropertyTestAttribute : Attribute {}
 
         """;
 
-    // --- Any blocking call inside [Property] → CON102 ---
+    // --- Any blocking call inside [PropertyTest] → CON102 ---
 
     [Theory]
     [InlineData("{ {|CON102:Task.Delay(0).GetAwaiter().GetResult()|}; }")]
@@ -27,7 +27,7 @@ public sealed class CON102Tests
     {
         await VerifyAnalyzerAsync(Preamble + $$"""
             class Tests {
-                [Property]
+                [PropertyTest]
                 public void Foo(int x) {{body}}
             }
             """);
@@ -42,14 +42,14 @@ public sealed class CON102Tests
         await VerifyAnalyzerAsync(
             Preamble + $$"""
             class Tests {
-                [Property]
+                [PropertyTest]
                 public void Foo(int x) {{body}}
             }
             """,
             new DiagnosticResult("CON102", DiagnosticSeverity.Info).WithLocation(0));
     }
 
-    // --- Same patterns outside [Property] → no diagnostic ---
+    // --- Same patterns outside [PropertyTest] → no diagnostic ---
 
     [Theory]
     [InlineData("{ Task.Delay(0).GetAwaiter().GetResult(); }")]
@@ -80,13 +80,13 @@ public sealed class CON102Tests
     {
         var source = Preamble + $$"""
             class Tests {
-                [Property]
+                [PropertyTest]
                 public void Foo(int x) {{body}}
             }
             """;
         var fixedSource = Preamble + $$"""
             class Tests {
-                [Property]
+                [PropertyTest]
                 public async Task Foo(int x) {{fixedBody}}
             }
             """;

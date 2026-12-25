@@ -214,7 +214,7 @@ The shrink target is `new Version(0, 0, 0, 0)` — when a property fails, the sh
 
 A negative value for any `max*` argument throws `ArgumentOutOfRangeException`.
 
-Resolves via [`Strategy.For<T>()`](generate-for.md) for `Version`, so `[Property]` parameters typed as `System.Version` work without an explicit factory call.
+Resolves via [`Strategy.For<T>()`](generate-for.md) for `Version`, so `[PropertyTest]` parameters typed as `System.Version` work without an explicit factory call.
 
 For the string-shaped counterpart (e.g. `"1.2.3"`), see [`Strategy.VersionStrings()`](string-strategies.md).
 

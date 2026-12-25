@@ -10,7 +10,7 @@ Conjecture's time strategies let you reproduce these conditions deterministicall
 ```csharp
 using Conjecture;
 
-[Property]
+[PropertyTest]
 public bool DailyJob_FiresExactlyOnce(int x)
 {
     TimeZoneInfo zone = Strategy.TimeZone(preferDst: true).Sample();
@@ -27,7 +27,7 @@ public bool DailyJob_FiresExactlyOnce(int x)
 `.NearDstTransition(zone?)` constrains values to within ±1 hour of a real DST transition in `zone` — the window where ambiguous and invalid local times occur:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool LocalTimeConversion_Roundtrips(int x)
 {
     TimeZoneInfo zone = Strategy.TimeZone(preferDst: true).Sample();
@@ -46,7 +46,7 @@ If `zone` is `null`, each value uses a random zone with daylight saving time. Th
 `Strategy.IanaTimeZoneIds()` picks from about 20 zones that exist on Windows, Linux and macOS, so a seed gives the same zone everywhere:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool ZoneConversion_WorksAcrossPlatforms(int x)
 {
     string ianaId = Strategy.IanaTimeZoneIds().Sample();

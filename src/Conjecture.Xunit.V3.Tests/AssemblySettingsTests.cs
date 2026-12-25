@@ -37,7 +37,7 @@ public class AssemblySettingsTests
         var methodInfo = typeof(Fixture).GetMethod(methodName)!;
         XunitTestMethod method = new(testClass, methodInfo, []);
         var cases = await new PropertyTestCaseDiscoverer()
-            .Discover(null!, method, methodInfo.GetCustomAttribute<PropertyAttribute>()!);
+            .Discover(null!, method, methodInfo.GetCustomAttribute<PropertyTestAttribute>()!);
         using CancellationTokenSource cancellation = new();
         Fixture.Examples.Value = [];
 
@@ -64,13 +64,13 @@ public class AssemblySettingsTests
     {
         internal static AsyncLocal<List<int>> Examples { get; } = new();
 
-        [Property(Database = false, Targeting = false)]
+        [PropertyTest(UseDatabase = false, UseTargeting = false)]
         public void NotSet(int x)
         {
             Examples.Value!.Add(x);
         }
 
-        [Property(MaxExamples = 100, Database = false, Targeting = false)]
+        [PropertyTest(MaxExamples = 100, UseDatabase = false, UseTargeting = false)]
         public void SetToDefault(int x)
         {
             Examples.Value!.Add(x);

@@ -10,7 +10,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Conjecture.Generators;
 
-/// <summary>Incremental source generator that emits an AOT-safe <c>ConjectureStrategyRegistry.g.cs</c> for <c>[Property]</c> methods whose parameter types have a known <c>IStrategyProvider&lt;T&gt;</c>.</summary>
+/// <summary>Incremental source generator that emits an AOT-safe <c>ConjectureStrategyRegistry.g.cs</c> for <c>[PropertyTest]</c> methods whose parameter types have a known <c>IStrategyProvider&lt;T&gt;</c>.</summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class PropertyStrategyRegistryGenerator : IIncrementalGenerator
 {
@@ -84,7 +84,7 @@ public sealed class PropertyStrategyRegistryGenerator : IIncrementalGenerator
             foreach (var attr in attrList.Attributes)
             {
                 var name = attr.Name.ToString();
-                if (name == "Property" || name == "PropertyAttribute")
+                if (name is "PropertyTest" or "PropertyTestAttribute")
                 {
                     return true;
                 }
@@ -119,7 +119,7 @@ public sealed class PropertyStrategyRegistryGenerator : IIncrementalGenerator
 
                 if (markerInterface is null)
                 {
-                    if (attrType.Name == "PropertyAttribute")
+                    if (attrType.Name == "PropertyTestAttribute")
                     {
                         return ctx.SemanticModel.GetDeclaredSymbol(method) as IMethodSymbol;
                     }

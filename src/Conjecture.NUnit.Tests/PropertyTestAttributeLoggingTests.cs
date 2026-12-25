@@ -11,16 +11,16 @@ using NUnit.Framework;
 namespace Conjecture.NUnit.Tests;
 
 /// <summary>
-/// Verifies that [Property] auto-wires TestContext.Out to ILogger.
+/// Verifies that [PropertyTest] auto-wires TestContext.Out to ILogger.
 /// </summary>
 [TestFixture]
-public class PropertyAttributeLoggingTests
+public class PropertyTestAttributeLoggingTests
 {
     /// <summary>
-    /// Integration test: [Property] on an NUnit test must not crash and should
+    /// Integration test: [PropertyTest] on an NUnit test must not crash and should
     /// route Conjecture logs to TestContext.Out.
     /// </summary>
-    [Property(MaxExamples = 5, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 5, Seed = 1UL)]
 #pragma warning disable IDE0060
     public void Property_WithTestContextOut_PassesWithoutException(int x)
     {

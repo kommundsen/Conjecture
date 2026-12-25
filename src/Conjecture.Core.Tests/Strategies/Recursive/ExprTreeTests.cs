@@ -74,7 +74,7 @@ public class ExprTreeTests
             maxDepth);
     }
 
-    [Property]
+    [PropertyTest]
     [Sample(0)]
     [Sample(1)]
     [Sample(5)]

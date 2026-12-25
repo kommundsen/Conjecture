@@ -8,9 +8,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Conjecture.Analyzers;
 
-internal static class PropertyAttributeHelper
+internal static class PropertyTestHelper
 {
-    internal static bool HasPropertyAttribute(MethodDeclarationSyntax method, SemanticModel model)
+    internal static bool HasPropertyTestAttribute(MethodDeclarationSyntax method, SemanticModel model)
     {
         var markerInterface =
             model.Compilation.GetTypeByMetadataName("Conjecture.IPropertyTest");
@@ -33,14 +33,14 @@ internal static class PropertyAttributeHelper
                         }
                     }
                 }
-                else if (attrType?.Name == "PropertyAttribute")
+                else if (attrType?.Name == "PropertyTestAttribute")
                 {
                     return true;
                 }
 
                 // Fallback: match by name when the type is not fully resolvable
                 var name = attr.Name.ToString();
-                if (name is "Property" or "PropertyAttribute")
+                if (name is "PropertyTest" or "PropertyTestAttribute")
                 {
                     return true;
                 }
@@ -50,12 +50,12 @@ internal static class PropertyAttributeHelper
         return false;
     }
 
-    internal static bool HasMSTestPropertyAttribute(MethodDeclarationSyntax method, SemanticModel model)
+    internal static bool HasMSTestPropertyTestAttribute(MethodDeclarationSyntax method, SemanticModel model)
     {
         return method.AttributeLists
             .SelectMany(static list => list.Attributes)
             .Select(attr => model.GetSymbolInfo(attr).Symbol?.ContainingType)
-            .Any(static type => type is { Name: "PropertyAttribute", BaseType.Name: "TestMethodAttribute" });
+            .Any(static type => type is { Name: "PropertyTestAttribute", BaseType.Name: "TestMethodAttribute" });
     }
 
     internal static bool HasFromAttribute(ParameterSyntax parameter, SemanticModel model)
@@ -83,12 +83,12 @@ internal static class PropertyAttributeHelper
         return false;
     }
 
-    internal static bool HasArbitraryAttribute(ITypeSymbol typeSymbol)
+    internal static bool HasGenerateStrategyAttribute(ITypeSymbol typeSymbol)
     {
         foreach (var attr in typeSymbol.GetAttributes())
         {
             var attrClass = attr.AttributeClass;
-            if (attrClass?.Name is "ArbitraryAttribute" or "Arbitrary" &&
+            if (attrClass?.Name is "GenerateStrategyAttribute" &&
                 attrClass.ContainingNamespace?.ToDisplayString() == "Conjecture")
             {
                 return true;

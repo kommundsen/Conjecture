@@ -17,7 +17,7 @@ namespace Conjecture;
 /// <summary>Marks a method as a Conjecture property-based test (MSTest).</summary>
 /// <inheritdoc/>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
-public sealed class PropertyAttribute(
+public sealed class PropertyTestAttribute(
     [CallerFilePath] string sourceFile = "",
     [CallerLineNumber] int sourceLine = -1) : TestMethodAttribute(sourceFile, sourceLine), IPropertyTest, IReproductionExport
 {
@@ -38,24 +38,24 @@ public sealed class PropertyAttribute(
     }
 
     /// <summary>Whether to use the example database. Defaults to <see langword="true"/>.</summary>
-    public bool Database
+    public bool UseDatabase
     {
-        get => Overrides.Database ?? true;
-        set => Overrides.Database = value;
+        get => Overrides.UseDatabase ?? true;
+        set => Overrides.UseDatabase = value;
     }
 
     /// <summary>Deadline for each example in milliseconds. 0 means no deadline.</summary>
-    public int DeadlineMs
+    public int DeadlineMilliseconds
     {
-        get => Overrides.DeadlineMs ?? 0;
-        set => Overrides.DeadlineMs = value;
+        get => Overrides.DeadlineMilliseconds ?? 0;
+        set => Overrides.DeadlineMilliseconds = value;
     }
 
     /// <summary>Whether to run a targeting phase after generation. Defaults to <see langword="true"/>.</summary>
-    public bool Targeting
+    public bool UseTargeting
     {
-        get => Overrides.Targeting ?? true;
-        set => Overrides.Targeting = value;
+        get => Overrides.UseTargeting ?? true;
+        set => Overrides.UseTargeting = value;
     }
 
     /// <summary>Fraction of MaxExamples budget allocated to the targeting phase. Defaults to 0.5.</summary>
@@ -66,17 +66,17 @@ public sealed class PropertyAttribute(
     }
 
     /// <summary>Whether to export a reproduction file on test failure. Defaults to <see langword="false"/>.</summary>
-    public bool ExportReproductionOnFailure
+    public bool ExportReproduction
     {
-        get => Overrides.ExportReproductionOnFailure ?? false;
-        set => Overrides.ExportReproductionOnFailure = value;
+        get => Overrides.ExportReproduction ?? false;
+        set => Overrides.ExportReproduction = value;
     }
 
     /// <summary>Output path for exported reproduction files. Defaults to <c>.conjecture/repros/</c>.</summary>
-    public string ReproductionOutputPath
+    public string ReproductionPath
     {
-        get => Overrides.ReproductionOutputPath ?? ".conjecture/repros/";
-        set => Overrides.ReproductionOutputPath = value;
+        get => Overrides.ReproductionPath ?? ".conjecture/repros/";
+        set => Overrides.ReproductionPath = value;
     }
 
     /// <inheritdoc/>
@@ -148,7 +148,7 @@ public sealed class PropertyAttribute(
             return [new TestResult { Outcome = UnitTestOutcome.Passed }];
         }
 
-        if (settings.ExportReproductionOnFailure && result.Counterexample is not null)
+        if (settings.ExportReproduction && result.Counterexample is not null)
         {
             try
             {
@@ -166,7 +166,7 @@ public sealed class PropertyAttribute(
                     result.ShrinkCount,
                     Conjecture.Internal.TestFramework.MSTest,
                     DateTimeOffset.UtcNow);
-                ReproFileBuilder.WriteToFile(reproContext, settings.ReproductionOutputPath);
+                ReproFileBuilder.WriteToFile(reproContext, settings.ReproductionPath);
             }
             catch (Exception)
             {

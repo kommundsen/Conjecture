@@ -10,15 +10,15 @@ namespace Conjecture.Analyzers.Tests;
 public sealed class CON109Tests
 {
     // Stub types so tests don't need external assembly references.
-    // IStrategyProvider and From<T> are stubbed; [Arbitrary] is imported from Conjecture.Core.
+    // IStrategyProvider and From<T> are stubbed; [GenerateStrategy] is imported from Conjecture.Core.
     private const string Preamble = """
         using System;
         using Conjecture;
-        [AttributeUsage(AttributeTargets.Method)] class PropertyAttribute : Attribute {}
+        [AttributeUsage(AttributeTargets.Method)] class PropertyTestAttribute : Attribute {}
 
         """;
 
-    // --- [Property] parameter of custom type with no strategy → CON109 ---
+    // --- [PropertyTest] parameter of custom type with no strategy → CON109 ---
 
     [Theory]
     [InlineData(
@@ -35,13 +35,13 @@ public sealed class CON109Tests
         await VerifyAsync(Preamble + $$"""
             {{typeDecl}}
             class Tests {
-                [Property]
+                [PropertyTest]
                 public bool Foo({{param}}) => true;
             }
             """);
     }
 
-    // --- Strategies resolved via [From<T>] or [Arbitrary] → no diagnostic ---
+    // --- Strategies resolved via [From<T>] or [GenerateStrategy] → no diagnostic ---
 
     [Fact]
     public async Task PropertyParam_WithFromAttribute_NoCon109()
@@ -50,19 +50,19 @@ public sealed class CON109Tests
             struct MyPoint { public int X; public int Y; }
             class MyPointStrategy : IStrategyProvider { }
             class Tests {
-                [Property]
+                [PropertyTest]
                 public bool Foo([From<MyPointStrategy>] MyPoint p) => true;
             }
             """);
     }
 
     [Fact]
-    public async Task PropertyParam_TypeWithArbitraryAttribute_NoCon109()
+    public async Task PropertyParam_TypeWithGenerateStrategyAttribute_NoCon109()
     {
         await VerifyAsync(Preamble + """
-            [Arbitrary] class Person { }
+            [GenerateStrategy] class Person { }
             class Tests {
-                [Property]
+                [PropertyTest]
                 public bool Foo(Person p) => true;
             }
             """);
@@ -80,13 +80,13 @@ public sealed class CON109Tests
     {
         await VerifyAsync(Preamble + $$"""
             class Tests {
-                [Property]
+                [PropertyTest]
                 public bool Foo({{param}}) => {{body}};
             }
             """);
     }
 
-    // --- Methods without [Property] → no diagnostic ---
+    // --- Methods without [PropertyTest] → no diagnostic ---
 
     [Fact]
     public async Task NonPropertyMethod_CustomStructParam_NoCon109()
@@ -108,7 +108,7 @@ public sealed class CON109Tests
             Preamble + """
             struct MyPoint { public int X; public int Y; }
             class Tests {
-                [Property]
+                [PropertyTest]
                 public bool Foo(MyPoint {|#0:p|}) => true;
             }
             """,
@@ -122,7 +122,7 @@ public sealed class CON109Tests
             Preamble + """
             struct MyPoint { public int X; public int Y; }
             class Tests {
-                [Property]
+                [PropertyTest]
                 public bool Foo(MyPoint {|#0:p|}) => true;
             }
             """,

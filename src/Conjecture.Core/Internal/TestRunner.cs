@@ -50,7 +50,7 @@ internal static class TestRunner
         ExampleDatabase db,
         string testIdHash)
     {
-        var useDb = settings.Database && settings.Seed is null;
+        var useDb = settings.UseDatabase && settings.Seed is null;
 
         if (useDb)
         {
@@ -110,7 +110,7 @@ internal static class TestRunner
         var totalAttempts = 0;
         var unsatisfiedWarnLogged = false;
         var generationSw = Stopwatch.StartNew();
-        var generationBudget = settings.Targeting
+        var generationBudget = settings.UseTargeting
             ? Math.Max(1, (int)(settings.MaxExamples * (1.0 - settings.TargetingProportion)))
             : settings.MaxExamples;
         var maxAttempts = settings.MaxExamples * 200;
@@ -135,7 +135,7 @@ internal static class TestRunner
 
                 totalAttempts++;
                 var data = ConjectureData.ForGeneration(rng.Split());
-                Target.CurrentData.Value = data;
+                CurrentExample.Data.Value = data;
                 exampleSw.Restart();
                 try
                 {
@@ -222,7 +222,7 @@ internal static class TestRunner
                 }
                 finally
                 {
-                    Target.CurrentData.Value = null;
+                    CurrentExample.Data.Value = null;
                     data.Freeze();
                 }
             }
@@ -242,7 +242,7 @@ internal static class TestRunner
             }
 
             // Targeting phase: round-robin HillClimber across labels, one step per label per cycle.
-            if (settings.Targeting && bestPerLabel.Count > 0)
+            if (settings.UseTargeting && bestPerLabel.Count > 0)
             {
                 var targetingActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest.Targeting");
 
@@ -382,7 +382,7 @@ internal static class TestRunner
         IReadOnlyList<IRNode> nodes, Func<ConjectureData, Task> test)
     {
         var data = ConjectureData.ForRecord(nodes);
-        Target.CurrentData.Value = data;
+        CurrentExample.Data.Value = data;
         try
         {
             await test(data);
@@ -402,7 +402,7 @@ internal static class TestRunner
         }
         finally
         {
-            Target.CurrentData.Value = null;
+            CurrentExample.Data.Value = null;
             data.Freeze();
         }
     }

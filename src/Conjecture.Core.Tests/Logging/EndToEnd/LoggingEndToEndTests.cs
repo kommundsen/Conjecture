@@ -58,11 +58,11 @@ public class LoggingEndToEndTests
             Logger = logger,
             MaxExamples = 20,
             Seed = 1UL,
-            Targeting = true,
+            UseTargeting = true,
             TargetingProportion = 0.5,
         };
 
-        await TestRunner.Run(settings, data => Target.Maximize((double)data.NextInteger(0, 100)));
+        await TestRunner.Run(settings, data => Property.Maximize((double)data.NextInteger(0, 100)));
 
         Assert.Contains(logger.Entries, e => e.Level == LogLevel.Information && e.EventId.Id == 4);
         Assert.Contains(logger.Entries, e => e.Level == LogLevel.Information && e.EventId.Id == 5);

@@ -8,38 +8,38 @@ using Xunit;
 
 namespace Conjecture.Xunit.V3.Tests;
 
-public class PropertyAttributeSettingsTests
+public class PropertyTestAttributeSettingsTests
 {
     [Fact]
     public void Database_DefaultsToTrue()
     {
-        PropertyAttribute attr = new();
+        PropertyTestAttribute attr = new();
 
-        Assert.True(attr.Database);
+        Assert.True(attr.UseDatabase);
     }
 
     [Fact]
     public void Database_CanBeSetToFalse()
     {
-        PropertyAttribute attr = new() { Database = false };
+        PropertyTestAttribute attr = new() { UseDatabase = false };
 
-        Assert.False(attr.Database);
+        Assert.False(attr.UseDatabase);
     }
 
     [Fact]
     public void DeadlineMs_DefaultsZero()
     {
-        PropertyAttribute attr = new();
+        PropertyTestAttribute attr = new();
 
-        Assert.Equal(0, attr.DeadlineMs);
+        Assert.Equal(0, attr.DeadlineMilliseconds);
     }
 
     [Fact]
     public void DeadlineMs_CanBeSet()
     {
-        PropertyAttribute attr = new() { DeadlineMs = 500 };
+        PropertyTestAttribute attr = new() { DeadlineMilliseconds = 500 };
 
-        Assert.Equal(500, attr.DeadlineMs);
+        Assert.Equal(500, attr.DeadlineMilliseconds);
     }
 
     [Fact]

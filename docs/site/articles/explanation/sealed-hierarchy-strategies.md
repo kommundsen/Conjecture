@@ -18,21 +18,21 @@ When generating `Shape` values for property tests you want every subtype represe
 
 ## How the generator works
 
-When `[Arbitrary]` is applied to an abstract class, the generator switches to hierarchy mode:
+When `[GenerateStrategy]` is applied to an abstract class, the generator switches to hierarchy mode:
 
 1. It walks the entire compilation looking for concrete classes that inherit (directly or indirectly) from the base.
-2. For each concrete subtype decorated with `[Arbitrary]`, it collects the subtype's own generated `IStrategyProvider<T>`.
+2. For each concrete subtype decorated with `[GenerateStrategy]`, it collects the subtype's own generated `IStrategyProvider<T>`.
 3. It emits a provider for the base type that calls `Strategy.OneOf` over all the collected subtype strategies, casting each result up to the base type.
 
 The output for `Shape` / `Circle` / `Rectangle` looks like:
 
 ```csharp
-public sealed class ShapeArbitrary : IStrategyProvider<Shape>
+public sealed class ShapeStrategyProvider : IStrategyProvider<Shape>
 {
     public Strategy<Shape> Create() =>
         Strategy.OneOf(
-            new CircleArbitrary().Create().Select(static x => (Shape)x),
-            new RectangleArbitrary().Create().Select(static x => (Shape)x)
+            new CircleStrategyProvider().Create().Select(static x => (Shape)x),
+            new RectangleStrategyProvider().Create().Select(static x => (Shape)x)
         );
 }
 ```
@@ -47,13 +47,13 @@ This is intentional, not a limitation to work around. A hierarchy that spans ass
 
 If you control an external subtype assembly and want it included, move the subtype into the same project, or define a manual `IStrategyProvider<Base>` implementation that assembles the `OneOf` by hand.
 
-Concrete subtypes that exist in the compilation but lack `[Arbitrary]` trigger a **CON205** warning so you don't silently miss a case.
+Concrete subtypes that exist in the compilation but lack `[GenerateStrategy]` trigger a **CON205** warning so you don't silently miss a case.
 
 ## Relationship to C# 15 union types
 
 C# 15 is expected to introduce a first-class `union` keyword that eliminates the sealed-abstract-class boilerplate and gives the compiler direct knowledge of the case set. Conjecture tracks this in [issue #79](https://github.com/kommundsen/Conjecture/issues/79).
 
-The current `[Arbitrary]`-on-abstract-base pattern is designed to migrate cleanly: the generator already treats the abstract base as a discriminated union. When native unions land, the plan is to recognize the `union` syntax directly without requiring `[Arbitrary]` on each case — the decorated-abstract-class form will remain supported for backward compatibility.
+The current `[GenerateStrategy]`-on-abstract-base pattern is designed to migrate cleanly: the generator already treats the abstract base as a discriminated union. When native unions land, the plan is to recognize the `union` syntax directly without requiring `[GenerateStrategy]` on each case — the decorated-abstract-class form will remain supported for backward compatibility.
 
 ## Further reading
 

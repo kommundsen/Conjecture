@@ -14,12 +14,12 @@ namespace Conjecture.Core.Tests;
 /// Tests that TestCaseHelper wires ExampleDatabase and TestIdHasher into TestRunner.
 /// Drives: TestCaseHelper.ComputeTestId(MethodInfo).
 /// </summary>
-public sealed class PropertyAttributeDatabaseTests : IDisposable
+public sealed class PropertyTestAttributeDatabaseTests : IDisposable
 {
     private readonly string tempDir;
     private readonly ExampleDatabase db;
 
-    public PropertyAttributeDatabaseTests()
+    public PropertyTestAttributeDatabaseTests()
     {
         tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         Directory.CreateDirectory(tempDir);
@@ -41,7 +41,7 @@ public sealed class PropertyAttributeDatabaseTests : IDisposable
     [Fact]
     public void FailingTest_Database_BufferSavedToDatabase()
     {
-        ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var testId = "db-test-failing";
 
         TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);
@@ -52,7 +52,7 @@ public sealed class PropertyAttributeDatabaseTests : IDisposable
     [Fact]
     public void FailingTest_SecondRun_ReplaysStoredBuffer()
     {
-        ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var testId = "db-test-replay";
         var replayInvoked = false;
 
@@ -76,7 +76,7 @@ public sealed class PropertyAttributeDatabaseTests : IDisposable
     [Fact]
     public void PassingTest_AfterStoredFailure_ClearsBuffer()
     {
-        ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var testId = "db-test-clear";
 
         // Pre-save a buffer as if a previous failure occurred
@@ -91,7 +91,7 @@ public sealed class PropertyAttributeDatabaseTests : IDisposable
     [Fact]
     public void ComputeTestId_ReturnsNonEmptyString()
     {
-        var method = typeof(PropertyAttributeDatabaseTests)
+        var method = typeof(PropertyTestAttributeDatabaseTests)
             .GetMethod(nameof(ComputeTestId_ReturnsNonEmptyString))!;
 
         var testId = TestCaseHelper.ComputeTestId(method);
@@ -102,7 +102,7 @@ public sealed class PropertyAttributeDatabaseTests : IDisposable
     [Fact]
     public void ComputeTestId_SameMethod_SameHash()
     {
-        var method = typeof(PropertyAttributeDatabaseTests)
+        var method = typeof(PropertyTestAttributeDatabaseTests)
             .GetMethod(nameof(ComputeTestId_SameMethod_SameHash))!;
 
         var id1 = TestCaseHelper.ComputeTestId(method);
@@ -114,9 +114,9 @@ public sealed class PropertyAttributeDatabaseTests : IDisposable
     [Fact]
     public void ComputeTestId_DifferentMethods_DifferentHashes()
     {
-        var method1 = typeof(PropertyAttributeDatabaseTests)
+        var method1 = typeof(PropertyTestAttributeDatabaseTests)
             .GetMethod(nameof(ComputeTestId_SameMethod_SameHash))!;
-        var method2 = typeof(PropertyAttributeDatabaseTests)
+        var method2 = typeof(PropertyTestAttributeDatabaseTests)
             .GetMethod(nameof(ComputeTestId_DifferentMethods_DifferentHashes))!;
 
         var id1 = TestCaseHelper.ComputeTestId(method1);

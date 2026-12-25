@@ -374,10 +374,10 @@ public static partial class Strategy
     /// <summary>Returns a strategy that generates random <see cref="Rune"/> values in [<paramref name="min"/>, <paramref name="max"/>], excluding surrogates.</summary>
     public static Strategy<Rune> Runes(Rune min, Rune max) => new RuneStrategy(min, max);
 
-    /// <summary>Returns a strategy for <typeparamref name="T"/> using its registered <see cref="IStrategyProvider{T}"/>. The type must be decorated with <c>[Arbitrary]</c>.</summary>
+    /// <summary>Returns a strategy for <typeparamref name="T"/> using its registered <see cref="IStrategyProvider{T}"/>. The type must be decorated with <c>[GenerateStrategy]</c>.</summary>
     public static Strategy<T> For<T>() => StrategyRegistry.Resolve<T>();
 
-    /// <summary>Returns a strategy for <typeparamref name="T"/> with property overrides applied via <paramref name="configure"/>. The type must be decorated with <c>[Arbitrary]</c>.</summary>
+    /// <summary>Returns a strategy for <typeparamref name="T"/> with property overrides applied via <paramref name="configure"/>. The type must be decorated with <c>[GenerateStrategy]</c>.</summary>
     public static Strategy<T> For<T>(Action<ForConfiguration<T>> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);

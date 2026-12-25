@@ -15,8 +15,8 @@ internal static class ExternalProviderLibrary
         using System;
         using Conjecture;
         namespace Acme;
-        [Arbitrary]
-        public sealed class TimeProviderArbitrary : IStrategyProvider<TimeProvider>
+        [GenerateStrategy]
+        public sealed class TimeProviderStrategyProvider : IStrategyProvider<TimeProvider>
         {
             public Strategy<TimeProvider> Create() { return Strategy.Just(TimeProvider.System); }
         }
@@ -32,7 +32,7 @@ internal static class ExternalProviderLibrary
             [
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
-                MetadataReference.CreateFromFile(typeof(ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(GenerateStrategyAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         using MemoryStream stream = new();

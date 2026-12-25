@@ -14,7 +14,7 @@ using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Conjecture;
 
-[Property]
+[PropertyTest]
 public bool UserInputPattern_DoesNotBacktrackCatastrophically()
 {
     string input = Strategy.ReDoSHunter(@"(a+)+$", maxMatchMs: 50).Sample();
@@ -96,7 +96,7 @@ Pass a compiled `Regex` instance to share the same options:
 [GeneratedRegex(@"^([a-zA-Z0-9_]+\.)*[a-zA-Z0-9_]+$")]
 private static partial Regex HostnamePattern();
 
-[Property]
+[PropertyTest]
 public bool HostnamePattern_IsNotVulnerableToReDoS()
 {
     string input = Strategy.ReDoSHunter(HostnamePattern(), maxMatchMs: 25).Sample();

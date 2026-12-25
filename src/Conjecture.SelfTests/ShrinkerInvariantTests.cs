@@ -30,10 +30,10 @@ public class ShrinkerInvariantTests
         }
     }
 
-    [Property]
+    [PropertyTest]
     public async Task Idempotent_ReshrinkingFullyShrunkResult_MakesNoProgress()
     {
-        ConjectureSettings settings = new() { Seed = 42ul, MaxExamples = 20, Database = false };
+        ConjectureSettings settings = new() { Seed = 42ul, MaxExamples = 20, UseDatabase = false };
 
         var result = await TestRunner.Run(settings, FailIfOver10);
 
@@ -46,10 +46,10 @@ public class ShrinkerInvariantTests
         Assert.Equal(0, additionalShrinks);
     }
 
-    [Property]
+    [PropertyTest]
     public async Task PreservesFailure_ShrunkCounterexample_StillInteresting()
     {
-        ConjectureSettings settings = new() { Seed = 1ul, MaxExamples = 20, Database = false };
+        ConjectureSettings settings = new() { Seed = 1ul, MaxExamples = 20, UseDatabase = false };
 
         var result = await TestRunner.Run(settings, FailIfOver5);
 
@@ -57,10 +57,10 @@ public class ShrinkerInvariantTests
         Assert.Equal(Status.Interesting, SelfTestHelpers.Replay(result.Counterexample!, FailIfOver5));
     }
 
-    [Property]
+    [PropertyTest]
     public async Task Reduces_ShrunkCounterexample_IsLexicographicallyLeqOriginal()
     {
-        ConjectureSettings settings = new() { Seed = 99ul, MaxExamples = 20, Database = false };
+        ConjectureSettings settings = new() { Seed = 99ul, MaxExamples = 20, UseDatabase = false };
 
         var result = await TestRunner.Run(settings, data =>
         {
@@ -77,10 +77,10 @@ public class ShrinkerInvariantTests
             "Shrunk counterexample must be lexicographically <= the original failing example.");
     }
 
-    [Property]
+    [PropertyTest]
     public async Task BoundsRespected_ShrunkNodes_AllWithinStrategyBounds()
     {
-        ConjectureSettings settings = new() { Seed = 7ul, MaxExamples = 20, Database = false };
+        ConjectureSettings settings = new() { Seed = 7ul, MaxExamples = 20, UseDatabase = false };
 
         var result = await TestRunner.Run(settings, data =>
         {

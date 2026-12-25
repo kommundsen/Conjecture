@@ -12,11 +12,11 @@ public sealed class CON107Tests
     // Stub types so tests don't need external assembly references
     private const string Preamble = """
         using System;
-        [AttributeUsage(AttributeTargets.Method)] class PropertyAttribute : Attribute {}
+        [AttributeUsage(AttributeTargets.Method)] class PropertyTestAttribute : Attribute {}
 
         """;
 
-    // --- Any non-deterministic call inside [Property] → CON107 ---
+    // --- Any non-deterministic call inside [PropertyTest] → CON107 ---
 
     [Theory]
     [InlineData("Guid g = {|CON107:Guid.NewGuid()|};")]
@@ -32,13 +32,13 @@ public sealed class CON107Tests
     {
         await VerifyAsync(Preamble + $$"""
             class Tests {
-                [Property]
+                [PropertyTest]
                 public void Foo() { {{statement}} }
             }
             """);
     }
 
-    // --- Same calls outside [Property] → no diagnostic ---
+    // --- Same calls outside [PropertyTest] → no diagnostic ---
 
     [Fact]
     public async Task NonDeterministicCalls_OutsidePropertyMethod_NoCon107()
@@ -56,14 +56,14 @@ public sealed class CON107Tests
             """);
     }
 
-    // --- [Property] method with no non-deterministic calls → no diagnostic ---
+    // --- [PropertyTest] method with no non-deterministic calls → no diagnostic ---
 
     [Fact]
     public async Task PropertyMethod_WithNonDeterministicCalls_NoCon107()
     {
         await VerifyAsync(Preamble + """
             class Tests {
-                [Property]
+                [PropertyTest]
                 public void Foo(int x) { int y = x + 1; }
             }
             """);
@@ -77,7 +77,7 @@ public sealed class CON107Tests
         await VerifyAsync(
             Preamble + """
             class Tests {
-                [Property]
+                [PropertyTest]
                 public void Foo() { Guid g = {|#0:Guid.NewGuid()|}; }
             }
             """,

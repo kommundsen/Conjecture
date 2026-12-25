@@ -6,10 +6,10 @@ This guide maps Python Hypothesis concepts to their Conjecture equivalents. If y
 
 | Hypothesis (Python) | Conjecture (.NET) | Notes |
 |---|---|---|
-| `@given(...)` | `[Property]` attribute | Attribute-driven; strategy resolved from parameter types |
+| `@given(...)` | `[PropertyTest]` attribute | Attribute-driven; strategy resolved from parameter types |
 | `@example(1, "foo")` | `[Sample(1, "foo")]` | Explicit cases run before generated ones |
-| `@settings(max_examples=500)` | `[Property(MaxExamples = 500)]` | Attribute properties or `ConjectureSettings` record |
-| `assume(x > 0)` | `Assume.That(x > 0)` | Skips the example |
+| `@settings(max_examples=500)` | `[PropertyTest(MaxExamples = 500)]` | Attribute properties or `ConjectureSettings` record |
+| `assume(x > 0)` | `Property.Assume(x > 0)` | Skips the example |
 | `note(message)` | *Not yet implemented* | |
 
 ## Strategies
@@ -34,7 +34,7 @@ This guide maps Python Hypothesis concepts to their Conjecture equivalents. If y
 | `st.frozensets(st.integers())` | `Strategy.Sets(Strategy.Integers<int>())` | Returns `Strategy<IReadOnlySet<T>>` |
 | `st.dictionaries(st.text(), st.integers())` | `Strategy.Dictionaries(Strategy.Strings(), Strategy.Integers<int>())` | Returns `Strategy<IReadOnlyDictionary<TKey, TValue>>` |
 | `st.one_of(st_a, st_b)` | `Strategy.OneOf(stratA, stratB)` | |
-| `st.builds(MyClass, ...)` | `[Arbitrary]` source generator | Compile-time code generation; see [Source Generators](how-to/use-source-generators.md) |
+| `st.builds(MyClass, ...)` | `[GenerateStrategy]` source generator | Compile-time code generation; see [Source Generators](how-to/use-source-generators.md) |
 
 ## Combinators
 
@@ -78,11 +78,11 @@ var personStrategy = Strategy.Compose<Person>(ctx =>
 
 ## Settings
 
-| Hypothesis `settings(...)` | `ConjectureSettings` / `[Property]` | Default |
+| Hypothesis `settings(...)` | `ConjectureSettings` / `[PropertyTest]` | Default |
 |---|---|---|
 | `max_examples=100` | `MaxExamples = 100` | 100 |
-| `database=...` | `Database = true` | `true` |
-| `deadline=timedelta(ms=200)` | `DeadlineMs = 200` | no deadline |
+| `database=...` | `UseDatabase = true` | `true` |
+| `deadline=timedelta(ms=200)` | `DeadlineMilliseconds = 200` | no deadline |
 | — | `Seed = 42UL` | random |
 | — | `MaxUnsatisfiedRatio = 200` | 200 |
 | — | `DatabasePath = ".conjecture/examples/"` | `.conjecture/examples/` |
@@ -112,10 +112,10 @@ Python Hypothesis uses `settings.register_profile()`. In Conjecture, use the ass
 
 1. **Shrinking is byte-level.** Like Hypothesis, Conjecture uses a byte-stream engine — shrinking operates on the underlying byte buffer, not on the generated values directly. You never write shrink functions.
 
-2. **Strategies are resolved from types.** In Hypothesis you must pass strategies to `@given()`. In Conjecture, `[Property]` auto-resolves strategies for `int`, `string`, `List<T>`, etc. Use `[From<T>]` only when you need a custom strategy.
+2. **Strategies are resolved from types.** In Hypothesis you must pass strategies to `@given()`. In Conjecture, `[PropertyTest]` auto-resolves strategies for `int`, `string`, `List<T>`, etc. Use `[From<T>]` only when you need a custom strategy.
 
 3. **LINQ instead of `.map`/`.filter`/`.flatmap`.** Conjecture uses C# LINQ conventions, enabling query syntax (`from ... in ... select ...`).
 
-4. **Source generator instead of `st.builds()`.** Mark your type with `[Arbitrary]` and the source generator creates an `IStrategyProvider<T>` at compile time.
+4. **Source generator instead of `st.builds()`.** Mark your type with `[GenerateStrategy]` and the source generator creates an `IStrategyProvider<T>` at compile time.
 
-5. **No profiles.** Use `[assembly: ConjectureSettings(...)]` for assembly-wide defaults and `[Property(MaxExamples = ...)]` for per-test overrides.
+5. **No profiles.** Use `[assembly: ConjectureSettings(...)]` for assembly-wide defaults and `[PropertyTest(MaxExamples = ...)]` for per-test overrides.

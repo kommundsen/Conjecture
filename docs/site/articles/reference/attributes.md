@@ -1,6 +1,6 @@
 # Attributes reference
 
-## `[Property]`
+## `[PropertyTest]`
 
 Marks a test method as a property-based test. Replaces `[Fact]`, `[Test]`, or `[TestMethod]` depending on the framework.
 
@@ -11,19 +11,19 @@ Marks a test method as a property-based test. Replaces `[Fact]`, `[Test]`, or `[
 MSTest rejects test methods that return a value, so use `void`, `Task` or `ValueTask` there.
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Addition_is_commutative(int a, int b) => a + b == b + a;
 
-[Property]
+[PropertyTest]
 public void Reverse_preserves_length(List<int> xs)
 {
     Assert.Equal(xs.Count, xs.AsEnumerable().Reverse().Count());
 }
 
-[Property]
+[PropertyTest]
 public async Task<bool> Api_returns_200(int id)
 {
-    Assume.That(id > 0);
+    Property.Assume(id > 0);
     var response = await _client.GetAsync($"/items/{id}");
     return response.IsSuccessStatusCode;
 }
@@ -35,18 +35,18 @@ public async Task<bool> Api_returns_200(int id)
 |---|---|---|---|
 | `MaxExamples` | `int` | `100` | Number of examples to generate |
 | `Seed` | `ulong` | not set | Pins the seed. Not set = random |
-| `Database` | `bool` | `true` | Persist and replay failures |
-| `DeadlineMs` | `int` | `0` | `0` = no deadline; otherwise per-example timeout in ms |
-| `Targeting` | `bool` | `true` | Enable hill-climbing phase |
+| `UseDatabase` | `bool` | `true` | Persist and replay failures |
+| `DeadlineMilliseconds` | `int` | `0` | `0` = no deadline; otherwise per-example timeout in ms |
+| `UseTargeting` | `bool` | `true` | Enable hill-climbing phase |
 | `TargetingProportion` | `double` | `0.5` | Fraction of examples spent on targeting |
-| `ExportReproductionOnFailure` | `bool` | `false` | Write shrunk counterexample to file on failure |
-| `ReproductionOutputPath` | `string` | `".conjecture/repros/"` | Output directory for repro files |
+| `ExportReproduction` | `bool` | `false` | Write shrunk counterexample to file on failure |
+| `ReproductionPath` | `string` | `".conjecture/repros/"` | Output directory for repro files |
 
 ## `[From<TProvider>]`
 
 Specifies a custom `IStrategyProvider<T>` for a parameter.
 
-**Valid targets:** `[Property]` method parameters.
+**Valid targets:** `[PropertyTest]` method parameters.
 
 ```csharp
 public sealed class PositiveInts : IStrategyProvider<int>
@@ -54,7 +54,7 @@ public sealed class PositiveInts : IStrategyProvider<int>
     public Strategy<int> Create() => Strategy.Integers<int>(1, int.MaxValue);
 }
 
-[Property]
+[PropertyTest]
 public bool Positive_ints_are_positive([From<PositiveInts>] int value) => value > 0;
 ```
 
@@ -64,10 +64,10 @@ public bool Positive_ints_are_positive([From<PositiveInts>] int value) => value 
 
 Specifies a static factory method on the test class that returns a `Strategy<T>` for a parameter.
 
-**Valid targets:** `[Property]` method parameters.
+**Valid targets:** `[PropertyTest]` method parameters.
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Orders_have_items([FromMethod(nameof(CreateOrderStrategy))] Order order)
 {
     return order.Items.Count > 0;
@@ -85,16 +85,16 @@ The factory method must be `static`, return `Strategy<T>` where `T` matches the 
 
 Provides explicit test cases that run before generated examples.
 
-**Valid targets:** `[Property]` methods. Can be applied multiple times.
+**Valid targets:** `[PropertyTest]` methods. Can be applied multiple times.
 
 ```csharp
-[Property]
+[PropertyTest]
 [Sample(0)]
 [Sample(int.MaxValue)]
 [Sample(int.MinValue + 1)]
 public bool Abs_is_non_negative(int value)
 {
-    Assume.That(value != int.MinValue);
+    Property.Assume(value != int.MinValue);
     return Math.Abs(value) >= 0;
 }
 ```
@@ -104,7 +104,7 @@ Multiple `[Sample]` attributes are run in declaration order before any generated
 `[Sample]` accepts `params object?[]` — pass one argument per parameter:
 
 ```csharp
-[Property]
+[PropertyTest]
 [Sample("hello", 5)]
 [Sample("", 0)]
 public bool String_length_matches(string s, int expected)
@@ -113,18 +113,18 @@ public bool String_length_matches(string s, int expected)
 }
 ```
 
-## `[Arbitrary]`
+## `[GenerateStrategy]`
 
 Marks a type for the source generator to derive an `IStrategyProvider<T>` implementation at compile time.
 
 **Valid targets:** Classes, structs, and records with accessible constructors.
 
 ```csharp
-[Arbitrary]
+[GenerateStrategy]
 public partial record Address(string Street, string City, int ZipCode);
 ```
 
-The source generator emits `AddressArbitrary : IStrategyProvider<Address>` alongside the type. The generated class is `internal sealed` and lives in the same namespace.
+The source generator emits `AddressStrategyProvider : IStrategyProvider<Address>` alongside the type. The generated class is `internal sealed` and lives in the same namespace.
 
 Requirements:
 - Type must be `partial`
@@ -135,7 +135,7 @@ See [How to use source generators](../how-to/use-source-generators.md) for full 
 
 ## Strategy.For&lt;T&gt;() constraint attributes
 
-Applied to constructor parameters or `init` properties of `[Arbitrary]` types to constrain what the source generator produces. See [Reference: Strategy.For&lt;T&gt;()](generate-for.md) for the full attribute reference.
+Applied to constructor parameters or `init` properties of `[GenerateStrategy]` types to constrain what the source generator produces. See [Reference: Strategy.For&lt;T&gt;()](generate-for.md) for the full attribute reference.
 
 | Attribute | Target | Effect |
 |---|---|---|
@@ -146,9 +146,9 @@ Applied to constructor parameters or `init` properties of `[Arbitrary]` types to
 
 ## `[assembly: ConjectureSettings]`
 
-Sets the defaults for every `[Property]` test in the assembly. A value on the test's own `[Property]` wins. See [Reference: Settings](settings.md) for all properties.
+Sets the defaults for every `[PropertyTest]` test in the assembly. A value on the test's own `[PropertyTest]` wins. See [Reference: Settings](settings.md) for all properties.
 
 ```csharp
 // In any .cs file in your test project:
-[assembly: ConjectureSettings(MaxExamples = 1000, Database = false)]
+[assembly: ConjectureSettings(MaxExamples = 1000, UseDatabase = false)]
 ```

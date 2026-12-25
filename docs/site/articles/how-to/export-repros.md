@@ -4,25 +4,25 @@ When a property test fails and is shrunk, Conjecture can write the minimal count
 
 ## Enable export
 
-Set `ExportReproductionOnFailure = true` in settings:
+Set `ExportReproduction = true` in settings:
 
 ```csharp
-[Property(ExportReproductionOnFailure = true)]
+[PropertyTest(ExportReproduction = true)]
 public bool My_property(int value) => value < 1000;
 ```
 
 Or at the assembly level to export all failures:
 
 ```csharp
-[assembly: ConjectureSettings(ExportReproductionOnFailure = true)]
+[assembly: ConjectureSettings(ExportReproduction = true)]
 ```
 
 ## Configure the output path
 
-By default, repros are written to `.conjecture/repros/`. Override with `ReproductionOutputPath`:
+By default, repros are written to `.conjecture/repros/`. Override with `ReproductionPath`:
 
 ```csharp
-[Property(ExportReproductionOnFailure = true, ReproductionOutputPath = "artifacts/repros/")]
+[PropertyTest(ExportReproduction = true, ReproductionPath = "artifacts/repros/")]
 public bool My_property(int value) => value < 1000;
 ```
 
@@ -30,8 +30,8 @@ Or assembly-wide:
 
 ```csharp
 [assembly: ConjectureSettings(
-    ExportReproductionOnFailure = true,
-    ReproductionOutputPath = "artifacts/repros/")]
+    ExportReproduction = true,
+    ReproductionPath = "artifacts/repros/")]
 ```
 
 ## Output format
@@ -46,7 +46,7 @@ artifacts/repros/
 The file contains a test that calls the property with the shrunk values. For the property above:
 
 ```csharp
-[Property(Seed = 0xDEADBEEF)]
+[PropertyTest(Seed = 0xDEADBEEF)]
 [Fact]
 public void Counterexample()
 {
@@ -75,5 +75,5 @@ In a GitHub Actions workflow:
 
 ## See also
 
-- [Reference: Settings](../reference/settings.md) — `ExportReproductionOnFailure`, `ReproductionOutputPath`
+- [Reference: Settings](../reference/settings.md) — `ExportReproduction`, `ReproductionPath`
 - [How to reproduce a failure](reproduce-a-failure.md) — pin a seed to replay a failure

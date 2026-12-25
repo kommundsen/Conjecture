@@ -14,46 +14,46 @@ public sealed class ReproFileExportTests
     // ── ConjectureSettings public defaults ───────────────────────────────
 
     [Fact]
-    public void ConjectureSettings_ExportReproductionOnFailure_DefaultIsFalse()
+    public void ConjectureSettings_ExportReproduction_DefaultIsFalse()
     {
         ConjectureSettings settings = new();
-        Assert.False(settings.ExportReproductionOnFailure);
+        Assert.False(settings.ExportReproduction);
     }
 
     [Fact]
-    public void ConjectureSettings_ReproductionOutputPath_DefaultIsConjecturePath()
+    public void ConjectureSettings_ReproductionPath_DefaultIsConjecturePath()
     {
         ConjectureSettings settings = new();
-        Assert.Equal(".conjecture/repros/", settings.ReproductionOutputPath);
+        Assert.Equal(".conjecture/repros/", settings.ReproductionPath);
     }
 
-    // ── PropertyAttribute (xUnit v3) public defaults ─────────────────────
+    // ── PropertyTestAttribute (xUnit v3) public defaults ─────────────────────
 
     [Fact]
-    public void PropertyAttribute_ExportReproductionOnFailure_DefaultIsFalse()
+    public void PropertyTestAttribute_ExportReproduction_DefaultIsFalse()
     {
-        PropertyAttribute attr = new();
-        Assert.False(attr.ExportReproductionOnFailure);
-    }
-
-    [Fact]
-    public void PropertyAttribute_ExportReproductionOnFailure_CanBeSetToTrue()
-    {
-        PropertyAttribute attr = new() { ExportReproductionOnFailure = true };
-        Assert.True(attr.ExportReproductionOnFailure);
+        PropertyTestAttribute attr = new();
+        Assert.False(attr.ExportReproduction);
     }
 
     [Fact]
-    public void PropertyAttribute_ReproductionOutputPath_DefaultIsConjecturePath()
+    public void PropertyTestAttribute_ExportReproduction_CanBeSetToTrue()
     {
-        PropertyAttribute attr = new();
-        Assert.Equal(".conjecture/repros/", attr.ReproductionOutputPath);
+        PropertyTestAttribute attr = new() { ExportReproduction = true };
+        Assert.True(attr.ExportReproduction);
     }
 
     [Fact]
-    public void PropertyAttribute_ReproductionOutputPath_CanBeCustomised()
+    public void PropertyTestAttribute_ReproductionPath_DefaultIsConjecturePath()
     {
-        PropertyAttribute attr = new() { ReproductionOutputPath = "/tmp/my-repros/" };
-        Assert.Equal("/tmp/my-repros/", attr.ReproductionOutputPath);
+        PropertyTestAttribute attr = new();
+        Assert.Equal(".conjecture/repros/", attr.ReproductionPath);
+    }
+
+    [Fact]
+    public void PropertyTestAttribute_ReproductionPath_CanBeCustomised()
+    {
+        PropertyTestAttribute attr = new() { ReproductionPath = "/tmp/my-repros/" };
+        Assert.Equal("/tmp/my-repros/", attr.ReproductionPath);
     }
 }

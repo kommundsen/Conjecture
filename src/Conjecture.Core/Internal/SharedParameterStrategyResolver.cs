@@ -21,7 +21,7 @@ internal static class SharedParameterStrategyResolver
     private static readonly MethodInfo GenerateBinaryIntegerOpenMethod =
         typeof(SharedParameterStrategyResolver)
             .GetMethod(nameof(GenerateBinaryInteger), BindingFlags.NonPublic | BindingFlags.Static)!;
-    private static readonly ConcurrentDictionary<Type, MethodInfo?> ArbitraryProviderCache = new();
+    private static readonly ConcurrentDictionary<Type, MethodInfo?> StrategyProviderCache = new();
     private static readonly ConcurrentDictionary<Type, MethodInfo?> BinaryIntegerCache = new();
 
     [RequiresUnreferencedCode("Accesses parameter type metadata via reflection; not trim-safe.")]
@@ -33,7 +33,7 @@ internal static class SharedParameterStrategyResolver
         {
             args[i] = TryGenerateFromAttribute(parameters[i], data)
                 ?? TryGenerateFromMethod(parameters[i], data)
-                ?? TryGenerateFromArbitraryProvider(parameters[i], data)
+                ?? TryGenerateFromStrategyProvider(parameters[i], data)
                 ?? GenerateValue(parameters[i].ParameterType, data);
         }
         return args;
@@ -123,7 +123,7 @@ internal static class SharedParameterStrategyResolver
 
     [RequiresUnreferencedCode("Scans loaded assemblies for provider types by name; not trim-safe.")]
     [RequiresDynamicCode("Calls MakeGenericMethod to construct typed generate helper.")]
-    private static object? TryGenerateFromArbitraryProvider(ParameterInfo parameter, ConjectureData data)
+    private static object? TryGenerateFromStrategyProvider(ParameterInfo parameter, ConjectureData data)
     {
         // Check the source-generated AOT-safe registry first.
         var registered = StrategyRegistry.GenerateParameter(parameter.ParameterType, data);
@@ -133,7 +133,7 @@ internal static class SharedParameterStrategyResolver
         }
 
         var paramType = parameter.ParameterType;
-        var drawMethod = ArbitraryProviderCache.GetOrAdd(paramType, FindArbitraryGenerateMethod);
+        var drawMethod = StrategyProviderCache.GetOrAdd(paramType, FindProviderGenerateMethod);
         if (drawMethod is null)
         {
             return null;
@@ -144,8 +144,8 @@ internal static class SharedParameterStrategyResolver
 
     [RequiresUnreferencedCode("Scans loaded assemblies for provider types by name; not trim-safe.")]
     [RequiresDynamicCode("Calls MakeGenericMethod to construct typed generate helper.")]
-    private static MethodInfo? FindArbitraryGenerateMethod(Type paramType) =>
-        ArbitraryProviderScanner.FindGenerateMethod(paramType, GenerateFromProviderOpenMethod);
+    private static MethodInfo? FindProviderGenerateMethod(Type paramType) =>
+        StrategyProviderScanner.FindGenerateMethod(paramType, GenerateFromProviderOpenMethod);
 
     // Keeps the exception type, because the runner tells a rejected example from a failed one by it.
     private static object? InvokeStatic(MethodInfo method, params object[] args)

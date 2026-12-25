@@ -5,35 +5,32 @@ using Conjecture;
 using Conjecture.Internal;
 
 using Microsoft.Extensions.Logging;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-using Xunit;
-using Xunit.v3;
-
-namespace Conjecture.Xunit.V3.Tests;
+namespace Conjecture.MSTest.Tests;
 
 /// <summary>
-/// Verifies that [Property] auto-wires ITestOutputHelper to ILogger when present in the ctor.
+/// Verifies that [PropertyTest] auto-wires Console.WriteLine to ILogger (captured by MSTest).
 /// </summary>
-public class PropertyAttributeLoggingTests(ITestOutputHelper output)
+[TestClass]
+public class PropertyTestAttributeLoggingTests
 {
     /// <summary>
-    /// Integration test: [Property] on a class with ITestOutputHelper ctor must not crash.
-    /// Verifies that PropertyTestCase correctly initializes TestOutputHelper and routes
-    /// Conjecture logs to ITestOutputHelper.
+    /// Integration test: [PropertyTest] on an MSTest class must not crash and should
+    /// route Conjecture logs to Console.WriteLine (captured by MSTest's CaptureTraceOutput).
     /// </summary>
-    [Property(MaxExamples = 5, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 5, Seed = 1UL)]
 #pragma warning disable IDE0060
-    public void Property_WithITestOutputHelper_PassesWithoutException(int x)
+    public void Property_WithConsoleWriteLine_PassesWithoutException(int x)
     {
     }
 #pragma warning restore IDE0060
 
     /// <summary>
-    /// Unit-level: TestOutputLogger writes GenerationCompleted to the writeLine action.
-    /// Proves the logging bridge works when wired via ITestOutputHelper.WriteLine.
+    /// Unit-level: TestOutputLogger writes GenerationCompleted to a writeLine action.
     /// </summary>
-    [Fact]
-    public async Task TestRunner_WithTestOutputLogger_LogsGenerationCompleted()
+    [TestMethod]
+    public async Task TestRunner_WithConsoleWriteLineLogger_LogsGenerationCompleted()
     {
         List<string> lines = [];
         var logger = TestOutputLogger.FromWriteLine(lines.Add);
@@ -43,16 +40,16 @@ public class PropertyAttributeLoggingTests(ITestOutputHelper output)
 
         foreach (var line in lines)
         {
-            output.WriteLine(line);
+            Console.WriteLine(line);
         }
 
-        Assert.Contains(lines, l => l.Contains("Generation complete"));
+        Assert.IsTrue(lines.Any(l => l.Contains("Generation complete")));
     }
 
     /// <summary>
     /// Unit-level: TestRunner with null writeLine (FromWriteLine(null)) does not throw.
     /// </summary>
-    [Fact]
+    [TestMethod]
     public async Task TestRunner_WithNullWriteLine_DoesNotThrow()
     {
         var logger = TestOutputLogger.FromWriteLine(null);

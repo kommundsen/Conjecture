@@ -3,33 +3,32 @@
 
 using NUnit.Framework;
 
-using ConjecturePropertyAttribute = Conjecture.PropertyAttribute;
 
 namespace Conjecture.NUnit.Tests;
 
 [TestFixture]
-public class NUnitPropertyAttributeTargetingTests
+public class NUnitPropertyTestAttributeTargetingTests
 {
     [Test]
     public void Targeting_Default_IsTrue()
     {
-        ConjecturePropertyAttribute attr = new();
+        PropertyTestAttribute attr = new();
 
-        Assert.That(attr.Targeting, Is.True);
+        Assert.That(attr.UseTargeting, Is.True);
     }
 
     [Test]
     public void Targeting_CanBeSetToFalse()
     {
-        ConjecturePropertyAttribute attr = new() { Targeting = false };
+        PropertyTestAttribute attr = new() { UseTargeting = false };
 
-        Assert.That(attr.Targeting, Is.False);
+        Assert.That(attr.UseTargeting, Is.False);
     }
 
     [Test]
     public void TargetingProportion_Default_IsPointFive()
     {
-        ConjecturePropertyAttribute attr = new();
+        PropertyTestAttribute attr = new();
 
         Assert.That(attr.TargetingProportion, Is.EqualTo(0.5));
     }
@@ -37,7 +36,7 @@ public class NUnitPropertyAttributeTargetingTests
     [Test]
     public void TargetingProportion_CanBeSet()
     {
-        ConjecturePropertyAttribute attr = new() { TargetingProportion = 0.25 };
+        PropertyTestAttribute attr = new() { TargetingProportion = 0.25 };
 
         Assert.That(attr.TargetingProportion, Is.EqualTo(0.25));
     }

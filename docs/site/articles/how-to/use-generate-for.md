@@ -1,11 +1,11 @@
 # How to use Strategy.For&lt;T&gt;()
 
-Use `Strategy.For<T>()` to get a `Strategy<T>` for any type decorated with `[Arbitrary]`. The source generator emits the strategy at compile time — no runtime reflection, no manual composition.
+Use `Strategy.For<T>()` to get a `Strategy<T>` for any type decorated with `[GenerateStrategy]`. The source generator emits the strategy at compile time — no runtime reflection, no manual composition.
 
 ## Prerequisites
 
 - Your type is a `partial` record, class, or struct with an accessible constructor
-- All constructor parameters have auto-resolvable strategies (primitives, strings, collections, enums, or other `[Arbitrary]` types)
+- All constructor parameters have auto-resolvable strategies (primitives, strings, collections, enums, or other `[GenerateStrategy]` types)
 
 See [How to use source generators](use-source-generators.md) for the full list of supported types.
 
@@ -16,7 +16,7 @@ See [How to use source generators](use-source-generators.md) for the full list o
 ```csharp
 using Conjecture;
 
-[Arbitrary]
+[GenerateStrategy]
 public partial record Order(Guid Id, string Customer, decimal Total, DateOnly PlacedOn);
 ```
 
@@ -25,7 +25,7 @@ public partial record Order(Guid Id, string Customer, decimal Total, DateOnly Pl
 # [xUnit v3](#tab/xunit-v3)
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Orders_always_have_a_customer(Order order)
 {
     Strategy<Order> orders = Strategy.For<Order>();
@@ -36,7 +36,7 @@ public bool Orders_always_have_a_customer(Order order)
 # [NUnit](#tab/nunit)
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Orders_always_have_a_customer(Order order)
 {
     Strategy<Order> orders = Strategy.For<Order>();
@@ -47,7 +47,7 @@ public bool Orders_always_have_a_customer(Order order)
 # [MSTest](#tab/mstest)
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Orders_always_have_a_customer(Order order)
 {
     Strategy<Order> orders = Strategy.For<Order>();
@@ -57,7 +57,7 @@ public bool Orders_always_have_a_customer(Order order)
 
 ***
 
-`Strategy.For<Order>()` resolves the registered strategy. Use `[From<OrderArbitrary>]` on a parameter to feed generated `Order` values directly into the test.
+`Strategy.For<Order>()` resolves the registered strategy. Use `[From<OrderStrategyProvider>]` on a parameter to feed generated `Order` values directly into the test.
 
 ## Override specific properties at the call site
 
@@ -80,7 +80,7 @@ Attach generation constraints directly on constructor parameters or properties. 
 ### Constrain a numeric range
 
 ```csharp
-[Arbitrary]
+[GenerateStrategy]
 public partial record Product(
     string Name,
     [StrategyRange(0.01, 9_999.99)] decimal Price,
@@ -92,7 +92,7 @@ public partial record Product(
 ### Constrain string length
 
 ```csharp
-[Arbitrary]
+[GenerateStrategy]
 public partial record Customer(
     [StrategyStringLength(1, 100)] string Name,
     [StrategyStringLength(5, 254)] string Email);
@@ -101,7 +101,7 @@ public partial record Customer(
 ### Constrain string format with a regex
 
 ```csharp
-[Arbitrary]
+[GenerateStrategy]
 public partial record UkPostcode(
     [StrategyRegex(@"^[A-Z]{1,2}\d[A-Z\d]? \d[ABD-HJLNP-UW-Z]{2}$")] string Value);
 ```
@@ -111,7 +111,7 @@ public partial record UkPostcode(
 For types that reference themselves, use `[StrategyMaxDepth]` to cap generation depth.
 
 ```csharp
-[Arbitrary]
+[GenerateStrategy]
 [StrategyMaxDepth(3)]
 public partial class TreeNode
 {
@@ -133,5 +133,5 @@ Without `[StrategyMaxDepth]` on a self-referential type, the generator emits a *
 
 - [Reference: Strategy.For&lt;T&gt;()](../reference/generate-for.md) — attribute table, primitive mapping, diagnostics
 - [Understanding Strategy.For&lt;T&gt;() source generation](../explanation/generate-for-source-generator.md) — why source generation and how the registry works
-- [How to use source generators](use-source-generators.md) — `[Arbitrary]` basics and supported types
+- [How to use source generators](use-source-generators.md) — `[GenerateStrategy]` basics and supported types
 - [How to generate sealed class hierarchies](use-sealed-hierarchy-strategies.md) — abstract base + subtypes pattern

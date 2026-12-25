@@ -39,28 +39,28 @@ public class SettingsResolverTests
         {
             MaxExamples = 7,
             Seed = 42,
-            Database = false,
+            UseDatabase = false,
             DatabasePath = "db/",
-            DeadlineMs = 250,
+            DeadlineMilliseconds = 250,
             MaxUnsatisfiedRatio = 11,
-            Targeting = false,
+            UseTargeting = false,
             TargetingProportion = 0.25,
-            ExportReproductionOnFailure = true,
-            ReproductionOutputPath = "repros/",
+            ExportReproduction = true,
+            ReproductionPath = "repros/",
         };
 
         ConjectureSettings expected = new()
         {
             MaxExamples = 7,
             Seed = 42,
-            Database = false,
+            UseDatabase = false,
             DatabasePath = "db/",
             Deadline = TimeSpan.FromMilliseconds(250),
             MaxUnsatisfiedRatio = 11,
-            Targeting = false,
+            UseTargeting = false,
             TargetingProportion = 0.25,
-            ExportReproductionOnFailure = true,
-            ReproductionOutputPath = "repros/",
+            ExportReproduction = true,
+            ReproductionPath = "repros/",
         };
         Assert.Equal(expected, Resolve(assemblyLevel, new()));
     }
@@ -68,12 +68,12 @@ public class SettingsResolverTests
     [Fact]
     public void Resolve_TestLevelSet_WinsOverAssemblyLevel()
     {
-        ConjectureSettingsAttribute assemblyLevel = new() { MaxExamples = 7, Targeting = false };
+        ConjectureSettingsAttribute assemblyLevel = new() { MaxExamples = 7, UseTargeting = false };
 
         var result = Resolve(assemblyLevel, new() { MaxExamples = 3 });
 
         Assert.Equal(3, result.MaxExamples);
-        Assert.False(result.Targeting);
+        Assert.False(result.UseTargeting);
     }
 
     [Fact]
@@ -83,11 +83,11 @@ public class SettingsResolverTests
         {
             MaxExamples = 7,
             Seed = 42,
-            Database = false,
-            DeadlineMs = 250,
+            UseDatabase = false,
+            DeadlineMilliseconds = 250,
         };
 
-        var result = Resolve(assemblyLevel, new() { MaxExamples = 100, Seed = 0, Database = true, DeadlineMs = 0 });
+        var result = Resolve(assemblyLevel, new() { MaxExamples = 100, Seed = 0, UseDatabase = true, DeadlineMilliseconds = 0 });
 
         Assert.Equal(new ConjectureSettings { Seed = 0 }, result);
     }

@@ -11,7 +11,7 @@ using NUnit.Framework;
 namespace Conjecture.NUnit.Tests;
 
 /// <summary>
-/// Tests that the NUnit [Property] adapter correctly wires CounterexampleFormatter,
+/// Tests that the NUnit [PropertyTest] adapter correctly wires CounterexampleFormatter,
 /// ExampleDatabase, and StackTraceTrimmer into failure messages and database round-trips.
 /// </summary>
 [TestFixture]
@@ -95,13 +95,13 @@ public sealed class NUnitReportingTests
 
         Assert.That(result.Passed, Is.False);
         var message = TestCaseHelper.BuildFailureMessage(result, parameters);
-        Assert.That(message, Does.Contain("Reproduce with: [Property(Seed = 0xDEADBEEF)]"));
+        Assert.That(message, Does.Contain("Reproduce with: [PropertyTest(Seed = 0xDEADBEEF)]"));
     }
 
     [Test]
     public async Task Database_FailingRun_BufferSavedToDatabase()
     {
-        ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var method = typeof(NUnitReportingTests)
             .GetMethod(nameof(Database_FailingRun_BufferSavedToDatabase))!;
         var testId = TestCaseHelper.ComputeTestId(method);
@@ -114,7 +114,7 @@ public sealed class NUnitReportingTests
     [Test]
     public async Task Database_SecondRun_ReplaysStoredBuffer()
     {
-        ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var method = typeof(NUnitReportingTests)
             .GetMethod(nameof(Database_SecondRun_ReplaysStoredBuffer))!;
         var testId = TestCaseHelper.ComputeTestId(method);

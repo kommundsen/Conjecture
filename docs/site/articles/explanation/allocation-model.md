@@ -4,7 +4,7 @@ Property-based testing works by running a property hundreds or thousands of time
 
 ## Why allocation matters more in property testing than in unit testing
 
-A unit test runs once. A few extra allocations per test are invisible. A property test runs 100 times by default (and arbitrarily more with `[Property(Iterations = ...)]`). At 100 iterations, a 100 B per-iteration surplus accumulates to 10 KB of extra allocation per property. At 10,000 iterations — the kind of run you do when hardening a critical invariant — that same surplus becomes 1 MB of allocation that the GC has to reclaim.
+A unit test runs once. A few extra allocations per test are invisible. A property test runs 100 times by default (and arbitrarily more with `[PropertyTest(Iterations = ...)]`). At 100 iterations, a 100 B per-iteration surplus accumulates to 10 KB of extra allocation per property. At 10,000 iterations — the kind of run you do when hardening a critical invariant — that same surplus becomes 1 MB of allocation that the GC has to reclaim.
 
 The practical effects:
 - **Throughput drops.** Each GC pause interrupts the iteration loop. More allocation means more pauses means slower test suites.

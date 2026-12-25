@@ -22,7 +22,7 @@ public sealed class ConstraintAttributeTests
             using System.ComponentModel.DataAnnotations;
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial record R([StrategyRange(0, 100)] int Count);
+            [GenerateStrategy] public partial record R([StrategyRange(0, 100)] int Count);
             """,
             "R.g.cs");
 
@@ -37,7 +37,7 @@ public sealed class ConstraintAttributeTests
             using System.ComponentModel.DataAnnotations;
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial record R([StrategyRange(0.01, 999.99)] decimal Total);
+            [GenerateStrategy] public partial record R([StrategyRange(0.01, 999.99)] decimal Total);
             """,
             "R.g.cs");
 
@@ -52,7 +52,7 @@ public sealed class ConstraintAttributeTests
             using System.ComponentModel.DataAnnotations;
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial record R([StringLength(50, MinimumLength = 1)] string Name);
+            [GenerateStrategy] public partial record R([StringLength(50, MinimumLength = 1)] string Name);
             """,
             "R.g.cs");
 
@@ -67,7 +67,7 @@ public sealed class ConstraintAttributeTests
             using System.ComponentModel.DataAnnotations;
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial record R([Required] string? Customer);
+            [GenerateStrategy] public partial record R([Required] string? Customer);
             """,
             "R.g.cs");
 
@@ -84,7 +84,7 @@ public sealed class ConstraintAttributeTests
             using System.ComponentModel.DataAnnotations;
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial record R([StrategyRange(0, 10)] [Range(5, 20)] int Score);
+            [GenerateStrategy] public partial record R([StrategyRange(0, 10)] [Range(5, 20)] int Score);
             """,
             "R.g.cs");
 
@@ -98,7 +98,7 @@ public sealed class ConstraintAttributeTests
             """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial record R(int Count);
+            [GenerateStrategy] public partial record R(int Count);
             """,
             "R.g.cs");
 
@@ -114,7 +114,7 @@ public sealed class ConstraintAttributeTests
             $"""
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial record R({parameter});
+            [GenerateStrategy] public partial record R({parameter});
             """);
 
         Assert.Empty(diagnostics);
@@ -145,14 +145,14 @@ public sealed class ConstraintAttributeTests
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.ComponentModel.DataAnnotations.dll")),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Text.RegularExpressions.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.GenerateStrategyAttribute).Assembly.Location),
                 .. extraReferences,
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
 
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new StrategyProviderGenerator());
         var result = driver.RunGenerators(inputCompilation).GetRunResult();
 
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);

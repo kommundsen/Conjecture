@@ -11,10 +11,10 @@ using Xunit;
 namespace Conjecture.Core.Tests;
 
 /// <summary>
-/// Tests that [Property] failure messages include formatted parameter values and the seed.
+/// Tests that [PropertyTest] failure messages include formatted parameter values and the seed.
 /// Drives: TestRunResult.Seed, TestCaseHelper.BuildFailureMessage.
 /// </summary>
-public class PropertyAttributeFailureMessageTests
+public class PropertyTestAttributeFailureMessageTests
 {
     // Dummy method used to get ParameterInfo for int parameter named "x".
 #pragma warning disable IDE0060
@@ -23,7 +23,7 @@ public class PropertyAttributeFailureMessageTests
 #pragma warning restore IDE0060
 
     private static ParameterInfo[] Params(string methodName) =>
-        typeof(PropertyAttributeFailureMessageTests)
+        typeof(PropertyTestAttributeFailureMessageTests)
             .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
 
@@ -86,7 +86,7 @@ public class PropertyAttributeFailureMessageTests
 
         Assert.False(result.Passed);
         var message = TestCaseHelper.BuildFailureMessage(result, parameters);
-        Assert.Contains("Reproduce with: [Property(Seed = 0xDEADBEEF)]", message);
+        Assert.Contains("Reproduce with: [PropertyTest(Seed = 0xDEADBEEF)]", message);
     }
 
     [Fact]

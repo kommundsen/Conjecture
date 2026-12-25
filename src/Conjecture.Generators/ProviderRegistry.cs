@@ -16,7 +16,7 @@ internal static class ProviderRegistry
 {
     /// <summary>
     /// Scans all assemblies in <paramref name="compilation"/> for types whose name ends with
-    /// <c>Arbitrary</c>, carry <c>[Arbitrary]</c>, and implement <c>IStrategyProvider&lt;T&gt;</c>.
+    /// <c>StrategyProvider</c>, carry <c>[GenerateStrategy]</c>, and implement <c>IStrategyProvider&lt;T&gt;</c>.
     /// Returns a dictionary keyed by the fully-qualified target type name.
     /// </summary>
     internal static ImmutableDictionary<string, string> Build(Compilation compilation)
@@ -52,12 +52,12 @@ internal static class ProviderRegistry
     {
         foreach (var type in ns.GetTypeMembers())
         {
-            if (!type.Name.EndsWith("Arbitrary", StringComparison.Ordinal))
+            if (!type.Name.EndsWith("StrategyProvider", StringComparison.Ordinal))
             {
                 continue;
             }
 
-            if (!SymbolHelpers.HasArbitraryAttribute(type))
+            if (!SymbolHelpers.HasGenerateStrategyAttribute(type))
             {
                 continue;
             }

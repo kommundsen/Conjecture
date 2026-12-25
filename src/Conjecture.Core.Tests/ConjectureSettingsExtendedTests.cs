@@ -11,7 +11,7 @@ public class ConjectureSettingsExtendedTests
     public void Database_Default_IsTrue()
     {
         var settings = new ConjectureSettings();
-        Assert.True(settings.Database);
+        Assert.True(settings.UseDatabase);
     }
 
     [Fact]
@@ -35,12 +35,12 @@ public class ConjectureSettingsExtendedTests
         Assert.Equal(".conjecture/examples/", settings.DatabasePath);
     }
 
-    [Property]
+    [PropertyTest]
     [Sample(-1)]
     [Sample(int.MinValue)]
     public void MaxUnsatisfiedRatio_NegativeValue_Throws(int value)
     {
-        Assume.That(value < 0);
+        Property.Assume(value < 0);
         Assert.Throws<ArgumentOutOfRangeException>(() => new ConjectureSettings { MaxUnsatisfiedRatio = value });
     }
 }

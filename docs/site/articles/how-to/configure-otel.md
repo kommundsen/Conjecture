@@ -108,6 +108,6 @@ GitHub Actions example:
 
 ## Test names in traces
 
-Every `[Property]` test puts its method and class name on the root `PropertyTest` span, in the tags `test.name` and `test.class.name`. Runs started with `Property.ForAll` don't have these tags.
+Every `[PropertyTest]` test puts its method and class name on the root `PropertyTest` span, in the tags `test.name` and `test.class.name`. Runs started with `Property.ForAll` don't have these tags.
 
 See the [telemetry reference](../reference/telemetry.md) for the full span and metric catalog.

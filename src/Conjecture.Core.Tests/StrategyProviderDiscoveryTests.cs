@@ -8,24 +8,24 @@ using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests;
 
-public class ArbitraryAutoDiscoveryTests
+public class StrategyProviderDiscoveryTests
 {
     // ─── Domain type ─────────────────────────────────────────────────────────
 
     public record Person(string Name, int Age);
 
-    // ─── Auto-discovered provider (carries [Arbitrary]) ──────────────────────
+    // ─── Auto-discovered provider (carries [GenerateStrategy]) ──────────────────────
 
-    [Arbitrary]
-    public sealed class PersonArbitrary : IStrategyProvider<Person>
+    [GenerateStrategy]
+    public sealed class PersonStrategyProvider : IStrategyProvider<Person>
     {
         public Strategy<Person> Create() =>
             Strategy.Strings().Zip(Strategy.Integers<int>(0, 120), (name, age) => new Person(name, age));
     }
 
-    // ─── Sentinel provider (no [Arbitrary]) used in precedence test ───────────
+    // ─── Sentinel provider (no [GenerateStrategy]) used in precedence test ───────────
 
-    public sealed class SentinelPersonArbitrary : IStrategyProvider<Person>
+    public sealed class SentinelPersonStrategyProvider : IStrategyProvider<Person>
     {
         public Strategy<Person> Create() =>
             Strategy.Integers<int>().Select(_ => new Person("SENTINEL", -999));
@@ -35,7 +35,7 @@ public class ArbitraryAutoDiscoveryTests
 
 #pragma warning disable IDE0060
     private static void PersonParam(Person p) { }
-    private static void FromSentinelPerson([From<SentinelPersonArbitrary>] Person p) { }
+    private static void FromSentinelPerson([From<SentinelPersonStrategyProvider>] Person p) { }
     private static void IntParam(int n) { }
 #pragma warning restore IDE0060
 
@@ -43,14 +43,14 @@ public class ArbitraryAutoDiscoveryTests
         ConjectureData.ForGeneration(new SplittableRandom(seed));
 
     private static ParameterInfo[] ParamsOf(string methodName) =>
-        typeof(ArbitraryAutoDiscoveryTests)
+        typeof(StrategyProviderDiscoveryTests)
             .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
 
     // ─── Auto-discovery ───────────────────────────────────────────────────────
 
     [Fact]
-    public void Resolve_PersonParam_WithArbitraryProvider_ReturnsPerson()
+    public void Resolve_PersonParam_WithProvider_ReturnsPerson()
     {
         var args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(PersonParam)), MakeData());
         Assert.IsType<Person>(args[0]);
@@ -82,7 +82,7 @@ public class ArbitraryAutoDiscoveryTests
     // ─── Unrelated types still fall through to type-switch ───────────────────
 
     [Fact]
-    public void Resolve_IntParam_NoArbitraryProvider_FallsThroughToTypeInference()
+    public void Resolve_IntParam_NoProvider_FallsThroughToTypeInference()
     {
         var args = SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(IntParam)), MakeData());
         Assert.IsType<int>(args[0]);

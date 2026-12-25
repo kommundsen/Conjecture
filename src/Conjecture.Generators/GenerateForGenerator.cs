@@ -11,7 +11,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Conjecture.Generators;
 
-/// <summary>Incremental source generator that emits <c>StrategyRegistration.g.cs</c> — a <c>[ModuleInitializer]</c> that registers <c>IStrategyProvider</c> factories for all <c>[Arbitrary]</c> types, enabling <c>Strategy.For&lt;T&gt;()</c>.</summary>
+/// <summary>Incremental source generator that emits <c>StrategyRegistration.g.cs</c> — a <c>[ModuleInitializer]</c> that registers <c>IStrategyProvider</c> factories for all <c>[GenerateStrategy]</c> types, enabling <c>Strategy.For&lt;T&gt;()</c>.</summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class GenerateForGenerator : IIncrementalGenerator
 {
@@ -25,7 +25,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
 
         var types = context.SyntaxProvider
             .ForAttributeWithMetadataName(
-                "Conjecture.ArbitraryAttribute",
+                "Conjecture.GenerateStrategyAttribute",
                 predicate: static (node, _) => node is TypeDeclarationSyntax,
                 transform: static (ctx, _) => (INamedTypeSymbol)ctx.TargetSymbol)
             .Where(static symbol => !symbol.IsAbstract && !ImplementsStrategyProvider(symbol));
@@ -62,7 +62,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
 
                     if (!hasError && model is not null)
                     {
-                        entries.Add((typeFqn, typeFqn + "ArbitraryFactory"));
+                        entries.Add((typeFqn, typeFqn + "StrategyProviderFactory"));
                         generatedModels.Add((model, typeFqn));
                     }
                 }
@@ -78,8 +78,8 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
 
             foreach ((var model, var _) in generatedModels)
             {
-                var arbitrarySource = EmitArbitraryWithOverrides(model);
-                ctx.AddSource(model.TypeName + "Arbitrary.g.cs", arbitrarySource);
+                var arbitrarySource = EmitProviderWithOverrides(model);
+                ctx.AddSource(model.TypeName + "StrategyProvider.g.cs", arbitrarySource);
             }
         });
     }
@@ -121,7 +121,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
 
             if (typeArg.IsAbstract)
             {
-                if (!HasArbitraryConcreteSubtype(typeArg, compilation))
+                if (!HasGenerateStrategyConcreteSubtype(typeArg, compilation))
                 {
                     ctx.ReportDiagnostic(Diagnostic.Create(DiagnosticDescriptors.Con311, location, typeName));
                 }
@@ -129,7 +129,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
                 return;
             }
 
-            if (!registry.ContainsKey(typeName) && !SymbolHelpers.HasArbitraryAttribute((INamedTypeSymbol)typeArg))
+            if (!registry.ContainsKey(typeName) && !SymbolHelpers.HasGenerateStrategyAttribute((INamedTypeSymbol)typeArg))
             {
                 ctx.ReportDiagnostic(Diagnostic.Create(DiagnosticDescriptors.Con312, location, typeName));
             }
@@ -198,9 +198,9 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
         return (typeArg, invocation.GetLocation(), compilation);
     }
 
-    private static bool HasArbitraryConcreteSubtype(ITypeSymbol abstractType, Compilation compilation)
+    private static bool HasGenerateStrategyConcreteSubtype(ITypeSymbol abstractType, Compilation compilation)
     {
-        if (SearchNamespaceForArbitrarySubtype(compilation.Assembly.GlobalNamespace, abstractType))
+        if (SearchNamespaceForGenerateStrategySubtype(compilation.Assembly.GlobalNamespace, abstractType))
         {
             return true;
         }
@@ -208,7 +208,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
         foreach (var reference in compilation.References)
         {
             if (compilation.GetAssemblyOrModuleSymbol(reference) is IAssemblySymbol referencedAssembly &&
-                SearchNamespaceForArbitrarySubtype(referencedAssembly.GlobalNamespace, abstractType))
+                SearchNamespaceForGenerateStrategySubtype(referencedAssembly.GlobalNamespace, abstractType))
             {
                 return true;
             }
@@ -217,16 +217,16 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
         return false;
     }
 
-    private static bool SearchNamespaceForArbitrarySubtype(INamespaceSymbol ns, ITypeSymbol abstractType)
+    private static bool SearchNamespaceForGenerateStrategySubtype(INamespaceSymbol ns, ITypeSymbol abstractType)
     {
         foreach (var type in ns.GetTypeMembers())
         {
-            if (!type.IsAbstract && InheritsFromClass(type, abstractType) && SymbolHelpers.HasArbitraryAttribute(type))
+            if (!type.IsAbstract && InheritsFromClass(type, abstractType) && SymbolHelpers.HasGenerateStrategyAttribute(type))
             {
                 return true;
             }
 
-            if (SearchTypeForArbitrarySubtype(type, abstractType))
+            if (SearchTypeForGenerateStrategySubtype(type, abstractType))
             {
                 return true;
             }
@@ -234,7 +234,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
 
         foreach (var subNs in ns.GetNamespaceMembers())
         {
-            if (SearchNamespaceForArbitrarySubtype(subNs, abstractType))
+            if (SearchNamespaceForGenerateStrategySubtype(subNs, abstractType))
             {
                 return true;
             }
@@ -243,16 +243,16 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
         return false;
     }
 
-    private static bool SearchTypeForArbitrarySubtype(INamedTypeSymbol containingType, ITypeSymbol abstractType)
+    private static bool SearchTypeForGenerateStrategySubtype(INamedTypeSymbol containingType, ITypeSymbol abstractType)
     {
         foreach (var nested in containingType.GetTypeMembers())
         {
-            if (!nested.IsAbstract && InheritsFromClass(nested, abstractType) && SymbolHelpers.HasArbitraryAttribute(nested))
+            if (!nested.IsAbstract && InheritsFromClass(nested, abstractType) && SymbolHelpers.HasGenerateStrategyAttribute(nested))
             {
                 return true;
             }
 
-            if (SearchTypeForArbitrarySubtype(nested, abstractType))
+            if (SearchTypeForGenerateStrategySubtype(nested, abstractType))
             {
                 return true;
             }
@@ -277,7 +277,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
         return false;
     }
 
-    private static string EmitArbitraryWithOverrides(TypeModel model)
+    private static string EmitProviderWithOverrides(TypeModel model)
     {
         StringBuilder sb = new();
         sb.AppendLine("// <auto-generated/>");
@@ -291,7 +291,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
         }
 
         var fqn = model.FullyQualifiedName;
-        var className = model.TypeName + "ArbitraryFactory";
+        var className = model.TypeName + "StrategyProviderFactory";
 
         sb.AppendLine("internal sealed class " + className + " : global::Conjecture.IStrategyProvider<" + fqn + ">");
         sb.AppendLine("{");

@@ -27,25 +27,25 @@ public class TargetingBenchmarks
         {
             Seed = 42UL,
             MaxExamples = 100,
-            Targeting = true,
+            UseTargeting = true,
             TargetingProportion = 0.5,
-            Database = false,
+            UseDatabase = false,
         };
         intStrategy = Strategy.Integers<int>(0, 1000);
     }
 
-    /// <summary>100-example run with one <c>Target.Maximize</c> call per example (single label).</summary>
+    /// <summary>100-example run with one <c>Property.Maximize</c> call per example (single label).</summary>
     [Benchmark]
     public async Task TargetedGeneration_SingleLabel()
     {
         await TestRunner.Run(settings, data =>
         {
             var n = intStrategy.Generate(data);
-            Target.Maximize(n);
+            Property.Maximize(n);
         });
     }
 
-    /// <summary>100-example run with three <c>Target.Maximize</c> calls per example (three labels, round-robin).</summary>
+    /// <summary>100-example run with three <c>Property.Maximize</c> calls per example (three labels, round-robin).</summary>
     [Benchmark]
     public async Task TargetedGeneration_MultiLabel()
     {
@@ -54,9 +54,9 @@ public class TargetingBenchmarks
             var a = intStrategy.Generate(data);
             var b = intStrategy.Generate(data);
             var c = intStrategy.Generate(data);
-            Target.Maximize(a, "a");
-            Target.Maximize(b, "b");
-            Target.Maximize(c, "c");
+            Property.Maximize(a, "a");
+            Property.Maximize(b, "b");
+            Property.Maximize(c, "c");
         });
     }
 }

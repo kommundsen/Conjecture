@@ -9,7 +9,7 @@ Database providers commonly transform `DateTimeOffset` values on write: SQL Serv
 ```csharp
 using Conjecture;
 
-[Property]
+[PropertyTest]
 public bool Repository_RoundtripsDateTimeOffset(int x)
 {
     DateTimeOffset value = Strategy.DateTimeOffsets().WithPrecision(TimeSpan.FromMilliseconds(1)).Sample();
@@ -35,7 +35,7 @@ public bool Repository_RoundtripsDateTimeOffset(int x)
 `.WithStrippedOffset()` returns each value paired with a UTC-normalised copy (offset removed), modelling providers that store UTC and reconstruct the value without the original offset:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool AuditLog_PreservesUtcTimeAfterNormalisation(int x)
 {
     (DateTimeOffset original, DateTimeOffset stripped) = Strategy.DateTimeOffsets().WithStrippedOffset().Sample();
@@ -53,7 +53,7 @@ public bool AuditLog_PreservesUtcTimeAfterNormalisation(int x)
 `.NearDstTransition(zone?)` generates values within ±1 hour of a DST transition, which is when offset-stripping bugs are most likely to cause incorrect local-time reconstruction:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Cache_ReconstructsCorrectLocalTime_AroundDst(int x)
 {
     TimeZoneInfo zone = Strategy.TimeZone(preferDst: true).Sample();

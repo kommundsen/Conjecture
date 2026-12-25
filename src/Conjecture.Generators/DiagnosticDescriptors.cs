@@ -18,7 +18,7 @@ internal static class DiagnosticDescriptors
     internal static readonly DiagnosticDescriptor Con201 = new(
         id: "CON201",
         title: "Type is not partial",
-        messageFormat: "Type '{0}' decorated with [Arbitrary] must be partial",
+        messageFormat: "Type '{0}' decorated with [GenerateStrategy] must be partial",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -34,7 +34,7 @@ internal static class DiagnosticDescriptors
     internal static readonly DiagnosticDescriptor Con203 = new(
         id: "CON203",
         title: "Multiple partial constructors",
-        messageFormat: "[Arbitrary] type declares more than one partial constructor",
+        messageFormat: "[GenerateStrategy] type declares more than one partial constructor",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -42,7 +42,7 @@ internal static class DiagnosticDescriptors
     internal static readonly DiagnosticDescriptor Con204 = new(
         id: "CON204",
         title: "Primary constructor combined with partial constructor",
-        messageFormat: "[Arbitrary] type combines a primary constructor with a partial constructor declaration; use the standard path without a partial constructor",
+        messageFormat: "[GenerateStrategy] type combines a primary constructor with a partial constructor declaration; use the standard path without a partial constructor",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -50,7 +50,7 @@ internal static class DiagnosticDescriptors
     internal static readonly DiagnosticDescriptor Con205 = new(
         id: "CON205",
         title: "Concrete subtype excluded from sealed hierarchy strategy",
-        messageFormat: "'{0}' is a concrete subtype of '{1}' but lacks [Arbitrary]; it will not be included in the generated OneOf strategy. Add [Arbitrary] to include it.",
+        messageFormat: "'{0}' is a concrete subtype of '{1}' but lacks [GenerateStrategy]; it will not be included in the generated OneOf strategy. Add [GenerateStrategy] to include it.",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
@@ -82,15 +82,15 @@ internal static class DiagnosticDescriptors
     internal static readonly DiagnosticDescriptor Con310 = new(
         id: "CON310",
         title: "Strategy.For<T>() target is an interface",
-        messageFormat: "Strategy.For<{0}>() cannot generate a strategy because '{0}' is an interface; apply [Arbitrary] to each concrete implementation and compose with Strategy.OneOf()",
+        messageFormat: "Strategy.For<{0}>() cannot generate a strategy because '{0}' is an interface; apply [GenerateStrategy] to each concrete implementation and compose with Strategy.OneOf()",
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
     internal static readonly DiagnosticDescriptor Con311 = new(
         id: "CON311",
-        title: "Strategy.For<T>() target is abstract with no [Arbitrary] subtypes",
-        messageFormat: "Strategy.For<{0}>() cannot generate a strategy because '{0}' is abstract and has no [Arbitrary]-decorated concrete subtypes",
+        title: "Strategy.For<T>() target is abstract with no [GenerateStrategy] subtypes",
+        messageFormat: "Strategy.For<{0}>() cannot generate a strategy because '{0}' is abstract and has no [GenerateStrategy]-decorated concrete subtypes",
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -98,7 +98,7 @@ internal static class DiagnosticDescriptors
     internal static readonly DiagnosticDescriptor Con312 = new(
         id: "CON312",
         title: "Strategy.For<T>() has no registered provider",
-        messageFormat: "Strategy.For<{0}>() cannot generate a strategy because no IStrategyProvider<{0}> is registered; decorate '{0}' with [Arbitrary]",
+        messageFormat: "Strategy.For<{0}>() cannot generate a strategy because no IStrategyProvider<{0}> is registered; decorate '{0}' with [GenerateStrategy]",
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);

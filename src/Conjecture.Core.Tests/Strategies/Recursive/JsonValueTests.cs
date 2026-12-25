@@ -98,7 +98,7 @@ public class JsonValueTests
         Assert.True(result.Passed);
     }
 
-    [Property]
+    [PropertyTest]
     [Sample(0)]
     [Sample(3)]
     [Sample(7)]

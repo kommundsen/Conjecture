@@ -9,46 +9,46 @@ namespace Conjecture.Analyzers.Tests;
 
 public sealed class CON108Tests
 {
-    // Preamble stubs PropertyAttribute and the named strategy classes.
-    // Assume and From<T> come from Conjecture.Core via AddRuntimeReferences.
+    // Preamble stubs PropertyTestAttribute and the named strategy classes.
+    // Property and From<T> come from Conjecture.Core via AddRuntimeReferences.
     private const string Preamble = """
         using System;
         using Conjecture;
-        [AttributeUsage(AttributeTargets.Method)] class PropertyAttribute : Attribute {}
+        [AttributeUsage(AttributeTargets.Method)] class PropertyTestAttribute : Attribute {}
         class PositiveInts : IStrategyProvider {}
         class NegativeInts : IStrategyProvider {}
         class NonNegativeInts : IStrategyProvider {}
 
         """;
 
-    // --- Fires: [From<PositiveInts>] int x with Assume.That(x > 0) ---
+    // --- Fires: [From<PositiveInts>] int x with Property.Assume(x > 0) ---
 
     [Fact]
     public async Task PositiveInts_AssumeGreaterThanZero_EmitsCon108()
     {
         await VerifyAsync(Preamble + """
             class Tests {
-                [Property]
+                [PropertyTest]
                 public bool Foo([From<PositiveInts>] int x)
                 {
-                    {|CON108:Assume.That(x > 0)|};
+                    {|CON108:Property.Assume(x > 0)|};
                     return x > 0;
                 }
             }
             """);
     }
 
-    // --- Fires: [From<NegativeInts>] int x with Assume.That(x < 0) ---
+    // --- Fires: [From<NegativeInts>] int x with Property.Assume(x < 0) ---
 
     [Fact]
     public async Task NegativeInts_AssumeLessThanZero_EmitsCon108()
     {
         await VerifyAsync(Preamble + """
             class Tests {
-                [Property]
+                [PropertyTest]
                 public bool Foo([From<NegativeInts>] int x)
                 {
-                    {|CON108:Assume.That(x < 0)|};
+                    {|CON108:Property.Assume(x < 0)|};
                     return x < 0;
                 }
             }
@@ -63,10 +63,10 @@ public sealed class CON108Tests
         await VerifyAsync(
             Preamble + """
             class Tests {
-                [Property]
+                [PropertyTest]
                 public bool Foo([From<PositiveInts>] int x)
                 {
-                    {|#0:Assume.That(x > 0)|};
+                    {|#0:Property.Assume(x > 0)|};
                     return x > 0;
                 }
             }
@@ -80,10 +80,10 @@ public sealed class CON108Tests
         await VerifyAsync(
             Preamble + """
             class Tests {
-                [Property]
+                [PropertyTest]
                 public bool Foo([From<PositiveInts>] int x)
                 {
-                    {|#0:Assume.That(x > 0)|};
+                    {|#0:Property.Assume(x > 0)|};
                     return x > 0;
                 }
             }
@@ -93,34 +93,34 @@ public sealed class CON108Tests
                 .WithArguments("x", "PositiveInts"));
     }
 
-    // --- Silent: [From<PositiveInts>] int x with Assume.That(x > 5) (more restrictive) ---
+    // --- Silent: [From<PositiveInts>] int x with Property.Assume(x > 5) (more restrictive) ---
 
     [Fact]
     public async Task PositiveInts_AssumeGreaterThanFive_NoCon108()
     {
         await VerifyAsync(Preamble + """
             class Tests {
-                [Property]
+                [PropertyTest]
                 public bool Foo([From<PositiveInts>] int x)
                 {
-                    Assume.That(x > 5);
+                    Property.Assume(x > 5);
                     return x > 5;
                 }
             }
             """);
     }
 
-    // --- Fires: [From<PositiveInts>] int x with Assume.That(x >= 1) (x > 0 implies x >= 1) ---
+    // --- Fires: [From<PositiveInts>] int x with Property.Assume(x >= 1) (x > 0 implies x >= 1) ---
 
     [Fact]
     public async Task PositiveInts_AssumeGreaterThanOrEqualOne_EmitsCon108()
     {
         await VerifyAsync(Preamble + """
             class Tests {
-                [Property]
+                [PropertyTest]
                 public bool Foo([From<PositiveInts>] int x)
                 {
-                    {|CON108:Assume.That(x >= 1)|};
+                    {|CON108:Property.Assume(x >= 1)|};
                     return x >= 1;
                 }
             }
@@ -135,34 +135,34 @@ public sealed class CON108Tests
         await VerifyAsync(Preamble + """
             class MyProvider : IStrategyProvider {}
             class Tests {
-                [Property]
+                [PropertyTest]
                 public bool Foo([From<MyProvider>] int x)
                 {
-                    Assume.That(x > 0);
+                    Property.Assume(x > 0);
                     return x > 0;
                 }
             }
             """);
     }
 
-    // --- Silent: Assume.That(x > 0) without [From<T>] ---
+    // --- Silent: Property.Assume(x > 0) without [From<T>] ---
 
     [Fact]
     public async Task NoFromAttribute_NoCon108()
     {
         await VerifyAsync(Preamble + """
             class Tests {
-                [Property]
+                [PropertyTest]
                 public bool Foo(int x)
                 {
-                    Assume.That(x > 0);
+                    Property.Assume(x > 0);
                     return x > 0;
                 }
             }
             """);
     }
 
-    // --- Silent: outside a [Property] method ---
+    // --- Silent: outside a [PropertyTest] method ---
 
     [Fact]
     public async Task OutsidePropertyMethod_NoCon108()
@@ -171,7 +171,7 @@ public sealed class CON108Tests
             class Tests {
                 public bool Foo([From<PositiveInts>] int x)
                 {
-                    Assume.That(x > 0);
+                    Property.Assume(x > 0);
                     return x > 0;
                 }
             }

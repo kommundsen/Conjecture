@@ -188,7 +188,7 @@ using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Conjecture;
 
-[Property]
+[PropertyTest]
 public bool UserInput_RegexIsNotVulnerableToReDoS()
 {
     string input = Strategy.ReDoSHunter(@"(a+)+$", maxMatchMs: 25).Sample();

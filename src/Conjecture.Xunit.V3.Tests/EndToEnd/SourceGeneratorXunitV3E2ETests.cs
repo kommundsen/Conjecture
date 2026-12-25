@@ -10,28 +10,28 @@ using Xunit;
 
 namespace Conjecture.Xunit.V3.Tests.EndToEnd;
 
-// Domain types decorated with [Arbitrary] at namespace level so the source
-// generator can emit V3SourcePointArbitrary / V3SourceTagArbitrary / V3SourceEventArbitrary
+// Domain types decorated with [GenerateStrategy] at namespace level so the source
+// generator can emit V3SourcePointStrategyProvider / V3SourceTagStrategyProvider / V3SourceEventStrategyProvider
 // without nested-type FQN issues.
 
-[Arbitrary]
+[GenerateStrategy]
 public partial record V3SourcePoint(int X, int Y);
 
-[Arbitrary]
+[GenerateStrategy]
 public partial record V3SourceTag(string Label, int Value);
 
-// V3SourceEvent contains a V3SourceTag field — generator must recurse into V3SourceTagArbitrary.
-[Arbitrary]
+// V3SourceEvent contains a V3SourceTag field — generator must recurse into V3SourceTagStrategyProvider.
+[GenerateStrategy]
 public partial record V3SourceEvent(V3SourceTag Tag, bool Active);
 
 // byte fields keep the shrinking raw-range in [0, 255]: RedistributionPass stays fast.
-[Arbitrary]
+[GenerateStrategy]
 public partial record V3SourceCoord(byte X, byte Y);
 
 /// <summary>
-/// End-to-end tests verifying that [Arbitrary] partial records, source-generated
+/// End-to-end tests verifying that [GenerateStrategy] partial records, source-generated
 /// providers, auto-discovery, nested types, and shrinking all integrate correctly
-/// with the xUnit v3 [Property] pipeline.
+/// with the xUnit v3 [PropertyTest] pipeline.
 /// </summary>
 public class SourceGeneratorXunitV3E2ETests
 {
@@ -48,22 +48,22 @@ public class SourceGeneratorXunitV3E2ETests
             .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
 
-    // ── [Arbitrary] record + [Property] runs/passes ─────────────────────────────
+    // ── [GenerateStrategy] record + [PropertyTest] runs/passes ─────────────────────────────
 
 #pragma warning disable IDE0060
-    [Property(MaxExamples = 50, Seed = 1UL)]
-    public void ArbitraryRecord_Property_RunsAndPasses(V3SourcePoint p) { }
+    [PropertyTest(MaxExamples = 50, Seed = 1UL)]
+    public void GenerateStrategyRecord_Property_RunsAndPasses(V3SourcePoint p) { }
 #pragma warning restore IDE0060
 
     // ── Failing property shrinks ─────────────────────────────────────────────────
 
     [Fact]
-    public async Task GeneratedArbitrary_FailingProperty_ShrinksToCounterexample()
+    public async Task GeneratedGenerateStrategy_FailingProperty_ShrinksToCounterexample()
     {
         // Use V3SourceCoord (byte fields, range [0,255]) so RedistributionPass stays
         // O(max 255 iterations) rather than O(2 billion) for full int range.
-        Strategy<V3SourceCoord> strategy = new V3SourceCoordArbitrary().Create();
-        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL, Database = false };
+        Strategy<V3SourceCoord> strategy = new V3SourceCoordStrategyProvider().Create();
+        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL, UseDatabase = false };
 
         var result = await TestRunner.Run(settings, data =>
         {
@@ -78,10 +78,10 @@ public class SourceGeneratorXunitV3E2ETests
     }
 
     [Fact]
-    public async Task GeneratedArbitrary_FailureMessage_ContainsParamNameAndSeed()
+    public async Task GeneratedGenerateStrategy_FailureMessage_ContainsParamNameAndSeed()
     {
         // byte fields avoid the O(2^32) RedistributionPass issue with full int range.
-        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 3UL, Database = false };
+        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 3UL, UseDatabase = false };
         var parameters = Params(nameof(V3SourceCoordMethod));
 
         var result = await TestRunner.Run(settings, data =>
@@ -94,18 +94,18 @@ public class SourceGeneratorXunitV3E2ETests
         Assert.False(result.Passed);
         var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.Contains("c =", message);
-        Assert.Contains("Reproduce with: [Property(Seed = 0x3)]", message);
+        Assert.Contains("Reproduce with: [PropertyTest(Seed = 0x3)]", message);
     }
 
-    // ── Nested [Arbitrary] works ─────────────────────────────────────────────────
+    // ── Nested [GenerateStrategy] works ─────────────────────────────────────────────────
 
 #pragma warning disable IDE0060
-    [Property(MaxExamples = 50, Seed = 2UL)]
-    public void NestedArbitraryRecord_Property_RunsAndPasses(V3SourceEvent e) { }
+    [PropertyTest(MaxExamples = 50, Seed = 2UL)]
+    public void NestedGenerateStrategyRecord_Property_RunsAndPasses(V3SourceEvent e) { }
 #pragma warning restore IDE0060
 
     [Fact]
-    public async Task NestedArbitraryRecord_PassingProperty_GeneratesValidValues()
+    public async Task NestedGenerateStrategyRecord_PassingProperty_GeneratesValidValues()
     {
         ConjectureSettings settings = new() { MaxExamples = 30, Seed = 5UL };
         var parameters = Params(nameof(V3SourceEventMethod));

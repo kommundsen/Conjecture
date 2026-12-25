@@ -1,6 +1,6 @@
 # Tutorial 7: Data Generation Outside Tests
 
-In previous tutorials you used Conjecture strategies inside `[Property]` tests. This tutorial shows how to use the same strategies outside a test runner — to generate seed data, populate a database, or create fixture files.
+In previous tutorials you used Conjecture strategies inside `[PropertyTest]` tests. This tutorial shows how to use the same strategies outside a test runner — to generate seed data, populate a database, or create fixture files.
 
 ## Prerequisites
 
@@ -89,10 +89,10 @@ This works with any `Strategy<T>` — composed, recursive, or custom:
 
 ```csharp
 // Nested types
-[Arbitrary]
+[GenerateStrategy]
 public partial record Address(string Street, string City, int ZipCode);
 
-[Arbitrary]
+[GenerateStrategy]
 public partial record Customer(string Name, Address ShippingAddress);
 
 IReadOnlyList<Customer> customers = Strategy.For<Customer>().Sample(500);
@@ -117,7 +117,7 @@ foreach (Person person in stream)
 - `Sample(count)` generates a list, `Sample()` one value, and `Stream(count)` values on demand
 - `WithSeed(seed)` makes the output reproducible
 - `System.Text.Json` writes generated data to files
-- Any `Strategy<T>` works — including composed, recursive, and `[Arbitrary]`-derived strategies
+- Any `Strategy<T>` works — including composed, recursive, and `[GenerateStrategy]`-derived strategies
 
 ## Next
 

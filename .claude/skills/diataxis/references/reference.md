@@ -64,7 +64,7 @@ The DocFX-generated `api/` section covers XML-doc'd public types automatically. 
 ```markdown
 # ConjectureSettings attribute
 
-Controls per-property engine behavior. Applied to any `[Property]` method.
+Controls per-property engine behavior. Applied to any `[PropertyTest]` method.
 
 ## Seed
 

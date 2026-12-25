@@ -9,26 +9,26 @@ Falsifying example after 42 examples (seed: 0xDEADBEEF12345678):
   value = 42
 ```
 
-## Pin the seed with `[Property(Seed = ...)]`
+## Pin the seed with `[PropertyTest(Seed = ...)]`
 
 # [xUnit v3](#tab/xunit-v3)
 
 ```csharp
-[Property(Seed = 0xDEADBEEF12345678)]
+[PropertyTest(Seed = 0xDEADBEEF12345678)]
 public bool My_property(int value) => ...;
 ```
 
 # [NUnit](#tab/nunit)
 
 ```csharp
-[Property(Seed = 0xDEADBEEF12345678)]
+[PropertyTest(Seed = 0xDEADBEEF12345678)]
 public bool My_property(int value) => ...;
 ```
 
 # [MSTest](#tab/mstest)
 
 ```csharp
-[Property(Seed = 0xDEADBEEF12345678)]
+[PropertyTest(Seed = 0xDEADBEEF12345678)]
 public bool My_property(int value) => ...;
 ```
 
@@ -42,8 +42,8 @@ After fixing the bug, remove the `Seed` attribute:
 
 ```csharp
 // Remove this line once the bug is fixed:
-// [Property(Seed = 0xDEADBEEF12345678)]
-[Property]
+// [PropertyTest(Seed = 0xDEADBEEF12345678)]
+[PropertyTest]
 public bool My_property(int value) => ...;
 ```
 
@@ -63,4 +63,4 @@ To fix the seed for all tests during a debugging session:
 ## See also
 
 - [How to export repros to files](export-repros.md) — save shrunk counterexamples as artifacts
-- [Reference: Settings](../reference/settings.md) — `Seed` and other `[Property]` settings
+- [Reference: Settings](../reference/settings.md) — `Seed` and other `[PropertyTest]` settings

@@ -15,7 +15,7 @@ public class TargetingSelfTests
     private static readonly Strategy<List<int>> ListStrategy =
         Strategy.Lists(Strategy.Just(0), 0, 100);
 
-    [Property]
+    [PropertyTest]
     public async Task HillClimbing_MonotoneScoredProperty_ScoreNeverRegressesBelowGenerationBest()
     {
         const ulong seed = 99UL;
@@ -29,8 +29,8 @@ public class TargetingSelfTests
         {
             MaxExamples = generationBudget,
             Seed = seed,
-            Targeting = false,
-            Database = false,
+            UseTargeting = false,
+            UseDatabase = false,
         };
         await TestRunner.Run(genSettings, data =>
         {
@@ -45,14 +45,14 @@ public class TargetingSelfTests
         {
             MaxExamples = maxExamples,
             Seed = seed,
-            Targeting = true,
+            UseTargeting = true,
             TargetingProportion = targetingProportion,
-            Database = false,
+            UseDatabase = false,
         };
         var result = await TestRunner.Run(targetSettings, data =>
         {
             var xs = ListStrategy.Generate(data);
-            Target.Maximize(xs.Count);
+            Property.Maximize(xs.Count);
         });
 
         Assert.True(result.Passed);
@@ -63,21 +63,21 @@ public class TargetingSelfTests
             $"Targeting score {targetedScore} regressed below generation best {generationBest}");
     }
 
-    [Property]
+    [PropertyTest]
     public async Task TargetingPhase_ExampleCount_NeverExceedsBudget()
     {
         ConjectureSettings settings = new()
         {
             MaxExamples = 100,
             Seed = 42UL,
-            Targeting = true,
+            UseTargeting = true,
             TargetingProportion = 0.5,
-            Database = false,
+            UseDatabase = false,
         };
         var result = await TestRunner.Run(settings, data =>
         {
             var xs = ListStrategy.Generate(data);
-            Target.Maximize(xs.Count);
+            Property.Maximize(xs.Count);
         });
 
         Assert.True(result.Passed);
@@ -85,21 +85,21 @@ public class TargetingSelfTests
             $"ExampleCount {result.ExampleCount} exceeds MaxExamples {settings.MaxExamples}");
     }
 
-    [Property]
+    [PropertyTest]
     public async Task TargetingPhase_RecordedScores_AreAllFinite()
     {
         ConjectureSettings settings = new()
         {
             MaxExamples = 100,
             Seed = 1UL,
-            Targeting = true,
+            UseTargeting = true,
             TargetingProportion = 0.5,
-            Database = false,
+            UseDatabase = false,
         };
         var result = await TestRunner.Run(settings, data =>
         {
             var xs = ListStrategy.Generate(data);
-            Target.Maximize(xs.Count);
+            Property.Maximize(xs.Count);
         });
 
         Assert.True(result.Passed);

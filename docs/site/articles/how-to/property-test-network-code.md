@@ -22,7 +22,7 @@ using Xunit;
 
 public class UrlInspectorTests
 {
-    [Property]
+    [PropertyTest]
     public void GetHost_AgreesWithUri_ForGeneratedUrls(Uri url)
     {
         // Strategy.For<Uri>() resolves to Strategy.Uris() — http/https absolute by default
@@ -31,7 +31,7 @@ public class UrlInspectorTests
 }
 ```
 
-`[Property]` runs the test ~100 times by default, each invocation receiving a fresh `Uri`. To restrict the URL shape, build the strategy explicitly:
+`[PropertyTest]` runs the test ~100 times by default, each invocation receiving a fresh `Uri`. To restrict the URL shape, build the strategy explicitly:
 
 ```csharp
 [Fact]
@@ -61,7 +61,7 @@ public static class IpFilter
         };
 }
 
-[Property]
+[PropertyTest]
 public void IpFilter_NeverThrows(IPAddress addr)
 {
     // any IPv4 or IPv6 address — no exception expected
@@ -94,7 +94,7 @@ public void IpFilter_AllowsAllZeroAddress() =>
 `Strategy.EmailAddresses` produces strings that round-trip through `new MailAddress(s)`. That is sufficient for stress-testing validators that delegate to `MailAddress` themselves:
 
 ```csharp
-[Property]
+[PropertyTest]
 public void Validator_AcceptsAllAddressesMailAddressAccepts(MailAddress address)
 {
     // If MailAddress could parse it, our validator should accept it.

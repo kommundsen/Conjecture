@@ -78,10 +78,10 @@ public class StateMachineSelfTests
 
     // ─── Tests ────────────────────────────────────────────────────────────────
 
-    [Property]
+    [PropertyTest]
     public async Task MonotoneShrinking_CommandSequence_ShrunkStepCountLeqOriginal()
     {
-        ConjectureSettings settings = new() { Seed = 1UL, MaxExamples = 100, Database = false };
+        ConjectureSettings settings = new() { Seed = 1UL, MaxExamples = 100, UseDatabase = false };
         var result = await TestRunner.Run(settings,
             data => _ = MachineStrategy().Generate(data));
 
@@ -92,10 +92,10 @@ public class StateMachineSelfTests
             $"Shrinking increased step count from {originalSteps} to {shrunkSteps}");
     }
 
-    [Property]
+    [PropertyTest]
     public async Task ShrinkingPreservesFailure_ShrunkCounterexample_ReplaysAsInteresting()
     {
-        ConjectureSettings settings = new() { Seed = 1UL, MaxExamples = 100, Database = false };
+        ConjectureSettings settings = new() { Seed = 1UL, MaxExamples = 100, UseDatabase = false };
         var result = await TestRunner.Run(settings,
             data => _ = MachineStrategy().Generate(data));
 
@@ -105,10 +105,10 @@ public class StateMachineSelfTests
         Assert.Equal(Status.Interesting, status);
     }
 
-    [Property]
+    [PropertyTest]
     public async Task CommandSequenceShrinkPass_Idempotent_NoFurtherProgressAfterShrink()
     {
-        ConjectureSettings settings = new() { Seed = 1UL, MaxExamples = 100, Database = false };
+        ConjectureSettings settings = new() { Seed = 1UL, MaxExamples = 100, UseDatabase = false };
         var result = await TestRunner.Run(settings,
             data => _ = MachineStrategy().Generate(data));
 

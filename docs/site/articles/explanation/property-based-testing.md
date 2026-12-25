@@ -25,13 +25,13 @@ Each test is a claim about *one particular input*. No matter how many examples y
 A property describes something that must be true for *all* inputs, not just selected examples:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool Sort_preserves_length(List<int> items)
 {
     return MySort.Sort(items).Count == items.Count;
 }
 
-[Property]
+[PropertyTest]
 public bool Sort_output_is_ordered(List<int> items)
 {
     List<int> sorted = MySort.Sort(items);

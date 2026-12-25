@@ -31,7 +31,7 @@ using Conjecture;
 
 public class SortTests
 {
-    [Property]
+    [PropertyTest]
     public bool Sorting_is_idempotent(List<int> items)
     {
         List<int> sorted = items.OrderBy(x => x).ToList();
@@ -49,13 +49,13 @@ Run with `dotnet test`. Conjecture generates random lists, runs the property 100
 - **Intelligent shrinking** — finds the smallest failing input via byte-stream minimization
 - **LINQ composition** — build complex strategies with `Select`, `Where`, `SelectMany`
 - **Test frameworks** — xUnit v3, NUnit and MSTest
-- **Source generators** — derive strategies for your types with `[Arbitrary]`
+- **Source generators** — derive strategies for your types with `[GenerateStrategy]`
 - **Roslyn analyzers** — catch common mistakes at compile time
 - **Stateful testing** — model systems as state machines, sync or async, and explore command sequences
-- **Targeted testing** — steer generation toward extremes with `Target.Maximize` / `Target.Minimize`
+- **Targeted testing** — steer generation toward extremes with `Property.Maximize` / `Property.Minimize`
 - **Recursive strategies** — generate bounded-depth trees and self-referential types
 - **Example database** — persist failing inputs for automatic regression prevention
-- **Reproduction export** — write a runnable `.cs` repro of any failing input via `ExportReproductionOnFailure`
+- **Reproduction export** — write a runnable `.cs` repro of any failing input via `ExportReproduction`
 - **Structured logging** — structured events for generation, shrinking, and targeting phases
 
 ## Packages
@@ -63,9 +63,9 @@ Run with `dotnet test`. Conjecture generates random lists, runs the property 100
 | Package | Purpose |
 |---|---|
 | [`Conjecture.Core`](https://www.nuget.org/packages/Conjecture.Core) | Engine, strategies (regex and time included), analyzers and source generator. Every adapter brings it along. |
-| [`Conjecture.Xunit.V3`](https://www.nuget.org/packages/Conjecture.Xunit.V3) | `[Property]` for xUnit v3. |
-| [`Conjecture.NUnit`](https://www.nuget.org/packages/Conjecture.NUnit) | `[Property]` for NUnit. |
-| [`Conjecture.MSTest`](https://www.nuget.org/packages/Conjecture.MSTest) | `[Property]` for MSTest. |
+| [`Conjecture.Xunit.V3`](https://www.nuget.org/packages/Conjecture.Xunit.V3) | `[PropertyTest]` for xUnit v3. |
+| [`Conjecture.NUnit`](https://www.nuget.org/packages/Conjecture.NUnit) | `[PropertyTest]` for NUnit. |
+| [`Conjecture.MSTest`](https://www.nuget.org/packages/Conjecture.MSTest) | `[PropertyTest]` for MSTest. |
 
 ## Retired packages
 

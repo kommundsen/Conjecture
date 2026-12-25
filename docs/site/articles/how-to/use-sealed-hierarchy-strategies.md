@@ -1,11 +1,11 @@
 # How to generate sealed class hierarchies
 
-Annotate an abstract base class and each concrete subtype with `[Arbitrary]` to get a `Strategy.OneOf` strategy that picks uniformly among all subtypes.
+Annotate an abstract base class and each concrete subtype with `[GenerateStrategy]` to get a `Strategy.OneOf` strategy that picks uniformly among all subtypes.
 
 ## Requirements
 
-- The abstract base must be `abstract`, `partial`, and annotated with `[Arbitrary]`
-- Each subtype you want included must be `partial` and annotated with `[Arbitrary]`
+- The abstract base must be `abstract`, `partial`, and annotated with `[GenerateStrategy]`
+- Each subtype you want included must be `partial` and annotated with `[GenerateStrategy]`
 - All types must be in the same compilation (external assembly subtypes are not detected)
 
 ## Steps
@@ -15,36 +15,36 @@ Annotate an abstract base class and each concrete subtype with `[Arbitrary]` to 
 ```csharp
 using Conjecture;
 
-[Arbitrary]
+[GenerateStrategy]
 public abstract partial class Shape { }
 ```
 
 ### 2. Mark each concrete subtype
 
 ```csharp
-[Arbitrary]
+[GenerateStrategy]
 public partial class Circle : Shape
 {
     public Circle(double radius) { }
 }
 
-[Arbitrary]
+[GenerateStrategy]
 public partial class Rectangle : Shape
 {
     public Rectangle(double width, double height) { }
 }
 ```
 
-The generator emits `ShapeArbitrary` that picks uniformly across all decorated subtypes:
+The generator emits `ShapeStrategyProvider` that picks uniformly across all decorated subtypes:
 
 ```csharp
 // Auto-generated
-public sealed class ShapeArbitrary : IStrategyProvider<Shape>
+public sealed class ShapeStrategyProvider : IStrategyProvider<Shape>
 {
     public Strategy<Shape> Create() =>
         Strategy.OneOf(
-            new CircleArbitrary().Create().Select(static x => (Shape)x),
-            new RectangleArbitrary().Create().Select(static x => (Shape)x)
+            new CircleStrategyProvider().Create().Select(static x => (Shape)x),
+            new RectangleStrategyProvider().Create().Select(static x => (Shape)x)
         );
 }
 ```
@@ -54,8 +54,8 @@ public sealed class ShapeArbitrary : IStrategyProvider<Shape>
 # [xUnit v3](#tab/xunit-v3)
 
 ```csharp
-[Property]
-public bool Shape_area_is_non_negative([From<ShapeArbitrary>] Shape shape)
+[PropertyTest]
+public bool Shape_area_is_non_negative([From<ShapeStrategyProvider>] Shape shape)
 {
     return shape.Area() >= 0;
 }
@@ -64,8 +64,8 @@ public bool Shape_area_is_non_negative([From<ShapeArbitrary>] Shape shape)
 # [NUnit](#tab/nunit)
 
 ```csharp
-[Property]
-public bool Shape_area_is_non_negative([From<ShapeArbitrary>] Shape shape)
+[PropertyTest]
+public bool Shape_area_is_non_negative([From<ShapeStrategyProvider>] Shape shape)
 {
     return shape.Area() >= 0;
 }
@@ -74,8 +74,8 @@ public bool Shape_area_is_non_negative([From<ShapeArbitrary>] Shape shape)
 # [MSTest](#tab/mstest)
 
 ```csharp
-[Property]
-public bool Shape_area_is_non_negative([From<ShapeArbitrary>] Shape shape)
+[PropertyTest]
+public bool Shape_area_is_non_negative([From<ShapeStrategyProvider>] Shape shape)
 {
     return shape.Area() >= 0;
 }
@@ -85,16 +85,16 @@ public bool Shape_area_is_non_negative([From<ShapeArbitrary>] Shape shape)
 
 ## Undecorated subtypes
 
-If a concrete subtype exists but is not annotated with `[Arbitrary]`, Conjecture emits a **CON205** warning at the subtype declaration site:
+If a concrete subtype exists but is not annotated with `[GenerateStrategy]`, Conjecture emits a **CON205** warning at the subtype declaration site:
 
 ```csharp
-[Arbitrary]
+[GenerateStrategy]
 public abstract partial class Shape { }
 
-public partial class Triangle : Shape { }  // CON205: excluded from ShapeArbitrary
+public partial class Triangle : Shape { }  // CON205: excluded from ShapeStrategyProvider
 ```
 
-`Triangle` will not appear in the generated `OneOf`. Add `[Arbitrary]` to include it, or suppress CON205 if exclusion is intentional.
+`Triangle` will not appear in the generated `OneOf`. Add `[GenerateStrategy]` to include it, or suppress CON205 if exclusion is intentional.
 
 ## See also
 

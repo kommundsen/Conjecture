@@ -11,7 +11,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace Conjecture.MSTest.Tests;
 
 /// <summary>
-/// Tests that the MSTest [Property] adapter correctly wires CounterexampleFormatter,
+/// Tests that the MSTest [PropertyTest] adapter correctly wires CounterexampleFormatter,
 /// ExampleDatabase, and StackTraceTrimmer into failure messages and database round-trips.
 /// </summary>
 [TestClass]
@@ -96,14 +96,14 @@ public sealed class MSTestReportingTests
         Assert.IsFalse(result.Passed);
         var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.IsTrue(
-            message.Contains("Reproduce with: [Property(Seed = 0xDEADBEEF)]"),
+            message.Contains("Reproduce with: [PropertyTest(Seed = 0xDEADBEEF)]"),
             $"Expected seed line in: {message}");
     }
 
     [TestMethod]
     public async Task Database_FailingRun_BufferSavedToDatabase()
     {
-        ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var method = typeof(MSTestReportingTests)
             .GetMethod(nameof(Database_FailingRun_BufferSavedToDatabase))!;
         var testId = TestCaseHelper.ComputeTestId(method);
@@ -116,7 +116,7 @@ public sealed class MSTestReportingTests
     [TestMethod]
     public async Task Database_SecondRun_ReplaysStoredBuffer()
     {
-        ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var method = typeof(MSTestReportingTests)
             .GetMethod(nameof(Database_SecondRun_ReplaysStoredBuffer))!;
         var testId = TestCaseHelper.ComputeTestId(method);

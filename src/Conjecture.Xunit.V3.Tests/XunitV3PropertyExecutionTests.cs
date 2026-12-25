@@ -16,35 +16,35 @@ file sealed class PositiveInts : IStrategyProvider<int>
 }
 
 /// <summary>
-/// Integration tests for the xUnit v3 [Property] execution pipeline.
-/// [Property]-decorated methods below ARE the tests — xUnit v3 discovers them,
+/// Integration tests for the xUnit v3 [PropertyTest] execution pipeline.
+/// [PropertyTest]-decorated methods below ARE the tests — xUnit v3 discovers them,
 /// the attribute resolves parameter strategies, and the engine runs them.
 /// </summary>
 public class XunitV3PropertyExecutionTests
 {
-    // --- xUnit v3 discovery: [Property] methods that should always pass ---
+    // --- xUnit v3 discovery: [PropertyTest] methods that should always pass ---
 
 #pragma warning disable IDE0060
-    [Property(MaxExamples = 20, Seed = 1)]
+    [PropertyTest(MaxExamples = 20, Seed = 1)]
     public void IntParameter_NoAssertion_Passes(int x) { }
 
-    [Property(MaxExamples = 20, Seed = 1)]
+    [PropertyTest(MaxExamples = 20, Seed = 1)]
     public void BoolParameter_NoAssertion_Passes(bool b) { }
 
-    [Property(MaxExamples = 20, Seed = 1)]
+    [PropertyTest(MaxExamples = 20, Seed = 1)]
     public async Task AsyncTaskReturn_NoAssertion_Passes(int x)
     {
         await Task.Yield();
         _ = x;
     }
 
-    [Property(MaxExamples = 10, Seed = 1)]
+    [PropertyTest(MaxExamples = 10, Seed = 1)]
     public void FromAttribute_PositiveInts_OnlyPositiveValues([From<PositiveInts>] int x)
     {
         Assert.True(x > 0);
     }
 
-    [Property(MaxExamples = 5, Seed = 1)]
+    [PropertyTest(MaxExamples = 5, Seed = 1)]
     [Sample(0, 0)]
     public void SampleAttribute_ExplicitCaseRunsAlongGenerated(int a, int b)
     {
@@ -143,7 +143,7 @@ public class XunitV3PropertyExecutionTests
 
         Assert.False(result.Passed);
         var message = TestCaseHelper.BuildFailureMessage(result, parameters);
-        Assert.Contains("Reproduce with: [Property(Seed = 0xDEADBEEF)]", message);
+        Assert.Contains("Reproduce with: [PropertyTest(Seed = 0xDEADBEEF)]", message);
     }
 
     [Fact]

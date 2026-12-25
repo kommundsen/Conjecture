@@ -13,7 +13,7 @@ internal sealed class PropertyTestCaseDiscoverer : IXunitTestCaseDiscoverer
         IXunitTestMethod testMethod,
         IFactAttribute factAttribute)
     {
-        var attr = (PropertyAttribute)factAttribute;
+        var attr = (PropertyTestAttribute)factAttribute;
         var displayName = testMethod.GetDisplayName(attr.DisplayName ?? testMethod.Method.Name, null, null, null);
         var uniqueID = testMethod.UniqueID;
 

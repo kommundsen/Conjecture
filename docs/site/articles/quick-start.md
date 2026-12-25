@@ -43,17 +43,17 @@ namespace MyProject.Tests;
 
 public class MathTests
 {
-    [Property]
+    [PropertyTest]
     public bool Addition_is_commutative(int a, int b)
     {
         return a + b == b + a;
     }
 
-    [Property]
+    [PropertyTest]
     public bool Abs_is_non_negative(int value)
     {
         // Skip int.MinValue — Math.Abs throws for it
-        Assume.That(value != int.MinValue);
+        Property.Assume(value != int.MinValue);
         return Math.Abs(value) >= 0;
     }
 }
@@ -64,23 +64,22 @@ public class MathTests
 ```csharp
 using Conjecture;
 using NUnit.Framework;
-using PropertyAttribute = Conjecture.PropertyAttribute;
 
 namespace MyProject.Tests;
 
 public class MathTests
 {
-    [Property]
+    [PropertyTest]
     public bool Addition_is_commutative(int a, int b)
     {
         return a + b == b + a;
     }
 
-    [Property]
+    [PropertyTest]
     public bool Abs_is_non_negative(int value)
     {
         // Skip int.MinValue — Math.Abs throws for it
-        Assume.That(value != int.MinValue);
+        Property.Assume(value != int.MinValue);
         return Math.Abs(value) >= 0;
     }
 }
@@ -97,17 +96,17 @@ namespace MyProject.Tests;
 [TestClass]
 public class MathTests
 {
-    [Property]
+    [PropertyTest]
     public void Addition_is_commutative(int a, int b)
     {
         Assert.AreEqual(a + b, b + a);
     }
 
-    [Property]
+    [PropertyTest]
     public void Abs_is_non_negative(int value)
     {
         // Skip int.MinValue — Math.Abs throws for it
-        Assume.That(value != int.MinValue);
+        Property.Assume(value != int.MinValue);
         Assert.IsTrue(Math.Abs(value) >= 0);
     }
 }
@@ -121,14 +120,14 @@ public class MathTests
 dotnet test
 ```
 
-Each `[Property]` method runs 100 times with randomly generated inputs. If a property fails, you'll see the shrunk counterexample in the test output.
+Each `[PropertyTest]` method runs 100 times with randomly generated inputs. If a property fails, you'll see the shrunk counterexample in the test output.
 
 ## 4. See Shrinking in Action
 
 Write a property that fails:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool All_ints_are_small(int value)
 {
     return value < 1000;
@@ -147,7 +146,7 @@ Property methods can return `bool` (Conjecture asserts it's `true`) or `void` (u
 # [xUnit v3](#tab/xunit-v3)
 
 ```csharp
-[Property]
+[PropertyTest]
 public void Sorting_preserves_length(List<int> items)
 {
     var sorted = items.OrderBy(x => x).ToList();
@@ -158,7 +157,7 @@ public void Sorting_preserves_length(List<int> items)
 # [NUnit](#tab/nunit)
 
 ```csharp
-[Property]
+[PropertyTest]
 public void Sorting_preserves_length(List<int> items)
 {
     var sorted = items.OrderBy(x => x).ToList();
@@ -169,7 +168,7 @@ public void Sorting_preserves_length(List<int> items)
 # [MSTest](#tab/mstest)
 
 ```csharp
-[Property]
+[PropertyTest]
 public void Sorting_preserves_length(List<int> items)
 {
     var sorted = items.OrderBy(x => x).ToList();
@@ -184,13 +183,13 @@ public void Sorting_preserves_length(List<int> items)
 Use `[Sample]` to add specific cases that always run before generated ones:
 
 ```csharp
-[Property]
+[PropertyTest]
 [Sample(0)]
 [Sample(int.MaxValue)]
 [Sample(int.MinValue)]
 public bool Abs_doesnt_throw_for(int value)
 {
-    Assume.That(value != int.MinValue);
+    Property.Assume(value != int.MinValue);
     return Math.Abs(value) >= 0;
 }
 ```
@@ -205,7 +204,7 @@ public class PositiveInts : IStrategyProvider<int>
     public Strategy<int> Create() => Strategy.Integers<int>(1, int.MaxValue);
 }
 
-[Property]
+[PropertyTest]
 public bool Positive_ints_are_positive([From<PositiveInts>] int value)
 {
     return value > 0;

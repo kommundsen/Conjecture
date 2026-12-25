@@ -13,7 +13,7 @@ namespace Conjecture.Generators.Tests;
 
 /// <summary>
 /// Tests that records/classes with members whose types are covered by an external
-/// <c>IStrategyProvider&lt;T&gt;</c> (e.g. <c>TimeProvider</c> → <c>TimeProviderArbitrary</c>)
+/// <c>IStrategyProvider&lt;T&gt;</c> (e.g. <c>TimeProvider</c> → <c>TimeProviderStrategyProvider</c>)
 /// are classified and emitted correctly, enabling AOT-safe code generation.
 /// </summary>
 public sealed class ExternalStrategyProviderTests
@@ -27,7 +27,7 @@ public sealed class ExternalStrategyProviderTests
 
         Dictionary<string, string> registry = new()
         {
-            ["System.TimeProvider"] = "Acme.TimeProviderArbitrary",
+            ["System.TimeProvider"] = "Acme.TimeProviderStrategyProvider",
         };
 
         (var model, var diagnostics) = TypeModelExtractor.Extract(symbol, registry);
@@ -36,7 +36,7 @@ public sealed class ExternalStrategyProviderTests
         Assert.NotNull(model);
         var member = Assert.Single(model.Members);
         Assert.Equal(MemberGenerationKind.ExternalStrategyProvider, member.Kind);
-        Assert.Equal("Acme.TimeProviderArbitrary", member.AuxiliaryTypeName);
+        Assert.Equal("Acme.TimeProviderStrategyProvider", member.AuxiliaryTypeName);
     }
 
     [Fact]
@@ -55,17 +55,17 @@ public sealed class ExternalStrategyProviderTests
     public void Generator_RecordWithTimeProviderMember_EmitsProviderCallInGeneratedCode()
     {
         var text = GetGeneratedText(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Request(System.TimeProvider Clock);",
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record Request(System.TimeProvider Clock);",
             "Request.g.cs");
 
-        Assert.Contains("(global::Conjecture.IStrategyProvider<global::System.TimeProvider>)new global::Acme.TimeProviderArbitrary()).Create()", text);
+        Assert.Contains("(global::Conjecture.IStrategyProvider<global::System.TimeProvider>)new global::Acme.TimeProviderStrategyProvider()).Create()", text);
     }
 
     [Fact]
     public void Generator_RecordWithTimeProviderMember_OutputCompilationHasNoErrors()
     {
         (_, var output, _) = RunGenerator(
-            "using Conjecture; namespace MyApp; [Arbitrary] public partial record Request(System.TimeProvider Clock);");
+            "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record Request(System.TimeProvider Clock);");
 
         var errors = output.GetDiagnostics()
             .Where(d => d.Severity == DiagnosticSeverity.Error);
@@ -73,14 +73,14 @@ public sealed class ExternalStrategyProviderTests
     }
 
     [Fact]
-    public void ProviderRegistry_Build_FindsTimeProviderArbitrary()
+    public void ProviderRegistry_Build_FindsTimeProviderStrategyProvider()
     {
         var compilation = CreateCompilation("", includeLibrary: true);
 
         var registry = ProviderRegistry.Build(compilation);
 
         Assert.True(registry.ContainsKey("System.TimeProvider"));
-        Assert.Equal("Acme.TimeProviderArbitrary", registry["System.TimeProvider"]);
+        Assert.Equal("Acme.TimeProviderStrategyProvider", registry["System.TimeProvider"]);
     }
 
     private static string GetGeneratedText(string source, string fileName)
@@ -95,7 +95,7 @@ public sealed class ExternalStrategyProviderTests
     private static (ImmutableArray<SyntaxTree> GeneratedTrees, Compilation Output, ImmutableArray<Diagnostic> GeneratorDiagnostics) RunGenerator(string source)
     {
         var inputCompilation = CreateCompilation(source, includeLibrary: true);
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new StrategyProviderGenerator());
         var result = driver.RunGenerators(inputCompilation).GetRunResult();
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);
         return (result.GeneratedTrees, outputCompilation, result.Diagnostics);
@@ -108,7 +108,7 @@ public sealed class ExternalStrategyProviderTests
         [
             MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
             MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
-            MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
+            MetadataReference.CreateFromFile(typeof(Conjecture.GenerateStrategyAttribute).Assembly.Location),
         ];
 
         if (includeLibrary)

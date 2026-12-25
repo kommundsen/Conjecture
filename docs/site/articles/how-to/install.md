@@ -37,20 +37,12 @@ dotnet add package Conjecture.MSTest
 Everything is in one namespace, whichever packages you installed:
 
 ```csharp
-using Conjecture;   // [Property], Strategy, Property, Assume, ConjectureSettings, ...
-```
-
-NUnit has its own `[Property]` and `Assume`, so say which ones you mean:
-
-```csharp
-using NUnit.Framework;
-using Assume = Conjecture.Assume;
-using PropertyAttribute = Conjecture.PropertyAttribute;
+using Conjecture;   // [PropertyTest], Strategy, Property, ConjectureSettings, ...
 ```
 
 ## Analyzers and source generator
 
-Roslyn analyzers and the `[Arbitrary]` source generator are bundled into `Conjecture.Core` and activate automatically — no additional packages needed.
+Roslyn analyzers and the `[GenerateStrategy]` source generator are bundled into `Conjecture.Core` and activate automatically — no additional packages needed.
 
 ## Next
 

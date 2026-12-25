@@ -51,7 +51,7 @@ internal static class StrategyEmitter
         }
 
         var fqn = model.FullyQualifiedName;
-        var className = model.TypeName + "Arbitrary";
+        var className = model.TypeName + "StrategyProvider";
 
         sb.AppendLine("internal sealed class " + className + " : global::Conjecture.IStrategyProvider<" + fqn + ">");
         sb.AppendLine("{");
@@ -258,7 +258,7 @@ internal static class StrategyEmitter
                     : "/* unsupported */",
             MemberGenerationKind.ValueTuple =>
                 BuildValueTupleStrategyType(member.AuxiliaryTypeName),
-            MemberGenerationKind.ArbitraryReference =>
+            MemberGenerationKind.GenerateStrategyReference =>
                 "global::" + member.TypeFullName,
             MemberGenerationKind.ExternalStrategyProvider =>
                 "global::" + member.TypeFullName,
@@ -289,8 +289,8 @@ internal static class StrategyEmitter
                 BuildWrappedExpr(member.AuxiliaryTypeName, "Sets"),
             MemberGenerationKind.ValueTuple =>
                 BuildValueTupleGenExpr(member.AuxiliaryTypeName),
-            MemberGenerationKind.ArbitraryReference =>
-                "new global::" + member.TypeFullName + "Arbitrary().Create()",
+            MemberGenerationKind.GenerateStrategyReference =>
+                "new global::" + member.TypeFullName + "StrategyProvider().Create()",
             MemberGenerationKind.ExternalStrategyProvider =>
                 "((global::Conjecture.IStrategyProvider<global::" + member.TypeFullName + ">)new global::" + member.AuxiliaryTypeName + "()).Create()",
             MemberGenerationKind.Primitive =>

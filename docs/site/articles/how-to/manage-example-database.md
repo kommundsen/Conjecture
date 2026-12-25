@@ -7,7 +7,7 @@ Conjecture can persist failing test inputs in a local SQLite database, ensuring 
 
 ## How it works
 
-1. A `[Property]` test fails with some input
+1. A `[PropertyTest]` test fails with some input
 2. Conjecture saves the failing byte buffer to the database
 3. On the next run, stored examples are replayed **before** generating new random inputs
 4. If the test now passes, the example stays as a permanent regression test
@@ -26,13 +26,13 @@ The default path is `.conjecture/examples/`. Override it for the assembly:
 **Globally** — for CI or stateless test runs:
 
 ```csharp
-[assembly: ConjectureSettings(Database = false)]
+[assembly: ConjectureSettings(UseDatabase = false)]
 ```
 
 **Per-test:**
 
 ```csharp
-[Property(Database = false)]
+[PropertyTest(UseDatabase = false)]
 public bool Stateless_test(int value) => ...;
 ```
 
@@ -40,7 +40,7 @@ public bool Stateless_test(int value) => ...;
 
 ```csharp
 #if CI
-[assembly: ConjectureSettings(Database = false)]
+[assembly: ConjectureSettings(UseDatabase = false)]
 #endif
 ```
 
@@ -72,7 +72,7 @@ Keep the database locally, disable in CI via an environment variable and a condi
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
-| `Database` | `bool` | `true` | Enable/disable database persistence |
+| `UseDatabase` | `bool` | `true` | Enable/disable database persistence |
 | `DatabasePath` | `string` | `".conjecture/examples/"` | Directory for database files |
 
 See [Reference: Settings](../reference/settings.md) for the full settings table.

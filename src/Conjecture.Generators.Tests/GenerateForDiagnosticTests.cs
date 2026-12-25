@@ -92,10 +92,10 @@ public sealed class GenerateForDiagnosticTests
         Assert.NotEqual(Location.None, con310.Location);
     }
 
-    // --- CON311: Strategy.For<T>() where T is abstract with no [Arbitrary] concrete subtypes ---
+    // --- CON311: Strategy.For<T>() where T is abstract with no [GenerateStrategy] concrete subtypes ---
 
     [Fact]
-    public void AbstractTypeWithNoArbitrarySubtypes_EmitsCon311()
+    public void AbstractTypeWithNoGenerateStrategySubtypes_EmitsCon311()
     {
         var source = """
             using Conjecture;
@@ -114,7 +114,7 @@ public sealed class GenerateForDiagnosticTests
     }
 
     [Fact]
-    public void AbstractTypeWithNoArbitrarySubtypes_Con311IsError()
+    public void AbstractTypeWithNoGenerateStrategySubtypes_Con311IsError()
     {
         var source = """
             using Conjecture;
@@ -135,7 +135,7 @@ public sealed class GenerateForDiagnosticTests
     }
 
     [Fact]
-    public void AbstractTypeWithNoArbitrarySubtypes_DiagnosticPointsToCallSite()
+    public void AbstractTypeWithNoGenerateStrategySubtypes_DiagnosticPointsToCallSite()
     {
         var source = """
             using Conjecture;
@@ -158,7 +158,7 @@ public sealed class GenerateForDiagnosticTests
     // --- CON312: Strategy.For<T>() where T has no registered IStrategyProvider<T> ---
 
     [Fact]
-    public void ConcreteTypeWithNoArbitraryAndNoProvider_EmitsCon312()
+    public void ConcreteTypeWithNoGenerateStrategyAndNoProvider_EmitsCon312()
     {
         var source = """
             using Conjecture;
@@ -176,7 +176,7 @@ public sealed class GenerateForDiagnosticTests
     }
 
     [Fact]
-    public void ConcreteTypeWithNoArbitraryAndNoProvider_Con312IsError()
+    public void ConcreteTypeWithNoGenerateStrategyAndNoProvider_Con312IsError()
     {
         var source = """
             using Conjecture;
@@ -196,7 +196,7 @@ public sealed class GenerateForDiagnosticTests
     }
 
     [Fact]
-    public void ConcreteTypeWithNoArbitraryAndNoProvider_DiagnosticPointsToCallSite()
+    public void ConcreteTypeWithNoGenerateStrategyAndNoProvider_DiagnosticPointsToCallSite()
     {
         var source = """
             using Conjecture;
@@ -215,15 +215,15 @@ public sealed class GenerateForDiagnosticTests
         Assert.NotEqual(Location.None, con312.Location);
     }
 
-    // --- No diagnostic: Strategy.For<T>() where T has [Arbitrary] ---
+    // --- No diagnostic: Strategy.For<T>() where T has [GenerateStrategy] ---
 
     [Fact]
-    public void ArbitraryDecoratedType_ProducesNoCon310Con311Con312()
+    public void GenerateStrategyDecoratedType_ProducesNoCon310Con311Con312()
     {
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial record Order(int Id, string Name);
+            [GenerateStrategy] public partial record Order(int Id, string Name);
             public class Usage
             {
                 public void Run() { Strategy.For<Order>(); }
@@ -238,12 +238,12 @@ public sealed class GenerateForDiagnosticTests
     }
 
     [Fact]
-    public void ArbitraryDecoratedType_RegistryEntryEmitted()
+    public void GenerateStrategyDecoratedType_RegistryEntryEmitted()
     {
         var source = """
             using Conjecture;
             namespace MyApp;
-            [Arbitrary] public partial record Order(int Id, string Name);
+            [GenerateStrategy] public partial record Order(int Id, string Name);
             public class Usage
             {
                 public void Run() { Strategy.For<Order>(); }
@@ -257,10 +257,10 @@ public sealed class GenerateForDiagnosticTests
         Assert.True(hasRegistry);
     }
 
-    // --- CON311: nested [Arbitrary] subtype should suppress CON311 ---
+    // --- CON311: nested [GenerateStrategy] subtype should suppress CON311 ---
 
     [Fact]
-    public void AbstractTypeWithNestedArbitrarySubtype_NoCon311()
+    public void AbstractTypeWithNestedGenerateStrategySubtype_NoCon311()
     {
         var source = """
             using Conjecture;
@@ -272,7 +272,7 @@ public sealed class GenerateForDiagnosticTests
 
             public class ShapeContainer
             {
-                [Arbitrary]
+                [GenerateStrategy]
                 public partial class Circle : Shape
                 {
                     public double Radius { get; init; }
@@ -310,7 +310,7 @@ public sealed class GenerateForDiagnosticTests
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Collections.dll")),
-                MetadataReference.CreateFromFile(typeof(Conjecture.ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(Conjecture.GenerateStrategyAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,

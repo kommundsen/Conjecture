@@ -35,7 +35,7 @@ public class HealthCheckTests
         ConjectureSettings settings = new() { MaxExamples = maxExamples, Seed = 1UL };
 
         var ex = await Assert.ThrowsAsync<ConjectureException>(
-            () => TestRunner.Run(settings, static _ => Assume.That(false)));
+            () => TestRunner.Run(settings, static _ => Property.Assume(false)));
 
         Assert.Contains("0 were tested", ex.Message);
         Assert.Contains("assumption", ex.Message);

@@ -47,7 +47,7 @@ public class ValueFormatterTests
         Assert.Equal("0", result);
     }
 
-    [Property]
+    [PropertyTest]
     [Sample(1)]
     [Sample(42)]
     [Sample(-3)]

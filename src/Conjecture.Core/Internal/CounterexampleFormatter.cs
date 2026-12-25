@@ -94,7 +94,7 @@ internal static class CounterexampleFormatter
     internal static void AppendReproduceLine(StringBuilder sb, ulong seed, bool hasAttribute = true)
     {
         sb.Append("Reproduce with: ");
-        sb.Append(hasAttribute ? $"[Property(Seed = 0x{seed:X})]" : $"new ConjectureSettings {{ Seed = 0x{seed:X} }}");
+        sb.Append(hasAttribute ? $"[PropertyTest(Seed = 0x{seed:X})]" : $"new ConjectureSettings {{ Seed = 0x{seed:X} }}");
     }
 
     private static string FormatValue(object? value)

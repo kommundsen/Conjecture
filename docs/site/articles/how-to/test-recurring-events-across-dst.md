@@ -25,7 +25,7 @@ static DateTimeOffset? NextDailyAt2Am(DateTimeOffset after)
 `Strategy.RecurringEvents` generates a `RecurringEventSeries` containing the window boundaries, all occurrences within it, the zone, and the delegate — ready for invariant assertions:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool DailyJob_FiringCountIsReasonable(int x)
 {
     TimeZoneInfo zone = Strategy.TimeZone(preferDst: true).Sample();
@@ -41,7 +41,7 @@ public bool DailyJob_FiringCountIsReasonable(int x)
 `.NearDstTransition()` on `Strategy<RecurringEventSeries>` shifts the window start to just before a real DST transition in the zone — the most adversarial region for recurring events:
 
 ```csharp
-[Property]
+[PropertyTest]
 public bool DailyJob_FiresAtLeastOnceAcrossTransition(int x)
 {
     TimeZoneInfo zone = Strategy.TimeZone(preferDst: true).Sample();
@@ -66,7 +66,7 @@ CrontabSchedule cron = CrontabSchedule.Parse("30 2 * * *"); // 02:30 daily
 static DateTimeOffset? NextOccurrence(DateTimeOffset after) =>
     new DateTimeOffset?(cron.GetNextOccurrence(after.UtcDateTime));
 
-[Property]
+[PropertyTest]
 public bool CronJob_NoDoubleFireInFallBack(int x)
 {
     TimeZoneInfo eastern = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");

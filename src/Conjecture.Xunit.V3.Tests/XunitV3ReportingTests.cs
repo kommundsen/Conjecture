@@ -11,7 +11,7 @@ using Xunit;
 namespace Conjecture.Xunit.V3.Tests;
 
 /// <summary>
-/// Tests that the xUnit v3 [Property] adapter correctly wires CounterexampleFormatter,
+/// Tests that the xUnit v3 [PropertyTest] adapter correctly wires CounterexampleFormatter,
 /// ExampleDatabase, and StackTraceTrimmer into failure messages and database round-trips.
 /// </summary>
 public sealed class XunitV3ReportingTests : IDisposable
@@ -91,7 +91,7 @@ public sealed class XunitV3ReportingTests : IDisposable
     [Fact]
     public async Task Database_FailingRun_BufferSavedToDatabase()
     {
-        ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var method = typeof(XunitV3ReportingTests)
             .GetMethod(nameof(Database_FailingRun_BufferSavedToDatabase))!;
         var testId = TestCaseHelper.ComputeTestId(method);
@@ -105,7 +105,7 @@ public sealed class XunitV3ReportingTests : IDisposable
     [Fact]
     public async Task Database_SecondRun_ReplaysStoredBuffer()
     {
-        ConjectureSettings settings = new() { MaxExamples = 10, Database = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var method = typeof(XunitV3ReportingTests)
             .GetMethod(nameof(Database_SecondRun_ReplaysStoredBuffer))!;
         var testId = TestCaseHelper.ComputeTestId(method);
@@ -125,7 +125,7 @@ public sealed class XunitV3ReportingTests : IDisposable
 
 /// <summary>
 /// RED: Verifies that a test class with an ITestOutputHelper constructor
-/// receives the helper via constructor injection when executed via [Property].
+/// receives the helper via constructor injection when executed via [PropertyTest].
 /// Currently fails because PropertyTestCase.Run calls Activator.CreateInstance(type)
 /// without passing constructorArguments, causing a MissingMethodException for a
 /// class that has no parameterless constructor.
@@ -134,7 +134,7 @@ public sealed class XunitV3ReportingOutputHelperTests(ITestOutputHelper output)
 {
     private readonly ITestOutputHelper output = output;
 
-    [Property(MaxExamples = 1, Seed = 1)]
+    [PropertyTest(MaxExamples = 1, Seed = 1)]
     public void Property_WithOutputHelper_OutputHelperInjected_WritesWithoutThrowing(int x)
     {
         output.WriteLine($"Generated x = {x}");

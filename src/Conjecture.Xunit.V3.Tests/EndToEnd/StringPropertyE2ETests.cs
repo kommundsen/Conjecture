@@ -11,14 +11,14 @@ using Xunit;
 namespace Conjecture.Xunit.V3.Tests.EndToEnd;
 
 /// <summary>
-/// End-to-end tests verifying that [Property] with string parameters
+/// End-to-end tests verifying that [PropertyTest] with string parameters
 /// runs, shrinks to minimal length, and produces formatted failure messages.
 /// </summary>
 public class StringPropertyE2ETests
 {
-    // [Property]-decorated method xUnit discovers directly — must pass.
+    // [PropertyTest]-decorated method xUnit discovers directly — must pass.
 #pragma warning disable IDE0060
-    [Property(MaxExamples = 20, Seed = 1UL)]
+    [PropertyTest(MaxExamples = 20, Seed = 1UL)]
     public void StringParameter_NoAssertion_Passes(string s) { }
 
     private static void StringMethod(string s) { }
@@ -29,7 +29,7 @@ public class StringPropertyE2ETests
             .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
 
-    // --- [Property] with string param runs MaxExamples without exception ---
+    // --- [PropertyTest] with string param runs MaxExamples without exception ---
 
     [Fact]
     public async Task StringParameter_PassingProperty_RunsMaxExamplesWithoutException()
@@ -129,6 +129,6 @@ public class StringPropertyE2ETests
         Assert.False(result.Passed);
         var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.Contains("s =", message);
-        Assert.Contains("Reproduce with: [Property(Seed = 0x7)]", message);
+        Assert.Contains("Reproduce with: [PropertyTest(Seed = 0x7)]", message);
     }
 }

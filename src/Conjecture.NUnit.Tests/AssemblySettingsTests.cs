@@ -8,7 +8,6 @@ using NUnit.Framework.Interfaces;
 using NUnit.Framework.Internal;
 using NUnit.Framework.Internal.Commands;
 
-using ConjecturePropertyAttribute = Conjecture.PropertyAttribute;
 
 [assembly: ConjectureSettings(MaxExamples = 101)]
 
@@ -21,16 +20,16 @@ public class AssemblySettingsTests
     [Test]
     public void ValueNotSetOnTest_UsesAssemblySettings()
     {
-        Assert.That(CountExamples(new() { Database = false, Targeting = false }), Is.EqualTo(101));
+        Assert.That(CountExamples(new() { UseDatabase = false, UseTargeting = false }), Is.EqualTo(101));
     }
 
     [Test]
     public void ValueSetOnTest_WinsOverAssemblySettings()
     {
-        Assert.That(CountExamples(new() { MaxExamples = 100, Database = false, Targeting = false }), Is.EqualTo(100));
+        Assert.That(CountExamples(new() { MaxExamples = 100, UseDatabase = false, UseTargeting = false }), Is.EqualTo(100));
     }
 
-    private static int CountExamples(ConjecturePropertyAttribute attribute)
+    private static int CountExamples(PropertyTestAttribute attribute)
     {
         Fixture fixture = new();
         MethodWrapper method = new(typeof(Fixture), nameof(Fixture.Count));

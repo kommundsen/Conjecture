@@ -16,8 +16,8 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Conjecture.Benchmarks;
 
 /// <summary>
-/// Measures ArbitraryGenerator compilation overhead: cold driver run vs incremental
-/// (cached) driver run with 0, 10, or 50 [Arbitrary] types in the compilation.
+/// Measures StrategyProviderGenerator compilation overhead: cold driver run vs incremental
+/// (cached) driver run with 0, 10, or 50 [GenerateStrategy] types in the compilation.
 /// </summary>
 [MemoryDiagnoser]
 [SimpleJob]
@@ -33,7 +33,7 @@ public class GeneratorCompilationBenchmarks
     public void Setup()
     {
         compilation = CreateCompilation(BuildSource(TypeCount));
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new StrategyProviderGenerator());
         warmDriver = driver.RunGenerators(compilation);
     }
 
@@ -41,7 +41,7 @@ public class GeneratorCompilationBenchmarks
     [Benchmark(Baseline = true)]
     public GeneratorDriverRunResult ColdRun()
     {
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(new ArbitraryGenerator());
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new StrategyProviderGenerator());
         return driver.RunGenerators(compilation).GetRunResult();
     }
 
@@ -58,7 +58,7 @@ public class GeneratorCompilationBenchmarks
         sb.AppendLine("using Conjecture; namespace Bench;");
         for (var i = 0; i < typeCount; i++)
         {
-            sb.AppendLine($"[Arbitrary] public partial record Type{i}(int X, int Y);");
+            sb.AppendLine($"[GenerateStrategy] public partial record Type{i}(int X, int Y);");
         }
         return sb.ToString();
     }
@@ -73,7 +73,7 @@ public class GeneratorCompilationBenchmarks
             [
                 MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
                 MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
-                MetadataReference.CreateFromFile(typeof(ArbitraryAttribute).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(GenerateStrategyAttribute).Assembly.Location),
             ],
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
@@ -83,7 +83,7 @@ public class GeneratorCompilationBenchmarks
 
 /// <summary>
 /// Throughput: Strategy.Tuples (hand-written) vs Strategy.Compose (the pattern the source
-/// generator emits for every [Arbitrary] record). Each iteration draws 100 values so
+/// generator emits for every [GenerateStrategy] record). Each iteration draws 100 values so
 /// per-draw overhead dominates over ConjectureData setup cost.
 /// </summary>
 [MemoryDiagnoser]
@@ -101,7 +101,7 @@ public class GeneratorThroughputBenchmarks
     {
         rng = new SplittableRandom(42UL);
         handWritten = Strategy.Tuples(Strategy.Integers<int>(), Strategy.Integers<int>());
-        generated = new PairArbitrary().Create();
+        generated = new PairStrategyProvider().Create();
     }
 
     /// <summary>Direct Strategy.Tuples — hand-written strategy baseline.</summary>
@@ -132,10 +132,10 @@ public class GeneratorThroughputBenchmarks
 }
 
 /// <summary>
-/// Hand-written equivalent of what ArbitraryGenerator now emits for a two-int record:
+/// Hand-written equivalent of what StrategyProviderGenerator now emits for a two-int record:
 /// static readonly strategy fields captured outside the lambda.
 /// </summary>
-internal sealed class PairArbitrary : IStrategyProvider<(int, int)>
+internal sealed class PairStrategyProvider : IStrategyProvider<(int, int)>
 {
     private static readonly Strategy<int> S0 = Strategy.Integers<int>();
     private static readonly Strategy<int> S1 = Strategy.Integers<int>();

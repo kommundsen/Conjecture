@@ -21,25 +21,25 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 - **IGenerationContext** — imperative draw API used inside `Compose` (`Generate<T>()`, `Assume()`, `Target()`). _Avoid:_ IGeneratorContext, context, ctx, source, sink.
 - **Compose** — strategy built by drawing from other strategies imperatively via `IGenerationContext`. _Avoid:_ build, combine, monad, bind.
   _Note (`*Builder` rule):_ A `*Builder` type is permitted **only** when it accumulates state across chained calls and produces the strategy via a terminal `Build()`. Single-op DTO factories that return `Strategy<T>` directly do **not** use the `*Builder` suffix.
-- **IStrategyProvider\<T\>** — source-generated strategy adapter emitted from `[Arbitrary]`. _Avoid:_ factory, registration, adapter.
-- **`[Arbitrary]`** — attribute marking a type for `IStrategyProvider` generation. _Avoid:_ `[Generate]`, `[Strategy]`, `[Gen]`.
+- **IStrategyProvider\<T\>** — source-generated strategy adapter emitted from `[GenerateStrategy]`. _Avoid:_ factory, registration, adapter.
+- **`[GenerateStrategy]`** — attribute marking a type for `IStrategyProvider` generation. _Avoid:_ `[Arbitrary]`, `[Generate]`, `[Strategy]`, `[Gen]`.
 
 ### Execution
 
-- **Property** — a test method decorated with the framework-specific `[Property]` attribute. _Avoid:_ invariant, predicate, spec, theorem, law.
+- **Property** — a test method decorated with the framework-specific `[PropertyTest]` attribute. _Avoid:_ invariant, predicate, spec, theorem, law.
 - **Example** — one complete run of a property with one drawn input and a resulting status. _Avoid:_ test case, trial, sample, iteration, attempt, run.
   _Note:_ "example" means a *completed* run. The unrun input is "the drawn value" or "the input", never an example.
 - **Status** — outcome of a single example: `Valid` | `Invalid` | `Interesting` | `Overrun`. _Avoid:_ result, outcome, verdict.
 - **Interesting** — Status meaning the property failed (the example is a counterexample candidate). _Avoid:_ failed, failing, bad, broken.
 - **Invalid** — Status meaning an `Assume` rejected the example. _Avoid:_ rejected, filtered, skipped, discarded.
 - **Overrun** — Status meaning the IR ran out during replay (mismatch between recorded and replayed draws). _Avoid:_ underflow, exhausted, truncated.
-- **Assume** — assumption filter inside a property; a false assumption marks the example `Invalid`. _Avoid:_ precondition, guard, require, where.
+- **Assume** — assumption filter inside a property (`Property.Assume`); a false assumption marks the example `Invalid`. _Avoid:_ precondition, guard, require, where.
 - **Phase** — pipeline stage: `Generation` | `Targeting` | `Shrinking` | `Replay`. _Avoid:_ stage, step, mode.
 
 ### Search & Targeting
 
-- **Target** — directs search using a numeric **observation** (`Target.Maximize` / `Target.Minimize`). _Avoid:_ optimize, score, fitness.
-- **Observation** — labelled `double` recorded by a `Target` call during an example. _Avoid:_ metric, signal, sample, measurement.
+- **Target** — directs search using a numeric **observation** (`Property.Maximize` / `Property.Minimize`). _Avoid:_ optimize, score, fitness.
+- **Observation** — labelled `double` recorded by `Property.Maximize`, `Property.Minimize` or `IGenerationContext.Target` during an example. _Avoid:_ metric, signal, sample, measurement.
 - **Targeting** — phase that hill-climbs observations across labels round-robin. _Avoid:_ optimization, search, tuning.
 
 ### IR & Shrinking
@@ -57,7 +57,7 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 
 ### Adapters
 
-- **`[Property]`** — per-framework test attribute (Xunit.V3, NUnit, MSTest). All take the same settings. _Avoid:_ `[Conjecture]`, `[Test]`, `[Theory]`, `[Fact]`.
+- **`[PropertyTest]`** — per-framework test attribute (Xunit.V3, NUnit, MSTest). All take the same settings. _Avoid:_ `[Property]`, `[Conjecture]`, `[Test]`, `[Theory]`, `[Fact]`.
 - **`[Sample]`** — attribute supplying pre-canned inputs that become Examples when run (e.g. `[Sample(1, 2, 3)]`). _Avoid:_ `[Example]`, `[InlineData]`, `[TestCase]`.
 
 ### Internals
@@ -75,8 +75,8 @@ Names that are `internal` to `Conjecture.Core`. Use only when discussing impleme
 - An **IR** is an ordered list of **IRNodes**.
 - An `Interesting` **Example** triggers **Shrinking**, which applies many **Shrink passes** to the **IR**.
 - A successfully shrunk `Interesting` **Example** is persisted to the **Example Database** and may be exported as a **Reproduction**.
-- **Targeting** consumes **Observations** recorded by `Target` calls during the **Generation** phase to bias subsequent draws.
-- An `[Arbitrary]`-annotated type produces an **IStrategyProvider\<T\>** at compile time, which yields a **Strategy\<T\>** at runtime.
+- **Targeting** consumes **Observations** recorded during the **Generation** phase to bias subsequent draws.
+- A `[GenerateStrategy]`-annotated type produces an **IStrategyProvider\<T\>** at compile time, which yields a **Strategy\<T\>** at runtime.
 
 ## Layering convention
 
