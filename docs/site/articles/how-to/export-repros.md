@@ -36,14 +36,26 @@ Or assembly-wide:
 
 ## Output format
 
-Each exported file is named after the fully qualified test method and the failure seed:
+Each exported file is named after the test class, the method and the time of the failure:
 
 ```text
 artifacts/repros/
-  MyTests.My_property__seed_0xDEADBEEF.repro
+  MyTests_My_property_20260509143000.cs
 ```
 
-The file contains the shrunk byte buffer that reproduces the failure. Conjecture can replay it via the `[Property(Seed = ...)]` attribute (see [How to reproduce a failure](reproduce-a-failure.md)).
+The file contains a test that calls the property with the shrunk values. For the property above:
+
+```csharp
+[Property(Seed = 0xDEADBEEF)]
+[Fact]
+public void Counterexample()
+{
+    int value = 1000;
+    Assert.True(new MyTests().My_property(value));
+}
+```
+
+Copy the method into a test class and keep one of the two attributes: `[Fact]` to run it with these values.
 
 ## CI artifact example
 
@@ -76,7 +88,7 @@ After the run completes, the post-run summary lists each exported file:
 ```text
 Failed  MyTests.My_property
   Counterexample: value = 1000
-  Repro exported: artifacts/repros/MyTests.My_property__seed_0xDEADBEEF.repro
+  Repro exported: artifacts/repros/MyTests_My_property_20260509143000.cs
 ```
 
 The file path is also embedded in the TRX under `<ResultFiles>` for the failed test node, so CI systems that parse TRX reports (Azure DevOps, GitHub Actions with a TRX reporter) pick it up automatically — no separate upload step required.

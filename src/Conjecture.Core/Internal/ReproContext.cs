@@ -14,4 +14,5 @@ internal record ReproContext(
     int ExampleCount,
     int ShrinkCount,
     TestFramework Framework,
-    DateTimeOffset GeneratedAt);
+    DateTimeOffset GeneratedAt,
+    bool ReturnsBool = false);

@@ -120,7 +120,8 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, IPropertyTes
                             result.ExampleCount,
                             result.ShrinkCount,
                             Conjecture.Core.Internal.TestFramework.NUnit,
-                            DateTimeOffset.UtcNow);
+                            DateTimeOffset.UtcNow,
+                            TestCaseHelper.ReturnsBool(methodInfo.ReturnType));
                         ReproFileBuilder.WriteToFile(reproContext, settings.ReproductionOutputPath);
                     }
                     catch (Exception)
