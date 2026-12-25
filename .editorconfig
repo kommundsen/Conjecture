@@ -98,6 +98,7 @@ dotnet_diagnostic.IDE0017.severity = error  # Object initializers
 dotnet_diagnostic.IDE0018.severity = error  # Inlined variable declaration
 dotnet_diagnostic.IDE0019.severity = error  # Pattern matching over as+null check
 dotnet_diagnostic.IDE0020.severity = error  # Pattern matching over is+cast
+dotnet_diagnostic.IDE0022.severity = error  # Block-bodied methods
 dotnet_diagnostic.IDE0028.severity = error  # Collection initializers
 dotnet_diagnostic.IDE0029.severity = error  # Null coalescing (non-nullable)
 dotnet_diagnostic.IDE0030.severity = error  # Null coalescing (nullable)
@@ -142,10 +143,10 @@ dotnet_diagnostic.IDE1005.severity = error  # Conditional delegate call
 #### C# Coding Conventions ####
 [*.cs]
 
-# var preferences
-csharp_style_var_elsewhere = false:silent
-csharp_style_var_for_built_in_types = false:silent
-csharp_style_var_when_type_is_apparent = false:silent
+# var preferences (#722 converts the older code and makes this an error)
+csharp_style_var_elsewhere = true:suggestion
+csharp_style_var_for_built_in_types = true:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
 
 # Expression-bodied members
 csharp_style_expression_bodied_accessors = true:silent
@@ -153,7 +154,7 @@ csharp_style_expression_bodied_constructors = false:silent
 csharp_style_expression_bodied_indexers = true:silent
 csharp_style_expression_bodied_lambdas = true:suggestion
 csharp_style_expression_bodied_local_functions = false:silent
-csharp_style_expression_bodied_methods = false:silent
+csharp_style_expression_bodied_methods = false:suggestion
 csharp_style_expression_bodied_operators = false:silent
 csharp_style_expression_bodied_properties = true:silent
 

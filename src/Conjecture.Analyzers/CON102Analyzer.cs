@@ -96,6 +96,8 @@ internal sealed class CON102Analyzer : DiagnosticAnalyzer
             fullName.StartsWith("System.Threading.Tasks.ValueTask<", System.StringComparison.Ordinal);
     }
 
-    private static bool HasPropertyAttribute(MethodDeclarationSyntax method, SemanticModel model) =>
-        PropertyAttributeHelper.HasPropertyAttribute(method, model);
+    private static bool HasPropertyAttribute(MethodDeclarationSyntax method, SemanticModel model)
+    {
+        return PropertyAttributeHelper.HasPropertyAttribute(method, model);
+    }
 }

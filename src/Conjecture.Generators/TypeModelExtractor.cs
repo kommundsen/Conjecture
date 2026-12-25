@@ -22,7 +22,9 @@ internal static class TypeModelExtractor
     internal static (TypeModel? Model, ImmutableArray<Diagnostic> Diagnostics) Extract(
         INamedTypeSymbol symbol,
         IReadOnlyDictionary<string, string>? providerRegistry = null)
-        => Extract(symbol, providerRegistry, ImmutableHashSet<string>.Empty);
+    {
+        return Extract(symbol, providerRegistry, ImmutableHashSet<string>.Empty);
+    }
 
     private static (TypeModel? Model, ImmutableArray<Diagnostic> Diagnostics) Extract(
         INamedTypeSymbol symbol,
@@ -697,22 +699,26 @@ internal static class TypeModelExtractor
     }
 
     private static bool IsInSystemCollectionsGeneric(INamedTypeSymbol type)
-        => type.ContainingNamespace is
+    {
+        return type.ContainingNamespace is
         {
             Name: "Generic",
             ContainingNamespace.Name: "Collections",
             ContainingNamespace.ContainingNamespace.Name: "System",
             ContainingNamespace.ContainingNamespace.ContainingNamespace.IsGlobalNamespace: true,
         };
+    }
 
     private static bool IsInSystemCollectionsImmutable(INamedTypeSymbol type)
-        => type.ContainingNamespace is
+    {
+        return type.ContainingNamespace is
         {
             Name: "Immutable",
             ContainingNamespace.Name: "Collections",
             ContainingNamespace.ContainingNamespace.Name: "System",
             ContainingNamespace.ContainingNamespace.ContainingNamespace.IsGlobalNamespace: true,
         };
+    }
 
     private static bool IsPrimitive(SpecialType st)
     {
