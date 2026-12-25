@@ -3,11 +3,6 @@
     "microsoft-learn": {
       "type": "http",
       "url": "https://learn.microsoft.com/api/mcp"
-    },
-    "conjecture": {
-      "type": "stdio",
-      "command": "dnx",
-      "args": ["Conjecture.Mcp", "--prerelease", "-y"]
     }
   }
 }

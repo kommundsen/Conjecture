@@ -22,12 +22,6 @@
   <Project Path="Conjecture.MSTest/Conjecture.MSTest.csproj" />
   <Project Path="Conjecture.MSTest.Tests/Conjecture.MSTest.Tests.csproj" />
   <Project Path="Conjecture.SelfTests/Conjecture.SelfTests.csproj" />
-  <Project Path="Conjecture.Mcp/Conjecture.Mcp.csproj" />
-  <Project Path="Conjecture.Mcp.Tests/Conjecture.Mcp.Tests.csproj" />
-  <Project Path="Conjecture.Formatters/Conjecture.Formatters.csproj" />
-  <Project Path="Conjecture.Formatters.Tests/Conjecture.Formatters.Tests.csproj" />
-  <Project Path="Conjecture.Tool/Conjecture.Tool.csproj" />
-  <Project Path="Conjecture.Tool.Tests/Conjecture.Tool.Tests.csproj" />
   <Project Path="Conjecture.Time/Conjecture.Time.csproj" />
   <Project Path="Conjecture.Time.Tests/Conjecture.Time.Tests.csproj" />
   <Project Path="Conjecture.Regex/Conjecture.Regex.csproj" />
@@ -36,8 +30,6 @@
   <Project Path="Conjecture.Interactive.Tests/Conjecture.Interactive.Tests.csproj" />
   <Project Path="Conjecture.TestingPlatform/Conjecture.TestingPlatform.csproj" />
   <Project Path="Conjecture.TestingPlatform.Tests/Conjecture.TestingPlatform.Tests.csproj" />
-  <Project Path="Conjecture.LinqPad/Conjecture.LinqPad.csproj" />
-  <Project Path="Conjecture.LinqPad.Tests/Conjecture.LinqPad.Tests.csproj" />
   <Project Path="Conjecture.FSharp/Conjecture.FSharp.fsproj" />
   <Project Path="Conjecture.FSharp.Tests/Conjecture.FSharp.Tests.fsproj" />
   <Project Path="Conjecture.FSharp.Expecto/Conjecture.FSharp.Expecto.fsproj" />
