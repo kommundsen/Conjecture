@@ -5,7 +5,6 @@ using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Reflection;
-using System.Runtime.ExceptionServices;
 using System.Text;
 
 namespace Conjecture.Core.Internal;
@@ -69,7 +68,7 @@ internal static class SharedParameterStrategyResolver
             }
 
             var drawMethod = GenerateFromProviderOpenMethod.MakeGenericMethod(providerType, strategyValueType);
-            return drawMethod.Invoke(null, [data])!;
+            return InvokeStatic(drawMethod, data)!;
         }
 
         return null;
@@ -117,7 +116,7 @@ internal static class SharedParameterStrategyResolver
             .GetMethod(nameof(GenerateFromMethod), BindingFlags.NonPublic | BindingFlags.Static)!
             .MakeGenericMethod(parameter.ParameterType);
 
-        return drawMethod.Invoke(null, [method, data])!;
+        return InvokeStatic(drawMethod, method, data)!;
     }
 
     [RequiresUnreferencedCode("Scans loaded assemblies for provider types by name; not trim-safe.")]
@@ -138,15 +137,7 @@ internal static class SharedParameterStrategyResolver
             return null;
         }
 
-        try
-        {
-            return drawMethod.Invoke(null, [data]);
-        }
-        catch (TargetInvocationException ex) when (ex.InnerException is not null)
-        {
-            ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
-            return null; // unreachable
-        }
+        return InvokeStatic(drawMethod, data);
     }
 
     [RequiresUnreferencedCode("Scans loaded assemblies for provider types by name; not trim-safe.")]
@@ -154,9 +145,15 @@ internal static class SharedParameterStrategyResolver
     private static MethodInfo? FindArbitraryGenerateMethod(Type paramType) =>
         ArbitraryProviderScanner.FindGenerateMethod(paramType, GenerateFromProviderOpenMethod);
 
+    // Keeps the exception type, because the runner tells a rejected example from a failed one by it.
+    private static object? InvokeStatic(MethodInfo method, params object[] args)
+    {
+        return method.Invoke(null, BindingFlags.DoNotWrapExceptions, null, args, null);
+    }
+
     private static object GenerateFromMethod<T>(MethodInfo method, ConjectureData data)
     {
-        var strategy = (Strategy<T>)method.Invoke(null, [])!;
+        var strategy = (Strategy<T>)InvokeStatic(method)!;
         return strategy.Generate(data)!;
     }
 
@@ -217,15 +214,7 @@ internal static class SharedParameterStrategyResolver
             return null;
         }
 
-        try
-        {
-            return method.Invoke(null, [data]);
-        }
-        catch (TargetInvocationException ex) when (ex.InnerException is not null)
-        {
-            ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
-            return null;
-        }
+        return InvokeStatic(method, data);
     }
 
     [UnconditionalSuppressMessage("Trimming", "IL2055", Justification = "Reflective IBinaryInteger fallback is annotated as not trim-safe at the entry point.")]

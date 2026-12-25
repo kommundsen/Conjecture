@@ -31,13 +31,6 @@ public class XunitV3PropertyAttributeTests
     }
 
     [Fact]
-    public void PropertyAttribute_DefaultMaxStrategyRejections_Is5()
-    {
-        PropertyAttribute attr = new();
-        Assert.Equal(5, attr.MaxStrategyRejections);
-    }
-
-    [Fact]
     public void PropertyAttribute_DefaultDeadlineMs_IsZero()
     {
         PropertyAttribute attr = new();
@@ -87,13 +80,6 @@ public class XunitV3PropertyAttributeTests
     {
         PropertyAttribute attr = new() { MaxExamples = 200 };
         Assert.Equal(200, attr.MaxExamples);
-    }
-
-    [Fact]
-    public void PropertyAttribute_MaxStrategyRejections_CanBeSet()
-    {
-        PropertyAttribute attr = new() { MaxStrategyRejections = 100 };
-        Assert.Equal(100, attr.MaxStrategyRejections);
     }
 
     [Fact]

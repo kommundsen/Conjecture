@@ -16,7 +16,6 @@ Conjecture.Core.IPropertyTest
 Conjecture.Core.IPropertyTest.Database.get -> bool
 Conjecture.Core.IPropertyTest.DeadlineMs.get -> int
 Conjecture.Core.IPropertyTest.MaxExamples.get -> int
-Conjecture.Core.IPropertyTest.MaxStrategyRejections.get -> int
 Conjecture.Core.IPropertyTest.Seed.get -> ulong
 Conjecture.Core.IPropertyTest.Targeting.get -> bool
 Conjecture.Core.IPropertyTest.TargetingProportion.get -> double

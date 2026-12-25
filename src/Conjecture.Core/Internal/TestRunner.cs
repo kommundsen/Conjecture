@@ -115,7 +115,8 @@ internal static class TestRunner
             : settings.MaxExamples;
         var maxAttempts = settings.MaxExamples * 200;
         var deadline = settings.Deadline;
-        var sw = deadline.HasValue ? Stopwatch.StartNew() : null;
+        Stopwatch exampleSw = new();
+        var lastRejection = "";
         Dictionary<string, (IReadOnlyList<IRNode> Nodes, double Score)> bestPerLabel = [];
 
         var generationActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest.Generation");
@@ -135,6 +136,7 @@ internal static class TestRunner
                 totalAttempts++;
                 var data = ConjectureData.ForGeneration(rng.Split());
                 Target.CurrentData.Value = data;
+                exampleSw.Restart();
                 try
                 {
                     var testTask = test(data);
@@ -157,18 +159,19 @@ internal static class TestRunner
                         }
                     }
 
-                    if (sw is not null && sw.Elapsed > deadline!.Value)
+                    if (exampleSw.Elapsed > deadline)
                     {
-                        throw new ConjectureException("deadline exceeded");
+                        throw DeadlineExceeded(deadline!.Value);
                     }
                 }
                 catch (TimeoutException)
                 {
-                    throw new ConjectureException("deadline exceeded");
+                    throw DeadlineExceeded(deadline!.Value);
                 }
-                catch (UnsatisfiedAssumptionException)
+                catch (UnsatisfiedAssumptionException rejection)
                 {
                     data.MarkInvalid();
+                    lastRejection = rejection.Message;
                     unsatisfied++;
                     Instruments.RejectionsTotal.Add(1);
                     if (!unsatisfiedWarnLogged && valid > 0 && unsatisfied > valid * settings.MaxUnsatisfiedRatio / 2)
@@ -177,9 +180,9 @@ internal static class TestRunner
                         Log.HighUnsatisfiedRatio(logger, unsatisfied, valid, settings.MaxUnsatisfiedRatio);
                     }
 
-                    if ((valid > 0 || settings.MaxUnsatisfiedRatio == 0) && unsatisfied > valid * settings.MaxUnsatisfiedRatio)
+                    if (unsatisfied > (long)Math.Max(valid, 1) * settings.MaxUnsatisfiedRatio)
                     {
-                        throw new ConjectureException("too many unsatisfied assumptions");
+                        throw TooManyRejections(unsatisfied, valid, lastRejection);
                     }
                 }
                 catch (ConjectureException)
@@ -232,6 +235,11 @@ internal static class TestRunner
             generationSw.Stop();
             Instruments.DurationSeconds.Record(generationSw.Elapsed.TotalSeconds);
             Log.GenerationCompleted(logger, valid, unsatisfied, generationSw.Elapsed.TotalMilliseconds);
+
+            if (valid == 0 && unsatisfied > 0)
+            {
+                throw TooManyRejections(unsatisfied, valid, lastRejection);
+            }
 
             // Targeting phase: round-robin HillClimber across labels, one step per label per cycle.
             if (settings.Targeting && bestPerLabel.Count > 0)
@@ -333,6 +341,16 @@ internal static class TestRunner
         }
     }
 
+    private static ConjectureException DeadlineExceeded(TimeSpan deadline)
+    {
+        return new($"An example took longer than the deadline of {deadline.TotalMilliseconds:0} ms.");
+    }
+
+    private static ConjectureException TooManyRejections(int rejected, int tested, string lastReason)
+    {
+        return new($"{rejected} examples were rejected and {tested} were tested. Last reason: {lastReason}");
+    }
+
     private static Func<ConjectureData, Task> WrapSync(Action<ConjectureData> test)
     {
         return data => { test(data); return Task.CompletedTask; };
@@ -350,7 +368,7 @@ internal static class TestRunner
         {
             return Status.Invalid;
         }
-        catch (InvalidOperationException) when (data.Status == Status.Overrun)
+        catch (Exception) when (data.Status == Status.Overrun)
         {
             return Status.Overrun;
         }
@@ -374,7 +392,7 @@ internal static class TestRunner
         {
             return (Status.Invalid, data.Observations);
         }
-        catch (InvalidOperationException) when (data.Status == Status.Overrun)
+        catch (Exception) when (data.Status == Status.Overrun)
         {
             return (Status.Overrun, data.Observations);
         }

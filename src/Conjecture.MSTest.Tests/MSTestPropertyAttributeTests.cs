@@ -39,13 +39,6 @@ public class MSTestPropertyAttributeTests
     }
 
     [TestMethod]
-    public void PropertyAttribute_DefaultMaxStrategyRejections_Is5()
-    {
-        ConjecturePropertyAttribute attr = new();
-        Assert.AreEqual(5, attr.MaxStrategyRejections);
-    }
-
-    [TestMethod]
     public void PropertyAttribute_DefaultDeadlineMs_IsZero()
     {
         ConjecturePropertyAttribute attr = new();
@@ -71,13 +64,6 @@ public class MSTestPropertyAttributeTests
     {
         ConjecturePropertyAttribute attr = new() { Database = false };
         Assert.IsFalse(attr.Database);
-    }
-
-    [TestMethod]
-    public void PropertyAttribute_MaxStrategyRejections_CanBeSet()
-    {
-        ConjecturePropertyAttribute attr = new() { MaxStrategyRejections = 20 };
-        Assert.AreEqual(20, attr.MaxStrategyRejections);
     }
 
     [TestMethod]

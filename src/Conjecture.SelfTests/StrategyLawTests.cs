@@ -40,15 +40,13 @@ public class StrategyLawTests
     }
 
     [Property]
-    public async Task FilterFalse_WhereNeverTrue_NoValidExamplesProduced()
+    public async Task FilterFalse_WhereNeverTrue_StopsTheRun()
     {
         // MaxExamples = 1 keeps the test fast; all attempts are filtered so no valid examples run.
         ConjectureSettings settings = new() { Seed = 1ul, MaxExamples = 1, Database = false };
 
-        var result = await TestRunner.Run(settings, data => _ = Strategy.Integers<int>().Where(_ => false).Generate(data));
-
-        Assert.True(result.Passed, "Runner should pass vacuously — no valid examples exist.");
-        Assert.Equal(0, result.ExampleCount);
+        await Assert.ThrowsAsync<ConjectureException>(
+            () => TestRunner.Run(settings, data => _ = Strategy.Integers<int>().Where(_ => false).Generate(data)));
     }
 
     [Property]

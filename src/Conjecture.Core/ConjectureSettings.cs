@@ -33,15 +33,8 @@ public record ConjectureSettings
     /// <summary>Whether to use the example database. Defaults to <see langword="true"/>.</summary>
     public bool Database { get; init; } = true;
 
-    /// <summary>Optional deadline for each test run. When <see langword="null"/> no deadline is enforced.</summary>
+    /// <summary>Optional deadline for each example. When <see langword="null"/> no deadline is enforced.</summary>
     public TimeSpan? Deadline { get; init; }
-
-    /// <summary>Maximum number of times a strategy may reject a value. Must be non-negative. Defaults to 5.</summary>
-    public int MaxStrategyRejections
-    {
-        get => field;
-        init => field = ValidateNonNegative(value, nameof(MaxStrategyRejections));
-    } = 5;
 
     /// <summary>Maximum ratio of unsatisfied assumptions. Must be non-negative. Defaults to 200.</summary>
     public int MaxUnsatisfiedRatio

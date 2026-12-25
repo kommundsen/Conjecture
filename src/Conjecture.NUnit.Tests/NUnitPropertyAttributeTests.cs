@@ -33,13 +33,6 @@ public class NUnitPropertyAttributeTests
     }
 
     [Test]
-    public void PropertyAttribute_DefaultMaxStrategyRejections_Is5()
-    {
-        ConjecturePropertyAttribute attr = new();
-        Assert.That(attr.MaxStrategyRejections, Is.EqualTo(5));
-    }
-
-    [Test]
     public void PropertyAttribute_DefaultDeadlineMs_IsZero()
     {
         ConjecturePropertyAttribute attr = new();
@@ -58,13 +51,6 @@ public class NUnitPropertyAttributeTests
     {
         ConjecturePropertyAttribute attr = new() { Seed = 42UL };
         Assert.That(attr.Seed, Is.EqualTo(42UL));
-    }
-
-    [Test]
-    public void PropertyAttribute_MaxStrategyRejections_CanBeSet()
-    {
-        ConjecturePropertyAttribute attr = new() { MaxStrategyRejections = 100 };
-        Assert.That(attr.MaxStrategyRejections, Is.EqualTo(100));
     }
 
     [Test]

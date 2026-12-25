@@ -91,13 +91,12 @@ public class IntervalDeletionPassTests
         Assert.Equal(5, state.Nodes.Count);
     }
 
-    [Property]
-    [Sample(2)]
-    [Sample(4)]
-    [Sample(8)]
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [InlineData(8)]
     public async Task TryReduce_HandlesIntervalSize(int intervalSize)
     {
-        Assume.That(intervalSize >= 1 && intervalSize <= 100);
         // Build a list that is exactly intervalSize+1 long.
         // Predicate: interesting only when 1 node remains, so only deleting `intervalSize`
         // nodes at once (the maximum matching interval) succeeds.

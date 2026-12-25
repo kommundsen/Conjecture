@@ -117,16 +117,4 @@ public class TestRunnerTests
         Assert.True(result.Passed);
         Assert.Equal(3, validCount);
     }
-
-    [Fact]
-    public async Task Run_UnsatisfiedAssumption_DoesNotProduceFailingResult()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 5, Seed = 1UL };
-
-        var result = await TestRunner.Run(settings, _ =>
-            throw new UnsatisfiedAssumptionException());
-
-        // All examples were invalid — still not a failure
-        Assert.True(result.Passed);
-    }
 }

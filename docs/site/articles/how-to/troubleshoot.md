@@ -2,7 +2,7 @@
 
 ## `UnsatisfiedAssumptionException` — filter too restrictive
 
-`Where()` or `Assume.That()` rejected too many consecutive values. The default budget is 5 consecutive rejections per strategy (`MaxStrategyRejections`).
+`Where()` tries up to 200 values and then rejects the example. `Assume.That()` rejects it at once.
 
 **Fix:** Constrain the input range instead of filtering:
 
@@ -14,16 +14,9 @@ Strategy.Integers<int>(2, 1_000_000).Where(IsPrime)
 Strategy.SampledFrom(new[] { 2, 3, 5, 7, 11, 13 })
 ```
 
-If filtering is unavoidable, raise the budget:
-
-```csharp
-[Property(MaxStrategyRejections = 50)]
-public bool My_filtered_property(int value) => ...;
-```
-
 ## `ConjectureException` — health check failure
 
-Thrown when too many examples overall are skipped relative to valid ones. The default ratio is 200:1 (`MaxUnsatisfiedRatio`).
+Thrown when more than 200 examples are rejected for each one that is tested (`MaxUnsatisfiedRatio`), or when no example gets through at all. The message has the reason for the last rejection.
 
 **Fix:** Restructure the strategy to generate only valid inputs, or relax the ratio:
 

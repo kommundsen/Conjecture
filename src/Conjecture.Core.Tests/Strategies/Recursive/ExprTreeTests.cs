@@ -78,9 +78,8 @@ public class ExprTreeTests
     [Sample(0)]
     [Sample(1)]
     [Sample(5)]
-    public void ExprTree_AllGeneratedTrees_HaveDepthAtMostMaxDepth(int maxDepth)
+    public void ExprTree_AllGeneratedTrees_HaveDepthAtMostMaxDepth([From<Depths>] int maxDepth)
     {
-        Assume.That(maxDepth >= 0 && maxDepth <= 10);
         var strategy = ExprStrategy(maxDepth);
         Assert.All(strategy.WithSeed(1UL).Sample(200), expr =>
             Assert.True(ExprDepth(expr) <= maxDepth,
@@ -151,5 +150,13 @@ public class ExprTreeTests
         });
 
         Assert.True(result.Passed);
+    }
+
+    private sealed class Depths : IStrategyProvider<int>
+    {
+        public Strategy<int> Create()
+        {
+            return Strategy.Integers<int>(0, 10);
+        }
     }
 }

@@ -84,7 +84,6 @@ var personStrategy = Strategy.Compose<Person>(ctx =>
 | `database=...` | `Database = true` | `true` |
 | `deadline=timedelta(ms=200)` | `DeadlineMs = 200` | no deadline |
 | — | `Seed = 42UL` | random |
-| — | `MaxStrategyRejections = 5` | 5 |
 | — | `MaxUnsatisfiedRatio = 200` | 200 |
 | — | `DatabasePath = ".conjecture/examples/"` | `.conjecture/examples/` |
 
