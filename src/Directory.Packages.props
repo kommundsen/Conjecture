@@ -98,9 +98,6 @@
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.7" />
 
     <!-- Aspire -->
-    <PackageVersion Include="Aspire.Hosting" Version="13.6.5" />
-    <PackageVersion Include="Aspire.Hosting.Testing" Version="13.6.5" />
     <!-- Aspire.Hosting brings a vulnerable YamlDotNet (GHSA-r5w3-c3gf-w53h), so lift it -->
-    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 </Project>
