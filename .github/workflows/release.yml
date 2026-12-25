@@ -9,6 +9,8 @@ on:
       tag:
         description: Existing tag to publish, such as v0.30.0
         required: true
+      skip:
+        description: Packages to leave out, separated by spaces
 
 permissions:
   contents: write
@@ -36,6 +38,15 @@ jobs:
 
       - name: Pack
         run: dotnet pack src/Conjecture.slnx -c Release --no-build -o ./artifacts
+
+      - name: Leave out skipped packages
+        if: inputs.skip
+        env:
+          SKIP: ${{ inputs.skip }}
+        run: |
+          for id in $SKIP; do
+            rm -v ./artifacts/"$id".[0-9]*.nupkg
+          done
 
       # Right before the push, because the key is only valid for an hour.
       - name: Log in to NuGet
