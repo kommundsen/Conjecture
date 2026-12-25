@@ -29,7 +29,7 @@ You will receive:
    gh issue view <sub_issue_number> --repo kommundsen/Conjecture --json body --jq .body
    ```
 
-2. Read `CLAUDE.md` from the repo root for the Code Style table and project map — subagents do not auto-load it.
+2. Read `CLAUDE.md` and `.editorconfig` from the repo root for the code style and project map — subagents do not auto-load them.
 
 3. Read the files explicitly referenced in the `## Test` section (type names, file paths). Only explore the broader production project if types or conventions are unclear from those files. Check `docs/decisions/` for relevant ADRs only if the issue references a design decision.
 
@@ -41,7 +41,7 @@ You will receive:
    - Use `[Fact]` for deterministic cases, `[Theory]` + `[InlineData]` for parameterised
    - Assert on observable output only — no implementation details
    - Do NOT create stub implementations; reference types that don't exist yet (build will fail — that's correct)
-   - Follow Code Style in CLAUDE.md
+   - Follow the code style in `.editorconfig` and CLAUDE.md
 
 6. If given `add_test_findings`, add ONLY the missing tests the reviewer identified — leave existing tests untouched.
 

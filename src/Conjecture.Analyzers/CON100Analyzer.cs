@@ -72,8 +72,10 @@ internal sealed class CON100Analyzer : DiagnosticAnalyzer
         }
     }
 
-    private static bool HasPropertyAttribute(MethodDeclarationSyntax method, SemanticModel model) =>
-        PropertyAttributeHelper.HasPropertyAttribute(method, model);
+    private static bool HasPropertyAttribute(MethodDeclarationSyntax method, SemanticModel model)
+    {
+        return PropertyAttributeHelper.HasPropertyAttribute(method, model);
+    }
 
     private static string? GetAssertionName(InvocationExpressionSyntax invocation)
     {

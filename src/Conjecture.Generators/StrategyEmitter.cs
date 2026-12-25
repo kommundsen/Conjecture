@@ -230,39 +230,42 @@ internal static class StrategyEmitter
         }
     }
 
-    internal static string ResolveStrategyType(MemberModel member) => member.Kind switch
+    internal static string ResolveStrategyType(MemberModel member)
     {
-        MemberGenerationKind.Primitive =>
-            PrimitiveData.TryGetValue(member.TypeFullName, out (string GenExpr, string ShortName) p) ? p.ShortName : "/* unsupported */",
-        MemberGenerationKind.Enum =>
-            "global::" + member.TypeFullName,
-        MemberGenerationKind.NullableValue =>
-            PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out (string GenExpr, string ShortName) n) ? n.ShortName + "?" : "/* unsupported */",
-        MemberGenerationKind.List =>
-            PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out (string GenExpr, string ShortName) l)
-                ? "global::System.Collections.Generic.List<" + l.ShortName + ">"
-                : "/* unsupported */",
-        MemberGenerationKind.Dictionary =>
-            BuildDictionaryStrategyType(member.AuxiliaryTypeName),
-        MemberGenerationKind.ImmutableArray =>
-            PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out (string GenExpr, string ShortName) ia)
-                ? "global::System.Collections.Immutable.ImmutableArray<" + ia.ShortName + ">"
-                : "/* unsupported */",
-        MemberGenerationKind.Set =>
-            PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out (string GenExpr, string ShortName) s)
-                ? "global::System.Collections.Generic.IReadOnlySet<" + s.ShortName + ">"
-                : "/* unsupported */",
-        MemberGenerationKind.ValueTuple =>
-            BuildValueTupleStrategyType(member.AuxiliaryTypeName),
-        MemberGenerationKind.ArbitraryReference =>
-            "global::" + member.TypeFullName,
-        MemberGenerationKind.ExternalStrategyProvider =>
-            "global::" + member.TypeFullName,
-        MemberGenerationKind.Recursive =>
-            "global::" + member.TypeFullName,
-        _ =>
-            "/* unsupported */",
-    };
+        return member.Kind switch
+        {
+            MemberGenerationKind.Primitive =>
+                PrimitiveData.TryGetValue(member.TypeFullName, out (string GenExpr, string ShortName) p) ? p.ShortName : "/* unsupported */",
+            MemberGenerationKind.Enum =>
+                "global::" + member.TypeFullName,
+            MemberGenerationKind.NullableValue =>
+                PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out (string GenExpr, string ShortName) n) ? n.ShortName + "?" : "/* unsupported */",
+            MemberGenerationKind.List =>
+                PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out (string GenExpr, string ShortName) l)
+                    ? "global::System.Collections.Generic.List<" + l.ShortName + ">"
+                    : "/* unsupported */",
+            MemberGenerationKind.Dictionary =>
+                BuildDictionaryStrategyType(member.AuxiliaryTypeName),
+            MemberGenerationKind.ImmutableArray =>
+                PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out (string GenExpr, string ShortName) ia)
+                    ? "global::System.Collections.Immutable.ImmutableArray<" + ia.ShortName + ">"
+                    : "/* unsupported */",
+            MemberGenerationKind.Set =>
+                PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out (string GenExpr, string ShortName) s)
+                    ? "global::System.Collections.Generic.IReadOnlySet<" + s.ShortName + ">"
+                    : "/* unsupported */",
+            MemberGenerationKind.ValueTuple =>
+                BuildValueTupleStrategyType(member.AuxiliaryTypeName),
+            MemberGenerationKind.ArbitraryReference =>
+                "global::" + member.TypeFullName,
+            MemberGenerationKind.ExternalStrategyProvider =>
+                "global::" + member.TypeFullName,
+            MemberGenerationKind.Recursive =>
+                "global::" + member.TypeFullName,
+            _ =>
+                "/* unsupported */",
+        };
+    }
 
     internal static string ResolveGenExpr(MemberModel member)
     {

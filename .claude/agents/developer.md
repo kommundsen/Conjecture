@@ -30,7 +30,7 @@ You will receive:
    gh issue view <sub_issue_number> --repo kommundsen/Conjecture --json body --jq .body
    ```
 
-2. Read `CLAUDE.md` from the repo root for the Code Style table and project map — subagents do not auto-load it.
+2. Read `CLAUDE.md` and `.editorconfig` from the repo root for the code style and project map — subagents do not auto-load them.
 
 3. Run the failing tests once to see exactly which fail and why:
 
@@ -44,7 +44,7 @@ You will receive:
 
 6. Write the **minimum** code that makes the failing tests pass:
    - No speculative features, no extra overloads.
-   - Follow existing patterns and Code Style in CLAUDE.md.
+   - Follow existing patterns and the code style in `.editorconfig` and CLAUDE.md.
    - New `public` API → add to the relevant `PublicAPI.Unshipped.txt` (see CLAUDE.md). The compiler error from RS0016 includes the exact signature to copy in.
 
 7. Format every file you changed (errors silently corrupt the build otherwise):
