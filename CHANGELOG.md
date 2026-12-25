@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+---
+
+## [0.31.0] — 2026-12-25
+
 ### Added
 
 - `IStateMachineAsync<TState, TCommand>` for stateful tests of services and databases. Failures list the smallest sequence of commands that still fails (#710)
