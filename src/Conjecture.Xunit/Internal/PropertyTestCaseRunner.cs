@@ -120,14 +120,12 @@ internal sealed class PropertyTestCaseRunner : XunitTestCaseRunner
             {
                 try
                 {
-                    object? returnVal = methodInfo.Invoke(testInstance, sampleAttr.Arguments);
-                    if (returnVal is Task task) { await task; }
-                    else if (returnVal is ValueTask vt) { await vt; }
+                    await TestCaseHelper.InvokeAsync(methodInfo, testInstance, sampleAttr.Arguments!);
                     explicitCount++;
                 }
-                catch (TargetInvocationException ex) when (ex.InnerException is not null)
+                catch (Exception ex)
                 {
-                    explicitFailure = new Exception(TestCaseHelper.BuildSampleFailureMessage(sampleAttr, methodParams, ex.InnerException), ex.InnerException);
+                    explicitFailure = new Exception(TestCaseHelper.BuildSampleFailureMessage(sampleAttr, methodParams, ex), ex);
                     break;
                 }
             }

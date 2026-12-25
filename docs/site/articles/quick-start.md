@@ -143,17 +143,17 @@ namespace MyProject.Tests;
 public class MathTests
 {
     [Property]
-    public bool Addition_is_commutative(int a, int b)
+    public void Addition_is_commutative(int a, int b)
     {
-        return a + b == b + a;
+        Assert.AreEqual(a + b, b + a);
     }
 
     [Property]
-    public bool Abs_is_non_negative(int value)
+    public void Abs_is_non_negative(int value)
     {
         // Skip int.MinValue â€” Math.Abs throws for it
         Assume.That(value != int.MinValue);
-        return Math.Abs(value) >= 0;
+        Assert.IsTrue(Math.Abs(value) >= 0);
     }
 }
 ```
@@ -211,6 +211,9 @@ Run it, and Conjecture will find a counterexample and shrink it down to `1000` â
 ## Return Types
 
 Property methods can return `bool` (Conjecture asserts it's `true`) or `void` (use your framework's assertions):
+
+> [!NOTE]
+> MSTest only runs test methods that return `void`, `Task` or `ValueTask`, so use assertions there.
 
 # [xUnit v2](#tab/xunit-v2)
 

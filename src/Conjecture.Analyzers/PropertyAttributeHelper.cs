@@ -50,6 +50,15 @@ internal static class PropertyAttributeHelper
         return false;
     }
 
+    internal static bool HasMSTestPropertyAttribute(MethodDeclarationSyntax method, SemanticModel model)
+    {
+        return method.AttributeLists
+            .SelectMany(static list => list.Attributes)
+            .Select(attr => model.GetSymbolInfo(attr).Symbol?.ContainingType)
+            .Any(static type => type?.Name == "PropertyAttribute"
+                && type.ContainingNamespace.ToDisplayString() == "Conjecture.MSTest");
+    }
+
     internal static bool HasFromAttribute(ParameterSyntax parameter, SemanticModel model)
     {
         foreach (AttributeListSyntax attrList in parameter.AttributeLists)

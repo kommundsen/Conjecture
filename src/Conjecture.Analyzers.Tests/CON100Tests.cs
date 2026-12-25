@@ -50,6 +50,22 @@ public sealed class CON100Tests
             new DiagnosticResult("CON100", DiagnosticSeverity.Warning).WithLocation(0));
     }
 
+    // --- MSTest rejects bool-returning tests -> no diagnostic ---
+
+    [Fact]
+    public async Task MSTestPropertyMethod_WithAssertEqual_NoCon100()
+    {
+        await VerifyAsync(Preamble + """
+            namespace Conjecture.MSTest {
+                [AttributeUsage(AttributeTargets.Method)] class PropertyAttribute : Attribute {}
+            }
+            class Tests {
+                [Conjecture.MSTest.Property]
+                public void Foo(int x) { Assert.Equal(x, x); }
+            }
+            """);
+    }
+
     // --- Void [Property] method with Assert.True -> CON100 ---
 
     [Fact]

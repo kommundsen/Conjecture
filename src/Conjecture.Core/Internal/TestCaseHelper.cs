@@ -66,37 +66,73 @@ internal static class TestCaseHelper
     {
         return returnType == typeof(Task)
             || returnType == typeof(ValueTask)
-            || (returnType.IsGenericType && (
-                returnType.GetGenericTypeDefinition() == typeof(Task<>)
-                || returnType.GetGenericTypeDefinition() == typeof(ValueTask<>)));
+            || (returnType.IsGenericType && returnType.GetGenericTypeDefinition() == typeof(Task<>))
+            || IsGenericValueTask(returnType);
     }
 
     internal static void InvokeSync(MethodInfo method, object? instance, object[] args)
     {
-        try
+        ThrowIfFalse(InvokeUnwrapped(method, instance, args));
+    }
+
+    /// <summary>Invokes a sync or async property and throws if it throws or its result is <see langword="false"/>.</summary>
+    [RequiresUnreferencedCode("Awaits ValueTask<T> results via reflection; not trim-safe.")]
+    internal static async Task InvokeAsync(MethodInfo method, object? instance, object[] args)
+    {
+        object? returnVal = InvokeUnwrapped(method, instance, args);
+        switch (returnVal)
         {
-            method.Invoke(instance, args);
-        }
-        catch (TargetInvocationException ex) when (ex.InnerException is not null)
-        {
-            ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
+            case Task<bool> task:
+                ThrowIfFalse(await task);
+                break;
+            case Task task:
+                await task;
+                break;
+            case ValueTask<bool> valueTask:
+                ThrowIfFalse(await valueTask);
+                break;
+            case ValueTask valueTask:
+                await valueTask;
+                break;
+            case not null when IsGenericValueTask(returnVal.GetType()):
+                await ToTask(returnVal);
+                break;
+            default:
+                ThrowIfFalse(returnVal);
+                break;
         }
     }
 
-    internal static async Task InvokeAsync(MethodInfo method, object? instance, object[] args)
+    private static object? InvokeUnwrapped(MethodInfo method, object? instance, object[] args)
     {
-        object? returnVal;
         try
         {
-            returnVal = method.Invoke(instance, args);
+            return method.Invoke(instance, args);
         }
         catch (TargetInvocationException ex) when (ex.InnerException is not null)
         {
             ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
-            return;
+            throw;
         }
+    }
 
-        if (returnVal is Task task) { await task; }
-        else if (returnVal is ValueTask vt) { await vt; }
+    private static void ThrowIfFalse(object? returnVal)
+    {
+        if (returnVal is false)
+        {
+            throw new InvalidOperationException("The property returned false.");
+        }
+    }
+
+    private static bool IsGenericValueTask(Type type)
+    {
+        return type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ValueTask<>);
+    }
+
+    [RequiresUnreferencedCode("Calls ValueTask<T>.AsTask via reflection; not trim-safe.")]
+    private static Task ToTask(object genericValueTask)
+    {
+        MethodInfo asTask = genericValueTask.GetType().GetMethod(nameof(ValueTask<>.AsTask))!;
+        return (Task)asTask.Invoke(genericValueTask, null)!;
     }
 }

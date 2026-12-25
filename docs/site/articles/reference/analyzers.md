@@ -9,7 +9,7 @@ Conjecture includes Roslyn analyzers bundled in `Conjecture.Core`. They activate
 **Severity:** Warning  
 **Target:** `void`-returning `[Property]` methods that use framework assertions.
 
-Consider returning `bool` for simpler, clearer tests.
+Consider returning `bool` for simpler, clearer tests. Not reported for `Conjecture.MSTest`, which only runs methods that return no value.
 
 ```csharp
 // Triggers CON100:

@@ -57,7 +57,20 @@ public sealed class PropertyAttribute : global::NUnit.Framework.NUnitAttribute, 
             Type paramType = paramInfos[i].ParameterInfo.ParameterType;
             dummyArgs[i] = paramType.IsValueType ? Activator.CreateInstance(paramType) : null;
         }
-        yield return builder.BuildTestMethod(method, suite, new TestCaseParameters(dummyArgs));
+        TestCaseParameters parameters = new(dummyArgs);
+        if (ReturnsValue(method.ReturnType.Type))
+        {
+            // NUnit rejects a test that returns a value unless a result is expected.
+            // PropertyTestCommand checks the real result, so this value is never compared.
+            parameters.ExpectedResult = true;
+        }
+
+        yield return builder.BuildTestMethod(method, suite, parameters);
+    }
+
+    private static bool ReturnsValue(Type returnType)
+    {
+        return returnType != typeof(void) && returnType != typeof(Task) && returnType != typeof(ValueTask);
     }
 
     /// <inheritdoc/>
