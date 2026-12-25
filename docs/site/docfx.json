@@ -5,8 +5,7 @@
         {
           "files": [
             "Conjecture.Core/Conjecture.Core.csproj",
-            "Conjecture.Xunit.V3/Conjecture.Xunit.V3.csproj",
-            "Conjecture.Time/Conjecture.Time.csproj"
+            "Conjecture.Xunit.V3/Conjecture.Xunit.V3.csproj"
           ],
           "src": "../../src"
         }

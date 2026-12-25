@@ -3,7 +3,7 @@
 
 using Conjecture;
 
-namespace Conjecture.Time.Tests;
+namespace Conjecture.Core.Tests.Strategies;
 
 public class DateTimeOffsetExtensionsTests
 {
@@ -88,9 +88,9 @@ public class DateTimeOffsetExtensionsTests
     }
 
     [Fact]
-    public void NearLeapYear_AllValuesAreBetweenFeb28AndMar1OfALeapYear()
+    public void NearLeapDay_AllValuesAreBetweenFeb28AndMar1OfALeapYear()
     {
-        var strategy = Strategy.DateTimeOffsets().NearLeapYear();
+        var strategy = Strategy.DateTimeOffsets().NearLeapDay();
 
         var samples = strategy.WithSeed(4UL).Sample(20);
 
@@ -145,10 +145,10 @@ public class DateTimeOffsetExtensionsTests
     }
 
     [Fact]
-    public void NearLeapYear_ReturnsNewStrategy_NotSameReferenceAsInput()
+    public void NearLeapDay_ReturnsNewStrategy_NotSameReferenceAsInput()
     {
         var input = Strategy.DateTimeOffsets();
-        var result = input.NearLeapYear();
+        var result = input.NearLeapDay();
 
         Assert.False(ReferenceEquals(input, result));
     }

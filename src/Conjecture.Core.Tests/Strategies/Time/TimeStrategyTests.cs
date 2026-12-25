@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture;
+using Conjecture.Internal;
 
 using Microsoft.Extensions.Time.Testing;
 
-namespace Conjecture.Time.Tests;
+namespace Conjecture.Core.Tests.Strategies;
 
-public class TimeGenerateExtensionsTests
+public class TimeStrategyTests
 {
     [Fact]
     public void TimeZones_ReturnsStrategy()
@@ -30,9 +30,9 @@ public class TimeGenerateExtensionsTests
     }
 
     [Fact]
-    public void ClockSet_ReturnsArrayOfExactNodeCount()
+    public void SkewedClocks_ReturnsArrayOfExactCount()
     {
-        var strategy = Strategy.ClockSet(3, TimeSpan.FromSeconds(5));
+        var strategy = Strategy.SkewedClocks(3, TimeSpan.FromSeconds(5), CreateClock);
 
         var clocks = strategy.WithSeed(1UL).Sample();
 
@@ -40,10 +40,10 @@ public class TimeGenerateExtensionsTests
     }
 
     [Fact]
-    public void ClockSet_EachClockIsWithinMaxSkewOfOthers()
+    public void SkewedClocks_EachClockIsWithinMaxSkewOfOthers()
     {
         var maxSkew = TimeSpan.FromSeconds(1);
-        var strategy = Strategy.ClockSet(3, maxSkew);
+        var strategy = Strategy.SkewedClocks(3, maxSkew, CreateClock);
 
         var clocks = strategy.WithSeed(1UL).Sample();
 
@@ -58,16 +58,16 @@ public class TimeGenerateExtensionsTests
     }
 
     [Fact]
-    public void ClockSet_NodeCountLessThanTwo_ThrowsArgumentOutOfRangeException()
+    public void SkewedClocks_CountLessThanTwo_ThrowsArgumentOutOfRangeException()
     {
         Assert.Throws<ArgumentOutOfRangeException>(
-            static () => Strategy.ClockSet(1, TimeSpan.FromSeconds(1)));
+            static () => Strategy.SkewedClocks(1, TimeSpan.FromSeconds(1), CreateClock));
     }
 
     [Fact]
-    public void ClockSet_ClocksAreIndependent()
+    public void SkewedClocks_ClocksAreIndependent()
     {
-        var strategy = Strategy.ClockSet(3, TimeSpan.FromSeconds(5));
+        var strategy = Strategy.SkewedClocks(3, TimeSpan.FromSeconds(5), CreateClock);
 
         var clocks = strategy.WithSeed(1UL).Sample();
         _ = clocks[0].GetUtcNow();
@@ -81,19 +81,26 @@ public class TimeGenerateExtensionsTests
     }
 
     [Fact]
-    public void ClockSet_EachElementIsFakeTimeProvider()
+    public void SkewedClocks_SameSeed_GivesTheSameClocks()
     {
-        var strategy = Strategy.ClockSet(2, TimeSpan.FromSeconds(1));
+        var strategy = Strategy.SkewedClocks(3, TimeSpan.FromMinutes(1), CreateClock).WithSeed(1UL);
 
-        var clocks = strategy.WithSeed(1UL).Sample();
+        var first = strategy.Sample().Select(static clock => clock.GetUtcNow());
+        var second = strategy.Sample().Select(static clock => clock.GetUtcNow());
 
-        Assert.All(clocks, static c => Assert.IsType<FakeTimeProvider>(c));
+        Assert.Equal(first, second);
     }
 
     [Fact]
-    public void IanaZoneIds_AllValuesHaveIanaIds()
+    public void TimeZones_FirstZone_IsUtc()
     {
-        var strategy = Strategy.IanaZoneIds();
+        Assert.Equal(TimeZoneInfo.Utc.Id, TimeZoneData.Zones[0].Id);
+    }
+
+    [Fact]
+    public void IanaTimeZoneIds_AllValuesHaveIanaIds()
+    {
+        var strategy = Strategy.IanaTimeZoneIds();
 
         var samples = strategy.WithSeed(1UL).Sample(20);
 
@@ -101,9 +108,9 @@ public class TimeGenerateExtensionsTests
     }
 
     [Fact]
-    public void IanaZoneIds_WithPreferDst_AllZonesSupportDst()
+    public void IanaTimeZoneIds_WithPreferDst_AllZonesSupportDst()
     {
-        var strategy = Strategy.IanaZoneIds(preferDst: true);
+        var strategy = Strategy.IanaTimeZoneIds(preferDst: true);
 
         var samples = strategy.WithSeed(1UL).Sample(20);
 
@@ -115,9 +122,9 @@ public class TimeGenerateExtensionsTests
     }
 
     [Fact]
-    public void WindowsZoneIds_AllValuesAreWindowsZoneIds()
+    public void WindowsTimeZoneIds_AllValuesAreWindowsTimeZoneIds()
     {
-        var strategy = Strategy.WindowsZoneIds();
+        var strategy = Strategy.WindowsTimeZoneIds();
 
         var samples = strategy.WithSeed(1UL).Sample(20);
 
@@ -129,9 +136,9 @@ public class TimeGenerateExtensionsTests
     }
 
     [Fact]
-    public void TimeZone_WithPreferDst_AllZonesSupportDst()
+    public void TimeZones_WithPreferDst_AllZonesSupportDst()
     {
-        var strategy = Strategy.TimeZone(preferDst: true);
+        var strategy = Strategy.TimeZones(preferDst: true);
 
         var samples = strategy.WithSeed(1UL).Sample(20);
 
@@ -140,13 +147,36 @@ public class TimeGenerateExtensionsTests
     }
 
     [Fact]
-    public void IanaZoneIds_ProducesVariety()
+    public void IanaTimeZoneIds_ProducesVariety()
     {
-        var strategy = Strategy.IanaZoneIds();
+        var strategy = Strategy.IanaTimeZoneIds();
 
         var samples = strategy.WithSeed(1UL).Sample(20);
 
         System.Collections.Generic.HashSet<string> distinct = [.. samples];
         Assert.True(distinct.Count >= 3, $"Expected at least 3 distinct IANA zone IDs, got {distinct.Count}");
+    }
+
+    [Fact]
+    public void ZoneTransitions_NewYork_ChangesOffsetTwiceAYear()
+    {
+        var newYork = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+
+        var transitions = ZoneTransitions.Of(newYork);
+
+        Assert.Equal(20, transitions.Length);
+        Assert.Contains(new DateTimeOffset(2025, 3, 9, 7, 0, 0, TimeSpan.Zero), transitions);
+        Assert.Contains(new DateTimeOffset(2025, 11, 2, 6, 0, 0, TimeSpan.Zero), transitions);
+    }
+
+    [Fact]
+    public void ZoneTransitions_Utc_IsEmpty()
+    {
+        Assert.Empty(ZoneTransitions.Of(TimeZoneInfo.Utc));
+    }
+
+    private static FakeTimeProvider CreateClock(DateTimeOffset start)
+    {
+        return new(start);
     }
 }

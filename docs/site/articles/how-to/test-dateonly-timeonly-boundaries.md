@@ -1,9 +1,6 @@
 # How to test DateOnly and TimeOnly boundary conditions
 
-Month-end rollovers, leap days, and midnight/noon transitions are persistent sources of date arithmetic bugs. Conjecture's `Conjecture.Time` extensions bias generation toward these values so a regular property test reliably hits them.
-
-> [!NOTE]
-> Requires the `Conjecture.Time` NuGet package.
+Month-end rollovers, leap days, and midnight/noon transitions are persistent sources of date arithmetic bugs. Conjecture's extensions bias generation toward these values so a regular property test reliably hits them.
 
 ## DateOnly boundary extensions
 

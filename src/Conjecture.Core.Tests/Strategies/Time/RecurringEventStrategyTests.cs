@@ -3,7 +3,7 @@
 
 using Conjecture;
 
-namespace Conjecture.Time.Tests;
+namespace Conjecture.Core.Tests.Strategies;
 
 public class RecurringEventStrategyTests
 {

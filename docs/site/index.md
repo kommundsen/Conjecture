@@ -53,7 +53,7 @@ dotnet add package Conjecture.MSTest     # MSTest
 
 ## Retired packages
 
-Version 0.31.0 cut Conjecture down to 5 packages: Core, Xunit.V3, NUnit, MSTest and Time. Published versions of the others keep working, and their code is at tag [`v0.30.0`](https://github.com/kommundsen/Conjecture/tree/v0.30.0). [Decision 0067](https://github.com/kommundsen/Conjecture/blob/main/docs/decisions/0067-focus-on-five-packages.md) says which ones and why.
+Version 0.31.0 cut Conjecture down to 4 packages: Core, Xunit.V3, NUnit and MSTest. Published versions of the others keep working, and their code is at tag [`v0.30.0`](https://github.com/kommundsen/Conjecture/tree/v0.30.0). [Decision 0067](https://github.com/kommundsen/Conjecture/blob/main/docs/decisions/0067-focus-on-four-packages.md) says which ones and why.
 
 ## Get Started
 

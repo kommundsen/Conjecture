@@ -2,9 +2,6 @@
 
 Recurring jobs (daily reports, billing cycles, cron tasks) fail silently across DST transitions: a job scheduled for 2:30 AM either skips that slot during spring-forward or fires twice during fall-back. `Strategy.RecurringEvents` lets you verify these invariants without a scheduling library dependency.
 
-> [!NOTE]
-> Requires the `Conjecture.Time` NuGet package.
-
 ## Define a recurrence delegate
 
 `Strategy.RecurringEvents` accepts a `Func<DateTimeOffset, DateTimeOffset?> nextOccurrence` delegate. It must return the next firing time strictly after the given instant, or `null` to signal no further occurrences:
@@ -25,14 +22,14 @@ static DateTimeOffset? NextDailyAt2Am(DateTimeOffset after)
 
 ## Write a DST-invariant property
 
-`Strategy.RecurringEvents` generates a `RecurringEventSample` containing the window boundaries, all occurrences within it, the zone, and the delegate — ready for invariant assertions:
+`Strategy.RecurringEvents` generates a `RecurringEventSeries` containing the window boundaries, all occurrences within it, the zone, and the delegate — ready for invariant assertions:
 
 ```csharp
 [Property]
 public bool DailyJob_FiringCountIsReasonable(int x)
 {
     TimeZoneInfo zone = Strategy.TimeZone(preferDst: true).Sample();
-    RecurringEventSample sample = Strategy.RecurringEvents(NextDailyAt2Am, zone, window: TimeSpan.FromDays(7)).Sample();
+    RecurringEventSeries sample = Strategy.RecurringEvents(NextDailyAt2Am, zone, window: TimeSpan.FromDays(7)).Sample();
 
     // A daily job should fire 6–8 times in a 7-day window (DST may add or remove one)
     return sample.Occurrences.Count is >= 6 and <= 8;
@@ -41,14 +38,14 @@ public bool DailyJob_FiringCountIsReasonable(int x)
 
 ## Bias toward DST transition windows
 
-`.NearDstTransition()` on `Strategy<RecurringEventSample>` shifts the window start to just before a real DST transition in the zone — the most adversarial region for recurring events:
+`.NearDstTransition()` on `Strategy<RecurringEventSeries>` shifts the window start to just before a real DST transition in the zone — the most adversarial region for recurring events:
 
 ```csharp
 [Property]
 public bool DailyJob_FiresAtLeastOnceAcrossTransition(int x)
 {
     TimeZoneInfo zone = Strategy.TimeZone(preferDst: true).Sample();
-    RecurringEventSample sample = Strategy.RecurringEvents(NextDailyAt2Am, zone, window: TimeSpan.FromDays(2))
+    RecurringEventSeries sample = Strategy.RecurringEvents(NextDailyAt2Am, zone, window: TimeSpan.FromDays(2))
             .NearDstTransition().Sample();
 
     // Even if the spring-forward gap swallows exactly one 2 AM slot, the job must fire
@@ -73,7 +70,7 @@ static DateTimeOffset? NextOccurrence(DateTimeOffset after) =>
 public bool CronJob_NoDoubleFireInFallBack(int x)
 {
     TimeZoneInfo eastern = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
-    RecurringEventSample sample = Strategy.RecurringEvents(NextOccurrence, eastern, window: TimeSpan.FromDays(1))
+    RecurringEventSeries sample = Strategy.RecurringEvents(NextOccurrence, eastern, window: TimeSpan.FromDays(1))
             .NearDstTransition().Sample();
 
     // No two occurrences within the same logical slot (less than 23 hours apart)

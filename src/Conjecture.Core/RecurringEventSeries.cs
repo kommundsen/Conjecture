@@ -3,7 +3,7 @@
 
 namespace Conjecture;
 
-/// <summary>A sample produced by <see cref="TimeStrategyExtensions.RecurringEvents"/>.</summary>
+/// <summary>A sample produced by <see cref="Strategy.RecurringEvents"/>.</summary>
 /// <param name="WindowStart">The inclusive start of the generated window.</param>
 /// <param name="WindowEnd">The inclusive end of the generated window.</param>
 /// <param name="Occurrences">All occurrences that fall within the window.</param>
@@ -12,7 +12,7 @@ namespace Conjecture;
 /// The recurrence delegate, stored so that extensions like <c>NearDstTransition()</c> can reposition
 /// the window and regenerate <see cref="Occurrences"/> without losing correctness.
 /// </param>
-public sealed record RecurringEventSample(
+public sealed record RecurringEventSeries(
     DateTimeOffset WindowStart,
     DateTimeOffset WindowEnd,
     IReadOnlyList<DateTimeOffset> Occurrences,

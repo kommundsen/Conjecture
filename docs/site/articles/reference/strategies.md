@@ -156,7 +156,7 @@ Strategy<TimeOnly> Strategy.TimeOnlyValues(TimeOnly min, TimeOnly max)
 
 Generates `TimeOnly` values in `[min, max]`.
 
-For boundary-focused extensions (`.NearMidnight()`, `.NearDstTransition()`, etc.) and `Strategy.TimeZones`/`Strategy.ClockSet` factory methods, see [Time strategies reference](time-strategies.md).
+For boundary-focused extensions (`.NearMidnight()`, `.NearDstTransition()`, etc.) and `Strategy.TimeZones`/`Strategy.SkewedClocks` factory methods, see [Time strategies reference](time-strategies.md).
 
 ## Globalization strategies
 
@@ -176,7 +176,7 @@ Strategy<CultureInfo> Strategy.Cultures(CultureTypes types)
 
 Picks uniformly from `CultureInfo.GetCultures(types)`. Shrinks toward `CultureInfo.InvariantCulture` (placed at index 0).
 
-`Conjecture.Time` builds on this to pick cultures by calendar.
+To pick cultures by calendar, see [Culture and calendar strategies](time-strategies.md#culture-and-calendar-strategies).
 
 ## Index and Range strategies
 

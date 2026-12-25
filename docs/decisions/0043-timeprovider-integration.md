@@ -1,7 +1,7 @@
 # 0043. TimeProvider Integration: Package Split, FakeTimeProvider Injection, and Temporal Strategy Design
 
 **Date:** 2026-04-11
-**Status:** Accepted
+**Status:** Accepted. Since [0067](0067-focus-on-four-packages.md), `Conjecture.Time` is part of Core and brings no `FakeTimeProvider`
 
 ## Context
 

@@ -1,34 +1,34 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture;
+using Conjecture.Internal;
 
 namespace Conjecture;
 
-/// <summary>Extension methods on <see cref="Strategy{T}"/> for <see cref="RecurringEventSample"/>.</summary>
+/// <summary>Extension methods on <see cref="Strategy{T}"/> for <see cref="RecurringEventSeries"/>.</summary>
 public static class RecurringEventExtensions
 {
-    extension(Strategy<RecurringEventSample> s)
+    extension(Strategy<RecurringEventSeries> s)
     {
         /// <summary>
-        /// Returns a strategy biased toward windows that overlap a DST transition in <see cref="RecurringEventSample.Zone"/>.
-        /// Places the window start just before a randomly chosen transition and regenerates
-        /// <see cref="RecurringEventSample.Occurrences"/> for the new window.
+        /// Returns a strategy biased toward windows that overlap a DST transition in <see cref="RecurringEventSeries.Zone"/>.
+        /// Places the window start just before a randomly chosen transition between 2020 and 2030 and regenerates
+        /// <see cref="RecurringEventSeries.Occurrences"/> for the new window.
         /// Falls back to the base strategy when no transitions are available.
         /// </summary>
-        public Strategy<RecurringEventSample> NearDstTransition()
+        public Strategy<RecurringEventSeries> NearDstTransition()
         {
-            return Strategy.Compose<RecurringEventSample>(ctx =>
+            return Strategy.Compose<RecurringEventSeries>(ctx =>
             {
                 var sample = ctx.Generate(s);
-                var transitions = DstTransitionHelper.GetTransitionsUtc(sample.Zone, yearMinus: 2, yearPlus: 2);
+                var transitions = ZoneTransitions.Of(sample.Zone);
 
-                if (transitions.Count == 0)
+                if (transitions.Length == 0)
                 {
                     return sample;
                 }
 
-                var index = ctx.Generate(Strategy.Integers<int>(0, transitions.Count - 1));
+                var index = ctx.Generate(Strategy.Integers<int>(0, transitions.Length - 1));
                 var transition = transitions[index];
                 var windowDuration = sample.WindowEnd - sample.WindowStart;
 

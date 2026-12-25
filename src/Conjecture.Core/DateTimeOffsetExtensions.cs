@@ -1,17 +1,13 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture;
+using Conjecture.Internal;
 
 namespace Conjecture;
 
 /// <summary>Extension methods on <see cref="Strategy{T}"/> for <see cref="DateTimeOffset"/> edge-case generation.</summary>
 public static class DateTimeOffsetExtensions
 {
-    // Cached once per process — system time zones and adjustment rules are stable at runtime.
-    private static readonly List<TimeZoneInfo> ZonesWithDst = BuildZonesWithDst();
-    private static readonly int CurrentYear = DateTimeOffset.UtcNow.Year;
-
     private static readonly DateTimeOffset[] EpochAnchors =
     [
         new(1970, 1, 1, 0, 0, 0, TimeSpan.Zero),
@@ -37,7 +33,7 @@ public static class DateTimeOffsetExtensions
         }
 
         /// <summary>Returns a strategy that generates values within ±1 day of Feb 29 in a leap year.</summary>
-        public Strategy<DateTimeOffset> NearLeapYear()
+        public Strategy<DateTimeOffset> NearLeapDay()
         {
             return Strategy.Compose<DateTimeOffset>(ctx =>
             {
@@ -69,20 +65,23 @@ public static class DateTimeOffsetExtensions
             });
         }
 
-        /// <summary>Returns a strategy that generates values within ±1 hour of a DST transition in <paramref name="zone"/>.</summary>
+        /// <summary>
+        /// Returns a strategy that generates values within ±1 hour of a DST transition in <paramref name="zone"/>,
+        /// between 2020 and 2030. Without a zone, each value uses one from <c>Strategy.TimeZones(preferDst: true)</c>.
+        /// </summary>
         public Strategy<DateTimeOffset> NearDstTransition(TimeZoneInfo? zone = null)
         {
             return Strategy.Compose<DateTimeOffset>(ctx =>
             {
-                var resolvedZone = zone ?? PickZoneWithRules(ctx);
-                var transitions = GetTransitions(resolvedZone);
+                var resolvedZone = zone ?? ctx.Generate(Strategy.TimeZones(preferDst: true));
+                var transitions = ZoneTransitions.Of(resolvedZone);
 
-                if (transitions.Count == 0)
+                if (transitions.Length == 0)
                 {
                     return ctx.Generate(s.NearEpoch());
                 }
 
-                var index = ctx.Generate(Strategy.Integers<int>(0, transitions.Count - 1));
+                var index = ctx.Generate(Strategy.Integers<int>(0, transitions.Length - 1));
                 var transition = transitions[index];
                 var jitterTicks = ctx.Generate(Strategy.Integers<long>(
                     -TimeSpan.FromHours(1).Ticks,
@@ -118,33 +117,5 @@ public static class DateTimeOffsetExtensions
                 return (original, stripped);
             });
         }
-    }
-
-    private static TimeZoneInfo PickZoneWithRules(IGenerationContext ctx)
-    {
-        if (ZonesWithDst.Count == 0)
-        {
-            return TimeZoneInfo.Utc;
-        }
-
-        var index = ctx.Generate(Strategy.Integers<int>(0, ZonesWithDst.Count - 1));
-        return ZonesWithDst[index];
-    }
-
-    private static List<DateTimeOffset> GetTransitions(TimeZoneInfo zone)
-        => DstTransitionHelper.GetTransitionsUtc(zone, yearMinus: 1, yearPlus: 1);
-
-    private static List<TimeZoneInfo> BuildZonesWithDst()
-    {
-        List<TimeZoneInfo> result = [];
-        foreach (var tz in TimeZoneInfo.GetSystemTimeZones())
-        {
-            if (tz.GetAdjustmentRules().Length > 0)
-            {
-                result.Add(tz);
-            }
-        }
-
-        return result;
     }
 }

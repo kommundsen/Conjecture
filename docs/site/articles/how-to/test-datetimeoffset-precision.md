@@ -2,9 +2,6 @@
 
 Database providers commonly transform `DateTimeOffset` values on write: SQL Server rounds to 100 ns, many providers strip the UTC offset entirely and store UTC. These silent transformations produce bugs that only appear in integration tests with real data round-tripped through the database.
 
-> [!NOTE]
-> Requires the `Conjecture.Time` NuGet package.
-
 ## Test millisecond-precision roundtrips
 
 `.WithPrecision(TimeSpan precision)` truncates each generated value to the given precision, matching what the provider actually stores, so you can assert that the value survives a full roundtrip:

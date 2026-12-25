@@ -33,7 +33,7 @@ public static class DateOnlyExtensions
         /// <summary>
         /// Returns a strategy that generates dates within ±1 day of Feb 29 in leap years (1970–2400).
         /// Uses <c>ctx.Assume</c> to filter to leap years, matching the pattern of
-        /// <see cref="DateTimeOffsetExtensions.NearLeapYear"/>.
+        /// <see cref="DateTimeOffsetExtensions.NearLeapDay"/>.
         /// </summary>
         public Strategy<DateOnly> NearLeapDay()
         {

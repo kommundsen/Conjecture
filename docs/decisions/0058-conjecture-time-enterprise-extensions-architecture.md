@@ -1,7 +1,7 @@
 # 0058. Conjecture.Time Enterprise Extensions Architecture
 
 **Date:** 2026-04-23
-**Status:** Accepted
+**Status:** Accepted. Since [0067](0067-focus-on-four-packages.md), `Conjecture.Time` is part of Core and brings no `FakeTimeProvider`
 
 ## Context
 

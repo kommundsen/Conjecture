@@ -1,12 +1,6 @@
 # How to test time-dependent code
 
-Generate deterministic, boundary-focused time values with `Conjecture.Time`.
-
-## Install
-
-```bash
-dotnet add package Conjecture.Time
-```
+Generate time values near the moments where bugs hide, and clocks that your test controls.
 
 ## Generate boundary dates
 
@@ -28,19 +22,27 @@ Available boundary extensions:
 | Method | Targets |
 |---|---|
 | `.NearMidnight()` | +/-30 min of midnight UTC |
-| `.NearLeapYear()` | +/-1 day of Feb 29 |
+| `.NearLeapDay()` | +/-1 day of Feb 29 |
 | `.NearEpoch()` | Unix epoch, Y2K38, min/max date |
 | `.NearDstTransition(zone?)` | +/-1 hour of a DST transition |
 
-## Test with clock skew
+## Create clocks
 
-Generate a cluster of `FakeTimeProvider` instances with bounded skew for distributed system tests:
+The clock strategies work with any clock type. You pass a function that creates a clock from its start. The examples use `FakeTimeProvider` from Microsoft:
+
+```bash
+dotnet add package Microsoft.Extensions.TimeProvider.Testing
+```
+
+Generate clocks that disagree by at most five seconds, for tests of distributed systems:
 
 ```csharp
+using Microsoft.Extensions.Time.Testing;
+
 [Property]
 public bool LeaderElection_ConvergesUnderSkew(int x)
 {
-    FakeTimeProvider[] clocks = Strategy.ClockSet(nodeCount: 3, maxSkew: TimeSpan.FromSeconds(5)).Sample();
+    var clocks = Strategy.SkewedClocks(3, TimeSpan.FromSeconds(5), start => new FakeTimeProvider(start)).Sample();
 
     Cluster cluster = new(clocks);
     cluster.RunElection();
@@ -48,17 +50,25 @@ public bool LeaderElection_ConvergesUnderSkew(int x)
 }
 ```
 
-## Use TimeProvider as a property parameter
+## Use a clock as a property parameter
 
-`TimeProviderArbitrary` is an `[Arbitrary]`-decorated provider. Use it with `[From<T>]`:
+A `TimeProvider` parameter gets no value by itself, and the build warns about it (CON109). Write a provider and name it with `[From<T>]`:
 
 ```csharp
+public sealed class ClockProvider : IStrategyProvider<FakeTimeProvider>
+{
+    public Strategy<FakeTimeProvider> Create()
+    {
+        return Strategy.Clocks(start => new FakeTimeProvider(start));
+    }
+}
+
 [Property]
-public bool Scheduler_FiresOnTime([From<TimeProviderArbitrary>] TimeProvider clock)
+public bool Scheduler_FiresOnTime([From<ClockProvider>] FakeTimeProvider clock)
 {
     Scheduler scheduler = new(clock);
-    scheduler.ScheduleAt(((FakeTimeProvider)clock).GetUtcNow() + TimeSpan.FromMinutes(5));
-    ((FakeTimeProvider)clock).Advance(TimeSpan.FromMinutes(5));
+    scheduler.ScheduleAt(clock.GetUtcNow() + TimeSpan.FromMinutes(5));
+    clock.Advance(TimeSpan.FromMinutes(5));
     return scheduler.HasFired;
 }
 ```

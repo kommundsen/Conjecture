@@ -1,107 +1,88 @@
 # Time strategies reference
 
-Strategies in the `Conjecture.Time` package for generating time-related values with boundary awareness.
-
-> [!NOTE]
-> Requires the `Conjecture.Time` NuGet package. The core `Strategy.DateTimeOffsets()`, `Strategy.TimeSpans()`, `Strategy.DateOnlyValues()`, `Strategy.TimeOnlyValues()`, and `Strategy.DateTimes()` methods are in `Conjecture.Core` and do not require this package.
+Strategies for time zones, clocks, recurring events and values near time boundaries. They are in `Conjecture.Core`.
 
 ---
 
 ## TimeZoneInfo strategies
 
-### `Strategy.TimeZones()`
+### `Strategy.TimeZones(bool preferDst = false)`
 
 ```csharp
-Strategy<TimeZoneInfo> Strategy.TimeZones()
+Strategy<TimeZoneInfo> Strategy.TimeZones(bool preferDst = false)
 ```
 
-Picks uniformly from all system time zones via `TimeZoneInfo.GetSystemTimeZones()`. Shrinks toward `TimeZoneInfo.Utc`.
+Picks from about 20 zones that exist on Windows, Linux and macOS, so a seed gives the same zone everywhere. They include zones with unusual offsets. With `preferDst: true`, picks only zones with daylight saving time. Shrinks toward UTC.
 
-> [!NOTE]
-> Available IDs differ across operating systems. For reproducible cross-platform tests, prefer `Strategy.TimeZone()` or `Strategy.IanaZoneIds()`.
+To try every zone on the machine, use `Strategy.SampledFrom(TimeZoneInfo.GetSystemTimeZones())`.
 
-### `Strategy.TimeZone(bool preferDst = false)`
+### `Strategy.IanaTimeZoneIds(bool preferDst = false)`
 
 ```csharp
-Strategy<TimeZoneInfo> Strategy.TimeZone(bool preferDst = false)
+Strategy<string> Strategy.IanaTimeZoneIds(bool preferDst = false)
 ```
 
-Samples from a curated ~20-ID cross-platform-safe subset verified to resolve on .NET 8+ on Windows, Linux, and macOS. When `preferDst` is `true`, restricts to the subset of zones with active DST rules.
+Picks the IANA ID of one of the same zones, such as `Europe/Paris`.
 
-### `Strategy.IanaZoneIds(bool preferDst = false)`
+### `Strategy.WindowsTimeZoneIds()`
 
 ```csharp
-Strategy<string> Strategy.IanaZoneIds(bool preferDst = false)
+Strategy<string> Strategy.WindowsTimeZoneIds()
 ```
 
-Returns IANA timezone IDs from the same cross-platform-safe curated subset as `Strategy.TimeZone()`. Pass `preferDst: true` to restrict to DST-having zones. Use the returned string with `TimeZoneInfo.FindSystemTimeZoneById(id)`.
-
-### `Strategy.WindowsZoneIds()`
-
-```csharp
-Strategy<string> Strategy.WindowsZoneIds()
-```
-
-Returns Windows timezone IDs derived from the curated IANA subset via `TimeZoneInfo.TryConvertIanaIdToWindowsId`. Useful for testing code that stores or reads Windows-format zone IDs.
+Picks the Windows ID of one of the same zones, such as `Romance Standard Time`. For code that stores or reads Windows IDs.
 
 ---
 
-## FakeTimeProvider strategies
+## Clock strategies
 
-### `Strategy.ClockSet(int nodeCount, TimeSpan maxSkew)`
+These work with any clock type. `create` makes a clock from its start, which is between 2000 and 2050. With `FakeTimeProvider` from the package `Microsoft.Extensions.TimeProvider.Testing`, pass `start => new FakeTimeProvider(start)`.
 
-```csharp
-Strategy<FakeTimeProvider[]> Strategy.ClockSet(int nodeCount, TimeSpan maxSkew)
-```
-
-Generates an array of `nodeCount` `FakeTimeProvider` instances, each with a clock offset in `[-maxSkew/2, +maxSkew/2]` relative to `DateTimeOffset.UtcNow`. `nodeCount` must be >= 2.
-
-Use for distributed-system tests where nodes observe slightly different wall-clock times.
-
-### `Strategy.AdvancingClocks(TimeSpan maxJump)`
+### `Strategy.Clocks(create)`
 
 ```csharp
-Strategy<FakeTimeProvider> Strategy.AdvancingClocks(TimeSpan maxJump)
+Strategy<TClock> Strategy.Clocks<TClock>(Func<DateTimeOffset, TClock> create)
 ```
 
-Generates a single `FakeTimeProvider` pre-positioned at a random time within `[2000-01-01, 2000-01-01 + maxJump]`. `maxJump` must be positive.
+Creates one clock.
 
-### `Strategy.ClockWithAdvances(int advanceCount, TimeSpan maxJump, bool allowBackward = false)`
+### `Strategy.SkewedClocks(count, maxSkew, create)`
 
 ```csharp
-Strategy<(FakeTimeProvider Clock, IReadOnlyList<TimeSpan> Advances)>
-    Strategy.ClockWithAdvances(int advanceCount, TimeSpan maxJump, bool allowBackward = false)
+Strategy<TClock[]> Strategy.SkewedClocks<TClock>(
+    int count, TimeSpan maxSkew, Func<DateTimeOffset, TClock> create)
 ```
 
-Generates a `FakeTimeProvider` paired with `advanceCount` pre-drawn `TimeSpan` advances, each in `[0, maxJump]` (or `[-maxJump, maxJump]` when `allowBackward` is `true`). `advanceCount` must be >= 1.
+Creates `count` clocks that disagree by at most `maxSkew`. `count` must be at least 2. For tests of distributed systems, where each machine has its own clock.
 
-Use to drive the clock through adversarial sequences without coupling the test to `Thread.Sleep`:
+### `Strategy.ClocksWithAdvances(advanceCount, maxJump, create, allowBackward)`
+
+```csharp
+Strategy<(TClock Clock, IReadOnlyList<TimeSpan> Advances)> Strategy.ClocksWithAdvances<TClock>(
+    int advanceCount, TimeSpan maxJump, Func<DateTimeOffset, TClock> create, bool allowBackward = false)
+```
+
+Creates a clock and `advanceCount` steps to move it by, each at most `maxJump`. The clock isn't moved yet:
 
 ```csharp
 [Property]
 public bool TokenRefresh_HandlesClockJumps(int x)
 {
-    (FakeTimeProvider clock, IReadOnlyList<TimeSpan> advances) = Strategy.ClockWithAdvances(advanceCount: 5, maxJump: TimeSpan.FromMinutes(10)).Sample();
+    var (clock, advances) = Strategy.ClocksWithAdvances(
+        advanceCount: 5, maxJump: TimeSpan.FromMinutes(10), start => new FakeTimeProvider(start)).Sample();
 
-    TokenService svc = new(clock);
-    foreach (TimeSpan advance in advances)
+    TokenService service = new(clock);
+    foreach (var advance in advances)
     {
         clock.Advance(advance);
-        svc.RefreshIfNeeded();
+        service.RefreshIfNeeded();
     }
 
-    return svc.Token.IsValid;
+    return service.Token.IsValid;
 }
 ```
 
-### `TimeProviderArbitrary`
-
-```csharp
-[Arbitrary]
-public sealed class TimeProviderArbitrary : IStrategyProvider<TimeProvider>
-```
-
-Auto-provider for `TimeProvider` parameters. Each generated value is a `FakeTimeProvider` with a deterministic epoch start. Use with `[From<TimeProviderArbitrary>]` or let `[Arbitrary]` resolution pick it up automatically.
+With `allowBackward: true`, steps can be negative. `FakeTimeProvider.Advance` rejects those, so use `clock.AdjustTime(clock.GetUtcNow() + advance)`.
 
 ---
 
@@ -110,18 +91,18 @@ Auto-provider for `TimeProvider` parameters. Each generated value is a `FakeTime
 ### `Strategy.RecurringEvents(...)`
 
 ```csharp
-Strategy<RecurringEventSample> Strategy.RecurringEvents(
+Strategy<RecurringEventSeries> Strategy.RecurringEvents(
     Func<DateTimeOffset, DateTimeOffset?> nextOccurrence,
     TimeZoneInfo zone,
     TimeSpan window)
 ```
 
-Generates a `RecurringEventSample` by walking `nextOccurrence` from a random window start until `window` elapses. `nextOccurrence` must return a value strictly after its input; returning `null` signals no further occurrences. Throws `InvalidOperationException` after 10,000 non-advancing steps.
+Generates a `RecurringEventSeries` by walking `nextOccurrence` from a random window start until `window` elapses. `nextOccurrence` must return a value strictly after its input; returning `null` signals no further occurrences. Throws `InvalidOperationException` after 10,000 non-advancing steps.
 
-### `RecurringEventSample` record
+### `RecurringEventSeries` record
 
 ```csharp
-public sealed record RecurringEventSample(
+public sealed record RecurringEventSeries(
     DateTimeOffset WindowStart,
     DateTimeOffset WindowEnd,
     IReadOnlyList<DateTimeOffset> Occurrences,
@@ -129,28 +110,28 @@ public sealed record RecurringEventSample(
     Func<DateTimeOffset, DateTimeOffset?> NextOccurrence);
 ```
 
-### `.NearDstTransition()` on `Strategy<RecurringEventSample>`
+### `.NearDstTransition()` on `Strategy<RecurringEventSeries>`
 
 ```csharp
-Strategy<RecurringEventSample> NearDstTransition()
+Strategy<RecurringEventSeries> NearDstTransition()
 ```
 
-Biases the window start to just before a DST transition in `RecurringEventSample.Zone`. Re-walks `NextOccurrence` so `Occurrences` reflects the shifted window. Falls back to the base strategy when no transitions are available.
+Biases the window start to just before a DST transition in `RecurringEventSeries.Zone`. Re-walks `NextOccurrence` so `Occurrences` reflects the shifted window. Falls back to the base strategy when no transitions are available.
 
 ---
 
 ## DateTimeOffset extension methods
 
-Chain after `Strategy.DateTimeOffsets()`. These methods are in `Conjecture.Core` except where noted.
+Chain after `Strategy.DateTimeOffsets()`.
 
-| Method | Package | Description |
-|---|---|---|
-| `.NearMidnight()` | Core | ±30 min of midnight UTC |
-| `.NearLeapYear()` | Core | ±1 day of Feb 29 in a leap year |
-| `.NearEpoch()` | Core | ±1 hour of Unix epoch, min/max, Y2K38 |
-| `.NearDstTransition(TimeZoneInfo? zone)` | `Conjecture.Time` | ±1 hour of a DST transition |
-| `.WithPrecision(TimeSpan precision)` | `Conjecture.Time` | Truncates to provider precision |
-| `.WithStrippedOffset()` | `Conjecture.Time` | Pairs with offset-stripped (UTC) copy |
+| Method | Description |
+|---|---|
+| `.NearMidnight()` | ±30 min of midnight UTC |
+| `.NearLeapDay()` | ±1 day of Feb 29 in a leap year |
+| `.NearEpoch()` | ±1 hour of Unix epoch, min/max, Y2K38 |
+| `.NearDstTransition(TimeZoneInfo? zone)` | ±1 hour of a DST transition |
+| `.WithPrecision(TimeSpan precision)` | Truncates to provider precision |
+| `.WithStrippedOffset()` | Pairs with offset-stripped (UTC) copy |
 
 ### `.NearDstTransition(TimeZoneInfo? zone = null)`
 
@@ -158,7 +139,7 @@ Chain after `Strategy.DateTimeOffsets()`. These methods are in `Conjecture.Core`
 Strategy<DateTimeOffset> NearDstTransition(TimeZoneInfo? zone = null)
 ```
 
-Values within ±1 hour of a DST transition in `zone`. Picks a random DST-having system zone if `zone` is `null`. Falls back to `.NearEpoch()` if no transitions are found.
+Values within ±1 hour of a DST transition in `zone`. The transitions are between 2020 and 2030, so a seed gives the same values every year. Without a zone, each value uses one from `Strategy.TimeZones(preferDst: true)`. Falls back to `.NearEpoch()` if no transitions are found.
 
 ### `.WithPrecision(TimeSpan precision)`
 
@@ -246,7 +227,7 @@ Pairs each generated `DateTime` with a randomly chosen `DateTimeKind` (`Utc`, `L
 
 ## Culture and calendar strategies
 
-Filters over `CultureInfo.GetCultures(CultureTypes.SpecificCultures)` keyed on the culture's default `Calendar`. Built on top of the `Conjecture.Core` primitive [`Strategy.Cultures()`](strategies.md#strategycultures).
+Filters over `CultureInfo.GetCultures(CultureTypes.SpecificCultures)` keyed on the culture's default `Calendar`. Built on [`Strategy.Cultures()`](strategies.md#strategycultures).
 
 ### `Strategy.CulturesByCalendar<TCalendar>()`
 
@@ -256,7 +237,7 @@ Strategy<CultureInfo> Strategy.CulturesByCalendar<TCalendar>() where TCalendar :
 
 Samples specific cultures whose default calendar type is exactly `TCalendar`. Match is by reference-equal `Type` (`culture.Calendar.GetType() == typeof(TCalendar)`), not assignment-compatible — `CulturesByCalendar<EastAsianLunisolarCalendar>()` does not include cultures using `JapaneseLunisolarCalendar` or `ChineseLunisolarCalendar`. Compose with `Strategy.OneOf(...)` to cover a calendar hierarchy.
 
-The filtered set is computed once at static init and cached per `TCalendar`. Throws `InvalidOperationException` at construction when no specific culture on the current platform has `TCalendar` as its default.
+The filtered set is computed on first use and cached per `TCalendar`. Throws `InvalidOperationException` at construction when no specific culture on the current platform has `TCalendar` as its default.
 
 > [!NOTE]
 > Available cultures differ across operating systems. On Windows ICU, no specific culture defaults to `HijriCalendar` or `JapaneseCalendar`, so calls for those calendar types throw on Windows. Cross-platform tests should use `Strategy.CulturesNonGregorian()` or guard the call with a platform probe.
@@ -269,4 +250,4 @@ Strategy<CultureInfo> Strategy.CulturesNonGregorian()
 
 Samples specific cultures whose default calendar is anything other than `GregorianCalendar`. Useful for surfacing calendar-specific edge cases (Hijri, Hebrew, Japanese-era, Persian, Thai-Buddhist) without naming the calendar type explicitly.
 
-The filtered set is computed once at static init. Throws `InvalidOperationException` at construction when no qualifying cultures are present on the current platform.
+The filtered set is computed on first use. Throws `InvalidOperationException` at construction when no qualifying cultures are present on the current platform.
