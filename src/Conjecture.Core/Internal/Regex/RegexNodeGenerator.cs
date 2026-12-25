@@ -10,7 +10,7 @@ namespace Conjecture.Internal;
 
 /// <summary>
 /// Shared regex node dispatch logic used by both <see cref="MatchingStrategy"/> and
-/// <see cref="ReDoSHunterStrategy"/>.  The only behavioural difference — how many
+/// <see cref="ReDoSStringStrategy"/>.  The only behavioural difference — how many
 /// repetitions a <see cref="Quantifier"/> produces — is injected as a delegate.
 /// </summary>
 internal static class RegexNodeGenerator

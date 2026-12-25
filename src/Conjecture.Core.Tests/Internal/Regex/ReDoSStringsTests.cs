@@ -10,7 +10,7 @@ using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Internal;
 
-public sealed class ReDoSHunterTests
+public sealed class ReDoSStringsTests
 {
     private const ulong Seed = 42UL;
     private const int SampleSize = 200;
@@ -18,11 +18,11 @@ public sealed class ReDoSHunterTests
     // ── 1. Known-vulnerable — nested quantifier ───────────────────────────────
 
     [Fact]
-    public void ReDoSHunter_NestedQuantifier_FindsTimingViolatingInput()
+    public void ReDoSStrings_NestedQuantifier_FindsTimingViolatingInput()
     {
         var pattern = @"(a+)+$";
         Regex slowRegex = new(pattern, RegexOptions.None, TimeSpan.FromMilliseconds(10));
-        var strategy = Strategy.ReDoSHunter(pattern, maxMatchMs: 5);
+        var strategy = Strategy.ReDoSStrings(pattern, maxMatchMilliseconds: 5);
 
         var samples = strategy.WithSeed(Seed).Sample(SampleSize);
 
@@ -36,11 +36,11 @@ public sealed class ReDoSHunterTests
     // ── 2. Known-vulnerable — alternation loop ────────────────────────────────
 
     [Fact]
-    public void ReDoSHunter_AlternationLoop_FindsTimingViolatingInput()
+    public void ReDoSStrings_AlternationLoop_FindsTimingViolatingInput()
     {
         var pattern = @"([a-zA-Z]+)*$";
         Regex slowRegex = new(pattern, RegexOptions.None, TimeSpan.FromMilliseconds(10));
-        var strategy = Strategy.ReDoSHunter(pattern, maxMatchMs: 5);
+        var strategy = Strategy.ReDoSStrings(pattern, maxMatchMilliseconds: 5);
 
         var samples = strategy.WithSeed(Seed).Sample(SampleSize);
 
@@ -54,11 +54,11 @@ public sealed class ReDoSHunterTests
     // ── 3. Known-vulnerable — nested alternation ──────────────────────────────
 
     [Fact]
-    public void ReDoSHunter_NestedAlternation_FindsTimingViolatingInput()
+    public void ReDoSStrings_NestedAlternation_FindsTimingViolatingInput()
     {
         var pattern = @"(a|aa)+$";
         Regex slowRegex = new(pattern, RegexOptions.None, TimeSpan.FromMilliseconds(10));
-        var strategy = Strategy.ReDoSHunter(pattern, maxMatchMs: 5);
+        var strategy = Strategy.ReDoSStrings(pattern, maxMatchMilliseconds: 5);
 
         var samples = strategy.WithSeed(Seed).Sample(SampleSize);
 
@@ -72,11 +72,11 @@ public sealed class ReDoSHunterTests
     // ── 4. Safe regex — no spurious failures ──────────────────────────────────
 
     [Fact]
-    public void ReDoSHunter_SafePattern_AllGeneratedStringsMatchPattern()
+    public void ReDoSStrings_SafePattern_AllGeneratedStringsMatchPattern()
     {
         var pattern = @"^[a-z]+$";
         Regex regex = new(pattern);
-        var strategy = Strategy.ReDoSHunter(pattern, maxMatchMs: 5);
+        var strategy = Strategy.ReDoSStrings(pattern, maxMatchMilliseconds: 5);
 
         var samples = strategy.WithSeed(Seed).Sample(SampleSize);
 
@@ -86,21 +86,21 @@ public sealed class ReDoSHunterTests
     // ── 5. NonBacktracking fallback — label ───────────────────────────────────
 
     [Fact]
-    public void ReDoSHunter_NonBacktrackingRegex_LabelContainsNonBacktracking()
+    public void ReDoSStrings_NonBacktrackingRegex_LabelContainsNonBacktracking()
     {
         Regex regex = new("a+", RegexOptions.NonBacktracking);
 
-        var strategy = Strategy.ReDoSHunter(regex, maxMatchMs: 5);
+        var strategy = Strategy.ReDoSStrings(regex, maxMatchMilliseconds: 5);
 
         Assert.Contains("non-backtracking", strategy.Label, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
-    public void ReDoSHunter_NonBacktrackingRegex_AllGeneratedStringsMatchPattern()
+    public void ReDoSStrings_NonBacktrackingRegex_AllGeneratedStringsMatchPattern()
     {
         Regex regex = new("a+", RegexOptions.NonBacktracking);
         Regex verifyRegex = new("a+");
-        var strategy = Strategy.ReDoSHunter(regex, maxMatchMs: 5);
+        var strategy = Strategy.ReDoSStrings(regex, maxMatchMilliseconds: 5);
 
         var samples = strategy.WithSeed(Seed).Sample(SampleSize);
 
@@ -110,11 +110,11 @@ public sealed class ReDoSHunterTests
     // ── 6. Seeded run finds a timing-violating input ─────────────────────────
 
     [Fact]
-    public void ReDoSHunter_NestedQuantifierSeededRun_FindsTimingViolatingInput()
+    public void ReDoSStrings_NestedQuantifierSeededRun_FindsTimingViolatingInput()
     {
         var pattern = @"(a+)+$";
         Regex slowRegex = new(pattern, RegexOptions.None, TimeSpan.FromMilliseconds(5));
-        var strategy = Strategy.ReDoSHunter(pattern, maxMatchMs: 5);
+        var strategy = Strategy.ReDoSStrings(pattern, maxMatchMilliseconds: 5);
 
         var samples = strategy.WithSeed(Seed).Sample(SampleSize);
 

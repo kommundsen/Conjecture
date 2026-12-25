@@ -1,12 +1,12 @@
 # How to audit a regex for catastrophic backtracking
 
-Use `Strategy.ReDoSHunter` to generate adversarial strings that expose
+Use `Strategy.ReDoSStrings` to generate adversarial strings that expose
 [catastrophic backtracking](../explanation/regex-catastrophic-backtracking.md) in a regex — then
 shrink the failure to the smallest possible pathological input.
 
 ## Write the property
 
-Wrap `Strategy.ReDoSHunter` in a property that measures how long the regex takes on each
+Wrap `Strategy.ReDoSStrings` in a property that measures how long the regex takes on each
 generated string:
 
 ```csharp
@@ -17,7 +17,7 @@ using Conjecture;
 [PropertyTest]
 public bool UserInputPattern_DoesNotBacktrackCatastrophically()
 {
-    string input = Strategy.ReDoSHunter(@"(a+)+$", maxMatchMs: 50).Sample();
+    string input = Strategy.ReDoSStrings(@"(a+)+$", maxMatchMilliseconds: 50).Sample();
 
     Stopwatch sw = Stopwatch.StartNew();
     Regex.IsMatch(input, @"(a+)+$");
@@ -31,9 +31,9 @@ Conjecture generates strings adversarially biased toward inputs that exhaust the
 engine. When the property fails, the shrunk counterexample is the shortest string that still
 causes the slowdown.
 
-## Choose a `maxMatchMs` budget
+## Choose a `maxMatchMilliseconds` budget
 
-`maxMatchMs` controls the internal engine-level timeout used to confirm whether a candidate is
+`maxMatchMilliseconds` controls the internal engine-level timeout used to confirm whether a candidate is
 genuinely pathological:
 
 | Scenario | Recommended value |
@@ -46,7 +46,7 @@ The value should be lower than the threshold you assert in your property — the
 internally to identify slow candidates, not to gate the property itself.
 
 > [!TIP]
-> Start with `maxMatchMs: 5`. If you see false positives on a loaded CI machine, increase to
+> Start with `maxMatchMilliseconds: 5`. If you see false positives on a loaded CI machine, increase to
 > `25` or `50`. The built-in confirmation logic (3 trials, ≥ 2 hits) already guards against
 > spurious single-run timeouts.
 
@@ -99,7 +99,7 @@ private static partial Regex HostnamePattern();
 [PropertyTest]
 public bool HostnamePattern_IsNotVulnerableToReDoS()
 {
-    string input = Strategy.ReDoSHunter(HostnamePattern(), maxMatchMs: 25).Sample();
+    string input = Strategy.ReDoSStrings(HostnamePattern(), maxMatchMilliseconds: 25).Sample();
 
     Stopwatch sw = Stopwatch.StartNew();
     HostnamePattern().IsMatch(input);
@@ -111,20 +111,20 @@ public bool HostnamePattern_IsNotVulnerableToReDoS()
 
 ## Handle `RegexOptions.NonBacktracking`
 
-When the regex uses `RegexOptions.NonBacktracking`, `Strategy.ReDoSHunter` automatically falls
+When the regex uses `RegexOptions.NonBacktracking`, `Strategy.ReDoSStrings` automatically falls
 back to `Strategy.Matching` with the diagnostic label `"redos:non-backtracking"`. The property
 will still run but will never find a catastrophic input — which is the correct result, since the
 NFA engine cannot exhibit catastrophic backtracking by design:
 
 ```csharp
 Regex safe = new(@"(a+)+$", RegexOptions.NonBacktracking);
-Strategy<string> strategy = Strategy.ReDoSHunter(safe, maxMatchMs: 5);
+Strategy<string> strategy = Strategy.ReDoSStrings(safe, maxMatchMilliseconds: 5);
 
 Console.WriteLine(strategy.Label); // "redos:non-backtracking"
 ```
 
 ## See also
 
-- [Reference: `Strategy.ReDoSHunter`](../reference/regex-strategies.md#strategyredoshunter)
+- [Reference: `Strategy.ReDoSStrings`](../reference/regex-strategies.md#strategyredosstrings)
 - [Explanation: Why nested quantifiers cause catastrophic backtracking](../explanation/regex-catastrophic-backtracking.md)
 - [How to test a regex validator](test-regex-validator.md)

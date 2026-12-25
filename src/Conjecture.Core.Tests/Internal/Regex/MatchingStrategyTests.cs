@@ -85,7 +85,7 @@ public class MatchingStrategyTests
     public void Matching_UnicodeCategoryFull_AllowsNonAscii()
     {
         var pattern = @"\p{L}+";
-        RegexGenOptions options = new() { UnicodeCategories = UnicodeCoverage.Full };
+        RegexStrategyOptions options = new() { UnicodeCoverage = UnicodeCoverage.Full };
         Regex regex = new(pattern);
         var seed = 42UL;
 

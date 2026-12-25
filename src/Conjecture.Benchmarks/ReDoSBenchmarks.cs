@@ -24,16 +24,16 @@ public class ReDoSBenchmarks
 
     [Benchmark]
     public string? NestedQuantifier_FindPathologicalInput()
-        => Strategy.ReDoSHunter(NestedQuantifier, MaxMatchMs).WithSeed(42UL).Sample(1)
+        => Strategy.ReDoSStrings(NestedQuantifier, MaxMatchMs).WithSeed(42UL).Sample(1)
                .FirstOrDefault();
 
     [Benchmark]
     public string? AlternationLoop_FindPathologicalInput()
-        => Strategy.ReDoSHunter(AlternationLoop, MaxMatchMs).WithSeed(42UL).Sample(1)
+        => Strategy.ReDoSStrings(AlternationLoop, MaxMatchMs).WithSeed(42UL).Sample(1)
                .FirstOrDefault();
 
     [Benchmark]
     public string? NestedAlternation_FindPathologicalInput()
-        => Strategy.ReDoSHunter(NestedAlternation, MaxMatchMs).WithSeed(42UL).Sample(1)
+        => Strategy.ReDoSStrings(NestedAlternation, MaxMatchMs).WithSeed(42UL).Sample(1)
                .FirstOrDefault();
 }

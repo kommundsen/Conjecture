@@ -21,14 +21,14 @@ public static partial class Strategy
     // pass one or the other, so the 'ambiguous on optional parameter' warning does not apply.
 #pragma warning disable RS0026 // multiple overloads with optional parameters
     /// <summary>Returns a strategy that generates strings matching <paramref name="pattern"/>.</summary>
-    public static Strategy<string> Matching(string pattern, RegexGenOptions? options = null)
+    public static Strategy<string> Matching(string pattern, RegexStrategyOptions? options = null)
     {
         var regex = GetOrAddRegex(pattern);
         return Matching(regex, options);
     }
 
     /// <summary>Returns a strategy that generates strings matching <paramref name="regex"/>.</summary>
-    public static Strategy<string> Matching(Regex regex, RegexGenOptions? options = null)
+    public static Strategy<string> Matching(Regex regex, RegexStrategyOptions? options = null)
     {
         var effectiveOptions = options ?? new();
         var root = RegexParser.Parse(regex.ToString(), regex.Options);
@@ -36,24 +36,24 @@ public static partial class Strategy
     }
 
     /// <summary>Returns a strategy that generates strings that do not match <paramref name="pattern"/>.</summary>
-    public static Strategy<string> NotMatching(string pattern, RegexGenOptions? options = null)
+    public static Strategy<string> NotMatching(string pattern, RegexStrategyOptions? options = null)
     {
         var regex = GetOrAddRegex(pattern);
         return NotMatching(regex, options);
     }
 
     /// <summary>Returns a strategy that generates strings that do not match <paramref name="regex"/>.</summary>
-    public static Strategy<string> NotMatching(Regex regex, RegexGenOptions? options = null)
+    public static Strategy<string> NotMatching(Regex regex, RegexStrategyOptions? options = null)
     {
         return new NotMatchingStrategy(regex, regex.ToString(), options);
     }
 
-    /// <summary>Returns a strategy that generates strings that may trigger ReDoS for <paramref name="pattern"/>.</summary>
-    public static Strategy<string> ReDoSHunter(string pattern, int maxMatchMs = 5)
-        => ReDoSHunter(GetOrAddRegex(pattern), maxMatchMs);
+    /// <summary>Returns a strategy that generates strings that may take very long to match against <paramref name="pattern"/>.</summary>
+    public static Strategy<string> ReDoSStrings(string pattern, int maxMatchMilliseconds = 5)
+        => ReDoSStrings(GetOrAddRegex(pattern), maxMatchMilliseconds);
 
-    /// <summary>Returns a strategy that generates strings that may trigger ReDoS for <paramref name="regex"/>.</summary>
-    public static Strategy<string> ReDoSHunter(Regex regex, int maxMatchMs = 5)
+    /// <summary>Returns a strategy that generates strings that may take very long to match against <paramref name="regex"/>.</summary>
+    public static Strategy<string> ReDoSStrings(Regex regex, int maxMatchMilliseconds = 5)
     {
         if (regex.Options.HasFlag(RegexOptions.NonBacktracking))
         {
@@ -61,51 +61,51 @@ public static partial class Strategy
         }
 
         var root = RegexParser.Parse(regex.ToString(), regex.Options);
-        return new ReDoSHunterStrategy(root, regex, maxMatchMs);
+        return new ReDoSStringStrategy(root, regex, maxMatchMilliseconds);
     }
 #pragma warning restore RS0026
 
-    /// <summary>Returns a strategy that generates strings matching <see cref="KnownRegex.Email"/>.</summary>
-    public static Strategy<string> Email() => Matching(KnownRegex.Email);
+    /// <summary>Returns a strategy that generates HTTP and HTTPS addresses, such as <c>https://example.com/a</c>. They match <see cref="KnownRegex.Url"/>.</summary>
+    public static Strategy<string> UrlStrings()
+    {
+        return Matching(KnownRegex.Url);
+    }
 
-    /// <summary>Returns a strategy that generates strings that do not match <see cref="KnownRegex.Email"/>.</summary>
-    public static Strategy<string> NotEmail() => NotMatching(KnownRegex.Email);
+    /// <summary>Returns a strategy that generates GUIDs in the format <c>xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx</c>. They match <see cref="KnownRegex.Guid"/>.</summary>
+    public static Strategy<string> GuidStrings()
+    {
+        return Matching(KnownRegex.Guid);
+    }
 
-    /// <summary>Returns a strategy that generates strings matching <see cref="KnownRegex.Url"/>.</summary>
-    public static Strategy<string> Url() => Matching(KnownRegex.Url);
+    /// <summary>Returns a strategy that generates IPv4 addresses, such as <c>192.0.2.1</c>. They match <see cref="KnownRegex.IPv4"/>.</summary>
+    public static Strategy<string> IPv4Strings()
+    {
+        return Matching(KnownRegex.IPv4);
+    }
 
-    /// <summary>Returns a strategy that generates strings that do not match <see cref="KnownRegex.Url"/>.</summary>
-    public static Strategy<string> NotUrl() => NotMatching(KnownRegex.Url);
+    /// <summary>Returns a strategy that generates IPv6 addresses, in full or compressed form. They match <see cref="KnownRegex.IPv6"/>.</summary>
+    public static Strategy<string> IPv6Strings()
+    {
+        return Matching(KnownRegex.IPv6);
+    }
 
-    /// <summary>Returns a strategy that generates strings matching <see cref="KnownRegex.Uuid"/>.</summary>
-    public static Strategy<string> Uuid() => Matching(KnownRegex.Uuid);
+    /// <summary>Returns a strategy that generates dates in the format <c>YYYY-MM-DD</c>. The day can be too high for the month, such as February 30. They match <see cref="KnownRegex.Date"/>.</summary>
+    public static Strategy<string> DateStrings()
+    {
+        return Matching(KnownRegex.Date);
+    }
 
-    /// <summary>Returns a strategy that generates strings that do not match <see cref="KnownRegex.Uuid"/>.</summary>
-    public static Strategy<string> NotUuid() => NotMatching(KnownRegex.Uuid);
+    /// <summary>Returns a strategy that generates times in the format <c>HH:MM:SS</c>. They match <see cref="KnownRegex.Time"/>.</summary>
+    public static Strategy<string> TimeStrings()
+    {
+        return Matching(KnownRegex.Time);
+    }
 
-    /// <summary>Returns a strategy that generates strings matching <see cref="KnownRegex.IsoDate"/>.</summary>
-    public static Strategy<string> IsoDate() => Matching(KnownRegex.IsoDate);
-
-    /// <summary>Returns a strategy that generates strings that do not match <see cref="KnownRegex.IsoDate"/>.</summary>
-    public static Strategy<string> NotIsoDate() => NotMatching(KnownRegex.IsoDate);
-
-    /// <summary>Returns a strategy that generates strings matching <see cref="KnownRegex.CreditCard"/>.</summary>
-    public static Strategy<string> CreditCard() => Matching(KnownRegex.CreditCard);
-
-    /// <summary>Returns a strategy that generates strings that do not match <see cref="KnownRegex.CreditCard"/>.</summary>
-    public static Strategy<string> NotCreditCard() => NotMatching(KnownRegex.CreditCard);
-
-    /// <summary>Returns a strategy that generates strings matching <see cref="KnownRegex.Ipv4"/>.</summary>
-    public static Strategy<string> Ipv4() => Matching(KnownRegex.Ipv4);
-
-    /// <summary>Returns a strategy that generates strings matching <see cref="KnownRegex.Ipv6"/>.</summary>
-    public static Strategy<string> Ipv6() => Matching(KnownRegex.Ipv6);
-
-    /// <summary>Returns a strategy that generates strings matching <see cref="KnownRegex.Date"/>.</summary>
-    public static Strategy<string> Date() => Matching(KnownRegex.Date);
-
-    /// <summary>Returns a strategy that generates strings matching <see cref="KnownRegex.Time"/>.</summary>
-    public static Strategy<string> Time() => Matching(KnownRegex.Time);
+    /// <summary>Returns a strategy that generates credit card numbers with 16 digits. The check digit can be wrong. They match <see cref="KnownRegex.CreditCard"/>.</summary>
+    public static Strategy<string> CreditCardStrings()
+    {
+        return Matching(KnownRegex.CreditCard);
+    }
 
     private static Regex GetOrAddRegex(string pattern)
     {

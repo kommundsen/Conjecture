@@ -82,6 +82,17 @@ Names that are `internal` to `Conjecture.Core`. Use only when discussing impleme
 
 `Conjecture.Core` holds the engine and everything a property needs. The other packages each add a test framework: `Conjecture.Xunit.V3`, `Conjecture.NUnit` and `Conjecture.MSTest`. All public types are in the namespace `Conjecture`, whichever package they come from, so one `using` shows everything. The exceptions are `Conjecture.Interactive` and `Conjecture.Generated`, which only generated code uses. Internal code is in `Conjecture.Internal`.
 
+## Naming the public API
+
+1. **One entry point per task.** `Strategy.` makes values, `Property.` holds what you call inside a test, and `[PropertyTest]` marks the test.
+2. **Factories are the .NET type name in plural:** `Guids()`, `TimeZones()`. Where a plural reads badly, add `Values`: `DateOnlyValues()`.
+3. **Text in a format ends in `Strings`,** and identifiers end in `Ids`: `EmailAddressStrings()`, `IanaTimeZoneIds()`.
+4. **Changes to a strategy are methods, never properties.** `Near…` moves values toward an edge case, and `With…` adds or changes something.
+5. **Use .NET's spelling, and no abbreviations:** `IPv4` and not `Ipv4` or `V4`, `cancellationToken` and not `ct`, `Options` and not `GenOptions`.
+6. **Limits come in pairs, minimum first:** `minSize, maxSize` for collections, `minLength, maxLength` for text, `min, max` for values.
+
+`PublicApiNamingTests` checks rules 4 to 6.
+
 ## Flagged ambiguities
 
 - **"Conjecture"** — both the project name and the engine name. Disambiguate as _the project_, _the engine_, or _the IR_. Never use bare "Conjecture" to mean the algorithm.

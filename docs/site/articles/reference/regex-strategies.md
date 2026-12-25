@@ -7,8 +7,8 @@ Strategies for strings that match, or don't match, a regular expression. They're
 ## `Strategy.Matching`
 
 ```csharp
-Strategy<string> Strategy.Matching(string pattern, RegexGenOptions? options = null)
-Strategy<string> Strategy.Matching(Regex regex,   RegexGenOptions? options = null)
+Strategy<string> Strategy.Matching(string pattern, RegexStrategyOptions? options = null)
+Strategy<string> Strategy.Matching(Regex regex,   RegexStrategyOptions? options = null)
 ```
 
 Returns a strategy that generates strings that match `pattern` or `regex`.
@@ -17,7 +17,7 @@ Returns a strategy that generates strings that match `pattern` or `regex`.
 |---|---|---|---|
 | `pattern` | `string` | — | A .NET regex pattern. Compiled and cached internally. |
 | `regex` | `Regex` | — | A pre-compiled `Regex` instance. `RegexOptions` are read from the instance. |
-| `options` | `RegexGenOptions?` | `null` | Generation knobs; `null` uses `new RegexGenOptions()` defaults. |
+| `options` | `RegexStrategyOptions?` | `null` | Generation knobs; `null` uses `new RegexStrategyOptions()` defaults. |
 
 The string patterns are parsed by Conjecture's own recursive-descent parser into a stable internal
 AST. Generation is driven from that AST through ordinary choice-sequence IR primitives, so quantifier
@@ -28,8 +28,8 @@ counts and character indices shrink automatically alongside the generated value.
 ## `Strategy.NotMatching`
 
 ```csharp
-Strategy<string> Strategy.NotMatching(string pattern, RegexGenOptions? options = null)
-Strategy<string> Strategy.NotMatching(Regex regex,   RegexGenOptions? options = null)
+Strategy<string> Strategy.NotMatching(string pattern, RegexStrategyOptions? options = null)
+Strategy<string> Strategy.NotMatching(Regex regex,   RegexStrategyOptions? options = null)
 ```
 
 Returns a strategy that generates strings that do **not** match `pattern` or `regex`.
@@ -39,17 +39,32 @@ applies a filter pass using the compiled `Regex` to discard any strings that sli
 
 ---
 
-## Known-pattern shortcuts
+## Known formats
 
-Convenience factories for common formats. Each has a `Not*` variant.
-
-| Method | Pattern description | Counterpart |
+| Strategy | Pattern | Generates |
 |---|---|---|
-| `Strategy.Email()` | RFC-5322 simplified address | `Strategy.NotEmail()` |
-| `Strategy.Url()` | HTTP/HTTPS URL | `Strategy.NotUrl()` |
-| `Strategy.Uuid()` | UUID v4 hyphenated lowercase | `Strategy.NotUuid()` |
-| `Strategy.IsoDate()` | ISO 8601 date (`YYYY-MM-DD`) | `Strategy.NotIsoDate()` |
-| `Strategy.CreditCard()` | 13–19 digit Luhn-valid number | `Strategy.NotCreditCard()` |
+| `Strategy.UrlStrings()` | `KnownRegex.Url` | HTTP and HTTPS addresses |
+| `Strategy.GuidStrings()` | `KnownRegex.Guid` | GUIDs with hyphens |
+| `Strategy.IPv4Strings()` | `KnownRegex.IPv4` | IPv4 addresses |
+| `Strategy.IPv6Strings()` | `KnownRegex.IPv6` | IPv6 addresses, in full or compressed form |
+| `Strategy.DateStrings()` | `KnownRegex.Date` | Dates (`YYYY-MM-DD`). The day can be too high for the month |
+| `Strategy.TimeStrings()` | `KnownRegex.Time` | Times (`HH:MM:SS`) |
+| `Strategy.CreditCardStrings()` | `KnownRegex.CreditCard` | Card numbers with 16 digits. The check digit can be wrong |
+
+For email addresses, use [`Strategy.EmailAddressStrings()`](string-strategies.md) or `Strategy.Matching(KnownRegex.Email)`.
+
+For text that is *not* in a format, pass its pattern to `NotMatching`:
+
+```csharp
+Strategy<string> notEmail = Strategy.NotMatching(KnownRegex.Email);
+```
+
+---|---|---|
+| `Strategy.EmailAddressStrings()` | RFC-5322 simplified address | `Strategy.NotMatching(KnownRegex.Email)` |
+| `Strategy.UrlStrings()` | HTTP/HTTPS URL | `Strategy.NotMatching(KnownRegex.Url)` |
+| `Strategy.GuidStrings()` | UUID v4 hyphenated lowercase | `Strategy.NotMatching(KnownRegex.Guid)` |
+| `Strategy.DateStrings()` | ISO 8601 date (`YYYY-MM-DD`) | `Strategy.NotMatching(KnownRegex.Date)` |
+| `Strategy.CreditCardStrings()` | 13–19 digit Luhn-valid number | `Strategy.NotMatching(KnownRegex.CreditCard)` |
 
 The underlying patterns are exposed on `KnownRegex` as compiled `Regex` instances:
 
@@ -59,25 +74,25 @@ using Conjecture;
 
 Regex emailPattern = KnownRegex.Email;
 Regex urlPattern   = KnownRegex.Url;
-Regex uuidPattern  = KnownRegex.Uuid;
-Regex isoDatePattern = KnownRegex.IsoDate;
+Regex uuidPattern  = KnownRegex.Guid;
+Regex isoDatePattern = KnownRegex.Date;
 Regex creditCardPattern = KnownRegex.CreditCard;
 ```
 
 ---
 
-## `RegexGenOptions`
+## `RegexStrategyOptions`
 
 ```csharp
-public sealed class RegexGenOptions
+public sealed class RegexStrategyOptions
 {
-    public UnicodeCoverage UnicodeCategories { get; init; } = UnicodeCoverage.Ascii;
+    public UnicodeCoverage UnicodeCoverage { get; init; } = UnicodeCoverage.Ascii;
 }
 ```
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| `UnicodeCategories` | `UnicodeCoverage` | `Ascii` | Controls the sampling range for Unicode category escapes (`\p{L}`, `\d`, `\w`, etc.). |
+| `UnicodeCoverage` | `UnicodeCoverage` | `Ascii` | Controls the sampling range for Unicode category escapes (`\p{L}`, `\d`, `\w`, etc.). |
 
 ### `UnicodeCoverage`
 
@@ -93,7 +108,7 @@ Strategy<string> s1 = Strategy.Matching(@"\p{L}+");
 // Opt in to full Unicode range
 Strategy<string> s2 = Strategy.Matching(
     @"\p{L}+",
-    new RegexGenOptions { UnicodeCategories = UnicodeCoverage.Full });
+    new RegexStrategyOptions { UnicodeCoverage = UnicodeCoverage.Full });
 ```
 
 ---
@@ -130,11 +145,11 @@ are not recognised.
 
 ---
 
-## `Strategy.ReDoSHunter`
+## `Strategy.ReDoSStrings`
 
 ```csharp
-Strategy<string> Strategy.ReDoSHunter(string pattern, int maxMatchMs = 5)
-Strategy<string> Strategy.ReDoSHunter(Regex regex,   int maxMatchMs = 5)
+Strategy<string> Strategy.ReDoSStrings(string pattern, int maxMatchMilliseconds = 5)
+Strategy<string> Strategy.ReDoSStrings(Regex regex,   int maxMatchMilliseconds = 5)
 ```
 
 Returns a strategy that generates adversarial strings designed to trigger catastrophic
@@ -145,7 +160,7 @@ backtracking in `pattern` or `regex`. Use this to audit a regex for
 |---|---|---|---|
 | `pattern` | `string` | — | A .NET regex pattern. Compiled and cached internally. |
 | `regex` | `Regex` | — | A pre-compiled `Regex` instance. `RegexOptions` are read from the instance. |
-| `maxMatchMs` | `int` | `5` | Internal engine-level timeout in milliseconds. Candidates that exceed this budget on ≥ 2 of 3 trials are marked as interesting, driving Conjecture's hill-climbing loop toward slower inputs. |
+| `maxMatchMilliseconds` | `int` | `5` | Internal engine-level timeout in milliseconds. Candidates that exceed this budget on ≥ 2 of 3 trials are marked as interesting, driving Conjecture's hill-climbing loop toward slower inputs. |
 
 ### How it works
 
@@ -191,7 +206,7 @@ using Conjecture;
 [PropertyTest]
 public bool UserInput_RegexIsNotVulnerableToReDoS()
 {
-    string input = Strategy.ReDoSHunter(@"(a+)+$", maxMatchMs: 25).Sample();
+    string input = Strategy.ReDoSStrings(@"(a+)+$", maxMatchMilliseconds: 25).Sample();
 
     Stopwatch sw = Stopwatch.StartNew();
     Regex.IsMatch(input, @"(a+)+$");

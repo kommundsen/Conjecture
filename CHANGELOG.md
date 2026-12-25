@@ -62,6 +62,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
   | `IPAddressKind.V4`, `V6` | `IPAddressKind.IPv4`, `IPv6` |
   | `inner:`, `keyStrategy:`, `valueStrategy:` | `elements:`, `keys:`, `values:` |
 
+- The regex strategies follow the same names (#733):
+
+  | Old | New |
+  | --- | --- |
+  | `Email()` | `EmailAddressStrings()`, or `Matching(KnownRegex.Email)` for the old values |
+  | `Url()`, `Uuid()` | `UrlStrings()`, `GuidStrings()` |
+  | `Ipv4()`, `Ipv6()` | `IPv4Strings()`, `IPv6Strings()` |
+  | `Date()`, `IsoDate()` | `DateStrings()` |
+  | `Time()`, `CreditCard()` | `TimeStrings()`, `CreditCardStrings()` |
+  | `NotEmail()`, `NotUrl()`, `NotUuid()`, `NotIsoDate()`, `NotCreditCard()` | `NotMatching(KnownRegex.Email)`, and so on |
+  | `KnownRegex.Uuid`, `Ipv4`, `Ipv6`, `IsoDate` | `KnownRegex.Guid`, `IPv4`, `IPv6`, `Date` |
+  | `ReDoSHunter(pattern, maxMatchMs)` | `ReDoSStrings(pattern, maxMatchMilliseconds)` |
+  | `RegexGenOptions.UnicodeCategories` | `RegexStrategyOptions.UnicodeCoverage` |
+
 - The regex strategies are part of `Conjecture.Core`, so `Conjecture.Regex` gets no new version. Remove the package. (#743)
 - The time strategies are part of `Conjecture.Core` too, so `Conjecture.Time` gets no new version. Remove the package. Core doesn't bring `FakeTimeProvider` along: the clock strategies work with any clock, and you pass a function that creates one. Add `Microsoft.Extensions.TimeProvider.Testing` to your test project if you use `FakeTimeProvider` (#747):
   - `ClockSet(3, maxSkew)` → `SkewedClocks(3, maxSkew, start => new FakeTimeProvider(start))`
