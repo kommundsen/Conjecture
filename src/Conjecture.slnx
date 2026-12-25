@@ -3,7 +3,6 @@
   <Project Path="Conjecture.Core.Abstractions/Conjecture.Core.Abstractions.csproj" />
   <Project Path="Conjecture.Testing.Abstractions/Conjecture.Testing.Abstractions.csproj" />
   <Project Path="Conjecture.Interactions.Abstractions/Conjecture.Interactions.Abstractions.csproj" />
-  <Project Path="Conjecture.JsonSchema.Abstractions/Conjecture.JsonSchema.Abstractions.csproj" />
   <Project Path="Conjecture.Xunit/Conjecture.Xunit.csproj" />
   <Project Path="Conjecture.Core.Tests/Conjecture.Core.Tests.csproj" />
   <Project Path="Conjecture.Xunit.Tests/Conjecture.Xunit.Tests.csproj" />
@@ -37,14 +36,7 @@
   <Project Path="Conjecture.Money.Tests/Conjecture.Money.Tests.csproj" />
   <Project Path="Conjecture.Interactions/Conjecture.Interactions.csproj" />
   <Project Path="Conjecture.Interactions.Tests/Conjecture.Interactions.Tests.csproj" />
-  <Project Path="Conjecture.JsonSchema/Conjecture.JsonSchema.csproj" />
-  <Project Path="Conjecture.JsonSchema.Tests/Conjecture.JsonSchema.Tests.csproj" />
-  <Project Path="Conjecture.OpenApi/Conjecture.OpenApi.csproj" />
-  <Project Path="Conjecture.OpenApi.Tests/Conjecture.OpenApi.Tests.csproj" />
-  <Project Path="Conjecture.Protobuf/Conjecture.Protobuf.csproj" />
-  <Project Path="Conjecture.Protobuf.Tests/Conjecture.Protobuf.Tests.csproj" />
   <Project Path="Conjecture.Core.Abstractions.Tests/Conjecture.Core.Abstractions.Tests.csproj" />
   <Project Path="Conjecture.Testing.Abstractions.Tests/Conjecture.Testing.Abstractions.Tests.csproj" />
   <Project Path="Conjecture.Interactions.Abstractions.Tests/Conjecture.Interactions.Abstractions.Tests.csproj" />
-  <Project Path="Conjecture.JsonSchema.Abstractions.Tests/Conjecture.JsonSchema.Abstractions.Tests.csproj" />
 </Solution>
