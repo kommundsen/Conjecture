@@ -115,4 +115,4 @@ normalisation pipeline or a multilingual text classifier.
 - [How to test a regex validator](../how-to/test-regex-validator.md)
 - [Reference: Regex strategies](../reference/regex-strategies.md)
 - [Understanding shrinking](shrinking.md)
-- [ADR-0054: Regex Strategy Design](../../decisions/0054-regex-strategy-design.md)
+- [ADR-0054: Regex Strategy Design](https://github.com/kommundsen/Conjecture/blob/main/docs/decisions/0054-regex-strategy-design.md)

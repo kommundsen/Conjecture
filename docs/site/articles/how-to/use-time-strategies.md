@@ -19,7 +19,7 @@ using Conjecture.Time;
 [Property]
 public bool MidnightRollover_HandledCorrectly(int x)
 {
-    DateTimeOffset dt = DataGen.SampleOne(Strategy.DateTimeOffsets().NearMidnight());
+    DateTimeOffset dt = Strategy.DateTimeOffsets().NearMidnight().Sample();
     return FormatDate(dt).Contains(dt.Year.ToString());
 }
 ```
@@ -41,8 +41,7 @@ Generate a cluster of `FakeTimeProvider` instances with bounded skew for distrib
 [Property]
 public bool LeaderElection_ConvergesUnderSkew(int x)
 {
-    FakeTimeProvider[] clocks = DataGen.SampleOne(
-        Strategy.ClockSet(nodeCount: 3, maxSkew: TimeSpan.FromSeconds(5)));
+    FakeTimeProvider[] clocks = Strategy.ClockSet(nodeCount: 3, maxSkew: TimeSpan.FromSeconds(5)).Sample();
 
     Cluster cluster = new(clocks);
     cluster.RunElection();

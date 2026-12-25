@@ -200,7 +200,7 @@ using Conjecture.Regex;
 [Property]
 public bool UserInput_RegexIsNotVulnerableToReDoS()
 {
-    string input = DataGen.SampleOne(Strategy.ReDoSHunter(@"(a+)+$", maxMatchMs: 25));
+    string input = Strategy.ReDoSHunter(@"(a+)+$", maxMatchMs: 25).Sample();
 
     Stopwatch sw = Stopwatch.StartNew();
     Regex.IsMatch(input, @"(a+)+$");

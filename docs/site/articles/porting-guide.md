@@ -7,7 +7,7 @@ This guide maps Python Hypothesis concepts to their Conjecture equivalents. If y
 | Hypothesis (Python) | Conjecture (.NET) | Notes |
 |---|---|---|
 | `@given(...)` | `[Property]` attribute | Attribute-driven; strategy resolved from parameter types |
-| `@example(1, "foo")` | `[Example(1, "foo")]` | Explicit cases run before generated ones |
+| `@example(1, "foo")` | `[Sample(1, "foo")]` | Explicit cases run before generated ones |
 | `@settings(max_examples=500)` | `[Property(MaxExamples = 500)]` | Attribute properties or `ConjectureSettings` record |
 | `assume(x > 0)` | `Assume.That(x > 0)` | Throws `UnsatisfiedAssumptionException` to skip |
 | `note(message)` | *Not yet implemented* | |

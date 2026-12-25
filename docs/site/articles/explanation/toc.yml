@@ -11,35 +11,11 @@ items:
     href: targeted-testing.md
   - name: The example database
     href: example-database.md
-  - name: Why F# has its own package
-    href: fsharp-wrapper.md
   - name: Allocation model
     href: allocation-model.md
-  - name: Why MTP tests are executables
-    href: mtp-model.md
   - name: How Conjecture.Regex works
     href: regex-engine.md
-  - name: Why decimal for money testing
-    href: money-decimal-arithmetic.md
   - name: Why nested quantifiers cause catastrophic backtracking
     href: regex-catastrophic-backtracking.md
   - name: Why time bugs are disproportionately dangerous
     href: time-bugs.md
-  - name: Why schema-constrained strategies shrink correctly
-    href: schema-constrained-shrinking.md
-  - name: Why three schema packages instead of one
-    href: schema-package-layout.md
-  - name: Messaging property testing
-    href: messaging-property-testing.md
-  - name: gRPC property testing
-    href: grpc-property-testing.md
-  - name: Why IHost + HttpClient for ASP.NET Core
-    href: aspnetcore-host-abstraction.md
-  - name: Why Aspire uses a shared lifecycle
-    href: aspire-lifecycle.md
-  - name: Why property testing finds EF Core bugs
-    href: efcore-property-testing.md
-  - name: Why composite HTTP+DB invariants find bugs
-    href: aspnetcore-efcore-composite-testing.md
-  - name: Why Aspire+EFCore composite testing works
-    href: aspire-efcore-composite-testing.md

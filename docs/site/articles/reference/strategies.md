@@ -176,7 +176,7 @@ Strategy<CultureInfo> Strategy.Cultures(CultureTypes types)
 
 Picks uniformly from `CultureInfo.GetCultures(types)`. Shrinks toward `CultureInfo.InvariantCulture` (placed at index 0).
 
-`Conjecture.Money` and `Conjecture.Time` build opinionated subsets (cultures with currency, cultures by calendar) on top of these primitives.
+`Conjecture.Time` builds on this to pick cultures by calendar.
 
 ## Index and Range strategies
 

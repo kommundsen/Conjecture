@@ -8,17 +8,9 @@ Install the package for your test framework. Each adapter transitively reference
 
 | Test framework | Package |
 |---|---|
-| xUnit v2 | `Conjecture.Xunit` |
 | xUnit v3 | `Conjecture.Xunit.V3` |
 | NUnit 4 | `Conjecture.NUnit` |
 | MSTest | `Conjecture.MSTest` |
-| MTP (no framework) | `Conjecture.TestingPlatform` |
-
-# [xUnit v2](#tab/xunit-v2)
-
-```bash
-dotnet add package Conjecture.Xunit
-```
 
 # [xUnit v3](#tab/xunit-v3)
 
@@ -38,38 +30,23 @@ dotnet add package Conjecture.NUnit
 dotnet add package Conjecture.MSTest
 ```
 
-# [MTP](#tab/mtp)
-
-```bash
-dotnet add package Conjecture.TestingPlatform
-```
-
-Also set `OutputType=Exe` in the `.csproj`. See [How to use the MTP adapter](use-mtp-adapter.md) for full setup.
-
 ***
 
 ## Add using directives
 
 All core types live in `Conjecture.Core`. The `[Property]` attribute and parameter resolution attributes come from the adapter namespace:
 
-# [xUnit v2](#tab/xunit-v2)
-
-```csharp
-using Conjecture.Core;   // Generate, Strategy<T>, Assume, ConjectureSettings, ...
-using Conjecture.Xunit;  // [Property], [Example], [From<T>], [FromMethod], ...
-```
-
 # [xUnit v3](#tab/xunit-v3)
 
 ```csharp
-using Conjecture.Core;       // Generate, Strategy<T>, Assume, ConjectureSettings, ...
-using Conjecture.Xunit.V3;  // [Property], [Example], [From<T>], [FromMethod], ...
+using Conjecture.Core;       // Strategy, Property, Assume, ConjectureSettings, ...
+using Conjecture.Xunit.V3;  // [Property], [Sample], [From<T>], [FromMethod], ...
 ```
 
 # [NUnit](#tab/nunit)
 
 ```csharp
-using Conjecture.Core;   // Generate, Strategy<T>, Assume, ConjectureSettings, ...
+using Conjecture.Core;   // Strategy, Property, Assume, ConjectureSettings, ...
 using NUnit.Framework;
 using PropertyAttribute = Conjecture.NUnit.PropertyAttribute;
 ```
@@ -77,15 +54,8 @@ using PropertyAttribute = Conjecture.NUnit.PropertyAttribute;
 # [MSTest](#tab/mstest)
 
 ```csharp
-using Conjecture.Core;    // Generate, Strategy<T>, Assume, ConjectureSettings, ...
-using Conjecture.MSTest;  // [Property], [Example], [From<T>], [FromMethod], ...
-```
-
-# [MTP](#tab/mtp)
-
-```csharp
-using Conjecture.Core;              // Generate, Strategy<T>, Assume, ...
-using Conjecture.TestingPlatform;   // [Property], [Example], [From<T>], [FromMethod], ...
+using Conjecture.Core;    // Strategy, Property, Assume, ConjectureSettings, ...
+using Conjecture.MSTest;  // [Property], [Sample], [From<T>], [FromMethod], ...
 ```
 
 ***

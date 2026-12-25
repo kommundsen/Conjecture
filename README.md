@@ -6,11 +6,9 @@
 [![Docs](https://img.shields.io/badge/docs-ommundsen.dev-blue)](https://ommundsen.dev/Conjecture/)
 
 [![Conjecture.Core](https://img.shields.io/nuget/v/Conjecture.Core?label=Conjecture.Core)](https://www.nuget.org/packages/Conjecture.Core)
-[![Conjecture.Xunit](https://img.shields.io/nuget/v/Conjecture.Xunit?label=Xunit)](https://www.nuget.org/packages/Conjecture.Xunit)
 [![Conjecture.Xunit.V3](https://img.shields.io/nuget/v/Conjecture.Xunit.V3?label=Xunit.V3)](https://www.nuget.org/packages/Conjecture.Xunit.V3)
 [![Conjecture.NUnit](https://img.shields.io/nuget/v/Conjecture.NUnit?label=NUnit)](https://www.nuget.org/packages/Conjecture.NUnit)
 [![Conjecture.MSTest](https://img.shields.io/nuget/v/Conjecture.MSTest?label=MSTest)](https://www.nuget.org/packages/Conjecture.MSTest)
-[![Conjecture.TestingPlatform](https://img.shields.io/nuget/v/Conjecture.TestingPlatform?label=TestingPlatform)](https://www.nuget.org/packages/Conjecture.TestingPlatform)
 
 ## What is it?
 
@@ -21,7 +19,6 @@
 Pick the adapter for your test framework:
 
 ```bash
-dotnet add package Conjecture.Xunit      # xUnit v2
 dotnet add package Conjecture.Xunit.V3   # xUnit v3
 dotnet add package Conjecture.NUnit      # NUnit
 dotnet add package Conjecture.MSTest     # MSTest
@@ -30,7 +27,7 @@ dotnet add package Conjecture.MSTest     # MSTest
 ## Quick Example
 
 ```csharp
-using Conjecture.Xunit;
+using Conjecture.Xunit.V3;
 
 public class SortTests
 {
@@ -51,61 +48,30 @@ Run with `dotnet test`. Conjecture generates random lists, runs the property 100
 - **Automatic test generation** — generates random inputs from type-aware strategies
 - **Intelligent shrinking** — finds the smallest failing input via byte-stream minimization
 - **LINQ composition** — build complex strategies with `Select`, `Where`, `SelectMany`
-- **All major test frameworks** — xUnit v2, xUnit v3, NUnit, MSTest, Microsoft Testing Platform
-- **F# support** — idiomatic `Gen<'a>` wrapper plus an Expecto integration
+- **Test frameworks** — xUnit v3, NUnit and MSTest
 - **Source generators** — derive strategies for your types with `[Arbitrary]`
 - **Roslyn analyzers** — catch common mistakes at compile time
-- **Stateful testing** — model systems as state machines and explore command sequences
+- **Stateful testing** — model systems as state machines, sync or async, and explore command sequences
 - **Targeted testing** — steer generation toward extremes with `Target.Maximize` / `Target.Minimize`
 - **Recursive strategies** — generate bounded-depth trees and self-referential types
 - **Example database** — persist failing inputs for automatic regression prevention
 - **Reproduction export** — write a runnable `.cs` repro of any failing input via `ExportReproductionOnFailure`
 - **Structured logging** — structured events for generation, shrinking, and targeting phases
-- **HTTP / gRPC / messaging / EF Core / ASP.NET Core / Aspire integrations** — model real distributed systems as `IInteractionTarget`s and dispatch composed interactions through one state machine
-- **MCP server + dotnet tool** — generate strategies and standalone test data from the CLI or AI assistants
 
 ## Packages
 
 | Package | Purpose |
 |---|---|
-| **Test adapters** | |
-| [`Conjecture.Core`](https://www.nuget.org/packages/Conjecture.Core) | Core engine, analyzers, source generator. Required by every adapter. |
-| [`Conjecture.Xunit`](https://www.nuget.org/packages/Conjecture.Xunit) | xUnit v2 adapter. |
-| [`Conjecture.Xunit.V3`](https://www.nuget.org/packages/Conjecture.Xunit.V3) | xUnit v3 adapter. |
-| [`Conjecture.NUnit`](https://www.nuget.org/packages/Conjecture.NUnit) | NUnit adapter. |
-| [`Conjecture.MSTest`](https://www.nuget.org/packages/Conjecture.MSTest) | MSTest adapter. |
-| [`Conjecture.TestingPlatform`](https://www.nuget.org/packages/Conjecture.TestingPlatform) | Microsoft Testing Platform adapter. |
-| **Domain strategies** | |
-| [`Conjecture.Time`](https://www.nuget.org/packages/Conjecture.Time) | Boundary-aware `DateTimeOffset`, DST/leap edges, `FakeTimeProvider`. |
-| [`Conjecture.Money`](https://www.nuget.org/packages/Conjecture.Money) | ISO 4217 currency codes, scaled decimal amounts, rounding modes. |
-| [`Conjecture.Regex`](https://www.nuget.org/packages/Conjecture.Regex) | Regex-driven strings, common formats (URL/UUID/email/IP), ReDoS hunter. |
-| [`Conjecture.JsonSchema`](https://www.nuget.org/packages/Conjecture.JsonSchema) | Strategies that conform to a JSON Schema. |
-| [`Conjecture.Protobuf`](https://www.nuget.org/packages/Conjecture.Protobuf) | Strategies shaped by a Protobuf `MessageDescriptor`. |
-| **Output & visualization** | |
-| [`Conjecture.Formatters`](https://www.nuget.org/packages/Conjecture.Formatters) | JSON / NDJSON formatters for standalone data generation. |
-| [`Conjecture.Interactive`](https://www.nuget.org/packages/Conjecture.Interactive) | Strategy preview, histograms, shrink traces (plain text). |
-| [`Conjecture.LinqPad`](https://www.nuget.org/packages/Conjecture.LinqPad) | LINQPad rich HTML formatters and shrink-trace visualizers. |
-| **Interactions** | |
-| [`Conjecture.Interactions`](https://www.nuget.org/packages/Conjecture.Interactions) | Transport-agnostic abstractions: `IInteraction`, `InteractionStateMachine<TState>`. |
-| [`Conjecture.Http`](https://www.nuget.org/packages/Conjecture.Http) | `HttpInteraction` and `IHttpTarget`. |
-| [`Conjecture.Grpc`](https://www.nuget.org/packages/Conjecture.Grpc) | `GrpcInteraction` and `IGrpcTarget` covering all four RPC modes. |
-| [`Conjecture.Messaging`](https://www.nuget.org/packages/Conjecture.Messaging) | Transport-agnostic message bus interactions + in-memory bus. |
-| [`Conjecture.Messaging.AzureServiceBus`](https://www.nuget.org/packages/Conjecture.Messaging.AzureServiceBus) | Azure Service Bus adapter. |
-| [`Conjecture.Messaging.RabbitMq`](https://www.nuget.org/packages/Conjecture.Messaging.RabbitMq) | RabbitMQ adapter. |
-| **Web & data** | |
-| [`Conjecture.AspNetCore`](https://www.nuget.org/packages/Conjecture.AspNetCore) | Metadata-driven request synthesis for ASP.NET Core minimal APIs and MVC. |
-| [`Conjecture.EFCore`](https://www.nuget.org/packages/Conjecture.EFCore) | Entity-graph strategies, roundtrip + migration invariants, `IDbTarget`. |
-| [`Conjecture.AspNetCore.EFCore`](https://www.nuget.org/packages/Conjecture.AspNetCore.EFCore) | Bridge for ASP.NET Core + EF Core integration tests. |
-| [`Conjecture.OpenApi`](https://www.nuget.org/packages/Conjecture.OpenApi) | Strategies derived from an OpenAPI 3 document. |
-| **Distributed** | |
-| [`Conjecture.Aspire`](https://www.nuget.org/packages/Conjecture.Aspire) | Stateful property tests against .NET Aspire `DistributedApplication`. |
-| [`Conjecture.Aspire.EFCore`](https://www.nuget.org/packages/Conjecture.Aspire.EFCore) | Aspire + EF Core bridge with composite invariants. |
-| **Tooling** | |
-| [`Conjecture.Mcp`](https://www.nuget.org/packages/Conjecture.Mcp) | Model Context Protocol server exposing Conjecture to AI assistants. |
-| `Conjecture.Tool` | `dotnet conjecture` CLI for standalone data generation (in repo). |
-| **F#** | |
-| [`Conjecture.FSharp`](https://www.nuget.org/packages/Conjecture.FSharp) | Idiomatic F# `Gen<'a>` wrappers and a `PropertyRunner`. |
-| [`Conjecture.FSharp.Expecto`](https://www.nuget.org/packages/Conjecture.FSharp.Expecto) | Expecto integration for `Conjecture.FSharp`. |
+| [`Conjecture.Core`](https://www.nuget.org/packages/Conjecture.Core) | Engine, strategies, analyzers and source generator. Every adapter brings it along. |
+| [`Conjecture.Xunit.V3`](https://www.nuget.org/packages/Conjecture.Xunit.V3) | `[Property]` for xUnit v3. |
+| [`Conjecture.NUnit`](https://www.nuget.org/packages/Conjecture.NUnit) | `[Property]` for NUnit. |
+| [`Conjecture.MSTest`](https://www.nuget.org/packages/Conjecture.MSTest) | `[Property]` for MSTest. |
+| [`Conjecture.Regex`](https://www.nuget.org/packages/Conjecture.Regex) | Strings that match a regex, common formats, and inputs that make a regex slow. |
+| [`Conjecture.Time`](https://www.nuget.org/packages/Conjecture.Time) | Time zones, daylight saving time and leap days, plus `FakeTimeProvider`. |
+
+## Retired packages
+
+Version 0.31.0 cut Conjecture down to the packages above. Published versions of the others keep working, and their code is at tag [`v0.30.0`](https://github.com/kommundsen/Conjecture/tree/v0.30.0). [Decision 0067](https://github.com/kommundsen/Conjecture/blob/main/docs/decisions/0067-focus-on-six-packages.md) says which ones and why.
 
 ## Documentation
 

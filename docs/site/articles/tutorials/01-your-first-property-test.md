@@ -27,21 +27,6 @@ A traditional unit test might check a few specific cases. A property test descri
 
 ## Writing the Property
 
-# [xUnit v2](#tab/xunit-v2)
-
-```csharp
-using Conjecture.Xunit;
-
-public class StringUtilsTests
-{
-    [Property]
-    public bool Reverse_twice_returns_original(string input)
-    {
-        return StringUtils.Reverse(StringUtils.Reverse(input)) == input;
-    }
-}
-```
-
 # [xUnit v3](#tab/xunit-v3)
 
 ```csharp
@@ -115,16 +100,6 @@ Passed StringUtilsTests.Reverse_twice_returns_original [100 examples]
 ## Properties That Use Assertions
 
 Return `void` and use your framework's assertions instead of returning `bool`:
-
-# [xUnit v2](#tab/xunit-v2)
-
-```csharp
-[Property]
-public void Reverse_preserves_length(string input)
-{
-    Assert.Equal(input.Length, StringUtils.Reverse(input).Length);
-}
-```
 
 # [xUnit v3](#tab/xunit-v3)
 

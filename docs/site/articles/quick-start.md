@@ -4,14 +4,6 @@ Get a property test running in under 5 minutes.
 
 ## 1. Create a Test Project
 
-# [xUnit v2](#tab/xunit-v2)
-
-```bash
-dotnet new xunit -n MyProject.Tests
-cd MyProject.Tests
-dotnet add package Conjecture.Xunit
-```
-
 # [xUnit v3](#tab/xunit-v3)
 
 ```bash
@@ -36,47 +28,11 @@ cd MyProject.Tests
 dotnet add package Conjecture.MSTest
 ```
 
-# [MTP](#tab/mtp)
-
-```bash
-dotnet new classlib -n MyProject.Tests
-cd MyProject.Tests
-dotnet add package Conjecture.TestingPlatform
-```
-
-Then edit `MyProject.Tests.csproj` and add `<OutputType>Exe</OutputType>` inside `<PropertyGroup>`.
-
 ***
 
 ## 2. Write a Property Test
 
 Replace the default test class with:
-
-# [xUnit v2](#tab/xunit-v2)
-
-```csharp
-using Conjecture.Core;
-using Conjecture.Xunit;
-
-namespace MyProject.Tests;
-
-public class MathTests
-{
-    [Property]
-    public bool Addition_is_commutative(int a, int b)
-    {
-        return a + b == b + a;
-    }
-
-    [Property]
-    public bool Abs_is_non_negative(int value)
-    {
-        // Skip int.MinValue — Math.Abs throws for it
-        Assume.That(value != int.MinValue);
-        return Math.Abs(value) >= 0;
-    }
-}
-```
 
 # [xUnit v3](#tab/xunit-v3)
 
@@ -159,32 +115,6 @@ public class MathTests
 }
 ```
 
-# [MTP](#tab/mtp)
-
-```csharp
-using Conjecture.Core;
-using Conjecture.TestingPlatform;
-
-namespace MyProject.Tests;
-
-public class MathTests
-{
-    [Property]
-    public bool Addition_is_commutative(int a, int b)
-    {
-        return a + b == b + a;
-    }
-
-    [Property]
-    public bool Abs_is_non_negative(int value)
-    {
-        // Skip int.MinValue — Math.Abs throws for it
-        Assume.That(value != int.MinValue);
-        return Math.Abs(value) >= 0;
-    }
-}
-```
-
 ***
 
 ## 3. Run
@@ -215,17 +145,6 @@ Property methods can return `bool` (Conjecture asserts it's `true`) or `void` (u
 
 > [!NOTE]
 > MSTest only runs test methods that return `void`, `Task` or `ValueTask`, so use assertions there.
-
-# [xUnit v2](#tab/xunit-v2)
-
-```csharp
-[Property]
-public void Sorting_preserves_length(List<int> items)
-{
-    var sorted = items.OrderBy(x => x).ToList();
-    Assert.Equal(items.Count, sorted.Count);
-}
-```
 
 # [xUnit v3](#tab/xunit-v3)
 
@@ -260,31 +179,17 @@ public void Sorting_preserves_length(List<int> items)
 }
 ```
 
-# [MTP](#tab/mtp)
-
-```csharp
-[Property]
-public void Sorting_preserves_length(List<int> items)
-{
-    List<int> sorted = items.OrderBy(x => x).ToList();
-    if (sorted.Count != items.Count)
-    {
-        throw new Exception($"Expected {items.Count} items, got {sorted.Count}");
-    }
-}
-```
-
 ***
 
 ## Explicit Examples
 
-Use `[Example]` to add specific cases that always run before generated ones:
+Use `[Sample]` to add specific cases that always run before generated ones:
 
 ```csharp
 [Property]
-[Example(0)]
-[Example(int.MaxValue)]
-[Example(int.MinValue)]
+[Sample(0)]
+[Sample(int.MaxValue)]
+[Sample(int.MinValue)]
 public bool Abs_doesnt_throw_for(int value)
 {
     Assume.That(value != int.MinValue);

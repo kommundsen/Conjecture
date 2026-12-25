@@ -32,9 +32,8 @@ static DateTimeOffset? NextDailyAt2Am(DateTimeOffset after)
 [Property]
 public bool DailyJob_FiringCountIsReasonable(int x)
 {
-    TimeZoneInfo zone = DataGen.SampleOne(Strategy.TimeZone(preferDst: true));
-    RecurringEventSample sample = DataGen.SampleOne(
-        Strategy.RecurringEvents(NextDailyAt2Am, zone, window: TimeSpan.FromDays(7)));
+    TimeZoneInfo zone = Strategy.TimeZone(preferDst: true).Sample();
+    RecurringEventSample sample = Strategy.RecurringEvents(NextDailyAt2Am, zone, window: TimeSpan.FromDays(7)).Sample();
 
     // A daily job should fire 6–8 times in a 7-day window (DST may add or remove one)
     return sample.Occurrences.Count is >= 6 and <= 8;
@@ -49,10 +48,9 @@ public bool DailyJob_FiringCountIsReasonable(int x)
 [Property]
 public bool DailyJob_FiresAtLeastOnceAcrossTransition(int x)
 {
-    TimeZoneInfo zone = DataGen.SampleOne(Strategy.TimeZone(preferDst: true));
-    RecurringEventSample sample = DataGen.SampleOne(
-        Strategy.RecurringEvents(NextDailyAt2Am, zone, window: TimeSpan.FromDays(2))
-            .NearDstTransition());
+    TimeZoneInfo zone = Strategy.TimeZone(preferDst: true).Sample();
+    RecurringEventSample sample = Strategy.RecurringEvents(NextDailyAt2Am, zone, window: TimeSpan.FromDays(2))
+            .NearDstTransition().Sample();
 
     // Even if the spring-forward gap swallows exactly one 2 AM slot, the job must fire
     // at least once across a 2-day window around the transition
@@ -76,9 +74,8 @@ static DateTimeOffset? NextOccurrence(DateTimeOffset after) =>
 public bool CronJob_NoDoubleFireInFallBack(int x)
 {
     TimeZoneInfo eastern = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
-    RecurringEventSample sample = DataGen.SampleOne(
-        Strategy.RecurringEvents(NextOccurrence, eastern, window: TimeSpan.FromDays(1))
-            .NearDstTransition());
+    RecurringEventSample sample = Strategy.RecurringEvents(NextOccurrence, eastern, window: TimeSpan.FromDays(1))
+            .NearDstTransition().Sample();
 
     // No two occurrences within the same logical slot (less than 23 hours apart)
     for (int i = 1; i < sample.Occurrences.Count; i++)

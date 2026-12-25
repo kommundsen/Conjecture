@@ -81,8 +81,7 @@ Use to drive the clock through adversarial sequences without coupling the test t
 [Property]
 public bool TokenRefresh_HandlesClockJumps(int x)
 {
-    (FakeTimeProvider clock, IReadOnlyList<TimeSpan> advances) = DataGen.SampleOne(
-        Strategy.ClockWithAdvances(advanceCount: 5, maxJump: TimeSpan.FromMinutes(10)));
+    (FakeTimeProvider clock, IReadOnlyList<TimeSpan> advances) = Strategy.ClockWithAdvances(advanceCount: 5, maxJump: TimeSpan.FromMinutes(10)).Sample();
 
     TokenService svc = new(clock);
     foreach (TimeSpan advance in advances)

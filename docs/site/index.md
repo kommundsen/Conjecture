@@ -11,7 +11,7 @@ Write tests that describe *what* your code should do, and let Conjecture generat
 ## Quick Example
 
 ```csharp
-using Conjecture.Xunit;
+using Conjecture.Xunit.V3;
 
 public class SortTests
 {
@@ -32,7 +32,7 @@ No hand-written test cases. Conjecture generates random lists, runs the property
 - **Automatic test generation** — generates random inputs from type-aware strategies
 - **Intelligent shrinking** — finds the smallest failing input via byte-stream minimization
 - **LINQ composition** — build complex strategies with `Select`, `Where`, `SelectMany`
-- **All major frameworks** — xUnit v2, xUnit v3, NUnit, MSTest, Microsoft Testing Platform, F# Expecto
+- **Test frameworks** — xUnit v3, NUnit and MSTest
 - **Source generators** — derive strategies for your types with `[Arbitrary]`
 - **Roslyn analyzers** — catch common mistakes at compile time
 - **Stateful testing** — model systems as state machines and explore command sequences
@@ -46,11 +46,14 @@ No hand-written test cases. Conjecture generates random lists, runs the property
 
 ```bash
 # Pick the adapter for your test framework:
-dotnet add package Conjecture.Xunit      # xUnit v2
 dotnet add package Conjecture.Xunit.V3   # xUnit v3
 dotnet add package Conjecture.NUnit      # NUnit
 dotnet add package Conjecture.MSTest     # MSTest
 ```
+
+## Retired packages
+
+Version 0.31.0 cut Conjecture down to 6 packages: Core, Xunit.V3, NUnit, MSTest, Regex and Time. Published versions of the others keep working, and their code is at tag [`v0.30.0`](https://github.com/kommundsen/Conjecture/tree/v0.30.0). [Decision 0067](https://github.com/kommundsen/Conjecture/blob/main/docs/decisions/0067-focus-on-six-packages.md) says which ones and why.
 
 ## Get Started
 

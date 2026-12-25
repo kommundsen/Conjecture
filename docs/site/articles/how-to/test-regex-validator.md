@@ -31,7 +31,7 @@ using System.ComponentModel.DataAnnotations;
 [Property]
 public bool ProductCode_AcceptsAllMatchingValues()
 {
-    string value = DataGen.SampleOne(Strategy.Matching(@"^[A-Z]{3}-\d{4}$"));
+    string value = Strategy.Matching(@"^[A-Z]{3}-\d{4}$").Sample();
     IList<ValidationResult> results = [];
     bool isValid = Validator.TryValidateObject(
         new ProductCode(value),
@@ -53,7 +53,7 @@ A negative property proves the validator never accepts what the regex disallows:
 [Property]
 public bool ProductCode_RejectsAllNonMatchingValues()
 {
-    string value = DataGen.SampleOne(Strategy.NotMatching(@"^[A-Z]{3}-\d{4}$"));
+    string value = Strategy.NotMatching(@"^[A-Z]{3}-\d{4}$").Sample();
     IList<ValidationResult> results = [];
     bool isValid = Validator.TryValidateObject(
         new ProductCode(value),
@@ -82,7 +82,7 @@ private static partial Regex ProductCodeRegex();
 [Property]
 public bool ProductCode_AcceptsMatchingValues()
 {
-    string value = DataGen.SampleOne(Strategy.Matching(ProductCodeRegex()));
+    string value = Strategy.Matching(ProductCodeRegex()).Sample();
     return ProductCodeRegex().IsMatch(value);
 }
 ```
@@ -98,14 +98,14 @@ For common formats, skip the raw pattern and call the named factory method direc
 [Property]
 public bool EmailService_SendsToMatchingAddresses()
 {
-    string address = DataGen.SampleOne(Strategy.Email());
+    string address = Strategy.Email().Sample();
     return new MailAddress(address) is not null;
 }
 
 [Property]
 public bool OrderId_MustBeUuid()
 {
-    string id = DataGen.SampleOne(Strategy.Uuid());
+    string id = Strategy.Uuid().Sample();
     return Guid.TryParse(id, out _);
 }
 ```

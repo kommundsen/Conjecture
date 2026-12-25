@@ -7,11 +7,10 @@ In previous tutorials you used Conjecture strategies inside `[Property]` tests. 
 - Completed [Tutorial 2](02-strategies-and-composition.md) (strategies and composition)
 - A .NET 10 project (console app, script, or test utility)
 
-## Install the packages
+## Install the package
 
 ```bash
 dotnet add package Conjecture.Core
-dotnet add package Conjecture.Formatters
 ```
 
 ## Define a strategy
@@ -31,10 +30,10 @@ public record Person(string Name, int Age);
 
 ## Generate a list
 
-`DataGen.Sample<T>` generates a `List<T>`:
+`Sample(count)` generates a list:
 
 ```csharp
-List<Person> people = DataGen.Sample(personStrategy, count: 100);
+IReadOnlyList<Person> people = personStrategy.Sample(100);
 
 foreach (Person person in people)
 {
@@ -49,32 +48,28 @@ Run this and you get 100 different people with random names and ages.
 Pin the seed to get the same 100 people every time:
 
 ```csharp
-List<Person> people = DataGen.Sample(personStrategy, count: 100, seed: 0xABCD1234);
+IReadOnlyList<Person> people = personStrategy.WithSeed(0xABCD1234).Sample(100);
 ```
 
 The seed is a `ulong`. Any value works; the same value always produces the same output.
 
 ## Generate a single value
 
-`DataGen.SampleOne<T>` returns one value:
+`Sample()` returns one value:
 
 ```csharp
-Person person = DataGen.SampleOne(personStrategy);
+Person person = personStrategy.Sample();
 ```
 
 ## Write to a JSON file
 
-Combine with `JsonOutputFormatter` to write a JSON file:
+Use `System.Text.Json` to write a JSON file:
 
 ```csharp
-using Conjecture.Formatters;
-using System.IO;
-
-IEnumerable<Person> people = DataGen.Stream(personStrategy, count: 1000);
+using System.Text.Json;
 
 await using FileStream file = File.Create("people.json");
-JsonOutputFormatter formatter = new();
-await formatter.WriteAsync(people, file, CancellationToken.None);
+await JsonSerializer.SerializeAsync(file, personStrategy.Stream(1000));
 ```
 
 Open `people.json` and you'll see a JSON array of 1,000 people.
@@ -84,14 +79,13 @@ Open `people.json` and you'll see a JSON array of 1,000 people.
 For large datasets, JSONL (one JSON object per line) is more efficient to process:
 
 ```csharp
-await using FileStream file = File.Create("people.jsonl");
-JsonLinesOutputFormatter formatter = new();
-await formatter.WriteAsync(people, file, CancellationToken.None);
+IEnumerable<string> lines = personStrategy.Stream(1000).Select(person => JsonSerializer.Serialize(person));
+await File.WriteAllLinesAsync("people.jsonl", lines);
 ```
 
 ## Use with more complex strategies
 
-`DataGen` works with any `Strategy<T>` — composed, recursive, or custom:
+This works with any `Strategy<T>` — composed, recursive, or custom:
 
 ```csharp
 // Nested types
@@ -101,17 +95,15 @@ public partial record Address(string Street, string City, int ZipCode);
 [Arbitrary]
 public partial record Customer(string Name, Address ShippingAddress);
 
-List<Customer> customers = DataGen.Sample(
-    new CustomerArbitrary().Create(),
-    count: 500);
+IReadOnlyList<Customer> customers = Strategy.For<Customer>().Sample(500);
 ```
 
 ## Stream values lazily
 
-`DataGen.Stream<T>` generates values on demand — useful for large counts or processing pipelines:
+`Stream(count)` generates values on demand — useful for large counts or processing pipelines:
 
 ```csharp
-IEnumerable<Person> stream = DataGen.Stream(personStrategy, count: 10_000);
+IEnumerable<Person> stream = personStrategy.Stream(10_000);
 
 // Process without loading all 10,000 into memory
 foreach (Person person in stream)
@@ -122,13 +114,12 @@ foreach (Person person in stream)
 
 ## Key takeaways
 
-- `DataGen.Sample<T>` generates a list; `DataGen.SampleOne<T>` generates one value; `DataGen.Stream<T>` generates lazily
-- All methods accept an optional `seed` for reproducible output
-- `JsonOutputFormatter` and `JsonLinesOutputFormatter` write generated data to files
+- `Sample(count)` generates a list, `Sample()` one value, and `Stream(count)` values on demand
+- `WithSeed(seed)` makes the output reproducible
+- `System.Text.Json` writes generated data to files
 - Any `Strategy<T>` works — including composed, recursive, and `[Arbitrary]`-derived strategies
 
 ## Next
 
-- [How to use DataGen outside tests](../how-to/use-data-gen.md) — quick reference
+- [How to generate data outside tests](../how-to/use-data-gen.md) — quick reference
 - [Reference: Strategies](../reference/strategies.md) — all `Strategy.*` methods
-- [Reference: Formatters](../reference/formatters.md) — JSON and JSONL options

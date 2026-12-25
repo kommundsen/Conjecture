@@ -1,6 +1,6 @@
-# How to use DataGen outside tests
+# How to generate data outside tests
 
-`DataGen` is a standalone data generation API that runs Conjecture strategies without a test runner. Use it to generate seed data, benchmark inputs, CLI fixtures, or any scenario where you need random-but-reproducible values outside a `[Property]` test.
+Any strategy can generate values without a test runner. Use that for seed data, benchmark inputs, fixtures, or any other place that needs random but reproducible values.
 
 ## Generate a list of values
 
@@ -8,39 +8,34 @@
 using Conjecture.Core;
 
 // 100 random integers
-List<int> ints = DataGen.Sample(Strategy.Integers<int>(1, 1000), count: 100);
+IReadOnlyList<int> ints = Strategy.Integers<int>(1, 1000).Sample(100);
 
 // 50 random strings
-List<string> names = DataGen.Sample(Strategy.Strings(minLength: 3, maxLength: 20), count: 50);
+IReadOnlyList<string> names = Strategy.Strings(minLength: 3, maxLength: 20).Sample(50);
 ```
 
 ## Generate a single value
 
 ```csharp
-int value = DataGen.SampleOne(Strategy.Integers<int>(0, int.MaxValue));
-string name = DataGen.SampleOne(Strategy.Strings(minLength: 1, maxLength: 50));
+int value = Strategy.Integers<int>(0, int.MaxValue).Sample();
+string name = Strategy.Strings(minLength: 1, maxLength: 50).Sample();
 ```
 
 ## Pin the seed for reproducibility
 
-Every method accepts an optional `seed` parameter:
+Call `WithSeed` first:
 
 ```csharp
 // Always produces the same 100 integers
-List<int> reproducible = DataGen.Sample(
-    Strategy.Integers<int>(1, 1000),
-    count: 100,
-    seed: 0xDEADBEEF);
+IReadOnlyList<int> reproducible = Strategy.Integers<int>(1, 1000).WithSeed(0xDEADBEEF).Sample(100);
 ```
 
 ## Stream values lazily
 
-`DataGen.Stream<T>` returns an `IEnumerable<T>` that generates values on demand:
+`Stream(count)` returns an `IEnumerable<T>` that generates values on demand:
 
 ```csharp
-IEnumerable<string> emails = DataGen.Stream(
-    Strategy.Strings(5, 30),
-    count: 10_000);
+IEnumerable<string> emails = Strategy.EmailAddressStrings().Stream(10_000);
 
 foreach (string email in emails)
 {
@@ -50,7 +45,7 @@ foreach (string email in emails)
 
 ## Use with custom strategies
 
-`DataGen` works with any `Strategy<T>`, including composed and custom ones:
+This works with any `Strategy<T>`, including composed and custom ones:
 
 ```csharp
 Strategy<Person> personStrategy =
@@ -58,30 +53,25 @@ Strategy<Person> personStrategy =
     from age in Strategy.Integers<int>(18, 99)
     select new Person(name, age);
 
-List<Person> people = DataGen.Sample(personStrategy, count: 500);
+IReadOnlyList<Person> people = personStrategy.Sample(500);
 ```
 
 ## Export to JSON
 
-Combine with `JsonOutputFormatter` from `Conjecture.Formatters` to write generated data to a file:
+Use `System.Text.Json` to write generated data to a file:
 
 ```csharp
-using Conjecture.Core;
-using Conjecture.Formatters;
-using System.IO;
-
-IEnumerable<Person> people = DataGen.Stream(personStrategy, count: 1000);
+using System.Text.Json;
 
 await using FileStream file = File.Create("seed-data.json");
-JsonOutputFormatter formatter = new();
-await formatter.WriteAsync(people, file, CancellationToken.None);
+await JsonSerializer.SerializeAsync(file, personStrategy.Stream(1000));
 ```
 
-For newline-delimited JSON (JSONL):
+For one JSON object per line (JSONL):
 
 ```csharp
-JsonLinesOutputFormatter formatter = new();
-await formatter.WriteAsync(people, file, CancellationToken.None);
+IEnumerable<string> lines = personStrategy.Stream(1000).Select(person => JsonSerializer.Serialize(person));
+await File.WriteAllLinesAsync("seed-data.jsonl", lines);
 ```
 
 ## Generate full-Unicode text
@@ -93,10 +83,10 @@ using System.Text;
 using Conjecture.Core;
 
 Strategy<string> unicodeText =
-    from runes in Strategy.Runes().Lists(minSize: 1, maxSize: 32)
+    from runes in Strategy.Lists(Strategy.Runes(), minSize: 1, maxSize: 32)
     select string.Concat(runes.Select(r => r.ToString()));
 
-List<string> samples = DataGen.Sample(unicodeText, count: 100);
+IReadOnlyList<string> samples = unicodeText.Sample(100);
 ```
 
 Runes shrink toward U+0000, so failing cases collapse to the smallest reproducer.
@@ -104,5 +94,4 @@ Runes shrink toward U+0000, so failing cases collapse to the smallest reproducer
 ## See also
 
 - [Tutorial 7: Data Generation](../tutorials/07-data-generation.md) — walkthrough with a complete example
-- [Reference: Formatters](../reference/formatters.md) — `JsonOutputFormatter`, `JsonLinesOutputFormatter`
 - [Reference: Strategies](../reference/strategies.md) — all `Strategy.*` factory methods

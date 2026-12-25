@@ -11,13 +11,6 @@ Falsifying example after 42 examples (seed: 0xDEADBEEF12345678):
 
 ## Pin the seed with `[Property(Seed = ...)]`
 
-# [xUnit v2](#tab/xunit-v2)
-
-```csharp
-[Property(Seed = 0xDEADBEEF12345678)]
-public bool My_property(int value) => ...;
-```
-
 # [xUnit v3](#tab/xunit-v3)
 
 ```csharp

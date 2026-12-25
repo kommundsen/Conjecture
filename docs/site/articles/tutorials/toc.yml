@@ -13,13 +13,3 @@ items:
     href: 06-advanced-patterns.md
   - name: Data Generation Outside Tests
     href: 07-data-generation.md
-  - name: F# Property Tests
-    href: 08-fsharp-property-tests.md
-  - name: Property tests for Aspire apps
-    href: 09-aspire-integration.md
-  - name: Property tests for EF Core
-    href: 10-efcore-integration.md
-  - name: Composite property tests for ASP.NET Core + EF Core
-    href: 11-aspnetcore-efcore-integration.md
-  - name: Composite property tests for Aspire + EF Core
-    href: 12-aspire-efcore-integration.md

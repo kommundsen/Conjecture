@@ -82,13 +82,13 @@ Per-test `[Property]` attributes take precedence over assembly-level settings.
 
 ## Explicit Examples
 
-`[Example]` runs specific inputs before generated ones:
+`[Sample]` runs specific inputs before generated ones:
 
 ```csharp
 [Property]
-[Example("")]
-[Example("  ")]
-[Example("normal input")]
+[Sample("")]
+[Sample("  ")]
+[Sample("normal input")]
 public bool Trim_handles_edge_cases(string input)
 {
     var trimmed = input.Trim();
