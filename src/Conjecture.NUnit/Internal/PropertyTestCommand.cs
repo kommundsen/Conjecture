@@ -56,16 +56,14 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, IPropertyTes
             {
                 try
                 {
-                    object? returnVal = methodInfo.Invoke(testInstance, sa.Arguments);
-                    if (returnVal is Task t) { RunTask(t); }
-                    else if (returnVal is ValueTask vt) { RunTask(vt.AsTask()); }
+                    RunTask(TestCaseHelper.InvokeAsync(methodInfo, testInstance, sa.Arguments!));
                     explicitCount++;
                 }
-                catch (TargetInvocationException ex) when (ex.InnerException is not null)
+                catch (Exception ex)
                 {
                     explicitFailure = new Exception(
-                        TestCaseHelper.BuildSampleFailureMessage(sa, methodParams, ex.InnerException),
-                        ex.InnerException);
+                        TestCaseHelper.BuildSampleFailureMessage(sa, methodParams, ex),
+                        ex);
                     break;
                 }
             }

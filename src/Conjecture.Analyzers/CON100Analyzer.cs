@@ -49,6 +49,12 @@ internal sealed class CON100Analyzer : DiagnosticAnalyzer
             return;
         }
 
+        // MSTest rejects test methods that return a value, so bool is no alternative there
+        if (PropertyAttributeHelper.HasMSTestPropertyAttribute(method, context.SemanticModel))
+        {
+            return;
+        }
+
         SyntaxNode? body = (SyntaxNode?)method.Body ?? method.ExpressionBody;
         if (body is null)
         {

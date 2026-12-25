@@ -77,4 +77,4 @@ Check:
 - `[Property]` attribute applied to the method
 - Test class is `public`
 - MSTest: test class must also have `[TestClass]`
-- Method returns `bool`, `void`, `Task`, or `Task<bool>`
+- Method returns `void`, `Task`, `ValueTask`, `bool`, `Task<bool>`, or `ValueTask<bool>` (MSTest: only the first three)

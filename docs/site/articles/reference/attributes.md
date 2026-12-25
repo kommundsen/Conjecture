@@ -6,7 +6,9 @@ Marks a test method as a property-based test. Replaces `[Fact]`, `[Test]`, or `[
 
 **Valid targets:** Public instance methods on public test classes.
 
-**Valid return types:** `bool`, `void`, `Task`, `Task<bool>`.
+**Valid return types:** `void`, `Task`, `ValueTask`, `bool`, `Task<bool>`, `ValueTask<bool>`. A property that returns `false` fails.
+
+MSTest rejects test methods that return a value, so use `void`, `Task` or `ValueTask` there.
 
 ```csharp
 [Property]
