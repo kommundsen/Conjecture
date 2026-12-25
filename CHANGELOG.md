@@ -8,6 +8,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Removed
+
+- These packages get no new versions, so that Conjecture can focus on the engine (#701). Published versions keep working, and the code stays available at tag `v0.30.0`:
+  - Aspire, Aspire.Abstractions, Aspire.EFCore and Aspire.Http (#703)
+  - AspNetCore, EFCore and AspNetCore.EFCore (#704)
+  - Http, Grpc, Messaging, Messaging.AzureServiceBus and Messaging.RabbitMq (#705)
+  - JsonSchema, JsonSchema.Abstractions, OpenApi and Protobuf (#706)
+  - FSharp and FSharp.Expecto (#707)
+  - Mcp, Formatters and LinqPad (#708)
+- `IOutputFormatter`, which only the removed packages used (#708)
+
 ---
 
 ## [0.30.0] — 2026-12-25
