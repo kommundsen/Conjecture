@@ -134,7 +134,7 @@ Default depth when the attribute is absent: **5**.
 | `DateOnly` | `Strategy.DateOnlyValues()` |
 | `TimeOnly` | `Strategy.TimeOnlyValues()` |
 | `TimeSpan` | `Strategy.TimeSpans()` |
-| `T?` (value type) | `Strategy.Nullable(inner)` |
+| `T?` (value type) | `inner.OrNull()` (~10% null probability) |
 | `T?` (reference type) | `inner.OrNull()` (~10% null probability) |
 | Enum `T` | `Strategy.Enums<T>()` |
 | `[GenerateStrategy]` type | `Strategy.For<T>()` (nested) |

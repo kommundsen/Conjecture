@@ -13,8 +13,8 @@ internal sealed class IPAddressStrategy(IPAddressKind kind) : Strategy<IPAddress
     {
         var generateV4 = kind switch
         {
-            IPAddressKind.V4 => true,
-            IPAddressKind.V6 => false,
+            IPAddressKind.IPv4 => true,
+            IPAddressKind.IPv6 => false,
             _ => data.NextBoolean(),
         };
 

@@ -9,7 +9,7 @@ Conjecture's stateful testing engine models your system as a state machine and a
 
 ## When to use stateful testing
 
-Use `Strategy.StateMachine<>` when:
+Use `Strategy.StateMachineRuns` when:
 
 - Your system is **stateful** and correctness depends on the order of operations.
 - You want to verify a **safety invariant** holds across all reachable states.
@@ -52,7 +52,7 @@ public sealed class StackMachine : IStateMachine<StackState, StackCommand>
     {
         yield return Strategy.Integers<int>(0, 9)
             .Select(n => (StackCommand)new StackCommand.Push(n));
-        yield return Strategy.Just((StackCommand)new StackCommand.Pop());
+        yield return Strategy.Constant((StackCommand)new StackCommand.Pop());
     }
 
     public StackState RunCommand(StackState state, StackCommand cmd)
@@ -87,13 +87,13 @@ public sealed class StackMachine : IStateMachine<StackState, StackCommand>
 
 ### 3. Write the property test
 
-Expose the machine as an `IStrategyProvider<T>` and use `[From<T>]`:
+All examples use the same machine, so keep what changes in the state and not in fields. Expose the machine as an `IStrategyProvider<T>` and use `[From<T>]`:
 
 ```csharp
 public sealed class StackMachineProvider : IStrategyProvider<StateMachineRun<StackState>>
 {
     public Strategy<StateMachineRun<StackState>> Create()
-        => Strategy.StateMachine<StackMachine, StackState, StackCommand>(maxSteps: 100);
+        => Strategy.StateMachineRuns(new StackMachine(), maxSteps: 100);
 }
 
 [PropertyTest]
@@ -121,7 +121,7 @@ public IEnumerable<Strategy<StackCommand>> Commands(StackState state)
     // Pop is only offered when the stack is non-empty
     if (state.Items.Count > 0)
     {
-        yield return Strategy.Just((StackCommand)new StackCommand.Pop());
+        yield return Strategy.Constant((StackCommand)new StackCommand.Pop());
     }
 }
 ```
@@ -145,10 +145,10 @@ public sealed class CartMachine(CartClient client) : IStateMachineAsync<int, str
 
     public IEnumerable<Strategy<string>> Commands(int state)
     {
-        yield return Strategy.Just("add");
+        yield return Strategy.Constant("add");
         if (state > 0)
         {
-            yield return Strategy.Just("remove");
+            yield return Strategy.Constant("remove");
         }
     }
 

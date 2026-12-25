@@ -7,7 +7,7 @@ using Conjecture.Internal;
 
 namespace Conjecture;
 
-internal sealed class HostStrategy(int minLabels, int maxLabels) : Strategy<string>
+internal sealed class HostNameStringStrategy(int minLabels, int maxLabels) : Strategy<string>
 {
     internal override string Generate(ConjectureData data)
     {

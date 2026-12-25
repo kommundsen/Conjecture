@@ -15,8 +15,8 @@ public class GenerateRecursiveTests
     public void Recursive_WithExplicitMaxDepth_GeneratesValuesInRange()
     {
         var strategy = Strategy.Recursive<int>(
-            Strategy.Just(0),
-            self => Strategy.OneOf(Strategy.Just(0), self.Select(n => n + 1)),
+            Strategy.Constant(0),
+            self => Strategy.OneOf(Strategy.Constant(0), self.Select(n => n + 1)),
             maxDepth: 3);
 
         for (ulong seed = 0; seed < 50; seed++)
@@ -33,8 +33,8 @@ public class GenerateRecursiveTests
     public void Recursive_DefaultMaxDepth_GeneratesValuesUpTo5()
     {
         var strategy = Strategy.Recursive<int>(
-            Strategy.Just(0),
-            self => Strategy.OneOf(Strategy.Just(0), self.Select(n => n + 1)));
+            Strategy.Constant(0),
+            self => Strategy.OneOf(Strategy.Constant(0), self.Select(n => n + 1)));
 
         for (ulong seed = 0; seed < 50; seed++)
         {
@@ -57,15 +57,15 @@ public class GenerateRecursiveTests
     public void Recursive_NullRecursive_ThrowsArgumentNullException()
     {
         Assert.Throws<ArgumentNullException>(() =>
-            Strategy.Recursive<int>(Strategy.Just(0), null!));
+            Strategy.Recursive<int>(Strategy.Constant(0), null!));
     }
 
     [Fact]
     public void Recursive_ComposesWithSelect()
     {
         var strategy = Strategy.Recursive<int>(
-            Strategy.Just(0),
-            self => Strategy.OneOf(Strategy.Just(0), self.Select(n => n + 1)),
+            Strategy.Constant(0),
+            self => Strategy.OneOf(Strategy.Constant(0), self.Select(n => n + 1)),
             maxDepth: 3)
             .Select(n => n.ToString());
 
@@ -81,8 +81,8 @@ public class GenerateRecursiveTests
     public void Recursive_ComposesWithWhere()
     {
         var strategy = Strategy.Recursive<int>(
-            Strategy.Just(0),
-            self => Strategy.OneOf(Strategy.Just(0), self.Select(n => n + 1)),
+            Strategy.Constant(0),
+            self => Strategy.OneOf(Strategy.Constant(0), self.Select(n => n + 1)),
             maxDepth: 3)
             .Where(n => n % 2 == 0);
 
@@ -97,10 +97,10 @@ public class GenerateRecursiveTests
     public void Recursive_ComposesWithSelectMany()
     {
         Strategy<(int, int)> strategy = Strategy.Recursive<int>(
-            Strategy.Just(0),
-            self => Strategy.OneOf(Strategy.Just(0), self.Select(n => n + 1)),
+            Strategy.Constant(0),
+            self => Strategy.OneOf(Strategy.Constant(0), self.Select(n => n + 1)),
             maxDepth: 2)
-            .SelectMany(n => Strategy.Just(n * 10).Select(m => (n, m)));
+            .SelectMany(n => Strategy.Constant(n * 10).Select(m => (n, m)));
 
         var data = MakeData();
         for (var i = 0; i < 50; i++)
@@ -114,8 +114,8 @@ public class GenerateRecursiveTests
     public void Recursive_InGenCompose_WorksViaCtxGenerate()
     {
         var recursive = Strategy.Recursive<int>(
-            Strategy.Just(0),
-            self => Strategy.OneOf(Strategy.Just(0), self.Select(n => n + 1)),
+            Strategy.Constant(0),
+            self => Strategy.OneOf(Strategy.Constant(0), self.Select(n => n + 1)),
             maxDepth: 3);
 
         var composed = Strategy.Compose(ctx => ctx.Generate(recursive));

@@ -10,9 +10,8 @@ using Conjecture.Internal;
 
 namespace Conjecture;
 
-internal sealed class StateMachineStrategy<TMachine, TState, TCommand>(int maxSteps = 50)
+internal sealed class StateMachineStrategy<TState, TCommand>(IStateMachine<TState, TCommand> machine, int maxSteps)
     : Strategy<StateMachineRun<TState>>, IStrategyProvider<StateMachineRun<TState>>
-    where TMachine : IStateMachine<TState, TCommand>, new()
 {
     static StateMachineStrategy()
     {
@@ -23,7 +22,6 @@ internal sealed class StateMachineStrategy<TMachine, TState, TCommand>(int maxSt
 
     internal override StateMachineRun<TState> Generate(ConjectureData data)
     {
-        TMachine machine = new();
         var state = machine.InitialState();
         var length = (int)data.NextInteger(0, (ulong)maxSteps);
         List<TCommand> generated = new(length);

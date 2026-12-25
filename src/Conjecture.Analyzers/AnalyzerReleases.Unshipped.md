@@ -7,4 +7,4 @@ CON108 | Conjecture | Warning | Property.Assume condition always true given stra
 CON109 | Conjecture | Warning | CON109Analyzer
 CON110 | Conjecture | Info | CON110Analyzer
 CON111 | Conjecture | Warning | CON111Analyzer
-| CJ0050 | Usage | Info | Suggest named extension property |
+| CJ0050 | Usage | Info | Suggest named method |

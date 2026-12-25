@@ -23,7 +23,7 @@ public sealed class ForConfigurationTests
     public void Override_SingleProperty_TryGetReturnsOverriddenStrategy()
     {
         ForConfiguration<SampleRecord> cfg = new();
-        var overrideStrategy = Strategy.Just(42);
+        var overrideStrategy = Strategy.Constant(42);
 
         cfg.Override(static (SampleRecord r) => r.Id, overrideStrategy);
 
@@ -35,7 +35,7 @@ public sealed class ForConfigurationTests
     public void Override_UnspecifiedProperty_TryGetReturnsNull()
     {
         ForConfiguration<SampleRecord> cfg = new();
-        var overrideStrategy = Strategy.Just(42);
+        var overrideStrategy = Strategy.Constant(42);
 
         cfg.Override(static (SampleRecord r) => r.Id, overrideStrategy);
 
@@ -47,8 +47,8 @@ public sealed class ForConfigurationTests
     public void Override_AllProperties_TryGetReturnsEachOverride()
     {
         ForConfiguration<SampleRecord> cfg = new();
-        var idStrategy = Strategy.Just(99);
-        var nameStrategy = Strategy.Just("test");
+        var idStrategy = Strategy.Constant(99);
+        var nameStrategy = Strategy.Constant("test");
 
         cfg.Override(static (SampleRecord r) => r.Id, idStrategy)
            .Override(static (SampleRecord r) => r.Name, nameStrategy);
@@ -61,9 +61,9 @@ public sealed class ForConfigurationTests
     public void Override_ReturnsThis_ForFluentChaining()
     {
         ForConfiguration<SampleRecord> cfg = new();
-        var s1 = Strategy.Just(1);
-        var s2 = Strategy.Just("a");
-        var s3 = Strategy.Just(2);
+        var s1 = Strategy.Constant(1);
+        var s2 = Strategy.Constant("a");
+        var s3 = Strategy.Constant(2);
 
         var r1 = cfg.Override(static (SampleRecord r) => r.Id, s1);
         var r2 = r1.Override(static (SampleRecord r) => r.Name, s2);
@@ -78,9 +78,9 @@ public sealed class ForConfigurationTests
     public void Override_ChainThreeCalls_AllApplied()
     {
         ForConfiguration<ThreePropertyRecord> cfg = new();
-        var s1 = Strategy.Just(1);
-        var s2 = Strategy.Just("b");
-        var s3 = Strategy.Just(true);
+        var s1 = Strategy.Constant(1);
+        var s2 = Strategy.Constant("b");
+        var s3 = Strategy.Constant(true);
 
         cfg.Override(static (ThreePropertyRecord r) => r.Alpha, s1)
            .Override(static (ThreePropertyRecord r) => r.Beta, s2)
@@ -105,7 +105,7 @@ public sealed class ForConfigurationTests
     public void Override_InvalidMemberExpression_ThrowsInvalidOperationException()
     {
         ForConfiguration<SampleRecord> cfg = new();
-        var strategy = Strategy.Just(0);
+        var strategy = Strategy.Constant(0);
 
         // Expression that doesn't refer to a direct member — e.g. a constant expression
         Expression<Func<SampleRecord, int>> badExpr = static _ => 42;
@@ -136,7 +136,7 @@ public sealed class ForConfigurationTests
     public void GenFor_WithConfigureOverload_ReturnsNonNullStrategy()
     {
         var strategy = Strategy.For<SampleRecord>(
-            static cfg => cfg.Override(static (SampleRecord r) => r.Id, Strategy.Just(7)));
+            static cfg => cfg.Override(static (SampleRecord r) => r.Id, Strategy.Constant(7)));
 
         Assert.NotNull(strategy);
     }

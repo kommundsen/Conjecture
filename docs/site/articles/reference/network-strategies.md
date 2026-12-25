@@ -25,8 +25,8 @@ Generates `IPAddress` values uniformly across the byte space of the requested fa
 
 ```csharp
 Strategy<IPAddress> any = Strategy.IPAddresses();                       // V4 or V6
-Strategy<IPAddress> v4 = Strategy.IPAddresses(IPAddressKind.V4);        // V4 only
-Strategy<IPAddress> v6 = Strategy.IPAddresses(IPAddressKind.V6);        // V6 only
+Strategy<IPAddress> v4 = Strategy.IPAddresses(IPAddressKind.IPv4);        // V4 only
+Strategy<IPAddress> v6 = Strategy.IPAddresses(IPAddressKind.IPv6);        // V6 only
 ```
 
 ### `Strategy.IPEndPoints(Strategy<IPAddress>? addresses = null, Strategy<int>? ports = null)`
@@ -49,17 +49,17 @@ Strategy<IPEndPoint> highPorts = Strategy.IPEndPoints(
 
 ## Host name strategy
 
-### `Strategy.Hosts(int minLabels = 1, int maxLabels = 3)`
+### `Strategy.HostNameStrings(int minLabels = 1, int maxLabels = 3)`
 
 ```csharp
-Strategy<string> Strategy.Hosts(int minLabels = 1, int maxLabels = 3)
+Strategy<string> Strategy.HostNameStrings(int minLabels = 1, int maxLabels = 3)
 ```
 
 Generates DNS-like host names: `minLabels..maxLabels` labels of lowercase alphanumerics joined by `.`, with a TLD-shaped final label (lowercase letters only, length 2–6). Shrinks toward the shortest valid host (e.g., `aa` for `minLabels = 1`, `a.aa` for `minLabels = 2`).
 
 ```csharp
-Strategy<string> hosts = Strategy.Hosts();           // 1..3 labels
-Strategy<string> fqdns = Strategy.Hosts(2, 4);       // 2..4 labels — always has a dot
+Strategy<string> hosts = Strategy.HostNameStrings();           // 1..3 labels
+Strategy<string> fqdns = Strategy.HostNameStrings(2, 4);       // 2..4 labels — always has a dot
 ```
 
 `minLabels` must be `>= 1` and `maxLabels` must be `>= minLabels`; both checks throw `ArgumentOutOfRangeException`.
@@ -97,7 +97,7 @@ Strategy<Uri> mixed = Strategy.Uris(UriKind.RelativeOrAbsolute);
 Strategy<MailAddress> Strategy.EmailAddresses()
 ```
 
-Generates `MailAddress` values with locally-generated user and host parts. The local part is an `Identifiers()`-shaped token; the host comes from `Strategy.Hosts()` (so every address has a TLD-shaped final label). Aimed at inputs that `MailAddress` accepts — does not cover the full RFC 5322 grammar (no quoted local-parts, comments, or IDN).
+Generates `MailAddress` values with locally-generated user and host parts. The local part is an `Identifiers()`-shaped token; the host comes from `Strategy.HostNameStrings()` (so every address has a TLD-shaped final label). Aimed at inputs that `MailAddress` accepts — does not cover the full RFC 5322 grammar (no quoted local-parts, comments, or IDN).
 
 ### `Strategy.EmailAddressStrings()`
 

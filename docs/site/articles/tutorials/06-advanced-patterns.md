@@ -49,7 +49,7 @@ Roslyn analyzers are bundled in `Conjecture.Core` and active automatically. Diag
 | CON109 | No strategy found for `[PropertyTest]` parameter type |
 | CON110 | Async `[PropertyTest]` method contains no `await` |
 | CON111 | `Property.Maximize`/`Minimize` outside `[PropertyTest]` method |
-| CJ0050 | Suggest named extension property (`.Positive`, `.NonEmpty`) instead of `.Where()` |
+| CJ0050 | Suggest named method (`.Positive()`, `.NonEmpty()`) instead of `.Where()` |
 
 ## The Example Database
 

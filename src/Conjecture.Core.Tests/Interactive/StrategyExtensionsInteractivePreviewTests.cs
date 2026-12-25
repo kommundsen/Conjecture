@@ -60,7 +60,7 @@ public class StrategyExtensionsInteractivePreviewTests
     [Fact]
     public void Preview_ReturnsCommaSeparatedValues()
     {
-        var strategy = Strategy.Just(7);
+        var strategy = Strategy.Constant(7);
 
         var text = strategy.Preview();
 
@@ -97,7 +97,7 @@ public class StrategyExtensionsInteractivePreviewTests
     [Fact]
     public void SampleTable_ContainsTableHeaderAndSeparator()
     {
-        var strategy = Strategy.Just(99);
+        var strategy = Strategy.Constant(99);
 
         var text = strategy.SampleTable();
 

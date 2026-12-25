@@ -73,7 +73,7 @@ public sealed class ConstraintAttributeTests
 
         Assert.Contains("Strategy<string>", text);
         Assert.DoesNotContain("Strategy<string?>", text);
-        Assert.DoesNotContain("Strategy.Nullable(", text);
+        Assert.DoesNotContain("OrNull(", text);
     }
 
     [Fact]

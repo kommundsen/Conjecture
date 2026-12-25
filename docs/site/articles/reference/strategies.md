@@ -234,26 +234,26 @@ Replays a value of type `T` from a fixed byte buffer using the default strategy 
 
 ## Collection strategies
 
-### `Strategy.Arrays<T>(Strategy<T> inner, int minSize = 0, int maxSize = 100)`
+### `Strategy.Arrays<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)`
 
 ```csharp
-Strategy<T[]> Strategy.Arrays<T>(Strategy<T> inner, int minSize = 0, int maxSize = 100)
+Strategy<T[]> Strategy.Arrays<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)
 ```
 
 Generates `T[]` with length in `[minSize, maxSize]`. `minSize` must be ≥ 0 and ≤ `maxSize`. For a fixed-size array, set `minSize == maxSize`.
 
-### `Strategy.Lists<T>(Strategy<T> inner, int minSize = 0, int maxSize = 100)`
+### `Strategy.Lists<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)`
 
 ```csharp
-Strategy<List<T>> Strategy.Lists<T>(Strategy<T> inner, int minSize = 0, int maxSize = 100)
+Strategy<List<T>> Strategy.Lists<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)
 ```
 
 Generates `List<T>` with length in `[minSize, maxSize]`. `minSize` must be ≥ 0 and ≤ `maxSize`.
 
-### `Strategy.Sets<T>(Strategy<T> inner, int minSize = 0, int maxSize = 100)`
+### `Strategy.Sets<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)`
 
 ```csharp
-Strategy<IReadOnlySet<T>> Strategy.Sets<T>(Strategy<T> inner, int minSize = 0, int maxSize = 100)
+Strategy<IReadOnlySet<T>> Strategy.Sets<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)
 ```
 
 Generates `IReadOnlySet<T>` (backed by `HashSet<T>`) with cardinality in `[minSize, maxSize]`.
@@ -272,10 +272,10 @@ Generates `IReadOnlyDictionary<TKey, TValue>` with entry count in `[minSize, max
 
 ## Choice strategies
 
-### `Strategy.Just<T>(T value)`
+### `Strategy.Constant<T>(T value)`
 
 ```csharp
-Strategy<T> Strategy.Just<T>(T value)
+Strategy<T> Strategy.Constant<T>(T value)
 ```
 
 Always produces the same `value`. Useful as a degenerate case in `OneOf` or `Recursive`.
@@ -288,10 +288,10 @@ Strategy<T> Strategy.OneOf<T>(params Strategy<T>[] strategies)
 
 Picks one strategy per example uniformly at random, then generates a value from it.
 
-### `Strategy.SampledFrom<T>(IReadOnlyList<T> values)`
+### `Strategy.ElementOf<T>(IReadOnlyList<T> values)`
 
 ```csharp
-Strategy<T> Strategy.SampledFrom<T>(IReadOnlyList<T> values)
+Strategy<T> Strategy.ElementOf<T>(IReadOnlyList<T> values)
 ```
 
 Picks one element from `values` uniformly at random. `values` must be non-empty.
@@ -305,14 +305,14 @@ Strategy<T> Strategy.Enums<T>()
 
 Picks one declared value from `T` uniformly at random.
 
-### `Strategy.Nullable<T>(Strategy<T> inner)`
+### `.OrNull()`
 
 ```csharp
-Strategy<T?> Strategy.Nullable<T>(Strategy<T> inner)
-    where T : struct
+Strategy<int?> numbers = Strategy.Integers<int>().OrNull();
+Strategy<string?> names = Strategy.Strings().OrNull();
 ```
 
-Returns `null` approximately 10% of the time; otherwise generates a value from `inner`.
+Also generates `null`, for about 10% of the values. Works on strategies of value types and reference types.
 
 ## Tuple strategies
 
@@ -328,13 +328,13 @@ Generates value tuples from independent strategies. Each element is drawn indepe
 
 ## Composition strategies
 
-### `Strategy.Compose<T>(Func<IGeneratorContext, T> factory)`
+### `Strategy.Compose<T>(Func<IGenerationContext, T> factory)`
 
 ```csharp
-Strategy<T> Strategy.Compose<T>(Func<IGeneratorContext, T> factory)
+Strategy<T> Strategy.Compose<T>(Func<IGenerationContext, T> factory)
 ```
 
-Imperative strategy builder. The `factory` receives an `IGeneratorContext` and calls `ctx.Generate(strategy)` to draw values.
+Imperative strategy builder. The `factory` receives an `IGenerationContext` and calls `ctx.Generate(strategy)` to draw values.
 
 ```csharp
 var strategy = Strategy.Compose<Person>(ctx =>
@@ -345,7 +345,7 @@ var strategy = Strategy.Compose<Person>(ctx =>
 });
 ```
 
-`IGeneratorContext` members:
+`IGenerationContext` members:
 - `T Generate<T>(Strategy<T> strategy)` — draw a value
 - `void Assume(bool condition)` — skip current example if false
 - `void Target(double observation, string label = "default")` — record a targeting score
@@ -354,7 +354,7 @@ var strategy = Strategy.Compose<Person>(ctx =>
 
 See [How to generate recursive structures](../how-to/generate-recursive-structures.md).
 
-### `Strategy.StateMachine<TMachine, TState, TCommand>(int maxSteps = 50)`
+### `Strategy.StateMachineRuns(IStateMachine<TState, TCommand> machine, int maxSteps = 50)`
 
 See [How to test stateful systems](../how-to/test-stateful-systems.md).
 
@@ -386,7 +386,7 @@ Generates a value, then uses it to create another strategy. Enables dependent ge
 Strategy<(List<int>, int)> listWithElement =
     Strategy.Lists(Strategy.Integers<int>(), minSize: 1)
         .SelectMany(list =>
-            Strategy.SampledFrom(list).Select(elem => (list, elem)));
+            Strategy.ElementOf(list).Select(elem => (list, elem)));
 ```
 
 ### `Zip<TFirst, TSecond>(Strategy<TSecond> second)`
@@ -415,6 +415,6 @@ Strategy<T> WithLabel<T>(this Strategy<T> source, string label)
 
 Tags generated values with `label` for failure output. Multiple strategies can be labelled independently.
 
-## Extension properties
+## Extension methods
 
-See [Extension properties reference](extension-properties.md) for `.Positive`, `.NonEmpty`, `|` operator, and related conveniences.
+See [Extension methods reference](extension-methods.md) for `.Positive()`, `.NonEmpty()`, `|` operator, and related conveniences.

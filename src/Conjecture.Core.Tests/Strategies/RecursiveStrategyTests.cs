@@ -12,8 +12,8 @@ public class RecursiveStrategyTests
         ConjectureData.ForGeneration(new SplittableRandom(seed));
 
     private static RecursiveStrategy<int> IntRecursive(int maxDepth) =>
-        new(Strategy.Just(0),
-            self => Strategy.OneOf(Strategy.Just(0), self.Select(n => n + 1)),
+        new(Strategy.Constant(0),
+            self => Strategy.OneOf(Strategy.Constant(0), self.Select(n => n + 1)),
             maxDepth);
 
     [Fact]
@@ -77,13 +77,13 @@ public class RecursiveStrategyTests
     public void RecursiveStrategy_NegativeMaxDepth_ThrowsArgumentOutOfRangeException()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new RecursiveStrategy<int>(Strategy.Just(0), self => self, -1));
+            new RecursiveStrategy<int>(Strategy.Constant(0), self => self, -1));
     }
 
     [Fact]
     public void RecursiveStrategy_WhenBaseCaseThrowsAssumption_PropagatesException()
     {
-        var badBase = Strategy.Just(0).Where(_ => false);
+        var badBase = Strategy.Constant(0).Where(_ => false);
         RecursiveStrategy<int> strategy = new(badBase, self => self, 0);
         var data = MakeData();
 
@@ -93,7 +93,7 @@ public class RecursiveStrategyTests
     [Fact]
     public void RecursiveStrategy_WithComplexType_GeneratesValidExprTrees()
     {
-        var numStrategy = Strategy.Just<Expr>(new Num(1));
+        var numStrategy = Strategy.Constant<Expr>(new Num(1));
         RecursiveStrategy<Expr> strategy = new(
             numStrategy,
             self => Strategy.OneOf(numStrategy, self.Select(e => (Expr)new Add(e, e))),
@@ -147,7 +147,7 @@ public class RecursiveStrategyTests
             IRNode.ForInteger(1UL, 0UL, 1UL), // level 3 OneOf → recurse
             IRNode.ForInteger(1UL, 0UL, 1UL), // level 2 OneOf → recurse
             IRNode.ForInteger(1UL, 0UL, 1UL), // level 1 OneOf → recurse
-            IRNode.ForInteger(0UL, 0UL, 0UL), // base-case Just(0)
+            IRNode.ForInteger(0UL, 0UL, 0UL), // base-case Constant(0)
         ]);
 
         // Warm up JIT so first-call allocations don't pollute the measurement

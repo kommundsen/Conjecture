@@ -16,7 +16,7 @@ public sealed class CJ0050Tests
         using System.Collections.Generic;
         public class Strategy<T> {
             public Strategy<T> Where(Func<T, bool> predicate) => this;
-            public Strategy<T> Positive => this;
+            public Strategy<T> Positive() => this;
         }
         public static class StrategyFactory {
             public static Strategy<int> Integers() => new();
@@ -130,10 +130,10 @@ public sealed class CJ0050Tests
             new DiagnosticResult("CJ0050", DiagnosticSeverity.Info).WithLocation(0));
     }
 
-    // --- Code fix: .Where(x => x > 0) → .Positive ---
+    // --- Code fix: .Where(x => x > 0) → .Positive() ---
 
     [Fact]
-    public async Task CodeFix_WherePositive_ReplacesWithPositiveProperty()
+    public async Task CodeFix_WherePositive_ReplacesWithPositive()
     {
         await VerifyCodeFixAsync(
             Preamble + """
@@ -143,7 +143,7 @@ public sealed class CJ0050Tests
             """,
             Preamble + """
             class Tests {
-                void Foo() { Strategy<int> s = StrategyFactory.Integers().Positive; }
+                void Foo() { Strategy<int> s = StrategyFactory.Integers().Positive(); }
             }
             """);
     }

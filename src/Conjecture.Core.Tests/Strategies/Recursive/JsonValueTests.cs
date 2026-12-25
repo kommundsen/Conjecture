@@ -65,7 +65,7 @@ public class JsonValueTests
     }
 
     private static readonly Strategy<JsonValue> ScalarStrategy = Strategy.OneOf(
-        Strategy.Just<JsonValue>(new JNull()),
+        Strategy.Constant<JsonValue>(new JNull()),
         Strategy.Booleans().Select(b => (JsonValue)new JBool(b)),
         Strategy.Doubles(-1000, 1000).Select(d => (JsonValue)new JNumber(d)),
         Strategy.Strings(0, 10).Select(s => (JsonValue)new JString(s)));

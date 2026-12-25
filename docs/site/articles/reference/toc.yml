@@ -5,8 +5,8 @@ items:
     href: strategies.md
   - name: String strategies
     href: string-strategies.md
-  - name: Extension properties
-    href: extension-properties.md
+  - name: Extension methods
+    href: extension-methods.md
   - name: Attributes
     href: attributes.md
   - name: Strategy.For&lt;T&gt;()

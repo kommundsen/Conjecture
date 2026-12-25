@@ -17,20 +17,20 @@ public static partial class Strategy
     /// <param name="preferDst">When <see langword="true"/>, only zones with daylight saving time.</param>
     public static Strategy<TimeZoneInfo> TimeZones(bool preferDst = false)
     {
-        return SampledFrom(preferDst ? TimeZoneData.DstZones : TimeZoneData.Zones);
+        return ElementOf(preferDst ? TimeZoneData.DstZones : TimeZoneData.Zones);
     }
 
     /// <summary>Returns a strategy that picks an IANA time zone ID, such as <c>Europe/Paris</c>, from the zones in <see cref="TimeZones"/>.</summary>
     /// <param name="preferDst">When <see langword="true"/>, only zones with daylight saving time.</param>
     public static Strategy<string> IanaTimeZoneIds(bool preferDst = false)
     {
-        return SampledFrom(preferDst ? TimeZoneData.DstIanaIds : TimeZoneData.IanaIds);
+        return ElementOf(preferDst ? TimeZoneData.DstIanaIds : TimeZoneData.IanaIds);
     }
 
     /// <summary>Returns a strategy that picks a Windows time zone ID, such as <c>Romance Standard Time</c>.</summary>
     public static Strategy<string> WindowsTimeZoneIds()
     {
-        return SampledFrom(TimeZoneData.WindowsIds);
+        return ElementOf(TimeZoneData.WindowsIds);
     }
 
     /// <summary>Returns a strategy that creates a clock with a start between 2000 and 2050.</summary>
@@ -145,7 +145,7 @@ public static partial class Strategy
         return cultures.Length == 0
             ? throw new InvalidOperationException(
                 $"No specific cultures found whose default calendar is {typeof(TCalendar).Name}.")
-            : SampledFrom(cultures);
+            : ElementOf(cultures);
     }
 
     /// <summary>Returns a strategy that generates <see cref="CultureInfo"/> values whose default calendar is not <see cref="GregorianCalendar"/>.</summary>
@@ -153,7 +153,7 @@ public static partial class Strategy
     {
         return CultureData.NonGregorian.Length == 0
             ? throw new InvalidOperationException("No specific cultures found whose default calendar is non-Gregorian.")
-            : SampledFrom(CultureData.NonGregorian);
+            : ElementOf(CultureData.NonGregorian);
     }
 
     private static Strategy<DateTimeOffset> ClockStarts()

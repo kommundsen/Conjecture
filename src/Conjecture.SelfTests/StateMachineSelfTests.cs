@@ -49,8 +49,8 @@ public class StateMachineSelfTests
 
         public IEnumerable<Strategy<CounterCommand>> Commands(int state)
         {
-            yield return Strategy.Just((CounterCommand)new CounterCommand.Inc());
-            yield return Strategy.Just((CounterCommand)new CounterCommand.Nop());
+            yield return Strategy.Constant((CounterCommand)new CounterCommand.Inc());
+            yield return Strategy.Constant((CounterCommand)new CounterCommand.Nop());
         }
 
         public int RunCommand(int state, CounterCommand cmd) =>
@@ -73,7 +73,7 @@ public class StateMachineSelfTests
         Strategy.Compose(ctx =>
         {
             var maxSteps = ctx.Generate(Strategy.Integers(5, 20));
-            return ctx.Generate(Strategy.StateMachine<BuggyCounterMachine, int, CounterCommand>(maxSteps));
+            return ctx.Generate(Strategy.StateMachineRuns(new BuggyCounterMachine(), maxSteps));
         });
 
     // ─── Tests ────────────────────────────────────────────────────────────────

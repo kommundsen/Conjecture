@@ -56,7 +56,7 @@ internal sealed class NotMatchingStrategy : Strategy<string>
     private string Mutate(IGenerationContext ctx, string s)
     {
         Op[] ops = [Op.Insert, Op.Delete, Op.Replace];
-        var op = ctx.Generate(Conjecture.Strategy.SampledFrom(ops));
+        var op = ctx.Generate(Conjecture.Strategy.ElementOf(ops));
 
         if (op == Op.Delete && s.Length == 0)
         {

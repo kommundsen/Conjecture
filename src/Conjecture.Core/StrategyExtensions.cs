@@ -84,7 +84,7 @@ public static class StrategyExtensions
 
     extension<T>(Strategy<T> source) where T : struct
     {
-        /// <summary>Wraps the strategy so it may also produce null, with ~10% null probability.</summary>
+        /// <summary>Also generates <see langword="null"/>, for about 10% of the values.</summary>
         public Strategy<T?> OrNull()
         {
             ArgumentNullException.ThrowIfNull(source);

@@ -47,6 +47,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
   Providers that Conjecture finds by name need the new ending too: `MoneyArbitrary` becomes `MoneyStrategyProvider`.
 
+- The strategies in Core have names that are easier to find (#732):
+
+  | Old | New |
+  | --- | --- |
+  | `Strategy.Just(value)` | `Strategy.Constant(value)` |
+  | `Strategy.SampledFrom(values)` | `Strategy.ElementOf(values)` |
+  | `Strategy.Nullable(strategy)` | `strategy.OrNull()`, now for reference types too |
+  | `Strategy.StateMachine<Machine, State, Command>()` | `Strategy.StateMachineRuns(new Machine())`. All examples use the same machine |
+  | `Strategy.Identifiers()` | `Strategy.IdentifierStrings()` |
+  | `Strategy.Hosts()` | `Strategy.HostNameStrings()` |
+  | `.Positive`, `.Negative`, `.NonZero` | `.Positive()`, `.Negative()`, `.NonZero()`, now for all number types |
+  | `.NonEmpty` | `.NonEmpty()`, now for arrays, sets and dictionaries too |
+  | `IPAddressKind.V4`, `V6` | `IPAddressKind.IPv4`, `IPv6` |
+  | `inner:`, `keyStrategy:`, `valueStrategy:` | `elements:`, `keys:`, `values:` |
+
 - The regex strategies are part of `Conjecture.Core`, so `Conjecture.Regex` gets no new version. Remove the package. (#743)
 - The time strategies are part of `Conjecture.Core` too, so `Conjecture.Time` gets no new version. Remove the package. Core doesn't bring `FakeTimeProvider` along: the clock strategies work with any clock, and you pass a function that creates one. Add `Microsoft.Extensions.TimeProvider.Testing` to your test project if you use `FakeTimeProvider` (#747):
   - `ClockSet(3, maxSkew)` → `SkewedClocks(3, maxSkew, start => new FakeTimeProvider(start))`

@@ -10,14 +10,14 @@ using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Strategies;
 
-public class HostStrategyTests
+public class HostNameStringStrategyTests
 {
     // --- Behaviour 1: all samples match DNS host shape ---
 
     [Fact]
-    public void Hosts_AllSamplesMatchHostShape()
+    public void HostNameStrings_AllSamplesMatchHostShape()
     {
-        var strategy = Strategy.Hosts();
+        var strategy = Strategy.HostNameStrings();
         Assert.All(strategy.WithSeed(42UL).Sample(200), host =>
         {
             var matchesMultiLabel = Regex.IsMatch(host, @"^[a-z0-9]+(\.[a-z0-9]+)*\.[a-z]{2,6}$");
@@ -30,9 +30,9 @@ public class HostStrategyTests
     // --- Behaviour 2: default label count within [1, 3] ---
 
     [Fact]
-    public void Hosts_DefaultLabelCountWithinRange()
+    public void HostNameStrings_DefaultLabelCountWithinRange()
     {
-        var strategy = Strategy.Hosts();
+        var strategy = Strategy.HostNameStrings();
         Assert.All(strategy.WithSeed(77UL).Sample(200), host =>
         {
             var labelCount = host.Split('.').Length;
@@ -43,9 +43,9 @@ public class HostStrategyTests
     // --- Behaviour 3: custom range respected ---
 
     [Fact]
-    public void Hosts_CustomRange_Respected()
+    public void HostNameStrings_CustomRange_Respected()
     {
-        var strategy = Strategy.Hosts(2, 4);
+        var strategy = Strategy.HostNameStrings(2, 4);
         Assert.All(strategy.WithSeed(55UL).Sample(200), host =>
         {
             var labelCount = host.Split('.').Length;
@@ -56,9 +56,9 @@ public class HostStrategyTests
     // --- Behaviour 4: TLD label (final) has no digits ---
 
     [Fact]
-    public void Hosts_TldLabelHasNoDigits()
+    public void HostNameStrings_TldLabelHasNoDigits()
     {
-        var strategy = Strategy.Hosts();
+        var strategy = Strategy.HostNameStrings();
         Assert.All(strategy.WithSeed(13UL).Sample(200), host =>
         {
             var labels = host.Split('.');
@@ -70,9 +70,9 @@ public class HostStrategyTests
     // --- Behaviour 5: round-trips through UriBuilder.Host ---
 
     [Fact]
-    public void Hosts_RoundTripsThroughUriHost()
+    public void HostNameStrings_RoundTripsThroughUriHost()
     {
-        var strategy = Strategy.Hosts();
+        var strategy = Strategy.HostNameStrings();
         Assert.All(strategy.WithSeed(99UL).Sample(100), host =>
         {
             UriBuilder builder = new() { Host = host };
@@ -83,9 +83,9 @@ public class HostStrategyTests
     // --- Behaviour 6: shrinks toward minimal ---
 
     [Fact]
-    public async Task Hosts_ShrinksTowardMinimal_SingleLabel()
+    public async Task HostNameStrings_ShrinksTowardMinimal_SingleLabel()
     {
-        var strategy = Strategy.Hosts(minLabels: 1, maxLabels: 1);
+        var strategy = Strategy.HostNameStrings(minLabels: 1, maxLabels: 1);
         ConjectureSettings settings = new() { MaxExamples = 500, Seed = 1UL };
 
         var result = await TestRunner.Run(settings, data =>
@@ -105,9 +105,9 @@ public class HostStrategyTests
     }
 
     [Fact]
-    public async Task Hosts_ShrinksTowardMinimal_DefaultRange()
+    public async Task HostNameStrings_ShrinksTowardMinimal_DefaultRange()
     {
-        var strategy = Strategy.Hosts();
+        var strategy = Strategy.HostNameStrings();
         ConjectureSettings settings = new() { MaxExamples = 500, Seed = 2UL };
 
         var result = await TestRunner.Run(settings, data =>
@@ -131,17 +131,17 @@ public class HostStrategyTests
     [Theory]
     [InlineData(0, 3)]
     [InlineData(3, 1)]
-    public void Hosts_InvalidArgs_Throw(int minLabels, int maxLabels)
+    public void HostNameStrings_InvalidArgs_Throw(int minLabels, int maxLabels)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => Strategy.Hosts(minLabels, maxLabels));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Strategy.HostNameStrings(minLabels, maxLabels));
     }
 
     // --- Behaviour 8: deterministic with seed ---
 
     [Fact]
-    public void Hosts_DeterministicWithSeed()
+    public void HostNameStrings_DeterministicWithSeed()
     {
-        var strategy = Strategy.Hosts();
+        var strategy = Strategy.HostNameStrings();
         var results1 = strategy.WithSeed(123UL).Sample(50);
         var results2 = strategy.WithSeed(123UL).Sample(50);
         Assert.Equal(results1, results2);

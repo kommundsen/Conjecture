@@ -16,3 +16,12 @@ internal sealed class NullableStrategy<T>(Strategy<T> inner) : Strategy<T?> wher
         return isNull ? null : inner.Generate(data);
     }
 }
+
+internal sealed class NullableReferenceStrategy<T>(Strategy<T> inner) : Strategy<T?> where T : class
+{
+    internal override T? Generate(ConjectureData data)
+    {
+        var isNull = data.NextInteger(0, 9) == 0;
+        return isNull ? null : inner.Generate(data);
+    }
+}

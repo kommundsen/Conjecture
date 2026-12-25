@@ -100,7 +100,7 @@ public sealed class NestedTypeGeneratorTests
         var text = GetGeneratedText(
             "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record W(int? Value);",
             "W.g.cs");
-        Assert.Contains("Strategy.Nullable<int>(", text);
+        Assert.Contains("StrategyExtensions.OrNull(", text);
         Assert.Contains("Strategy.Integers<int>()", text);
     }
 

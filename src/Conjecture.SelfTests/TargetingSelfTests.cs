@@ -10,10 +10,10 @@ namespace Conjecture.SelfTests;
 
 public class TargetingSelfTests
 {
-    // Strategy.Just(0) draws no IR nodes per element, so the only IR node the HillClimber can
+    // Strategy.Constant(0) draws no IR nodes per element, so the only IR node the HillClimber can
     // mutate is the list-size node — isolating size as the sole dimension of variation.
     private static readonly Strategy<List<int>> ListStrategy =
-        Strategy.Lists(Strategy.Just(0), 0, 100);
+        Strategy.Lists(Strategy.Constant(0), 0, 100);
 
     [PropertyTest]
     public async Task HillClimbing_MonotoneScoredProperty_ScoreNeverRegressesBelowGenerationBest()

@@ -38,15 +38,15 @@ public static partial class Strategy
     public static Strategy<BigInteger> Integers(BigInteger min, BigInteger max)
         => new BigIntegerStrategy(min, max);
 
-    /// <summary>Returns a strategy that generates <typeparamref name="T"/> arrays with length in [<paramref name="minSize"/>, <paramref name="maxSize"/>] and elements drawn from <paramref name="inner"/>.</summary>
-    public static Strategy<T[]> Arrays<T>(Strategy<T> inner, int minSize = 0, int maxSize = 100)
+    /// <summary>Returns a strategy that generates <typeparamref name="T"/> arrays with length in [<paramref name="minSize"/>, <paramref name="maxSize"/>] and elements drawn from <paramref name="elements"/>.</summary>
+    public static Strategy<T[]> Arrays<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)
     {
-        ArgumentNullException.ThrowIfNull(inner);
-        return new ArrayStrategy<T>(inner, minSize, maxSize);
+        ArgumentNullException.ThrowIfNull(elements);
+        return new ArrayStrategy<T>(elements, minSize, maxSize);
     }
 
     /// <summary>Returns a strategy that always produces <paramref name="value"/>.</summary>
-    public static Strategy<T> Just<T>(T value) => new JustStrategy<T>(value);
+    public static Strategy<T> Constant<T>(T value) => new ConstantStrategy<T>(value);
 
     /// <summary>Returns a strategy that picks uniformly among <paramref name="strategies"/>.</summary>
     public static Strategy<T> OneOf<T>(params Strategy<T>[] strategies)
@@ -68,14 +68,14 @@ public static partial class Strategy
     }
 
     /// <summary>Returns a strategy that picks uniformly from <paramref name="values"/>.</summary>
-    public static Strategy<T> SampledFrom<T>(IReadOnlyList<T> values)
+    public static Strategy<T> ElementOf<T>(IReadOnlyList<T> values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        return new SampledFromStrategy<T>(values);
+        return new ElementOfStrategy<T>(values);
     }
 
     /// <summary>Returns a strategy that generates random <typeparamref name="T"/> enum values.</summary>
-    public static Strategy<T> Enums<T>() where T : struct, Enum => SampledFrom(Enum.GetValues<T>());
+    public static Strategy<T> Enums<T>() where T : struct, Enum => ElementOf(Enum.GetValues<T>());
 
     /// <summary>Returns a strategy that generates every <see cref="MidpointRounding"/> mode.</summary>
     public static Strategy<MidpointRounding> RoundingModes()
@@ -107,13 +107,6 @@ public static partial class Strategy
             ? new StringStrategy(alphabet, minLength, maxLength)
             : new StringStrategy(minLength, maxLength, minCodepoint, maxCodepoint);
 
-    /// <summary>Returns a strategy that produces nullable <typeparamref name="T"/> values, with ~10% null probability.</summary>
-    public static Strategy<T?> Nullable<T>(Strategy<T> inner) where T : struct
-    {
-        ArgumentNullException.ThrowIfNull(inner);
-        return new NullableStrategy<T>(inner);
-    }
-
     /// <summary>Returns a strategy that produces <see cref="ValueTuple{T1,T2}"/> tuples from two component strategies.</summary>
     public static Strategy<(T1, T2)> Tuples<T1, T2>(Strategy<T1> first, Strategy<T2> second) => first.Zip(second);
 
@@ -126,26 +119,26 @@ public static partial class Strategy
         => Tuples(first, second, third).Zip(fourth, (abc, d) => (abc.Item1, abc.Item2, abc.Item3, d));
 
     /// <summary>Returns a strategy that generates <see cref="List{T}"/> with size in [<paramref name="minSize"/>, <paramref name="maxSize"/>].</summary>
-    public static Strategy<List<T>> Lists<T>(Strategy<T> inner, int minSize = 0, int maxSize = 100)
+    public static Strategy<List<T>> Lists<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)
     {
-        ArgumentNullException.ThrowIfNull(inner);
-        return new ListStrategy<T>(inner, minSize, maxSize);
+        ArgumentNullException.ThrowIfNull(elements);
+        return new ListStrategy<T>(elements, minSize, maxSize);
     }
 
     /// <summary>Returns a strategy that generates <see cref="IReadOnlySet{T}"/> with unique elements and size in [<paramref name="minSize"/>, <paramref name="maxSize"/>].</summary>
-    public static Strategy<IReadOnlySet<T>> Sets<T>(Strategy<T> inner, int minSize = 0, int maxSize = 100)
+    public static Strategy<IReadOnlySet<T>> Sets<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)
     {
-        ArgumentNullException.ThrowIfNull(inner);
-        return new SetStrategy<T>(inner, minSize, maxSize);
+        ArgumentNullException.ThrowIfNull(elements);
+        return new SetStrategy<T>(elements, minSize, maxSize);
     }
 
     /// <summary>Returns a strategy that generates <see cref="IReadOnlyDictionary{TKey,TValue}"/> with unique keys and size in [<paramref name="minSize"/>, <paramref name="maxSize"/>].</summary>
-    public static Strategy<IReadOnlyDictionary<TKey, TValue>> Dictionaries<TKey, TValue>(Strategy<TKey> keyStrategy, Strategy<TValue> valueStrategy, int minSize = 0, int maxSize = 100)
+    public static Strategy<IReadOnlyDictionary<TKey, TValue>> Dictionaries<TKey, TValue>(Strategy<TKey> keys, Strategy<TValue> values, int minSize = 0, int maxSize = 100)
         where TKey : notnull
     {
-        ArgumentNullException.ThrowIfNull(keyStrategy);
-        ArgumentNullException.ThrowIfNull(valueStrategy);
-        return new DictionaryStrategy<TKey, TValue>(keyStrategy, valueStrategy, minSize, maxSize);
+        ArgumentNullException.ThrowIfNull(keys);
+        ArgumentNullException.ThrowIfNull(values);
+        return new DictionaryStrategy<TKey, TValue>(keys, values, minSize, maxSize);
     }
 
     /// <summary>Returns a strategy that generates recursive data structures up to <paramref name="maxDepth"/> levels deep.</summary>
@@ -180,41 +173,18 @@ public static partial class Strategy
         return new RecursiveStrategy<T>(baseCase, recursive, maxDepth);
     }
 
-    /// <summary>Returns a strategy that generates <see cref="StateMachineRun{TState}"/> values by running <typeparamref name="TMachine"/> for up to <paramref name="maxSteps"/> steps.</summary>
-    /// <typeparam name="TMachine">
-    ///   The state machine type. Must implement <see cref="IStateMachine{TState, TCommand}"/>
-    ///   and expose a public parameterless constructor.
-    /// </typeparam>
-    /// <typeparam name="TState">The type representing the system's state.</typeparam>
-    /// <typeparam name="TCommand">The type representing a command that can be applied to the state.</typeparam>
-    /// <param name="maxSteps">Maximum number of commands to generate per run. Defaults to 50.</param>
-    /// <returns>
-    ///   A <see cref="Strategy{T}"/> that produces <see cref="StateMachineRun{TState}"/> values.
-    ///   If <see cref="IStateMachine{TState, TCommand}.Invariant"/> throws during generation, the strategy
-    ///   propagates the exception so the enclosing property fails with a shrunk command sequence.
-    /// </returns>
-    /// <example>
-    /// <code>
-    /// public sealed class CounterMachine : IStateMachine&lt;int, string&gt;
-    /// {
-    ///     public int InitialState() =&gt; 0;
-    ///     public IEnumerable&lt;Strategy&lt;string&gt;&gt; Commands(int state) =&gt; [Strategy.Just("inc")];
-    ///     public int RunCommand(int state, string cmd) =&gt; state + 1;
-    ///     public void Invariant(int state)
-    ///     {
-    ///         if (state &lt; 0)
-    ///             throw new InvalidOperationException("counter went negative");
-    ///     }
-    /// }
-    ///
-    /// Strategy&lt;StateMachineRun&lt;int&gt;&gt; strategy =
-    ///     Strategy.StateMachine&lt;CounterMachine, int, string&gt;(maxSteps: 50);
-    /// </code>
-    /// </example>
-    public static Strategy<StateMachineRun<TState>> StateMachine<TMachine, TState, TCommand>(int maxSteps = 50)
-        where TMachine : IStateMachine<TState, TCommand>, new()
+    /// <summary>
+    /// Returns a strategy that runs up to <paramref name="maxSteps"/> commands on a state machine.
+    /// The example fails when <see cref="IStateMachine{TState, TCommand}.Invariant"/> throws, and shrinks to fewer and simpler commands.
+    /// </summary>
+    /// <param name="machine">The state machine. All examples use it, so keep what changes in <typeparamref name="TState"/> and not in fields.</param>
+    /// <param name="maxSteps">Largest number of commands in one run.</param>
+    /// <example><code>Strategy.StateMachineRuns(new CounterMachine(), maxSteps: 50)</code></example>
+    public static Strategy<StateMachineRun<TState>> StateMachineRuns<TState, TCommand>(IStateMachine<TState, TCommand> machine, int maxSteps = 50)
     {
-        return new StateMachineStrategy<TMachine, TState, TCommand>(maxSteps);
+        ArgumentNullException.ThrowIfNull(machine);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxSteps);
+        return new StateMachineStrategy<TState, TCommand>(machine, maxSteps);
     }
 
     /// <summary>Returns a strategy that generates random <see cref="DateTimeOffset"/> values across the full range.</summary>
@@ -250,12 +220,12 @@ public static partial class Strategy
         => new TimeOnlyStrategy(min, max);
 
     /// <summary>Returns a strategy that generates identifier strings of the form <c>[a-z]+\d+</c>. The alpha prefix is generated via IR string nodes so <c>StringAwarePass</c> can shrink it toward 'a', and the digit suffix is generated so <c>NumericAwareShrinkPass</c> can shrink it.</summary>
-    public static Strategy<string> Identifiers(
+    public static Strategy<string> IdentifierStrings(
         int minPrefixLength = 1,
         int maxPrefixLength = 6,
         int minDigits = 1,
         int maxDigits = 4)
-        => new IdentifierStrategy(minPrefixLength, maxPrefixLength, minDigits, maxDigits);
+        => new IdentifierStringStrategy(minPrefixLength, maxPrefixLength, minDigits, maxDigits);
 
     /// <summary>Returns a strategy that generates strings of the form <c>[prefix][digits][suffix]</c> where the digit part is generated via IR string nodes so <c>NumericAwareShrinkPass</c> can shrink it.</summary>
     public static Strategy<string> NumericStrings(
@@ -273,11 +243,11 @@ public static partial class Strategy
         => new VersionStringStrategy(maxMajor, maxMinor, maxPatch);
 
     /// <summary>Returns a strategy that generates DNS-like host names: 1..<paramref name="maxLabels"/> labels of lowercase alphanumerics joined by '.', with a TLD-shaped final label (lowercase letters only, length >= 2).</summary>
-    public static Strategy<string> Hosts(int minLabels = 1, int maxLabels = 3)
+    public static Strategy<string> HostNameStrings(int minLabels = 1, int maxLabels = 3)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(minLabels, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(maxLabels, minLabels);
-        return new HostStrategy(minLabels, maxLabels);
+        return new HostNameStringStrategy(minLabels, maxLabels);
     }
 
     /// <summary>
@@ -413,11 +383,11 @@ public static partial class Strategy
 
     /// <summary>Returns a strategy that generates random <see cref="CultureInfo"/> values from all cultures, with <see cref="CultureInfo.InvariantCulture"/> at index 0 to guide shrinking.</summary>
     public static Strategy<CultureInfo> Cultures()
-        => SampledFrom(CulturesCache.GetOrAdd(CultureTypes.AllCultures, static t => BuildCultures(t)));
+        => ElementOf(CulturesCache.GetOrAdd(CultureTypes.AllCultures, static t => BuildCultures(t)));
 
     /// <summary>Returns a strategy that generates random <see cref="CultureInfo"/> values matching <paramref name="types"/>, with <see cref="CultureInfo.InvariantCulture"/> at index 0 to guide shrinking.</summary>
     public static Strategy<CultureInfo> Cultures(CultureTypes types)
-        => SampledFrom(CulturesCache.GetOrAdd(types, static t => BuildCultures(t)));
+        => ElementOf(CulturesCache.GetOrAdd(types, static t => BuildCultures(t)));
 
     private static CultureInfo[] BuildCultures(CultureTypes types)
     {

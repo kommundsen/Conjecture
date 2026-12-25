@@ -15,7 +15,7 @@ public class InvariantFailurePropagationTests
     private sealed class AlwaysFailMachine : IStateMachine<int, string>
     {
         public int InitialState() => 0;
-        public IEnumerable<Strategy<string>> Commands(int state) => [Strategy.Just("cmd")];
+        public IEnumerable<Strategy<string>> Commands(int state) => [Strategy.Constant("cmd")];
         public int RunCommand(int state, string command) => state + 1;
         public void Invariant(int state) => throw new InvalidOperationException("always fails");
     }
@@ -23,7 +23,7 @@ public class InvariantFailurePropagationTests
     private sealed class NeverFailMachine : IStateMachine<int, string>
     {
         public int InitialState() => 0;
-        public IEnumerable<Strategy<string>> Commands(int state) => [Strategy.Just("inc")];
+        public IEnumerable<Strategy<string>> Commands(int state) => [Strategy.Constant("inc")];
         public int RunCommand(int state, string command) => state + 1;
         public void Invariant(int state) { }
     }
@@ -31,7 +31,7 @@ public class InvariantFailurePropagationTests
     private sealed class FailAfterTenMachine : IStateMachine<int, string>
     {
         public int InitialState() => 0;
-        public IEnumerable<Strategy<string>> Commands(int state) => [Strategy.Just("inc")];
+        public IEnumerable<Strategy<string>> Commands(int state) => [Strategy.Constant("inc")];
         public int RunCommand(int state, string command) => state + 1;
         public void Invariant(int state)
         {
@@ -49,7 +49,7 @@ public class InvariantFailurePropagationTests
     {
         ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = false };
         var result = await TestRunner.Run(settings,
-            data => _ = new StateMachineStrategy<AlwaysFailMachine, int, string>(maxSteps: 5).Generate(data));
+            data => _ = new StateMachineStrategy<int, string>(new AlwaysFailMachine(), maxSteps: 5).Generate(data));
         Assert.False(result.Passed);
     }
 
@@ -58,7 +58,7 @@ public class InvariantFailurePropagationTests
     {
         ConjectureSettings settings = new() { MaxExamples = 20, UseDatabase = false };
         var result = await TestRunner.Run(settings,
-            data => _ = new StateMachineStrategy<NeverFailMachine, int, string>(maxSteps: 5).Generate(data));
+            data => _ = new StateMachineStrategy<int, string>(new NeverFailMachine(), maxSteps: 5).Generate(data));
         Assert.True(result.Passed);
     }
 
@@ -67,7 +67,7 @@ public class InvariantFailurePropagationTests
     {
         ConjectureSettings settings = new() { MaxExamples = 100, UseDatabase = false };
         var result = await TestRunner.Run(settings,
-            data => _ = new StateMachineStrategy<FailAfterTenMachine, int, string>(maxSteps: 20).Generate(data));
+            data => _ = new StateMachineStrategy<int, string>(new FailAfterTenMachine(), maxSteps: 20).Generate(data));
         Assert.False(result.Passed);
     }
 
@@ -77,14 +77,14 @@ public class InvariantFailurePropagationTests
         ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = false };
         string? failureStackTrace = null;
         var result = await TestRunner.Run(settings,
-            data => _ = new StateMachineStrategy<AlwaysFailMachine, int, string>(maxSteps: 5).Generate(data));
+            data => _ = new StateMachineStrategy<int, string>(new AlwaysFailMachine(), maxSteps: 5).Generate(data));
         _ = failureStackTrace;
         // Replay the counterexample and capture the thrown exception message
         Exception? thrown = null;
         var replay = ConjectureData.ForRecord(result.Counterexample!);
         try
         {
-            new StateMachineStrategy<AlwaysFailMachine, int, string>(maxSteps: 5).Generate(replay);
+            new StateMachineStrategy<int, string>(new AlwaysFailMachine(), maxSteps: 5).Generate(replay);
         }
         catch (Exception ex)
         {

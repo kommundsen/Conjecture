@@ -131,3 +131,23 @@ static Conjecture.Strategy.ClocksWithAdvances<TClock>(int advanceCount, System.T
 static Conjecture.Strategy.RecurringEvents(System.Func<System.DateTimeOffset, System.DateTimeOffset?>! nextOccurrence, System.TimeZoneInfo! zone, System.TimeSpan window) -> Conjecture.Strategy<Conjecture.RecurringEventSeries!>!
 static Conjecture.Strategy.CulturesByCalendar<TCalendar>() -> Conjecture.Strategy<System.Globalization.CultureInfo!>!
 static Conjecture.Strategy.CulturesNonGregorian() -> Conjecture.Strategy<System.Globalization.CultureInfo!>!
+Conjecture.StrategyFilterExtensions
+Conjecture.StrategyFilterExtensions.extension<T>(Conjecture.Strategy<T>!)
+Conjecture.StrategyFilterExtensions.extension<T>(Conjecture.Strategy<T>!).Positive() -> Conjecture.Strategy<T>!
+Conjecture.StrategyFilterExtensions.extension<T>(Conjecture.Strategy<T>!).Negative() -> Conjecture.Strategy<T>!
+Conjecture.StrategyFilterExtensions.extension<T>(Conjecture.Strategy<T>!).NonZero() -> Conjecture.Strategy<T>!
+Conjecture.StrategyFilterExtensions.extension(Conjecture.Strategy<string!>!)
+Conjecture.StrategyFilterExtensions.extension(Conjecture.Strategy<string!>!).NonEmpty() -> Conjecture.Strategy<string!>!
+Conjecture.StrategyFilterExtensions.extension<T>(Conjecture.Strategy<T[]!>!)
+Conjecture.StrategyFilterExtensions.extension<T>(Conjecture.Strategy<T[]!>!).NonEmpty() -> Conjecture.Strategy<T[]!>!
+Conjecture.StrategyFilterExtensions.extension<T>(Conjecture.Strategy<System.Collections.Generic.List<T>!>!)
+Conjecture.StrategyFilterExtensions.extension<T>(Conjecture.Strategy<System.Collections.Generic.List<T>!>!).NonEmpty() -> Conjecture.Strategy<System.Collections.Generic.List<T>!>!
+Conjecture.StrategyFilterExtensions.extension<T>(Conjecture.Strategy<System.Collections.Generic.IReadOnlySet<T>!>!)
+Conjecture.StrategyFilterExtensions.extension<T>(Conjecture.Strategy<System.Collections.Generic.IReadOnlySet<T>!>!).NonEmpty() -> Conjecture.Strategy<System.Collections.Generic.IReadOnlySet<T>!>!
+Conjecture.StrategyFilterExtensions.extension<TKey, TValue>(Conjecture.Strategy<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!)
+Conjecture.StrategyFilterExtensions.extension<TKey, TValue>(Conjecture.Strategy<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!).NonEmpty() -> Conjecture.Strategy<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
+static Conjecture.StrategyFilterExtensions.extension<T>(Conjecture.Strategy<T>!).operator |(Conjecture.Strategy<T>! left, Conjecture.Strategy<T>! right) -> Conjecture.Strategy<T>!
+Conjecture.StrategyReferenceExtensions
+Conjecture.StrategyReferenceExtensions.extension<T>(Conjecture.Strategy<T!>!)
+Conjecture.StrategyReferenceExtensions.extension<T>(Conjecture.Strategy<T!>!).OrNull() -> Conjecture.Strategy<T?>!
+static Conjecture.Strategy.StateMachineRuns<TState, TCommand>(Conjecture.IStateMachine<TState, TCommand>! machine, int maxSteps = 50) -> Conjecture.Strategy<Conjecture.StateMachineRun<TState>!>!

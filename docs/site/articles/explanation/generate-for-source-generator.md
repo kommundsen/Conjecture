@@ -81,7 +81,7 @@ Strategy<(Order, Payment)> pairs = Strategy.Tuples(
 
 // As a stateful testing source
 Strategy<StateMachineRun<ShopState>> runs =
-    Strategy.StateMachine<ShopMachine, ShopState, ShopCommand>();
+    Strategy.StateMachineRuns(new ShopMachine());
 ```
 
 For `[PropertyTest]` parameters, `[From<OrderStrategyProvider>]` is the idiomatic shorthand — it passes `new OrderStrategyProvider().Create()` as the parameter strategy. `Strategy.For<T>()` gives you the same strategy as an expression when you need to compose it or pass it around.

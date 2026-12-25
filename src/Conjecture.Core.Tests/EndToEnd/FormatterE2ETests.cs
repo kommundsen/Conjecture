@@ -126,7 +126,7 @@ public class FormatterE2ETests
         FormatterRegistry.Register<CustomPoint>(new CustomPointFormatter());
         try
         {
-            var strategy = Strategy.Just(new CustomPoint(3, 7));
+            var strategy = Strategy.Constant(new CustomPoint(3, 7));
             ConjectureSettings settings = new() { MaxExamples = 10, Seed = 5UL };
 
             var result = await TestRunner.Run(settings, data =>

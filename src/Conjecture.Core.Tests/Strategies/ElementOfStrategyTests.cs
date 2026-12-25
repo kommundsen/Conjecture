@@ -6,16 +6,16 @@ using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Strategies;
 
-public class SampledFromStrategyTests
+public class ElementOfStrategyTests
 {
     private static ConjectureData MakeData(ulong seed = 42UL) =>
         ConjectureData.ForGeneration(new SplittableRandom(seed));
 
     [Fact]
-    public void SampledFrom_ReturnsOnlyValuesFromSet()
+    public void ElementOf_ReturnsOnlyValuesFromSet()
     {
         var source = new[] { 1, 2, 3 };
-        var strategy = Strategy.SampledFrom(source);
+        var strategy = Strategy.ElementOf(source);
         var data = MakeData();
 
         for (var i = 0; i < 100; i++)
@@ -26,10 +26,10 @@ public class SampledFromStrategyTests
     }
 
     [Fact]
-    public void SampledFrom_CoversAllMembersOverManyDraws()
+    public void ElementOf_CoversAllMembersOverManyDraws()
     {
         var source = new[] { 10, 20, 30 };
-        var strategy = Strategy.SampledFrom(source);
+        var strategy = Strategy.ElementOf(source);
         var data = MakeData();
         var seen = new HashSet<int>();
 
@@ -44,9 +44,9 @@ public class SampledFromStrategyTests
     }
 
     [Fact]
-    public void SampledFrom_SingleElement_AlwaysReturnsThatElement()
+    public void ElementOf_SingleElement_AlwaysReturnsThatElement()
     {
-        var strategy = Strategy.SampledFrom(new[] { 99 });
+        var strategy = Strategy.ElementOf(new[] { 99 });
         var data = MakeData();
 
         for (var i = 0; i < 20; i++)
@@ -56,16 +56,16 @@ public class SampledFromStrategyTests
     }
 
     [Fact]
-    public void SampledFrom_EmptyCollection_ThrowsArgumentException()
+    public void ElementOf_EmptyCollection_ThrowsArgumentException()
     {
-        Assert.Throws<ArgumentException>(() => Strategy.SampledFrom(Array.Empty<int>()));
+        Assert.Throws<ArgumentException>(() => Strategy.ElementOf(Array.Empty<int>()));
     }
 
     [Fact]
-    public void SampledFrom_DeterministicWithSeed()
+    public void ElementOf_DeterministicWithSeed()
     {
         var source = new[] { 1, 2, 3, 4, 5 };
-        var strategy = Strategy.SampledFrom(source);
+        var strategy = Strategy.ElementOf(source);
 
         var results1 = Enumerable.Range(0, 20)
             .Select(_ => strategy.Generate(MakeData(123UL)))
