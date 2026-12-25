@@ -17,6 +17,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    environment: production # must match the trusted publishing policy on NuGet
     steps:
       - uses: actions/checkout@v6
         with:
