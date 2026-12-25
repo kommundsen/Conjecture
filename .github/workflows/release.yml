@@ -3,9 +3,16 @@ name: Release
 on:
   push:
     tags: ['v*']
+  # Publishes an existing tag with this version of the workflow, for example after a failed release.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to publish, such as v0.30.0
+        required: true
 
 permissions:
   contents: write
+  id-token: write # NuGet trusted publishing
 
 jobs:
   release:
@@ -14,6 +21,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
 
       - uses: actions/setup-dotnet@v5
         with:
@@ -28,12 +36,20 @@ jobs:
       - name: Pack
         run: dotnet pack src/Conjecture.slnx -c Release --no-build -o ./artifacts
 
+      # Right before the push, because the key is only valid for an hour.
+      - name: Log in to NuGet
+        uses: NuGet/login@v1
+        id: nuget
+        with:
+          user: kommundsen
+
       - name: Push to NuGet
-        run: dotnet nuget push ./artifacts/*.nupkg --api-key ${{ secrets.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+        run: dotnet nuget push ./artifacts/*.nupkg --api-key ${{ steps.nuget.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
           prerelease: true
           generate_release_notes: true
           files: ./artifacts/*.nupkg
