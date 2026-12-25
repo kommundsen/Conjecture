@@ -20,7 +20,7 @@ internal static class CounterexampleFormatter
         return sb.ToString();
     }
 
-    internal static string Format(IEnumerable<(string name, object value)> parameters, ulong seed, int exampleCount, int shrinkCount, IReadOnlyDictionary<string, double>? targetingScores = null)
+    internal static string Format(IEnumerable<(string name, object value)> parameters, ulong seed, int exampleCount, int shrinkCount, IReadOnlyDictionary<string, double>? targetingScores = null, bool hasAttribute = true)
     {
         StringBuilder sb = new();
         sb.AppendLine($"Falsifying example found after {exampleCount} examples");
@@ -31,7 +31,7 @@ internal static class CounterexampleFormatter
         }
 
         AppendTargetScores(sb, targetingScores);
-        AppendReproduceLine(sb, seed);
+        AppendReproduceLine(sb, seed, hasAttribute);
         return sb.ToString();
     }
 
@@ -91,9 +91,10 @@ internal static class CounterexampleFormatter
         }
     }
 
-    private static void AppendReproduceLine(StringBuilder sb, ulong seed)
+    internal static void AppendReproduceLine(StringBuilder sb, ulong seed, bool hasAttribute = true)
     {
-        sb.Append($"Reproduce with: [Property(Seed = 0x{seed:X})]");
+        sb.Append("Reproduce with: ");
+        sb.Append(hasAttribute ? $"[Property(Seed = 0x{seed:X})]" : $"new ConjectureSettings {{ Seed = 0x{seed:X} }}");
     }
 
     private static string FormatValue(object? value)

@@ -20,11 +20,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Conjecture.Core.Abstractions\Conjecture.Core.Abstractions.csproj" />
-    <ProjectReference Include="..\Conjecture.Testing.Abstractions\Conjecture.Testing.Abstractions.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
     <!-- Bundle analyzers, code fixes, and source generator into the Core package (ADR-0038) -->
     <ProjectReference Include="..\Conjecture.Analyzers\Conjecture.Analyzers.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" />
     <ProjectReference Include="..\Conjecture.Analyzers.CodeFixes\Conjecture.Analyzers.CodeFixes.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" />
@@ -74,16 +69,7 @@
       <_Parameter1>Conjecture.SelfTests</_Parameter1>
     </AssemblyAttribute>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
-      <_Parameter1>Conjecture.Interactive</_Parameter1>
-    </AssemblyAttribute>
-    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
-      <_Parameter1>Conjecture.Interactive.Tests</_Parameter1>
-    </AssemblyAttribute>
-    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
       <_Parameter1>Conjecture.Regex</_Parameter1>
-    </AssemblyAttribute>
-    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
-      <_Parameter1>Conjecture.Money.Tests</_Parameter1>
     </AssemblyAttribute>
   </ItemGroup>
 

@@ -5,8 +5,9 @@ using System;
 using System.Collections.Generic;
 
 using Conjecture.Core;
+using Conjecture.Interactive;
 
-namespace Conjecture.Interactive.Tests;
+namespace Conjecture.Core.Tests.Interactive;
 
 public class StrategyExtensionsInteractiveShrinkTraceTests
 {

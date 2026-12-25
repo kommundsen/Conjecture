@@ -3,7 +3,9 @@
 
 using System.Collections.Generic;
 
-namespace Conjecture.Interactive.Tests;
+using Conjecture.Interactive;
+
+namespace Conjecture.Core.Tests.Interactive;
 
 public class TextHistogramTests
 {

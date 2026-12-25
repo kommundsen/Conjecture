@@ -18,11 +18,9 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 ### Generation
 
 - **Strategy** — value-producing abstraction. `Strategy<T>` is the generic type; the non-generic `Strategy` static class exposes built-in factories (`Strategy.Integers`, `Strategy.Strings`, …). _Avoid:_ generator, generate, arbitrary, producer, gen, arb, factory.
-  _Note (F# carve-out):_ `Conjecture.FSharp` exposes `Gen<'a>`, `Gen.bind`, `GenBuilder` etc. as idiomatic F#. These wrap `Strategy<T>` internally and do not bleed into C# public API.
 - **IGenerationContext** — imperative draw API used inside `Compose` (`Generate<T>()`, `Assume()`, `Target()`). _Avoid:_ IGeneratorContext, context, ctx, source, sink.
 - **Compose** — strategy built by drawing from other strategies imperatively via `IGenerationContext`. _Avoid:_ build, combine, monad, bind.
-  _Note (`*Builder` rule):_ A `*Builder` type is permitted **only** when it accumulates state across chained calls and produces the strategy via a terminal `Build()` (e.g. `HttpStrategyBuilder`, `AspNetCoreRequestBuilder`, `DbInteractionSequenceBuilder`). Single-op DTO factories that return `Strategy<T>` directly do **not** use the `*Builder` suffix — they use `*Strategies` (see below).
-  _Note (`*Strategies` rule):_ Adapters expose their single-op factory clusters via a `*Strategies` access object (`DbStrategies`, `MessagingStrategies`). Plural-as-collection signals "a holder for related factory methods." The entry-point lives on `Strategy` itself (`Strategy.Db`, `Strategy.Messaging`).
+  _Note (`*Builder` rule):_ A `*Builder` type is permitted **only** when it accumulates state across chained calls and produces the strategy via a terminal `Build()`. Single-op DTO factories that return `Strategy<T>` directly do **not** use the `*Builder` suffix.
 - **IStrategyProvider\<T\>** — source-generated strategy adapter emitted from `[Arbitrary]`. _Avoid:_ factory, registration, adapter.
 - **`[Arbitrary]`** — attribute marking a type for `IStrategyProvider` generation. _Avoid:_ `[Generate]`, `[Strategy]`, `[Gen]`.
 
@@ -83,7 +81,7 @@ Names that are `internal` to `Conjecture.Core`. Use only when discussing impleme
 
 ## Layering convention
 
-End-user contracts live in `Conjecture.{Pkg}` (e.g., `Conjecture.Core`, `Conjecture.Aspire`). Extension-author contracts live in the matching `Conjecture.{Pkg}.Abstractions` package, under namespace `Conjecture.Abstractions.{Sub}`, and are marked `[EditorBrowsable(EditorBrowsableState.Never)]`. Internal engine implementation stays in the `Internal/` sub-namespace and is never publicly visible.
+`Conjecture.Core` holds the engine and everything a property needs. The other packages add a test framework (`Conjecture.Xunit.V3`, `Conjecture.NUnit`, `Conjecture.MSTest`) or more strategies (`Conjecture.Regex`, `Conjecture.Time`). Internal engine code stays in the `Internal/` sub-namespace and is never publicly visible.
 
 ## Flagged ambiguities
 

@@ -3,7 +3,7 @@
 
 using System.ComponentModel;
 
-namespace Conjecture.Abstractions.Strategies;
+namespace Conjecture.Core;
 
 /// <summary>Formats a counterexample value of type <typeparamref name="T"/> for display in failure messages.</summary>
 /// <typeparam name="T">The value type this formatter handles.</typeparam>

@@ -3,7 +3,7 @@
 
 using System.ComponentModel;
 
-namespace Conjecture.Abstractions.Testing;
+namespace Conjecture.Core;
 
 /// <summary>
 /// Optional interface for <c>[Property]</c> attributes that support exporting

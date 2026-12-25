@@ -29,6 +29,7 @@ public sealed class PropertyForAllTests
             () => Property.ForAll(Numbers, value => Assert.True(value <= 5, $"{value} is too large"), Settings()));
 
         Assert.Contains("value = 6", ex.Message);
+        Assert.EndsWith("Reproduce with: new ConjectureSettings { Seed = 0x1 }", ex.Message);
         Assert.Equal("6 is too large", ex.InnerException?.Message);
     }
 

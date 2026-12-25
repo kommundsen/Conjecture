@@ -76,6 +76,12 @@ public static class Strategy
     /// <summary>Returns a strategy that generates random <typeparamref name="T"/> enum values.</summary>
     public static Strategy<T> Enums<T>() where T : struct, Enum => SampledFrom(Enum.GetValues<T>());
 
+    /// <summary>Returns a strategy that generates every <see cref="MidpointRounding"/> mode.</summary>
+    public static Strategy<MidpointRounding> RoundingModes()
+    {
+        return Enums<MidpointRounding>();
+    }
+
     /// <summary>Returns a strategy that generates random <see cref="double"/> values across the full range.</summary>
     public static Strategy<double> Doubles() => new FloatingPointStrategy<double>();
 
@@ -298,6 +304,26 @@ public static class Strategy
 
     /// <summary>Returns a strategy that generates random <see cref="decimal"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
     public static Strategy<decimal> Decimals(decimal min, decimal max) => new DecimalStrategy(min, max);
+
+    /// <summary>Returns a strategy that generates <see cref="decimal"/> values in [<paramref name="min"/>, <paramref name="max"/>] with at most <paramref name="scale"/> decimal places, such as amounts of money.</summary>
+    public static Strategy<decimal> Decimals(decimal min, decimal max, int scale)
+    {
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(min, max);
+        ArgumentOutOfRangeException.ThrowIfNegative(scale);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(scale, 28);
+
+        decimal factor = new(1, 0, 0, false, (byte)scale);
+        if (min < long.MinValue * factor || max > long.MaxValue * factor)
+        {
+            throw new ArgumentOutOfRangeException(nameof(scale), scale, "The range has too many values at this scale. Use a smaller range or scale.");
+        }
+
+        var first = Math.Ceiling(min / factor);
+        var last = Math.Floor(max / factor);
+        return first > last
+            ? throw new ArgumentException($"No value between {min} and {max} has at most {scale} decimal places.", nameof(scale))
+            : Integers((long)first, (long)last).Select(value => value * factor);
+    }
 
     /// <summary>Returns a strategy that generates random <see cref="DateTime"/> values across the full range.</summary>
     public static Strategy<DateTime> DateTimes()

@@ -3,7 +3,7 @@
 
 using System.ComponentModel;
 
-namespace Conjecture.Abstractions.Testing;
+namespace Conjecture.Core;
 
 /// <summary>
 /// Implemented by all framework-specific <c>[Property]</c> attributes.
