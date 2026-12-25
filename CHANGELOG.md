@@ -21,6 +21,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - `Seed = 0` on a property test is a real seed. Leave `Seed` out for a random one (#727)
 - `[StrategyRegex]` on a member of a `[GenerateStrategy]` type now gives strings that match the pattern. It did nothing before. (#728)
 - A failing test with a `[From<T>]` or `[FromMethod]` parameter shows the smallest value that fails. It showed `Replay IR exhausted.` before. An example that such a strategy rejects is skipped, and no longer fails the test (#742)
+- A failure that comes from the example database no longer says `Reproduce with: [PropertyTest(Seed = 0x0)]`, a seed that didn't reproduce it. It says to run the test again (#752)
 - A property that rejects every example now fails. It passed before, without testing anything, so **a test that was green may turn red** (#741)
 - The deadline counts each example, as the docs say, and not the whole run. The message names the limit (#741)
 - Traces of property tests have the tags `test.name` and `test.class.name`, as the docs already said (#729)

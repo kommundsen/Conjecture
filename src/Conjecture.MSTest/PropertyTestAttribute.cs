@@ -161,7 +161,7 @@ public sealed class PropertyTestAttribute(
                     methodInfo.Name,
                     TestCaseHelper.IsAsyncReturnType(methodInfo.ReturnType),
                     reproParams,
-                    result.Seed!.Value,
+                    result.Seed,
                     result.ExampleCount,
                     result.ShrinkCount,
                     Conjecture.Internal.TestFramework.MSTest,

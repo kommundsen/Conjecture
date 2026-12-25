@@ -8,7 +8,7 @@ namespace Conjecture.Internal;
 
 internal static class CounterexampleFormatter
 {
-    internal static string Format(IEnumerable<(string name, object value)> parameters, ulong seed)
+    internal static string Format(IEnumerable<(string name, object value)> parameters, ulong? seed)
     {
         StringBuilder sb = new();
         foreach ((var name, var value) in parameters)
@@ -20,7 +20,7 @@ internal static class CounterexampleFormatter
         return sb.ToString();
     }
 
-    internal static string Format(IEnumerable<(string name, object value)> parameters, ulong seed, int exampleCount, int shrinkCount, IReadOnlyDictionary<string, double>? targetingScores = null, bool hasAttribute = true)
+    internal static string Format(IEnumerable<(string name, object value)> parameters, ulong? seed, int exampleCount, int shrinkCount, IReadOnlyDictionary<string, double>? targetingScores = null, bool hasAttribute = true)
     {
         StringBuilder sb = new();
         sb.AppendLine($"Falsifying example found after {exampleCount} examples");
@@ -38,7 +38,7 @@ internal static class CounterexampleFormatter
     internal static string Format(
         IEnumerable<(string name, object value)> originalParameters,
         IEnumerable<(string name, object value)> shrunkParameters,
-        ulong seed,
+        ulong? seed,
         int exampleCount,
         int shrinkCount,
         IReadOnlyDictionary<string, double>? targetingScores = null)
@@ -91,8 +91,14 @@ internal static class CounterexampleFormatter
         }
     }
 
-    internal static void AppendReproduceLine(StringBuilder sb, ulong seed, bool hasAttribute = true)
+    internal static void AppendReproduceLine(StringBuilder sb, ulong? seed, bool hasAttribute = true)
     {
+        if (seed is null)
+        {
+            sb.Append("Saved by an earlier run. Run the test again to reproduce it.");
+            return;
+        }
+
         sb.Append("Reproduce with: ");
         sb.Append(hasAttribute ? $"[PropertyTest(Seed = 0x{seed:X})]" : $"new ConjectureSettings {{ Seed = 0x{seed:X} }}");
     }

@@ -169,4 +169,25 @@ public class ReproFileBuilderWriteTests
             File.Delete(collisionPath);
         }
     }
+
+    [Fact]
+    public void Build_ExampleFromDatabase_NamesNoSeed()
+    {
+        ReproContext context = new(
+            nameof(ReproFileBuilderWriteTests),
+            nameof(IntProperty),
+            false,
+            [("x", 6, typeof(int))],
+            Seed: null,
+            1,
+            0,
+            TestFramework.Xunit,
+            DateTimeOffset.UtcNow);
+
+        var file = ReproFileBuilder.Build(context);
+
+        Assert.Contains("// Seed: none", file);
+        Assert.DoesNotContain("PropertyTest(", file);
+        Assert.Contains("[Fact]", file);
+    }
 }
