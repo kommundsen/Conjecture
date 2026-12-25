@@ -66,7 +66,7 @@ public class IPEndPointStrategyTests
     [Fact]
     public void IPEndPoints_CustomAddressStrategy_RespectsFamily()
     {
-        var strategy = Strategy.IPEndPoints(addresses: Strategy.IPAddresses(IPAddressKind.V4));
+        var strategy = Strategy.IPEndPoints(addresses: Strategy.IPAddresses(IPAddressKind.IPv4));
         Assert.All(strategy.WithSeed(42UL).Sample(200), ep =>
         {
             Assert.Equal(AddressFamily.InterNetwork, ep.AddressFamily);
@@ -78,7 +78,7 @@ public class IPEndPointStrategyTests
     [Fact]
     public void IPEndPoints_OutOfRangePort_Throws()
     {
-        var strategy = Strategy.IPEndPoints(ports: Strategy.Just(-1));
+        var strategy = Strategy.IPEndPoints(ports: Strategy.Constant(-1));
         Assert.Throws<ArgumentOutOfRangeException>(() => strategy.WithSeed(1UL).Sample(1));
     }
 
@@ -87,7 +87,7 @@ public class IPEndPointStrategyTests
     [Fact]
     public void IPEndPoints_RoundTripsThroughToString()
     {
-        var strategy = Strategy.IPEndPoints(addresses: Strategy.IPAddresses(IPAddressKind.V4));
+        var strategy = Strategy.IPEndPoints(addresses: Strategy.IPAddresses(IPAddressKind.IPv4));
         Assert.All(strategy.WithSeed(77UL).Sample(100), ep =>
         {
             Assert.Equal(IPEndPoint.Parse(ep.ToString()), ep);
@@ -99,7 +99,7 @@ public class IPEndPointStrategyTests
     [Fact]
     public async Task IPEndPoints_ShrinksTowardZeroPortAndZeroAddress()
     {
-        var strategy = Strategy.IPEndPoints(addresses: Strategy.IPAddresses(IPAddressKind.V4));
+        var strategy = Strategy.IPEndPoints(addresses: Strategy.IPAddresses(IPAddressKind.IPv4));
         ConjectureSettings settings = new() { MaxExamples = 500, Seed = 1UL };
 
         var result = await TestRunner.Run(settings, data =>

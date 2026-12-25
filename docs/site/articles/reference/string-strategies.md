@@ -37,10 +37,10 @@ Strategy.Strings(alphabet: "abcdefghijklmnopqrstuvwxyz")
 Strategy.Strings(minCodepoint: 0, maxCodepoint: 0x10FFFF)
 ```
 
-## `Strategy.Identifiers`
+## `Strategy.IdentifierStrings`
 
 ```csharp
-Strategy<string> Strategy.Identifiers(
+Strategy<string> Strategy.IdentifierStrings(
     int minPrefixLength = 1,
     int maxPrefixLength = 6,
     int minDigits = 1,
@@ -57,8 +57,8 @@ Generates identifier-like strings of the form `[a-z]+\d+` — a lowercase alphab
 | `maxDigits` | `4` | Maximum number of digits in the numeric suffix. |
 
 ```csharp
-Strategy.Identifiers()           // e.g. "abc123", "x9", "hello4567"
-Strategy.Identifiers(1, 3, 1, 2) // e.g. "ab12", "z7"
+Strategy.IdentifierStrings()           // e.g. "abc123", "x9", "hello4567"
+Strategy.IdentifierStrings(1, 3, 1, 2) // e.g. "ab12", "z7"
 ```
 
 The numeric suffix shrinks toward smaller numbers, and the prefix shrinks toward shorter strings — so failing identifiers reduce to minimal forms like `"a1"`.
@@ -137,7 +137,7 @@ Shrinks toward U+0000 (or `min` when 0 is not in range). Use this when a propert
 |---|---|
 | Arbitrary text input | `Strategy.Strings()` |
 | Domain-specific character set | `Strategy.Strings(alphabet: "...")` |
-| Code identifiers, variable names | `Strategy.Identifiers()` |
+| Code identifiers, variable names | `Strategy.IdentifierStrings()` |
 | IDs, invoice numbers, codes | `Strategy.NumericStrings(prefix: "INV-")` |
 | Version fields, semver parsing | `Strategy.VersionStrings()` |
 | Single Unicode scalar (full range) | `Strategy.Runes()` |

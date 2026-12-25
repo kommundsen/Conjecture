@@ -13,16 +13,16 @@ namespace Conjecture.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 internal sealed class CJ0050Analyzer : DiagnosticAnalyzer
 {
-    internal const string PropertyNameKey = "PropertyName";
+    internal const string MethodNameKey = "MethodName";
 
     internal static readonly DiagnosticDescriptor Rule = new(
         id: "CJ0050",
-        title: "Suggest named extension property",
-        messageFormat: "Use .{0} instead of .Where({1})",
+        title: "Suggest named method",
+        messageFormat: "Use .{0}() instead of .Where({1})",
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
-        description: "A common .Where() predicate pattern has a named extension property equivalent.");
+        description: "A common .Where() predicate pattern has a method with a name.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create(Rule);
@@ -76,21 +76,21 @@ internal sealed class CJ0050Analyzer : DiagnosticAnalyzer
             return;
         }
 
-        var propertyName = MatchPattern(body, paramName);
-        if (propertyName is null)
+        var methodName = MatchPattern(body, paramName);
+        if (methodName is null)
         {
             return;
         }
 
         var predicateText = argument.ToString();
         var properties = ImmutableDictionary<string, string?>.Empty
-            .Add(PropertyNameKey, propertyName);
+            .Add(MethodNameKey, methodName);
 
         context.ReportDiagnostic(Diagnostic.Create(
             Rule,
             invocation.GetLocation(),
             properties,
-            propertyName,
+            methodName,
             predicateText));
     }
 

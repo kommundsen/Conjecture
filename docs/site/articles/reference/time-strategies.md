@@ -14,7 +14,7 @@ Strategy<TimeZoneInfo> Strategy.TimeZones(bool preferDst = false)
 
 Picks from about 20 zones that exist on Windows, Linux and macOS, so a seed gives the same zone everywhere. They include zones with unusual offsets. With `preferDst: true`, picks only zones with daylight saving time. Shrinks toward UTC.
 
-To try every zone on the machine, use `Strategy.SampledFrom(TimeZoneInfo.GetSystemTimeZones())`.
+To try every zone on the machine, use `Strategy.ElementOf(TimeZoneInfo.GetSystemTimeZones())`.
 
 ### `Strategy.IanaTimeZoneIds(bool preferDst = false)`
 

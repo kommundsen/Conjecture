@@ -10,7 +10,7 @@ namespace Conjecture.Core.Tests.StateMachine;
 internal sealed class FailsAtThreeMachine : IStateMachine<int, string>
 {
     public int InitialState() => 0;
-    public IEnumerable<Strategy<string>> Commands(int state) => [Strategy.Just("step")];
+    public IEnumerable<Strategy<string>> Commands(int state) => [Strategy.Constant("step")];
     public int RunCommand(int state, string _) => state + 1;
     public void Invariant(int state)
     {
@@ -36,7 +36,7 @@ public class ShrinkIntegrationTests
             new ConjectureSettings { MaxExamples = 200, UseDatabase = false },
             data =>
             {
-                StateMachineStrategy<FailsAtThreeMachine, int, string> strategy = new(maxSteps: 50);
+                StateMachineStrategy<int, string> strategy = new(new FailsAtThreeMachine(), maxSteps: 50);
                 _ = strategy.Generate(data);
             });
 
@@ -52,7 +52,7 @@ public class ShrinkIntegrationTests
             new ConjectureSettings { MaxExamples = 200, Seed = 1UL, UseDatabase = false },
             data =>
             {
-                StateMachineStrategy<FailsAtThreeMachine, int, string> strategy = new(maxSteps: 50);
+                StateMachineStrategy<int, string> strategy = new(new FailsAtThreeMachine(), maxSteps: 50);
                 _ = strategy.Generate(data);
             });
 

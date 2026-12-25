@@ -15,10 +15,10 @@ public class IStateMachineTests
 
         public IEnumerable<Strategy<string>> Commands(int state)
         {
-            yield return Strategy.Just("increment");
+            yield return Strategy.Constant("increment");
             if (state > 0)
             {
-                yield return Strategy.Just("decrement");
+                yield return Strategy.Constant("decrement");
             }
         }
 

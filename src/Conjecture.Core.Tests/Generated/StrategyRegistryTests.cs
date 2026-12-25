@@ -17,7 +17,7 @@ public sealed class StrategyRegistryTests : IDisposable
     [Fact]
     public void GenerateParameter_ResolverReturnsStrategy_DrawsFromIt()
     {
-        StrategyRegistry.RegisterParameterResolver(static type => type == typeof(int) ? Strategy.Just(42) : null);
+        StrategyRegistry.RegisterParameterResolver(static type => type == typeof(int) ? Strategy.Constant(42) : null);
 
         Assert.Equal(42, StrategyRegistry.GenerateParameter(typeof(int), NewData()));
     }
@@ -25,7 +25,7 @@ public sealed class StrategyRegistryTests : IDisposable
     [Fact]
     public void GenerateParameter_ResolverDoesNotKnowType_ReturnsNull()
     {
-        StrategyRegistry.RegisterParameterResolver(static type => type == typeof(int) ? Strategy.Just(42) : null);
+        StrategyRegistry.RegisterParameterResolver(static type => type == typeof(int) ? Strategy.Constant(42) : null);
 
         Assert.Null(StrategyRegistry.GenerateParameter(typeof(string), NewData()));
     }

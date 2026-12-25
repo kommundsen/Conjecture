@@ -13,7 +13,7 @@ public class GenerateStateMachineTests
     private sealed class CounterMachine : IStateMachine<int, string>
     {
         public int InitialState() => 0;
-        public IEnumerable<Strategy<string>> Commands(int state) => [Strategy.Just("inc")];
+        public IEnumerable<Strategy<string>> Commands(int state) => [Strategy.Constant("inc")];
         public int RunCommand(int state, string command) => state + 1;
         public void Invariant(int state) { }
     }
@@ -24,14 +24,14 @@ public class GenerateStateMachineTests
     [Fact]
     public void StateMachine_ReturnsStrategyOfStateMachineRun()
     {
-        var strategy = Strategy.StateMachine<CounterMachine, int, string>();
+        var strategy = Strategy.StateMachineRuns(new CounterMachine());
         Assert.NotNull(strategy);
     }
 
     [Fact]
     public void StateMachine_DefaultMaxSteps_GeneratesRun()
     {
-        var strategy = Strategy.StateMachine<CounterMachine, int, string>();
+        var strategy = Strategy.StateMachineRuns(new CounterMachine());
         var run = strategy.Generate(MakeData());
         Assert.NotNull(run);
     }
@@ -39,7 +39,7 @@ public class GenerateStateMachineTests
     [Fact]
     public void StateMachine_WithMaxStepsBound_StepsDoNotExceedBound()
     {
-        var strategy = Strategy.StateMachine<CounterMachine, int, string>(maxSteps: 3);
+        var strategy = Strategy.StateMachineRuns(new CounterMachine(), maxSteps: 3);
         var run = strategy.Generate(MakeData());
         Assert.True(run.Steps.Count <= 3);
     }
@@ -47,7 +47,7 @@ public class GenerateStateMachineTests
     [Fact]
     public void StateMachine_WithMaxStepsZero_ProducesEmptyRun()
     {
-        var strategy = Strategy.StateMachine<CounterMachine, int, string>(maxSteps: 0);
+        var strategy = Strategy.StateMachineRuns(new CounterMachine(), maxSteps: 0);
         var run = strategy.Generate(MakeData());
         Assert.Empty(run.Steps);
     }
@@ -56,7 +56,7 @@ public class GenerateStateMachineTests
     public void StateMachine_ComposesWithGenerateCompose()
     {
         var derived = Strategy.Compose(ctx =>
-            ctx.Generate(Strategy.StateMachine<CounterMachine, int, string>(maxSteps: 5)).Steps.Count);
+            ctx.Generate(Strategy.StateMachineRuns(new CounterMachine(), maxSteps: 5)).Steps.Count);
         var count = derived.Generate(MakeData());
         Assert.True(count >= 0);
     }

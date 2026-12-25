@@ -14,14 +14,14 @@ internal sealed class UriStrategy : Strategy<Uri>
 {
     private readonly UriKind kind;
     private readonly Strategy<string> schemeStrategy;
-    private readonly HostStrategy dnsHostStrategy;
+    private readonly HostNameStringStrategy dnsHostStrategy;
     private readonly IPAddressStrategy ipHostStrategy;
-    private readonly IdentifierStrategy pathSegmentStrategy;
+    private readonly IdentifierStringStrategy pathSegmentStrategy;
 
     internal UriStrategy(UriKind uriKind, IReadOnlyList<string> schemes)
     {
         kind = uriKind;
-        schemeStrategy = Strategy.SampledFrom(schemes);
+        schemeStrategy = Strategy.ElementOf(schemes);
         dnsHostStrategy = new(1, 3);
         ipHostStrategy = new(IPAddressKind.Both);
         pathSegmentStrategy = new(1, 6, 1, 4);

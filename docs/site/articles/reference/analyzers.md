@@ -36,7 +36,7 @@ A filter that rejects most values makes the test slow, and Conjecture may stop i
 var primes = Strategy.Integers<int>(0, 1_000_000).Where(IsPrime);
 
 // Better: generate from a small known set
-var primes = Strategy.SampledFrom(new[] { 2, 3, 5, 7, 11, 13 });
+var primes = Strategy.ElementOf(new[] { 2, 3, 5, 7, 11, 13 });
 ```
 
 ### CON102: Sync-over-async inside `[PropertyTest]`
@@ -198,10 +198,10 @@ public bool Good(double x)
 }
 ```
 
-### CJ0050: Suggest named extension property
+### CJ0050: Suggest named method
 
 **Severity:** Info  
-**Target:** `.Where()` predicates that match a named extension property: `.Positive`, `.Negative`, `.NonZero`, `.NonEmpty`.
+**Target:** `.Where()` predicates that match a named method: `.Positive()`, `.Negative()`, `.NonZero()`, `.NonEmpty()`.
 
 A code fix is available.
 
@@ -209,8 +209,8 @@ A code fix is available.
 // Triggers CJ0050:
 var pos = Strategy.Integers<int>().Where(x => x > 0);  // CJ0050
 
-// Fix: use the extension property
-var pos = Strategy.Integers<int>().Positive;
+// Fix: use the named method
+var pos = Strategy.Integers<int>().Positive();
 ```
 
 ## Source generator diagnostics

@@ -24,7 +24,7 @@ public class EmailAddress : IStrategyProvider<string>
 {
     public Strategy<string> Create() =>
         from local in Strategy.Strings(minLength: 1, maxLength: 20)
-        from domain in Strategy.SampledFrom(new[] { "example.com", "test.org", "mail.net" })
+        from domain in Strategy.ElementOf(new[] { "example.com", "test.org", "mail.net" })
         select $"{local}@{domain}";
 }
 ```
@@ -50,7 +50,7 @@ public class MoneyStrategy : IStrategyProvider<Money>
 {
     public Strategy<Money> Create() =>
         from amount in Strategy.Integers<int>(0, 100_000).Select(x => (decimal)x / 100)
-        from currency in Strategy.SampledFrom(new[] { "USD", "EUR", "GBP", "NOK" })
+        from currency in Strategy.ElementOf(new[] { "USD", "EUR", "GBP", "NOK" })
         select new Money(amount, currency);
 }
 
@@ -70,7 +70,7 @@ public class PaymentTests
 {
     static Strategy<Money> PositiveMoney() =>
         from amount in Strategy.Integers<int>(1, 100_000).Select(x => (decimal)x / 100)
-        from currency in Strategy.SampledFrom(new[] { "USD", "EUR" })
+        from currency in Strategy.ElementOf(new[] { "USD", "EUR" })
         select new Money(amount, currency);
 
     [PropertyTest]

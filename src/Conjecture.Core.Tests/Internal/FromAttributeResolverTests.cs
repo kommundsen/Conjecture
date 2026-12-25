@@ -142,7 +142,7 @@ public class FromAttributeResolverTests
     // Rejects about half of the examples.
     private static Strategy<int> EvenInts()
     {
-        return Strategy.Integers<int>(0, 100).SelectMany(static n => Strategy.Just(n).Where(static x => x % 2 == 0));
+        return Strategy.Integers<int>(0, 100).SelectMany(static n => Strategy.Constant(n).Where(static x => x % 2 == 0));
     }
 
     private sealed class EvenIntsProvider : IStrategyProvider<int>

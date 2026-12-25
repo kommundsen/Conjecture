@@ -30,9 +30,9 @@ internal sealed class CJ0050CodeFix : CodeFixProvider
     {
         context.RegisterCodeFix(
             CodeAction.Create(
-                title: "Replace with named extension property",
+                title: "Replace with named method",
                 createChangedDocument: ct => ApplyFixAsync(context.Document, context.Diagnostics[0], ct),
-                equivalenceKey: "CJ0050_ReplaceWithProperty"),
+                equivalenceKey: "CJ0050_ReplaceWithMethod"),
             context.Diagnostics[0]);
         return Task.CompletedTask;
     }
@@ -48,8 +48,8 @@ internal sealed class CJ0050CodeFix : CodeFixProvider
             return document;
         }
 
-        if (!diagnostic.Properties.TryGetValue(CJ0050Analyzer.PropertyNameKey, out var propertyName) ||
-            propertyName is null)
+        if (!diagnostic.Properties.TryGetValue(CJ0050Analyzer.MethodNameKey, out var methodName) ||
+            methodName is null)
         {
             return document;
         }
@@ -69,10 +69,7 @@ internal sealed class CJ0050CodeFix : CodeFixProvider
         }
 
         var replacement = SyntaxFactory
-            .MemberAccessExpression(
-                SyntaxKind.SimpleMemberAccessExpression,
-                memberAccess.Expression,
-                SyntaxFactory.IdentifierName(propertyName))
+            .InvocationExpression(memberAccess.WithName(SyntaxFactory.IdentifierName(methodName)))
             .WithTriviaFrom(invocation);
 
         var newRoot = root.ReplaceNode(invocation, replacement);

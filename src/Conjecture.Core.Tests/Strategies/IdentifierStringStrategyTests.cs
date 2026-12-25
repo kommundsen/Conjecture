@@ -8,14 +8,14 @@ using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Strategies;
 
-public class IdentifierStrategyTests
+public class IdentifierStringStrategyTests
 {
     // --- Behaviour 1: all generated values match [a-z]+\d+ ---
 
     [Fact]
-    public void Identifiers_AllValuesMatchPattern()
+    public void IdentifierStrings_AllValuesMatchPattern()
     {
-        var strategy = Strategy.Identifiers();
+        var strategy = Strategy.IdentifierStrings();
         Assert.All(strategy.WithSeed(42UL).Sample(200), value => Assert.Matches("^[a-z]+[0-9]+$", value));
     }
 
@@ -25,9 +25,9 @@ public class IdentifierStrategyTests
     [InlineData(1, 1)]
     [InlineData(2, 4)]
     [InlineData(3, 3)]
-    public void Identifiers_PrefixLengthWithinBounds(int minPrefixLength, int maxPrefixLength)
+    public void IdentifierStrings_PrefixLengthWithinBounds(int minPrefixLength, int maxPrefixLength)
     {
-        var strategy = Strategy.Identifiers(
+        var strategy = Strategy.IdentifierStrings(
             minPrefixLength: minPrefixLength,
             maxPrefixLength: maxPrefixLength,
             minDigits: 1,
@@ -46,9 +46,9 @@ public class IdentifierStrategyTests
     [InlineData(1, 1)]
     [InlineData(2, 5)]
     [InlineData(4, 4)]
-    public void Identifiers_DigitCountWithinBounds(int minDigits, int maxDigits)
+    public void IdentifierStrings_DigitCountWithinBounds(int minDigits, int maxDigits)
     {
-        var strategy = Strategy.Identifiers(
+        var strategy = Strategy.IdentifierStrings(
             minPrefixLength: 1,
             maxPrefixLength: 1,
             minDigits: minDigits,
@@ -64,7 +64,7 @@ public class IdentifierStrategyTests
     // --- Behaviour 4: replay with all-minimum draws produces "a0" ---
 
     [Fact]
-    public void Identifiers_AllMinimumReplay_ProducesA0()
+    public void IdentifierStrings_AllMinimumReplay_ProducesA0()
     {
         // Minimum replay: prefix length = 1 ('a'), digit length = 1 ('0')
         // IR nodes order: StringLength(1,1,6), StringChar('a','a','z') x1,
@@ -78,7 +78,7 @@ public class IdentifierStrategyTests
         ];
 
         var replay = ConjectureData.ForRecord(nodes);
-        var strategy = Strategy.Identifiers();
+        var strategy = Strategy.IdentifierStrings();
         var value = strategy.Generate(replay);
 
         Assert.Equal("a0", value);

@@ -495,7 +495,7 @@ internal sealed class MatchingStrategy(
                 return;
             }
 
-            var picked = ctx.Generate(Conjecture.Strategy.SampledFrom(candidates));
+            var picked = ctx.Generate(Conjecture.Strategy.ElementOf(candidates));
             sb.Append(picked);
         }
         else

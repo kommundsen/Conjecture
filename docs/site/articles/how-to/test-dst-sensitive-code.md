@@ -62,7 +62,7 @@ string dstIanaId = Strategy.IanaTimeZoneIds(preferDst: true).Sample();
 ```
 
 > [!NOTE]
-> To try every zone on the machine, use `Strategy.SampledFrom(TimeZoneInfo.GetSystemTimeZones())`. The list differs between operating systems, so a seed can give another zone elsewhere.
+> To try every zone on the machine, use `Strategy.ElementOf(TimeZoneInfo.GetSystemTimeZones())`. The list differs between operating systems, so a seed can give another zone elsewhere.
 
 ## See also
 

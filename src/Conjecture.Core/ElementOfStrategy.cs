@@ -8,7 +8,7 @@ using Conjecture.Internal;
 
 namespace Conjecture;
 
-internal sealed class SampledFromStrategy<T>(IReadOnlyList<T> values) : Strategy<T>
+internal sealed class ElementOfStrategy<T>(IReadOnlyList<T> values) : Strategy<T>
 {
     private readonly ulong lastIndex = values.Count > 0
         ? (ulong)(values.Count - 1)

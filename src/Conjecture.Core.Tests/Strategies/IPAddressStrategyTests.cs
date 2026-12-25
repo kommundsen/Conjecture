@@ -18,7 +18,7 @@ public class IPAddressStrategyTests
     [Fact]
     public void IPAddresses_V4_Only_GeneratesIPv4Family()
     {
-        var strategy = Strategy.IPAddresses(IPAddressKind.V4);
+        var strategy = Strategy.IPAddresses(IPAddressKind.IPv4);
         Assert.All(strategy.WithSeed(42UL).Sample(200), addr =>
             Assert.Equal(AddressFamily.InterNetwork, addr.AddressFamily));
     }
@@ -28,7 +28,7 @@ public class IPAddressStrategyTests
     [Fact]
     public void IPAddresses_V6_Only_GeneratesIPv6Family()
     {
-        var strategy = Strategy.IPAddresses(IPAddressKind.V6);
+        var strategy = Strategy.IPAddresses(IPAddressKind.IPv6);
         Assert.All(strategy.WithSeed(42UL).Sample(200), addr =>
             Assert.Equal(AddressFamily.InterNetworkV6, addr.AddressFamily));
     }
@@ -72,7 +72,7 @@ public class IPAddressStrategyTests
     [Fact]
     public async Task IPAddresses_ShrinksTowardLoopback()
     {
-        var strategy = Strategy.IPAddresses(IPAddressKind.V4);
+        var strategy = Strategy.IPAddresses(IPAddressKind.IPv4);
         ConjectureSettings settings = new() { MaxExamples = 500, Seed = 1UL };
 
         var result = await TestRunner.Run(settings, data =>

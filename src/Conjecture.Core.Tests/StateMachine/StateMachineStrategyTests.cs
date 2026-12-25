@@ -15,7 +15,7 @@ public class StateMachineStrategyTests
     private sealed class CounterMachine : IStateMachine<int, string>
     {
         public int InitialState() => 0;
-        public IEnumerable<Strategy<string>> Commands(int state) => [Strategy.Just("inc")];
+        public IEnumerable<Strategy<string>> Commands(int state) => [Strategy.Constant("inc")];
         public int RunCommand(int state, string command) => state + 1;
         public void Invariant(int state) { }
     }
@@ -31,7 +31,7 @@ public class StateMachineStrategyTests
     private sealed class AlwaysFailMachine : IStateMachine<int, string>
     {
         public int InitialState() => 0;
-        public IEnumerable<Strategy<string>> Commands(int state) => [Strategy.Just("cmd")];
+        public IEnumerable<Strategy<string>> Commands(int state) => [Strategy.Constant("cmd")];
         public int RunCommand(int state, string command) => state + 1;
         public void Invariant(int state) => throw new InvalidOperationException("always fails");
     }
@@ -46,14 +46,14 @@ public class StateMachineStrategyTests
     [Fact]
     public void Strategy_ExtendsStrategyOfStateMachineRun()
     {
-        Strategy<StateMachineRun<int>> strategy = new StateMachineStrategy<CounterMachine, int, string>(maxSteps: 5);
+        Strategy<StateMachineRun<int>> strategy = new StateMachineStrategy<int, string>(new CounterMachine(), maxSteps: 5);
         Assert.NotNull(strategy);
     }
 
     [Fact]
     public void Generate_WithEmptyCommandMachine_ReturnsZeroSteps()
     {
-        StateMachineStrategy<EmptyCommandMachine, int, string> strategy = new(maxSteps: 10);
+        StateMachineStrategy<int, string> strategy = new(new EmptyCommandMachine(), maxSteps: 10);
         var run = strategy.Generate(MakeData());
         Assert.Empty(run.Steps);
     }
@@ -61,7 +61,7 @@ public class StateMachineStrategyTests
     [Fact]
     public void Generate_WithEmptyCommandMachine_Passes()
     {
-        StateMachineStrategy<EmptyCommandMachine, int, string> strategy = new(maxSteps: 10);
+        StateMachineStrategy<int, string> strategy = new(new EmptyCommandMachine(), maxSteps: 10);
         var run = strategy.Generate(MakeData());
         Assert.True(run.Passed);
     }
@@ -69,14 +69,14 @@ public class StateMachineStrategyTests
     [Fact]
     public void Generate_WithAlwaysFailInvariant_Throws()
     {
-        StateMachineStrategy<AlwaysFailMachine, int, string> strategy = new(maxSteps: 10);
+        StateMachineStrategy<int, string> strategy = new(new AlwaysFailMachine(), maxSteps: 10);
         Assert.ThrowsAny<Exception>(() => strategy.Generate(MakeData()));
     }
 
     [Fact]
     public void Generate_WithAlwaysFailInvariant_ExceptionMessageContainsStepIndex()
     {
-        StateMachineStrategy<AlwaysFailMachine, int, string> strategy = new(maxSteps: 10);
+        StateMachineStrategy<int, string> strategy = new(new AlwaysFailMachine(), maxSteps: 10);
         var ex = Assert.ThrowsAny<Exception>(() => strategy.Generate(MakeData()));
         Assert.Contains("step", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -84,7 +84,7 @@ public class StateMachineStrategyTests
     [Fact]
     public void Generate_WithMaxStepsZero_ReturnsZeroSteps()
     {
-        StateMachineStrategy<CounterMachine, int, string> strategy = new(maxSteps: 0);
+        StateMachineStrategy<int, string> strategy = new(new CounterMachine(), maxSteps: 0);
         var run = strategy.Generate(MakeData());
         Assert.Empty(run.Steps);
     }
@@ -92,7 +92,7 @@ public class StateMachineStrategyTests
     [Fact]
     public void Generate_CommandLabel_IsToStringOfCommand()
     {
-        StateMachineStrategy<CounterMachine, int, string> strategy = new(maxSteps: 5);
+        StateMachineStrategy<int, string> strategy = new(new CounterMachine(), maxSteps: 5);
         var run = strategy.Generate(MakeData());
         if (run.Steps.Count > 0)
         {
@@ -104,7 +104,7 @@ public class StateMachineStrategyTests
     [Fact]
     public void Generate_InsertsCommandStartSentinelBeforeEachStep()
     {
-        StateMachineStrategy<CounterMachine, int, string> strategy = new(maxSteps: 5);
+        StateMachineStrategy<int, string> strategy = new(new CounterMachine(), maxSteps: 5);
         var data = MakeData();
         var run = strategy.Generate(data);
         var sentinelCount = 0;
@@ -121,7 +121,7 @@ public class StateMachineStrategyTests
     [Fact]
     public void Generate_CommandStartSentinelHasValueZero()
     {
-        StateMachineStrategy<CounterMachine, int, string> strategy = new(maxSteps: 5);
+        StateMachineStrategy<int, string> strategy = new(new CounterMachine(), maxSteps: 5);
         var data = MakeData();
         strategy.Generate(data);
         foreach (var node in data.IRNodes)
@@ -136,7 +136,7 @@ public class StateMachineStrategyTests
     [Fact]
     public void Generate_StepsAreInExecutionOrder()
     {
-        StateMachineStrategy<CounterMachine, int, string> strategy = new(maxSteps: 5);
+        StateMachineStrategy<int, string> strategy = new(new CounterMachine(), maxSteps: 5);
         var run = strategy.Generate(MakeData());
         for (var i = 1; i < run.Steps.Count; i++)
         {

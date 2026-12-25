@@ -7,7 +7,7 @@ using Conjecture.Internal;
 
 namespace Conjecture;
 
-internal sealed class IdentifierStrategy(
+internal sealed class IdentifierStringStrategy(
     int minPrefixLength,
     int maxPrefixLength,
     int minDigits,

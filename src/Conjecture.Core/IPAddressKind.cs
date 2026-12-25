@@ -8,11 +8,11 @@ namespace Conjecture;
 public enum IPAddressKind
 {
     /// <summary>Generate only IPv4 addresses (<see cref="System.Net.Sockets.AddressFamily.InterNetwork"/>).</summary>
-    V4 = 1,
+    IPv4 = 1,
 
     /// <summary>Generate only IPv6 addresses (<see cref="System.Net.Sockets.AddressFamily.InterNetworkV6"/>).</summary>
-    V6 = 2,
+    IPv6 = 2,
 
     /// <summary>Generate both IPv4 and IPv6 addresses.</summary>
-    Both = V4 | V6,
+    Both = IPv4 | IPv6,
 }

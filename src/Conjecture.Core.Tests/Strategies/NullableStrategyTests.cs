@@ -14,7 +14,7 @@ public class NullableStrategyTests
     [Fact]
     public void GenNullable_ProducesBothNullAndNonNull()
     {
-        var strategy = Strategy.Nullable(Strategy.Integers<int>());
+        var strategy = Strategy.Integers<int>().OrNull();
         var data = MakeData();
         var seenNull = false;
         var seenNonNull = false;
@@ -55,7 +55,7 @@ public class NullableStrategyTests
     public void GenNullable_NonNullValuesComefromInnerStrategy()
     {
         var inner = Strategy.Integers<int>(min: 100, max: 100);
-        var strategy = Strategy.Nullable(inner);
+        var strategy = inner.OrNull();
         var data = MakeData();
 
         for (var i = 0; i < 200; i++)
@@ -87,7 +87,7 @@ public class NullableStrategyTests
     [Fact]
     public void GenNullable_NullProbabilityIsApproximately10Percent()
     {
-        var strategy = Strategy.Nullable(Strategy.Integers<int>());
+        var strategy = Strategy.Integers<int>().OrNull();
         var data = MakeData(seed: 12345UL);
         var nullCount = 0;
         const int trials = 1000;
@@ -102,5 +102,14 @@ public class NullableStrategyTests
 
         var nullRate = (double)nullCount / trials;
         Assert.InRange(nullRate, 0.03, 0.20);
+    }
+
+    [Fact]
+    public void OrNull_ReferenceType_GeneratesNullAndValues()
+    {
+        var values = Strategy.Strings(minLength: 1).OrNull().WithSeed(42UL).Sample(200);
+
+        Assert.Contains(values, static value => value is null);
+        Assert.Contains(values, static value => value is { Length: > 0 });
     }
 }

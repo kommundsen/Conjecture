@@ -14,7 +14,7 @@ public class OneOfStrategyTests
     [Fact]
     public void OneOf_ReturnsOnlyValuesFromSuppliedStrategies()
     {
-        var strategy = Strategy.OneOf(Strategy.Just(1), Strategy.Just(2));
+        var strategy = Strategy.OneOf(Strategy.Constant(1), Strategy.Constant(2));
         var data = MakeData();
 
         for (var i = 0; i < 50; i++)
@@ -27,7 +27,7 @@ public class OneOfStrategyTests
     [Fact]
     public void OneOf_CoversAllBranchesOverManyDraws()
     {
-        var strategy = Strategy.OneOf(Strategy.Just(1), Strategy.Just(2), Strategy.Just(3));
+        var strategy = Strategy.OneOf(Strategy.Constant(1), Strategy.Constant(2), Strategy.Constant(3));
         var data = MakeData();
         var seen = new HashSet<int>();
 
@@ -44,7 +44,7 @@ public class OneOfStrategyTests
     [Fact]
     public void OneOf_SingleStrategy_DelegatesDirectly()
     {
-        var strategy = Strategy.OneOf(Strategy.Just(42));
+        var strategy = Strategy.OneOf(Strategy.Constant(42));
         var data = MakeData();
 
         for (var i = 0; i < 10; i++)
@@ -62,7 +62,7 @@ public class OneOfStrategyTests
     [Fact]
     public void OneOf_SpanOverload_ReturnsOnlyValuesFromSuppliedStrategies()
     {
-        var strategy = Strategy.OneOf(Strategy.Just(1), Strategy.Just(2));
+        var strategy = Strategy.OneOf(Strategy.Constant(1), Strategy.Constant(2));
         var data = MakeData();
 
         for (var i = 0; i < 50; i++)
@@ -75,7 +75,7 @@ public class OneOfStrategyTests
     [Fact]
     public void OneOf_SpanOverload_ThreeArgs_CoversAllBranches()
     {
-        var strategy = Strategy.OneOf(Strategy.Just(1), Strategy.Just(2), Strategy.Just(3));
+        var strategy = Strategy.OneOf(Strategy.Constant(1), Strategy.Constant(2), Strategy.Constant(3));
         var data = MakeData();
         HashSet<int> seen = [];
 
@@ -93,12 +93,12 @@ public class OneOfStrategyTests
     public void OneOf_SpanOverload_SixArgs_CoversAllBranches()
     {
         var strategy = Strategy.OneOf(
-            Strategy.Just(1),
-            Strategy.Just(2),
-            Strategy.Just(3),
-            Strategy.Just(4),
-            Strategy.Just(5),
-            Strategy.Just(6));
+            Strategy.Constant(1),
+            Strategy.Constant(2),
+            Strategy.Constant(3),
+            Strategy.Constant(4),
+            Strategy.Constant(5),
+            Strategy.Constant(6));
         var data = MakeData();
         HashSet<int> seen = [];
 

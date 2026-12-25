@@ -18,7 +18,7 @@ internal static class ExternalProviderLibrary
         [GenerateStrategy]
         public sealed class TimeProviderStrategyProvider : IStrategyProvider<TimeProvider>
         {
-            public Strategy<TimeProvider> Create() { return Strategy.Just(TimeProvider.System); }
+            public Strategy<TimeProvider> Create() { return Strategy.Constant(TimeProvider.System); }
         }
         """);
 

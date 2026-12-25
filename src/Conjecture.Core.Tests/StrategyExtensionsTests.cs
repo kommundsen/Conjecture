@@ -6,7 +6,7 @@ using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests;
 
-public class ExtensionPropertyTests
+public class StrategyFilterTests
 {
     private static ConjectureData MakeData(ulong seed = 42UL) =>
         ConjectureData.ForGeneration(new SplittableRandom(seed));
@@ -14,7 +14,7 @@ public class ExtensionPropertyTests
     [Fact]
     public void Positive_ReturnsOnlyPositiveIntegers()
     {
-        var strategy = Strategy.Integers<int>().Positive;
+        var strategy = Strategy.Integers<int>().Positive();
         var data = MakeData();
         for (var i = 0; i < 100; i++)
         {
@@ -25,7 +25,7 @@ public class ExtensionPropertyTests
     [Fact]
     public void Negative_ReturnsOnlyNegativeIntegers()
     {
-        var strategy = Strategy.Integers<int>().Negative;
+        var strategy = Strategy.Integers<int>().Negative();
         var data = MakeData();
         for (var i = 0; i < 100; i++)
         {
@@ -36,7 +36,7 @@ public class ExtensionPropertyTests
     [Fact]
     public void NonZero_NeverReturnsZero()
     {
-        var strategy = Strategy.Integers<int>().NonZero;
+        var strategy = Strategy.Integers<int>().NonZero();
         var data = MakeData();
         for (var i = 0; i < 100; i++)
         {
@@ -47,7 +47,7 @@ public class ExtensionPropertyTests
     [Fact]
     public void String_NonEmpty_NeverReturnsEmptyString()
     {
-        var strategy = Strategy.Strings().NonEmpty;
+        var strategy = Strategy.Strings().NonEmpty();
         var data = MakeData();
         for (var i = 0; i < 100; i++)
         {
@@ -58,7 +58,7 @@ public class ExtensionPropertyTests
     [Fact]
     public void List_NonEmpty_NeverReturnsEmptyList()
     {
-        var strategy = Strategy.Lists<int>(Strategy.Integers<int>()).NonEmpty;
+        var strategy = Strategy.Lists<int>(Strategy.Integers<int>()).NonEmpty();
         var data = MakeData();
         for (var i = 0; i < 100; i++)
         {
@@ -67,9 +67,27 @@ public class ExtensionPropertyTests
     }
 
     [Fact]
-    public void ExtensionProperties_ComposeWithSelectAndZip()
+    public void NonEmpty_WorksForArraysSetsAndDictionaries()
     {
-        var doubled = Strategy.Integers<int>().Positive.Select(x => x % (int.MaxValue / 2) + 1);
+        var numbers = Strategy.Integers<int>();
+
+        Assert.All(Strategy.Arrays(numbers, maxSize: 2).NonEmpty().WithSeed(1UL).Sample(50), static array => Assert.NotEmpty(array));
+        Assert.All(Strategy.Sets(numbers, maxSize: 2).NonEmpty().WithSeed(1UL).Sample(50), static set => Assert.NotEmpty(set));
+        Assert.All(Strategy.Dictionaries(numbers, numbers, maxSize: 2).NonEmpty().WithSeed(1UL).Sample(50), static map => Assert.NotEmpty(map));
+    }
+
+    [Fact]
+    public void NumberFilters_WorkForOtherNumberTypes()
+    {
+        Assert.All(Strategy.Doubles().Positive().WithSeed(1UL).Sample(50), static value => Assert.True(value > 0));
+        Assert.All(Strategy.Decimals().Negative().WithSeed(1UL).Sample(50), static value => Assert.True(value < 0));
+        Assert.All(Strategy.Integers<byte>(0, 1).NonZero().WithSeed(1UL).Sample(50), static value => Assert.Equal(1, value));
+    }
+
+    [Fact]
+    public void Filters_ComposeWithSelectAndZip()
+    {
+        var doubled = Strategy.Integers<int>().Positive().Select(x => x % (int.MaxValue / 2) + 1);
         var data = MakeData();
         for (var i = 0; i < 100; i++)
         {
@@ -95,8 +113,8 @@ public class PipeOperatorTests
     [Fact]
     public void PipeOperator_ProducesValuesFromBothStrategies()
     {
-        var a = Strategy.Integers<int>().Positive;
-        var b = Strategy.Integers<int>().Negative;
+        var a = Strategy.Integers<int>().Positive();
+        var b = Strategy.Integers<int>().Negative();
         var combined = a | b;
 
         var values = Collect(combined, 200);
@@ -108,9 +126,9 @@ public class PipeOperatorTests
     [Fact]
     public void PipeOperator_IsLeftAssociative()
     {
-        var a = Strategy.Just(-1);
-        var b = Strategy.Just(0);
-        var c = Strategy.Just(1);
+        var a = Strategy.Constant(-1);
+        var b = Strategy.Constant(0);
+        var c = Strategy.Constant(1);
         var combined = a | b | c;
 
         var values = Collect(combined, 300);
@@ -123,11 +141,11 @@ public class PipeOperatorTests
     [Fact]
     public void PipeOperator_WorksWithExtensionProperties()
     {
-        var combined = Strategy.Integers<int>().Positive | Strategy.Just(0);
+        var combined = Strategy.Integers<int>().Positive() | Strategy.Constant(0);
 
         var values = Collect(combined, 200);
 
-        Assert.True(values.Exists(static x => x > 0), "| operator with .Positive never produced a positive integer");
-        Assert.True(values.Exists(static x => x == 0), "| operator with Strategy.Just(0) never produced zero");
+        Assert.True(values.Exists(static x => x > 0), "| operator with .Positive() never produced a positive integer");
+        Assert.True(values.Exists(static x => x == 0), "| operator with Strategy.Constant(0) never produced zero");
     }
 }

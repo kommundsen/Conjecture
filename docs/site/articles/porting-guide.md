@@ -23,10 +23,10 @@ This guide maps Python Hypothesis concepts to their Conjecture equivalents. If y
 | `st.text()` | `Strategy.Strings()` | `.NET uses `string`, not `text` |
 | `st.text(min_size=1, max_size=50)` | `Strategy.Strings(minLength: 1, maxLength: 50)` | `size` → `length` |
 | `st.binary(min_size=a, max_size=b)` | `Strategy.Arrays<byte>(Strategy.Integers<byte>(), a, b)` | Generic array factory, any element strategy |
-| `st.just(value)` | `Strategy.Just(value)` | |
-| `st.sampled_from([a, b, c])` | `Strategy.SampledFrom([a, b, c])` | Accepts `IReadOnlyList<T>` |
+| `st.just(value)` | `Strategy.Constant(value)` | |
+| `st.sampled_from([a, b, c])` | `Strategy.ElementOf([a, b, c])` | Accepts `IReadOnlyList<T>` |
 | `st.from_type(MyEnum)` | `Strategy.Enums<MyEnum>()` | |
-| `st.none_of()` | `Strategy.Nullable(inner)` | Wraps a `Strategy<T>` where `T : struct` |
+| `st.none_of()` | `strategy.OrNull()` | About 10% of the values are `null` |
 | `st.tuples(st.integers(), st.text())` | `Strategy.Tuples(Strategy.Integers<int>(), Strategy.Strings())` | Up to 4 elements |
 | `st.lists(st.integers())` | `Strategy.Lists(Strategy.Integers<int>())` | Returns `Strategy<List<T>>` |
 | `st.lists(st.integers(), min_size=1, max_size=10)` | `Strategy.Lists(Strategy.Integers<int>(), minSize: 1, maxSize: 10)` | |

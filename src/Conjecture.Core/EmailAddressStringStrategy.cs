@@ -7,8 +7,8 @@ namespace Conjecture;
 
 internal sealed class EmailAddressStringStrategy : Strategy<string>
 {
-    private readonly IdentifierStrategy localPart = new(1, 6, 1, 4);
-    private readonly HostStrategy hostPart = new(2, 2);
+    private readonly IdentifierStringStrategy localPart = new(1, 6, 1, 4);
+    private readonly HostNameStringStrategy hostPart = new(2, 2);
 
     internal override string Generate(ConjectureData data)
     {

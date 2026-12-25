@@ -31,7 +31,7 @@ public class ShrinkerHotPathBenchmarks
             MaxExamples = 100,
             UseDatabase = false,
         };
-        commandSequenceStrategy = Strategy.StateMachine<CounterMachineFailsAt3, int, CounterCommand>(maxSteps: 10);
+        commandSequenceStrategy = Strategy.StateMachineRuns(new CounterMachineFailsAt3(), maxSteps: 10);
         collectionStrategy = Strategy.Lists(Strategy.Integers<int>(), minSize: 20, maxSize: 20);
     }
 

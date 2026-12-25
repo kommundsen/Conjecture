@@ -32,14 +32,14 @@ Strategy.Sets(Strategy.Strings())
 Strategy.Dictionaries(Strategy.Strings(), Strategy.Integers<int>())
 
 // Fixed values
-Strategy.Just(42)                     // always produces 42
-Strategy.SampledFrom(new[] { "red", "green", "blue" })
+Strategy.Constant(42)                     // always produces 42
+Strategy.ElementOf(new[] { "red", "green", "blue" })
 
 // Alternatives
 Strategy.OneOf(strategyA, strategyB)  // picks one strategy per example
 
 // Nullability
-Strategy.Nullable(Strategy.Integers<int>()) // int or null
+Strategy.Integers<int>().OrNull() // int or null
 
 // Tuples
 Strategy.Tuples(Strategy.Strings(), Strategy.Integers<int>())
@@ -74,7 +74,7 @@ Generate a value, then use it to create another strategy:
 Strategy<(List<int> list, int element)> listWithElement =
     Strategy.Lists(Strategy.Integers<int>(), minSize: 1)
         .SelectMany(list =>
-            Strategy.SampledFrom(list).Select(elem => (list, elem)));
+            Strategy.ElementOf(list).Select(elem => (list, elem)));
 ```
 
 ### `Zip` — Pair Strategies
@@ -135,7 +135,7 @@ var bstStrategy = Strategy.Compose<BinarySearchTree>(ctx =>
 });
 ```
 
-`IGeneratorContext` provides:
+`IGenerationContext` provides:
 - `ctx.Generate(strategy)` — draw a value from a strategy
 - `ctx.Assume(condition)` — reject the current example if `false`
 

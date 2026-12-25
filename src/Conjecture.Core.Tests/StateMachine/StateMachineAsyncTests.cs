@@ -25,7 +25,7 @@ public sealed class StateMachineAsyncTests
 
         IEnumerable<Strategy<string>> IStateMachineAsync<int, string>.Commands(int state)
         {
-            return state < 10 ? [Strategy.Just("add 1"), Strategy.Just("add 2")] : [];
+            return state < 10 ? [Strategy.Constant("add 1"), Strategy.Constant("add 2")] : [];
         }
 
         public async ValueTask<int> RunCommand(int state, string command, CancellationToken cancellationToken)

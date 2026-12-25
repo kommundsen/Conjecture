@@ -277,7 +277,7 @@ internal static class StrategyEmitter
                 "global::Conjecture.Strategy.Enums<global::" + member.TypeFullName + ">()",
             MemberGenerationKind.NullableValue =>
                 PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out var nv)
-                    ? "global::Conjecture.Strategy.Nullable<" + nv.ShortName + ">(" + nv.GenExpr + ")"
+                    ? "global::Conjecture.StrategyExtensions.OrNull(" + nv.GenExpr + ")"
                     : $"/* unsupported nullable inner type: {member.AuxiliaryTypeName} */",
             MemberGenerationKind.List =>
                 BuildWrappedExpr(member.AuxiliaryTypeName, "Lists"),
