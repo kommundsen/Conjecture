@@ -31,4 +31,5 @@ internal sealed record MemberModel(
     double? RangeMin = null,
     double? RangeMax = null,
     int? StringMinLength = null,
-    int? StringMaxLength = null);
+    int? StringMaxLength = null,
+    string? RegexPattern = null);

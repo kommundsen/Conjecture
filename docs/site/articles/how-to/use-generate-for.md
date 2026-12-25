@@ -107,7 +107,7 @@ public partial record UkPostcode(
 ```
 
 > [!NOTE]
-> `[StrategyRegex]` requires the `Conjecture.Regex` package to be referenced. If it is absent, the generator falls back to unconstrained strings and emits a **CON202** warning.
+> `[StrategyRegex]` needs the package `Conjecture.Regex`. Without it, the build fails with **CON206**.
 
 ## Handle self-referential types
 

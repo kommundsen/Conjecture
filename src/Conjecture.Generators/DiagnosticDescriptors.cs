@@ -55,6 +55,14 @@ internal static class DiagnosticDescriptors
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
 
+    internal static readonly DiagnosticDescriptor Con206 = new(
+        id: "CON206",
+        title: "[StrategyRegex] needs the package Conjecture.Regex",
+        messageFormat: "[StrategyRegex] on '{0}' needs the package Conjecture.Regex. Add a reference to it.",
+        category: "Conjecture",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     internal static readonly DiagnosticDescriptor Con300 = new(
         id: "CON300",
         title: "Base type must be abstract",
