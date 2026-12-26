@@ -14,7 +14,7 @@ public class EdgeCaseTests
 
     private static void AssertFinds<T>(Strategy<T> strategy, params T[] expected)
     {
-        IReadOnlyList<T> samples = strategy.WithSeed(1UL).Sample(Examples);
+        var samples = strategy.WithSeed(1UL).Sample(Examples);
         Assert.All(expected, value => Assert.Contains(value, samples));
     }
 
