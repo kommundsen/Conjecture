@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Added
+
+- How-to guides for JSON, binary serializers, `Span<byte>` parsers, configuration, message handlers, authorization policies and middleware (#765)
+
 ### Fixed
 
 - `[StrategyRange]`, `[StrategyStringLength]` and `[StrategyRegex]` work on the parameters of a `[PropertyTest]`. They were ignored there. **On a parameter of another type, such as a range on a `string`, the test now fails**
