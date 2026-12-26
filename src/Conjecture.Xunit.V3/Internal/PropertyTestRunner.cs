@@ -31,10 +31,14 @@ internal sealed class PropertyTestRunner : XunitTestRunnerBase<XunitTestRunnerCo
         ExplicitOption explicitOption,
         ExceptionAggregator aggregator,
         CancellationTokenSource cancellationTokenSource,
-        IReadOnlyCollection<IBeforeAfterTestAttribute> beforeAfterAttributes)
+        ParallelMode parallelMode,
+        ExecutionScheduler scheduler,
+        IReadOnlyCollection<IBeforeAfterTestAttribute> beforeAfterAttributes,
+        FixtureMappingManager fixtureMappings)
     {
         await using XunitTestRunnerContext context = new(
-            test, messageBus, explicitOption, aggregator, cancellationTokenSource, beforeAfterAttributes, constructorArguments);
+            test, explicitOption, messageBus, aggregator, cancellationTokenSource, parallelMode, scheduler,
+            beforeAfterAttributes, constructorArguments, fixtureMappings);
         await context.InitializeAsync();
         return await Run(context);
     }
@@ -60,7 +64,7 @@ internal sealed class PropertyTestRunner : XunitTestRunnerBase<XunitTestRunnerCo
     [RequiresUnreferencedCode("Property test execution accesses parameter type metadata that may be trimmed.")]
     private static async ValueTask RunExamples(XunitTestRunnerContext context, object? instance)
     {
-        var methodInfo = context.TestMethod;
+        var methodInfo = context.Test.TestMethod.Method;
         var logsToOutput = context.ConstructorArguments.Length > 0 && Xunit.TestContext.Current.TestOutputHelper is not null;
         var logger = logsToOutput
             ? TestOutputLogger.FromWriteLine(Xunit.TestContext.Current.TestOutputHelper!.WriteLine)

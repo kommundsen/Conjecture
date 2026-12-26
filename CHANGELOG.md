@@ -24,6 +24,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Changed
 
+- `Conjecture.Xunit.V3` works with `xunit.v3` 4.x, and no longer with 3.x. **Stay on 0.32.0 if you use `xunit.v3` 3.x** (#713)
 - `[assembly: ConjectureSettings]` applies to `Property.ForAll` too, unless you pass settings
 - Analyzer CJ0050 is now CON113, like the other rules. **Change the ID in your `.editorconfig` or `#pragma` if you use it**
 

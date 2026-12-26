@@ -1,10 +1,7 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System.Reflection;
-
 using Conjecture;
-using Conjecture.Internal;
 
 using Xunit;
 using Xunit.Sdk;
@@ -69,18 +66,9 @@ public class AssemblySettingsTests
 
     private static async Task<int> CountExamplesAsync(string methodName)
     {
-        XunitTestAssembly assembly = new(typeof(Fixture).Assembly);
-        XunitTestCollection collection = new(assembly, null, false, "assembly settings");
-        XunitTestClass testClass = new(typeof(Fixture), collection);
-        var methodInfo = typeof(Fixture).GetMethod(methodName)!;
-        XunitTestMethod method = new(testClass, methodInfo, []);
-        var cases = await new PropertyTestCaseDiscoverer()
-            .Discover(null!, method, methodInfo.GetCustomAttribute<PropertyTestAttribute>()!);
-        using CancellationTokenSource cancellation = new();
         Fixture.Examples.Value = [];
 
-        var summary = await ((PropertyTestCase)cases.Single())
-            .Run(ExplicitOption.Off, new IgnoringMessageBus(), [], ExceptionAggregator.Create(), cancellation);
+        var summary = await TestCaseRunner.RunAsync(typeof(Fixture), methodName, new IgnoringMessageBus());
 
         Assert.Equal(0, summary.Failed);
         return Fixture.Examples.Value.Count;

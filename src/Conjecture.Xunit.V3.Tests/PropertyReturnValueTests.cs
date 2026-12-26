@@ -1,10 +1,7 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System.Reflection;
-
 using Conjecture;
-using Conjecture.Internal;
 
 using Xunit;
 using Xunit.Sdk;
@@ -51,18 +48,9 @@ public class PropertyReturnValueTests
 
     private static async Task<string?> RunAsync(string methodName)
     {
-        XunitTestAssembly assembly = new(typeof(Fixture).Assembly);
-        XunitTestCollection collection = new(assembly, null, false, "return values");
-        XunitTestClass testClass = new(typeof(Fixture), collection);
-        var methodInfo = typeof(Fixture).GetMethod(methodName)!;
-        XunitTestMethod method = new(testClass, methodInfo, []);
-        var attribute = methodInfo.GetCustomAttribute<PropertyTestAttribute>()!;
-        var cases = await new PropertyTestCaseDiscoverer()
-            .Discover(null!, method, attribute);
         CapturingMessageBus bus = new();
-        using CancellationTokenSource cancellation = new();
 
-        await ((PropertyTestCase)cases.Single()).Run(ExplicitOption.Off, bus, [], ExceptionAggregator.Create(), cancellation);
+        await TestCaseRunner.RunAsync(typeof(Fixture), methodName, bus);
 
         return bus.Failure;
     }

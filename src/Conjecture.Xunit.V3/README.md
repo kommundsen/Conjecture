@@ -9,6 +9,8 @@ dotnet add package Conjecture.Core
 dotnet add package Conjecture.Xunit.V3
 ```
 
+Needs version 4.x of `xunit.v3`. With 3.x, use `Conjecture.Xunit.V3` 0.32.0.
+
 ## Usage
 
 ```csharp
