@@ -1,8 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System.Reflection;
-
 using Conjecture;
 using Conjecture.Internal;
 
@@ -178,16 +176,9 @@ public sealed class PropertyTestLifecycleTests
 
     private static async Task<IReadOnlyList<IMessageSinkMessage>> Run<T>(string methodName)
     {
-        XunitTestAssembly assembly = new(typeof(T).Assembly);
-        XunitTestCollection collection = new(assembly, null, false, "properties");
-        XunitTestClass testClass = new(typeof(T), collection);
-        XunitTestMethod method = new(testClass, typeof(T).GetMethod(methodName, BindingFlags.Public | BindingFlags.Instance)!, []);
-        PropertyTestCase testCase = new(
-            method, methodName, methodName, @explicit: false, null, null, null, null, null, null, null, null, null);
         CollectingBus bus = new();
-        using CancellationTokenSource cancellation = new();
 
-        await testCase.Run(ExplicitOption.Off, bus, [], new ExceptionAggregator(), cancellation);
+        await TestCaseRunner.RunAsync(typeof(T), methodName, bus);
 
         return bus.Messages;
     }

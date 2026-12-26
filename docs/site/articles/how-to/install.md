@@ -8,7 +8,7 @@ Install the package for your test framework. Each adapter transitively reference
 
 | Test framework | Package |
 |---|---|
-| xUnit v3 | `Conjecture.Xunit.V3` |
+| xUnit v3, version 4.x of `xunit.v3` | `Conjecture.Xunit.V3` |
 | NUnit 4 | `Conjecture.NUnit` |
 | MSTest | `Conjecture.MSTest` |
 
@@ -17,6 +17,8 @@ Install the package for your test framework. Each adapter transitively reference
 ```bash
 dotnet add package Conjecture.Xunit.V3
 ```
+
+With `xunit.v3` 3.x, use `Conjecture.Xunit.V3` 0.32.0.
 
 # [NUnit](#tab/nunit)
 

@@ -40,13 +40,17 @@ internal sealed class PropertyTestCase : XunitTestCase, ISelfExecutingXunitTestC
         IMessageBus messageBus,
         object?[] constructorArguments,
         ExceptionAggregator aggregator,
-        CancellationTokenSource cancellationTokenSource)
+        CancellationTokenSource cancellationTokenSource,
+        ParallelMode parallelMode,
+        ExecutionScheduler scheduler,
+        FixtureMappingManager methodFixtureMappings)
     {
         IReadOnlyDictionary<string, IReadOnlyCollection<string>> traits =
             Traits.ToDictionary(kvp => kvp.Key, kvp => (IReadOnlyCollection<string>)kvp.Value.ToList());
-        XunitTest test = new(this, TestMethod, null, null, null, null, null, TestCaseDisplayName, 0, traits, null, Array.Empty<object?>());
+        XunitTest test = new(this, TestMethod, null, null, null, null, null, TestCaseDisplayName, 0, traits, null, Array.Empty<object?>(), null, false);
 
         return await PropertyTestRunner.Instance.Run(
-            test, messageBus, constructorArguments, explicitOption, aggregator, cancellationTokenSource, TestMethod.BeforeAfterTestAttributes);
+            test, messageBus, constructorArguments, explicitOption, aggregator, cancellationTokenSource,
+            parallelMode, scheduler, TestMethod.BeforeAfterTestAttributes, methodFixtureMappings);
     }
 }
