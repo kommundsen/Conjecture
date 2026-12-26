@@ -21,14 +21,14 @@ Storing the buffer rather than the value has two advantages:
 1. Before generating any new random examples, Conjecture reads all stored buffers for this test from the database
 2. Each buffer is replayed through the current strategy
 3. If any replayed input fails, the test fails immediately with the stored counterexample
-4. If all replayed inputs pass (because you fixed the bug), the test continues with fresh random generation
+4. If all replayed inputs pass (because you fixed the bug), Conjecture removes them and continues with fresh random generation
 
-The stored example stays in the database permanently — it's a regression test. If you accidentally reintroduce the bug, the database catches it on the next run without waiting for random generation to rediscover it.
+The database holds failures that are still open. To guard against a bug that comes back, add its input as a [`[Sample]`](../reference/attributes.md#sample), which runs every time.
 
 ## Why SQLite
 
 The database is a single SQLite file per test project. SQLite was chosen because:
-- **No server required** — the database is a plain file that ships with your repo or lives in `.gitignore`
+- **No server required** — the database is a plain file
 - **Fast reads** — replaying stored examples is negligible overhead
 - **Wide support** — every CI environment can read it
 
@@ -38,13 +38,9 @@ The schema is simple: test name hash, byte buffer, and timestamp. The test name 
 
 Whether to commit the database is a team decision with genuine tradeoffs:
 
-**Commit it** — CI and teammates run the same regression tests. Any known failure is checked for every developer. The database grows over time as more failures are discovered and fixed.
+**Commit it** — CI and teammates replay the failures that are still open. By default the database is in the output folder, so [move it to the project folder](../how-to/manage-example-database.md#configure-the-database-path) first.
 
-**Ignore it** — Each developer and CI run starts fresh. Tests are stateless and independent. The database never grows. The downside: a fixed bug that gets reintroduced will take random generation time to rediscover.
-
-**Hybrid** — Commit the database to your repo, but disable it in CI. Developers benefit from persistent regression tests; CI runs are stateless and fast.
-
-There's no universal right answer. If your team has a discipline of fixing bugs rather than filtering them, committing the database gives the strongest regression guarantee. If your tests run for a long time and fresh random exploration is valuable, disabling the database in CI preserves that.
+**Ignore it** — Each developer and CI run starts fresh. The downside: a failure that one developer found may take others many runs to find.
 
 ## Interaction with seeds
 
@@ -53,7 +49,7 @@ The database and the `Seed` setting are independent:
 - A pinned `Seed` replays a specific failure via PRNG replay — the same buffer, the same value
 - The database stores the buffer directly and replays it without the PRNG
 
-When you fix a bug and remove the `Seed`, the database takes over: the stored buffer is replayed to verify the fix holds, even without the pinned seed.
+When you fix a bug and remove the `Seed`, the next run replays the stored buffer to check the fix, and then removes it.
 
 ## See also
 

@@ -44,7 +44,7 @@ For each such file:
 Open `CHANGELOG.md` and:
 1. Replace the `## [Unreleased]` heading with `## [<version stripped of leading v>] — <today's date YYYY-MM-DD>`.
 2. Insert a new empty `## [Unreleased]` section (with a blank line and `---` separator) above it.
-3. Under the new version heading, summarise the public API additions drawn from the Unshipped entries you just promoted — group by project (`Core`, `Xunit`, `Formatters`, `Tool`, etc.) using bullet points. Keep it human-readable, not a raw API dump.
+3. Under the new version heading, summarise the public API additions drawn from the Unshipped entries you just promoted — group by project (`Core`, `Xunit.V3`, `NUnit`, `MSTest`) using bullet points. Keep it human-readable, not a raw API dump.
 
 ### 4. Run tests
 

@@ -17,14 +17,14 @@ Settings are resolved in this order (most specific wins):
 | `MaxExamples` | `int` | `100` | Number of generated examples per test. Must be > 0. |
 | `Seed` | `ulong?` | `null` | Fixed PRNG seed for reproducibility. `null` = random. On the attributes, leave it out for a random seed. |
 | `UseDatabase` | `bool` | `true` | Persist and replay failing examples across runs. |
-| `DatabasePath` | `string` | `".conjecture/examples/"` | Directory for the example database. |
+| `DatabasePath` | `string` | `".conjecture/examples/"` | Directory for the example database. A relative path starts at the working directory, which is the output folder with `dotnet test`. |
 | `Deadline` | `TimeSpan?` | `null` | Per-example timeout. `null` = no deadline. On the attributes, use `DeadlineMilliseconds` (int milliseconds; `0` = no deadline). |
 | `MaxUnsatisfiedRatio` | `int` | `200` | How many examples may be rejected for each one that is tested, before Conjecture stops the test. Must be ≥ 0. |
 | `UseTargeting` | `bool` | `true` | Enable or disable the targeted testing phase (hill climbing after generation). |
 | `TargetingProportion` | `double` | `0.5` | Fraction of `MaxExamples` reserved for targeting. Must be in `[0.0, 1.0)`. |
 | `Logger` | `ILogger` | `NullLogger.Instance` | Structured logging sink. Adapters auto-wire framework output. |
 | `ExportReproduction` | `bool` | `false` | Write the shrunk counterexample byte buffer to a file on failure. |
-| `ReproductionPath` | `string` | `".conjecture/repros/"` | Directory for exported repro files. Used when `ExportReproduction = true`. |
+| `ReproductionPath` | `string` | `".conjecture/repros/"` | Directory for exported repro files. Relative paths work as for `DatabasePath`. Used when `ExportReproduction = true`. |
 
 ## `[PropertyTest]` attribute properties
 

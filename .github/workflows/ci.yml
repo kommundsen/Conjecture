@@ -14,9 +14,9 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
 
@@ -28,10 +28,8 @@ jobs:
 
       - name: Check for deprecated packages
         run: |
-          # xunit v2 is intentionally supported alongside v3, so exclude it
           deprecated=$(dotnet list src/Conjecture.slnx package --deprecated 2>&1 \
             | grep '> ' \
-            | grep -v '^   > xunit' \
             || true)
           if [ -n "$deprecated" ]; then
             echo "::error::Unexpected deprecated NuGet packages detected:"
