@@ -13,13 +13,11 @@ public sealed class TargetingDatabaseTests : IDisposable
         Strategy.Lists(Strategy.Constant(0), 0, 100);
 
     private readonly string tempDir;
-    private readonly string dbPath;
 
     public TargetingDatabaseTests()
     {
         tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         Directory.CreateDirectory(tempDir);
-        dbPath = Path.Combine(tempDir, "conjecture.db");
     }
 
     public void Dispose()
@@ -47,7 +45,7 @@ public sealed class TargetingDatabaseTests : IDisposable
         };
         var testId = "targeting-db-stores";
 
-        using ExampleDatabase db = new(dbPath);
+        ExampleDatabase db = new(tempDir);
         var result = await TestRunner.Run(settings, data =>
         {
             var xs = ListStrategy.Generate(data);
@@ -59,7 +57,7 @@ public sealed class TargetingDatabaseTests : IDisposable
         }, db, testId);
 
         Assert.False(result.Passed);
-        Assert.NotEmpty(db.Load(testId));
+        Assert.NotNull(db.Load(testId));
     }
 
     [Fact]
@@ -74,7 +72,7 @@ public sealed class TargetingDatabaseTests : IDisposable
         };
         var testId = "targeting-db-replay";
 
-        using ExampleDatabase db = new(dbPath);
+        ExampleDatabase db = new(tempDir);
 
         var first = await TestRunner.Run(settings, data =>
         {

@@ -1,7 +1,7 @@
 # 0024. Example Database and Seed Reproduction Strategy
 
 **Date:** 2026-03-25
-**Status:** Accepted
+**Status:** Accepted. [0068](0068-saved-examples-in-text-files.md) replaces the SQLite database
 
 ## Context
 

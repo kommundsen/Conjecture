@@ -64,8 +64,8 @@ public record ConjectureSettings
     private static int ValidateNonNegative(int value, string paramName) =>
         value >= 0 ? value : throw new ArgumentOutOfRangeException(paramName, value, "Must be non-negative.");
 
-    /// <summary>Path to the example database directory. Defaults to <c>.conjecture/examples/</c>.</summary>
-    public string DatabasePath { get; init; } = ".conjecture/examples/";
+    /// <summary>Folder for the example database. A relative path starts at the project folder of the tests. By default, <see langword="null"/>, each example is next to the source file of its test.</summary>
+    public string? DatabasePath { get; init; }
 
     /// <summary>Logger for structured test-run output. Defaults to <see cref="NullLogger.Instance"/>.</summary>
     public ILogger Logger { get; init; } = NullLogger.Instance;

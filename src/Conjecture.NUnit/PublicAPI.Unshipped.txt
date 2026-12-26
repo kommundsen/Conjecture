@@ -1,1 +1,3 @@
 #nullable enable
+*REMOVED*Conjecture.PropertyTestAttribute.PropertyTestAttribute() -> void
+Conjecture.PropertyTestAttribute.PropertyTestAttribute(string! sourceFile = "") -> void

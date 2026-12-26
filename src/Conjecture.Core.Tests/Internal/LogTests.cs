@@ -96,7 +96,7 @@ public class LogTests
     public void DatabaseReplaying_EmitsAtInformation_EventId6()
     {
         CollectingLogger logger = new();
-        Log.DatabaseReplaying(logger, bufferCount: 3);
+        Log.DatabaseReplaying(logger, testId: "abc123");
         Assert.Single(logger.Entries);
         (var level, var eventId, var _) = logger.Entries[0];
         Assert.Equal(LogLevel.Information, level);
@@ -151,7 +151,7 @@ public class LogTests
     public void DatabaseSaved_EmitsAtDebug_EventId11()
     {
         CollectingLogger logger = new();
-        Log.DatabaseSaved(logger, testIdHash: "abc123");
+        Log.DatabaseSaved(logger, testId: "abc123");
         Assert.Single(logger.Entries);
         (var level, var eventId, var _) = logger.Entries[0];
         Assert.Equal(LogLevel.Debug, level);
@@ -167,12 +167,12 @@ public class LogTests
         Log.ShrinkingCompleted(logger, nodeCount: 1, shrinkCount: 0, durationMs: 1.0);
         Log.TargetingStarted(logger, labels: "x");
         Log.TargetingCompleted(logger, labels: "x", bestScores: "1.0");
-        Log.DatabaseReplaying(logger, bufferCount: 1);
+        Log.DatabaseReplaying(logger, testId: "h");
         Log.HighUnsatisfiedRatio(logger, unsatisfied: 1, valid: 1, limit: 2);
         Log.DatabaseError(logger, errorMessage: "e", exception: new Exception());
         Log.PropertyTestFailure(logger, exampleCount: 1, seed: "0x0");
         Log.ShrinkPassProgress(logger, passName: "P", madeProgress: false);
-        Log.DatabaseSaved(logger, testIdHash: "h");
+        Log.DatabaseSaved(logger, testId: "h");
         Assert.Equal(0, logger.LogCallCount);
     }
 }

@@ -28,8 +28,8 @@ internal static partial class Log
     internal static partial void TargetingCompleted(ILogger logger, string labels, string bestScores);
 
     [LoggerMessage(EventId = 6, Level = LogLevel.Information,
-        Message = "Replaying {BufferCount} stored example(s) from database")]
-    internal static partial void DatabaseReplaying(ILogger logger, int bufferCount);
+        Message = "Replaying the saved example: testId={TestId}")]
+    internal static partial void DatabaseReplaying(ILogger logger, string testId);
 
     [LoggerMessage(EventId = 7, Level = LogLevel.Warning,
         Message = "High assumption rejection: {Unsatisfied} unsatisfied vs {Valid} valid (limit={Limit})")]
@@ -48,8 +48,8 @@ internal static partial class Log
     internal static partial void ShrinkPassProgress(ILogger logger, string passName, bool madeProgress);
 
     [LoggerMessage(EventId = 11, Level = LogLevel.Debug,
-        Message = "Database saved: testId={TestIdHash}")]
-    internal static partial void DatabaseSaved(ILogger logger, string testIdHash);
+        Message = "Database saved: testId={TestId}")]
+    internal static partial void DatabaseSaved(ILogger logger, string testId);
 
     [LoggerMessage(EventId = 12, Level = LogLevel.Debug,
         Message = "Targeting step: label={Label} improved to score={NewScore}")]

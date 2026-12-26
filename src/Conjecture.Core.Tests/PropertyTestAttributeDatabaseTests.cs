@@ -10,10 +10,6 @@ using Xunit;
 
 namespace Conjecture.Core.Tests;
 
-/// <summary>
-/// Tests that TestCaseHelper wires ExampleDatabase and TestIdHasher into TestRunner.
-/// Drives: TestCaseHelper.ComputeTestId(MethodInfo).
-/// </summary>
 public sealed class PropertyTestAttributeDatabaseTests : IDisposable
 {
     private readonly string tempDir;
@@ -23,12 +19,11 @@ public sealed class PropertyTestAttributeDatabaseTests : IDisposable
     {
         tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         Directory.CreateDirectory(tempDir);
-        db = new(Path.Combine(tempDir, "conjecture.db"));
+        db = new(tempDir);
     }
 
     public void Dispose()
     {
-        db.Dispose();
         try
         {
             Directory.Delete(tempDir, recursive: true);
@@ -46,7 +41,7 @@ public sealed class PropertyTestAttributeDatabaseTests : IDisposable
 
         TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);
 
-        Assert.NotEmpty(db.Load(testId));
+        Assert.NotNull(db.Load(testId));
     }
 
     [Fact]
@@ -80,48 +75,11 @@ public sealed class PropertyTestAttributeDatabaseTests : IDisposable
         var testId = "db-test-clear";
 
         // Pre-save a buffer as if a previous failure occurred
-        db.Save(testId, [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
+        db.Save(testId, [IRNode.ForBoolean(false)]);
 
         // Run that now passes — stored buffer should be removed
         TestRunner.Run(settings, _ => { }, db, testId);
 
-        Assert.Empty(db.Load(testId));
-    }
-
-    [Fact]
-    public void ComputeTestId_ReturnsNonEmptyString()
-    {
-        var method = typeof(PropertyTestAttributeDatabaseTests)
-            .GetMethod(nameof(ComputeTestId_ReturnsNonEmptyString))!;
-
-        var testId = TestCaseHelper.ComputeTestId(method);
-
-        Assert.NotEmpty(testId);
-    }
-
-    [Fact]
-    public void ComputeTestId_SameMethod_SameHash()
-    {
-        var method = typeof(PropertyTestAttributeDatabaseTests)
-            .GetMethod(nameof(ComputeTestId_SameMethod_SameHash))!;
-
-        var id1 = TestCaseHelper.ComputeTestId(method);
-        var id2 = TestCaseHelper.ComputeTestId(method);
-
-        Assert.Equal(id1, id2);
-    }
-
-    [Fact]
-    public void ComputeTestId_DifferentMethods_DifferentHashes()
-    {
-        var method1 = typeof(PropertyTestAttributeDatabaseTests)
-            .GetMethod(nameof(ComputeTestId_SameMethod_SameHash))!;
-        var method2 = typeof(PropertyTestAttributeDatabaseTests)
-            .GetMethod(nameof(ComputeTestId_DifferentMethods_DifferentHashes))!;
-
-        var id1 = TestCaseHelper.ComputeTestId(method1);
-        var id2 = TestCaseHelper.ComputeTestId(method2);
-
-        Assert.NotEqual(id1, id2);
+        Assert.Null(db.Load(testId));
     }
 }

@@ -53,44 +53,6 @@ public class NUnitPropertyExecutionTests
 
     // --- Unit tests for TestCaseHelper helper methods ---
 
-    [Test]
-    public void ComputeTestId_ReturnsNonNullHash()
-    {
-        var method = typeof(NUnitPropertyExecutionTests)
-            .GetMethod(nameof(IntParameter_NoAssertion_Passes))!;
-
-        var hash = TestCaseHelper.ComputeTestId(method);
-
-        Assert.That(hash, Is.Not.Null);
-        Assert.That(hash, Is.Not.Empty);
-    }
-
-    [Test]
-    public void ComputeTestId_SameMethod_ReturnsSameHash()
-    {
-        var method = typeof(NUnitPropertyExecutionTests)
-            .GetMethod(nameof(IntParameter_NoAssertion_Passes))!;
-
-        var hash1 = TestCaseHelper.ComputeTestId(method);
-        var hash2 = TestCaseHelper.ComputeTestId(method);
-
-        Assert.That(hash1, Is.EqualTo(hash2));
-    }
-
-    [Test]
-    public void ComputeTestId_DifferentMethods_ReturnDifferentHashes()
-    {
-        var method1 = typeof(NUnitPropertyExecutionTests)
-            .GetMethod(nameof(IntParameter_NoAssertion_Passes))!;
-        var method2 = typeof(NUnitPropertyExecutionTests)
-            .GetMethod(nameof(AsyncTaskReturn_NoAssertion_Passes))!;
-
-        var hash1 = TestCaseHelper.ComputeTestId(method1);
-        var hash2 = TestCaseHelper.ComputeTestId(method2);
-
-        Assert.That(hash1, Is.Not.EqualTo(hash2));
-    }
-
     // --- Direct TestRunner tests ---
 
     [Test]

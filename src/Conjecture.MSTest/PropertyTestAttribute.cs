@@ -100,8 +100,7 @@ public sealed class PropertyTestAttribute(
         var logger = TestOutputLogger.FromWriteLine(Console.WriteLine);
         var settings = SettingsResolver.Resolve(methodInfo, Overrides, logger);
 
-        var dbPath = Path.Combine(settings.DatabasePath, "conjecture.db");
-        var testIdHash = TestCaseHelper.ComputeTestId(methodInfo);
+        var (exampleFolder, testId) = ExampleLocator.Locate(methodInfo, DeclaringFilePath, settings.DatabasePath);
 
         var explicitCount = 0;
         Exception? explicitFailure = null;
@@ -130,7 +129,7 @@ public sealed class PropertyTestAttribute(
             return [new TestResult { Outcome = UnitTestOutcome.Failed, TestFailureException = explicitFailure }];
         }
 
-        using ExampleDatabase db = new(dbPath, settings.Logger);
+        ExampleDatabase db = new(exampleFolder, settings.Logger);
         TestRunResult result;
         TestResult? inconclusive = null;
         try
@@ -152,7 +151,7 @@ public sealed class PropertyTestAttribute(
                 }
 
                 ExceptionDispatchInfo.Capture(ex).Throw();
-            }, db, testIdHash);
+            }, db, testId);
         }
         catch (TestStoppedException)
         {

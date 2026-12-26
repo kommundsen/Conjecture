@@ -10,25 +10,6 @@ namespace Conjecture.Internal;
 
 internal static class TestCaseHelper
 {
-    [RequiresUnreferencedCode("Accesses type and parameter metadata via reflection; not trim-safe.")]
-    internal static string ComputeTestId(MethodInfo method)
-    {
-        StringBuilder sb = new();
-        sb.Append(method.DeclaringType?.FullName ?? method.DeclaringType?.Name ?? "Unknown");
-        sb.Append('.');
-        sb.Append(method.Name);
-        sb.Append('(');
-        var parameters = method.GetParameters();
-        for (var i = 0; i < parameters.Length; i++)
-        {
-            if (i > 0) { sb.Append(','); }
-            sb.Append(parameters[i].ParameterType.FullName ?? parameters[i].ParameterType.Name);
-        }
-
-        sb.Append(')');
-        return TestIdHasher.Hash(sb.ToString());
-    }
-
     [RequiresUnreferencedCode("Resolves parameter strategies by Type, which may be trimmed.")]
     internal static string BuildFailureMessage(TestRunResult result, ParameterInfo[] parameters, bool withStackTrace = true)
     {

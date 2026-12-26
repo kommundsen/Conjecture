@@ -53,29 +53,30 @@ Roslyn analyzers are bundled in `Conjecture.Core` and active automatically. Diag
 
 ## The Example Database
 
-When a test fails, Conjecture stores the failing byte buffer in a local SQLite database. Next time the test runs, it replays that input first — guaranteeing the bug is caught immediately without waiting for random generation to rediscover it.
+When a test fails, Conjecture saves the example. Next time the test runs, it replays that input first — guaranteeing the bug is caught immediately without waiting for random generation to rediscover it.
 
-The database lives at `DatabasePath` (default: `.conjecture/examples/`, in the output folder when you run `dotnet test`).
+Each example is a small text file next to its test, such as `StackTests.Push_then_pop.conjecture.txt` beside `StackTests.cs`.
 
 ### Workflow
 
-1. Test fails → failing example saved to database
+1. Test fails → failing example saved in a file
 2. You fix the bug
-3. The next run replays the example, sees that it passes, and removes it
+3. The next run replays the example, sees that it passes, and deletes the file
 4. Add the input as a `[Sample]` if you want to keep testing it
 
 ### CI Considerations
 
-The example database is a local file. In CI, you can:
-- **Commit it** — CI then replays failures that are still open. [Move it to the project folder](../how-to/manage-example-database.md#configure-the-database-path) first
-- **Disable it** — `[assembly: ConjectureSettings(UseDatabase = false)]`
+You decide whether CI knows the examples:
+- **Commit the files** — CI then replays failures that are still open
+- **Ignore them** — add `*.conjecture.txt` to `.gitignore`
+- **Save none** — `[assembly: ConjectureSettings(UseDatabase = false)]`
 
 ## Assembly-Level Settings
 
 Override defaults for all tests in an assembly:
 
 ```csharp
-[assembly: ConjectureSettings(MaxExamples = 500, DatabasePath = ".test-db/")]
+[assembly: ConjectureSettings(MaxExamples = 500, UseTargeting = false)]
 ```
 
 Per-test `[PropertyTest]` attributes take precedence over assembly-level settings.

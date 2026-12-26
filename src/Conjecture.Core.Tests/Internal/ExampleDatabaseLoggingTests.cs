@@ -31,14 +31,14 @@ public sealed class ExampleDatabaseLoggingTests : IDisposable
         Directory.CreateDirectory(tempDir);
     }
 
-    private string DbPath() => Path.Combine(tempDir, "test.db");
+    private string DbPath() => tempDir;
 
     [Fact]
     public void Load_WithStoredExamples_LogsDatabaseReplaying()
     {
         CollectingLogger logger = new();
-        using ExampleDatabase db = new(DbPath(), logger);
-        db.Save("hash1", [1, 2, 3]);
+        ExampleDatabase db = new(tempDir, logger);
+        db.Save("hash1", [IRNode.ForBoolean(true)]);
 
         db.Load("hash1");
 
@@ -49,22 +49,22 @@ public sealed class ExampleDatabaseLoggingTests : IDisposable
     public void Save_WithCollectingLogger_LogsDatabaseSaved()
     {
         CollectingLogger logger = new();
-        using ExampleDatabase db = new(DbPath(), logger);
+        ExampleDatabase db = new(tempDir, logger);
 
-        db.Save("hash1", [1, 2, 3]);
+        db.Save("hash1", [IRNode.ForBoolean(true)]);
 
         Assert.Contains(logger.Entries, e => e.Level == LogLevel.Debug && e.EventId.Id == 11);
     }
 
     [Fact]
-    public void Constructor_WithCorruptDatabase_LogsDatabaseError()
+    public void Load_UnreadableFile_LogsDatabaseError()
     {
-        var dbPath = DbPath();
-        File.WriteAllText(dbPath, "not a sqlite database");
+        File.WriteAllText(Path.Combine(tempDir, "hash1.conjecture.txt"), "<<<<<<< HEAD");
         CollectingLogger logger = new();
 
-        using ExampleDatabase db = new(dbPath, logger);
+        var nodes = new ExampleDatabase(tempDir, logger).Load("hash1");
 
+        Assert.Null(nodes);
         Assert.Contains(logger.Entries, e => e.Level == LogLevel.Warning && e.EventId.Id == 8);
     }
 
@@ -72,7 +72,7 @@ public sealed class ExampleDatabaseLoggingTests : IDisposable
     public void Load_EmptyDatabase_DoesNotLogDatabaseReplaying()
     {
         CollectingLogger logger = new();
-        using ExampleDatabase db = new(DbPath(), logger);
+        ExampleDatabase db = new(tempDir, logger);
 
         db.Load("hash1");
 

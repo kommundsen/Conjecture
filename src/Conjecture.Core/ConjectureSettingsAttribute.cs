@@ -38,10 +38,10 @@ public sealed class ConjectureSettingsAttribute : Attribute
         init => overrides.UseDatabase = value;
     }
 
-    /// <summary>Path to the example database directory. Defaults to <c>.conjecture/examples/</c>.</summary>
-    public string DatabasePath
+    /// <summary>Folder for the example database. A relative path starts at the project folder of the tests. By default, <see langword="null"/>, each example is next to the source file of its test.</summary>
+    public string? DatabasePath
     {
-        get => overrides.DatabasePath ?? ".conjecture/examples/";
+        get => overrides.DatabasePath;
         init => overrides.DatabasePath = value;
     }
 

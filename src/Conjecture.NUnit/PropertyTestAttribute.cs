@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Runtime.CompilerServices;
+
 using Conjecture;
 using Conjecture.Internal;
 
@@ -13,7 +15,7 @@ namespace Conjecture;
 
 /// <summary>Marks a method as a Conjecture property-based test (NUnit).</summary>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
-public sealed class PropertyTestAttribute : global::NUnit.Framework.NUnitAttribute, ITestBuilder, IImplyFixture, IWrapTestMethod, IPropertyTest, IReproductionExport
+public sealed class PropertyTestAttribute([CallerFilePath] string sourceFile = "") : global::NUnit.Framework.NUnitAttribute, ITestBuilder, IImplyFixture, IWrapTestMethod, IPropertyTest, IReproductionExport
 {
     internal SettingsOverrides Overrides { get; } = new();
 
@@ -103,5 +105,5 @@ public sealed class PropertyTestAttribute : global::NUnit.Framework.NUnitAttribu
     }
 
     /// <inheritdoc/>
-    TestCommand ICommandWrapper.Wrap(TestCommand command) => new PropertyTestCommand(command, Overrides);
+    TestCommand ICommandWrapper.Wrap(TestCommand command) => new PropertyTestCommand(command, Overrides, sourceFile);
 }

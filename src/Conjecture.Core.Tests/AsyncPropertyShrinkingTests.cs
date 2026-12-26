@@ -17,12 +17,11 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
     {
         tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         Directory.CreateDirectory(tempDir);
-        db = new(Path.Combine(tempDir, "conjecture.db"));
+        db = new(tempDir);
     }
 
     public void Dispose()
     {
-        db.Dispose();
         try { Directory.Delete(tempDir, recursive: true); } catch (IOException) { }
     }
 
@@ -97,7 +96,7 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
 
         await TestRunner.RunAsync(settings, _ => throw new InvalidOperationException("fail"), db, testId);
 
-        Assert.NotEmpty(db.Load(testId));
+        Assert.NotNull(db.Load(testId));
     }
 
     [Fact]
@@ -109,7 +108,7 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
 
         // First run: fails and saves
         await TestRunner.RunAsync(settings, _ => throw new InvalidOperationException("fail"), db, testId);
-        Assert.NotEmpty(db.Load(testId));
+        Assert.NotNull(db.Load(testId));
 
         // Second run: replays stored buffer first
         await TestRunner.RunAsync(settings, async data =>
@@ -132,10 +131,10 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
         var settings = new ConjectureSettings { MaxExamples = 10, UseDatabase = true };
         var testId = "async-passing-clears";
 
-        db.Save(testId, [0x00, 0x00, 0x00, 0x00]);
+        db.Save(testId, [IRNode.ForBoolean(false)]);
 
         await TestRunner.RunAsync(settings, async _ => await Task.Yield(), db, testId);
 
-        Assert.Empty(db.Load(testId));
+        Assert.Null(db.Load(testId));
     }
 }

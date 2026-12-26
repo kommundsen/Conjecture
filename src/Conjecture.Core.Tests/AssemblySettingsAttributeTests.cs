@@ -52,10 +52,10 @@ public class AssemblySettingsAttributeTests
     }
 
     [Fact]
-    public void Default_DatabasePath_IsConjectureExamples()
+    public void Default_DatabasePath_IsNull()
     {
         var attr = new ConjectureSettingsAttribute();
-        Assert.Equal(".conjecture/examples/", attr.DatabasePath);
+        Assert.Null(attr.DatabasePath);
     }
 
     [Fact]

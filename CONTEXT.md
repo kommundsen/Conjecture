@@ -52,7 +52,7 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 
 ### Persistence
 
-- **Example Database** — SQLite store of failing IRs at `.conjecture/examples/`, indexed by test-id hash; replayed on next run. _Avoid:_ cache, store, repository, db, recorder.
+- **Example Database** — the smallest failing IR of each test, in a `.conjecture.txt` file next to its source file; replayed on next run, and deleted when the test passes. _Avoid:_ cache, store, repository, db, recorder.
 - **Reproduction** — exported standalone failing example (`.conjecture/repros/`). _Avoid:_ repro, reproducer, replay file, regression case, snapshot.
 
 ### Adapters

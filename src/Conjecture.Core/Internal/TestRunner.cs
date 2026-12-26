@@ -12,7 +12,7 @@ namespace Conjecture.Internal;
 
 internal static class TestRunner
 {
-    private readonly record struct DbContext(ExampleDatabase Database, string TestIdHash);
+    private readonly record struct DbContext(ExampleDatabase Database, string TestId);
 
     private readonly record struct ReplayResult(
         Status Status, IReadOnlyDictionary<string, double> Observations, Exception? Failure, bool TimedOut = false);
@@ -24,9 +24,9 @@ internal static class TestRunner
         ConjectureSettings settings,
         Action<ConjectureData> test,
         ExampleDatabase db,
-        string testIdHash)
+        string testId)
     {
-        return RunCore(settings, WrapSync(test), db, testIdHash);
+        return RunCore(settings, WrapSync(test), db, testId);
     }
 
     internal static Task<TestRunResult> Run(ConjectureSettings settings, Action<ConjectureData> test)
@@ -38,9 +38,9 @@ internal static class TestRunner
         ConjectureSettings settings,
         Func<ConjectureData, Task> test,
         ExampleDatabase db,
-        string testIdHash)
+        string testId)
     {
-        return RunCore(settings, test, db, testIdHash);
+        return RunCore(settings, test, db, testId);
     }
 
     internal static Task<TestRunResult> RunAsync(
@@ -54,16 +54,15 @@ internal static class TestRunner
         ConjectureSettings settings,
         Func<ConjectureData, Task> test,
         ExampleDatabase db,
-        string testIdHash)
+        string testId)
     {
         var useDb = settings.UseDatabase && settings.Seed is null;
 
         if (useDb)
         {
-            var stored = db.Load(testIdHash);
-            foreach (var buffer in stored)
+            var nodes = db.Load(testId);
+            if (nodes is not null)
             {
-                var nodes = DeserializeNodes(buffer);
                 Instruments.DatabaseReplaysTotal.Add(1);
                 var replay = await ReplayAsync(nodes, test, settings.Deadline);
                 if (replay.Failure is not null)
@@ -71,20 +70,16 @@ internal static class TestRunner
                     Instruments.ExamplesTotal.Add(1);
                     Instruments.FailuresTotal.Add(1);
                     var shrunk = await ShrinkAsync(nodes, replay.Failure, test, settings);
-                    db.Delete(testIdHash);
-                    db.Save(testIdHash, SerializeNodes(shrunk.Nodes));
+                    db.Save(testId, shrunk.Nodes);
                     Instruments.DatabaseSavesTotal.Add(1);
                     return Fail(shrunk, nodes, seed: null, 1);
                 }
-            }
 
-            if (stored.Count > 0)
-            {
-                db.Delete(testIdHash);
+                db.Delete(testId);
             }
         }
 
-        DbContext? dbContext = useDb ? new(db, testIdHash) : null;
+        DbContext? dbContext = useDb ? new(db, testId) : null;
         return await RunGenerationCore(settings, test, dbContext);
     }
 
@@ -203,7 +198,7 @@ internal static class TestRunner
 
                     if (dbContext is DbContext ctx)
                     {
-                        ctx.Database.Save(ctx.TestIdHash, SerializeNodes(shrunk.Nodes));
+                        ctx.Database.Save(ctx.TestId, shrunk.Nodes);
                         Instruments.DatabaseSavesTotal.Add(1);
                     }
 
@@ -302,7 +297,7 @@ internal static class TestRunner
 
                         if (dbContext is DbContext ctx)
                         {
-                            ctx.Database.Save(ctx.TestIdHash, SerializeNodes(shrunk.Nodes));
+                            ctx.Database.Save(ctx.TestId, shrunk.Nodes);
                             Instruments.DatabaseSavesTotal.Add(1);
                         }
 
@@ -493,71 +488,6 @@ internal static class TestRunner
         {
             CurrentExample.Data.Value = null;
             data.Freeze();
-        }
-    }
-
-    private static byte[] SerializeNodes(IReadOnlyList<IRNode> nodes)
-    {
-        // 4 (count) + per node: 1 (kind) + 8 (value) + 8 (min) + 8 (max) = 25 bytes; Bytes nodes add 4 + rawLen
-        var estimatedSize = 4 + nodes.Count * 25;
-        using MemoryStream ms = new(estimatedSize);
-        using BinaryWriter writer = new(ms);
-        writer.Write(nodes.Count);
-        foreach (var node in nodes)
-        {
-            writer.Write((byte)node.Kind);
-            writer.Write(node.Value);
-            writer.Write(node.Min);
-            writer.Write(node.Max);
-            if (node.Kind == IRNodeKind.Bytes)
-            {
-                var raw = node.RawBytes ?? new byte[(int)node.Value];
-                writer.Write(raw.Length);
-                writer.Write(raw);
-            }
-        }
-        return ms.ToArray();
-    }
-
-    private static List<IRNode> DeserializeNodes(byte[] buffer)
-    {
-        try
-        {
-            using MemoryStream ms = new(buffer);
-            using BinaryReader reader = new(ms);
-            var count = reader.ReadInt32();
-            List<IRNode> nodes = new(count);
-            for (var i = 0; i < count; i++)
-            {
-                var kind = (IRNodeKind)reader.ReadByte();
-                var value = reader.ReadUInt64();
-                var min = reader.ReadUInt64();
-                var max = reader.ReadUInt64();
-                byte[]? rawBytes = null;
-                var rawLen = 0;
-                if (kind == IRNodeKind.Bytes)
-                {
-                    rawLen = reader.ReadInt32();
-                    rawBytes = reader.ReadBytes(rawLen);
-                }
-
-                nodes.Add(kind switch
-                {
-                    IRNodeKind.Bytes => IRNode.ForBytes(rawLen, rawBytes),
-                    IRNodeKind.Boolean => IRNode.ForBoolean(value == 1UL),
-                    IRNodeKind.Float64 => IRNode.ForFloat64(value, min, max),
-                    IRNodeKind.Float32 => IRNode.ForFloat32(value, min, max),
-                    IRNodeKind.StringLength => IRNode.ForStringLength(value, min, max),
-                    IRNodeKind.StringChar => IRNode.ForStringChar(value, min, max),
-                    _ => IRNode.ForInteger(value, min, max),
-                });
-            }
-            return nodes;
-        }
-        catch (Exception)
-        {
-            // Corrupt or unrecognised buffer — treat as no stored example
-            return [];
         }
     }
 }

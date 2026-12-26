@@ -275,25 +275,23 @@ public sealed class NUnitAdapterE2ETests
     [Test]
     public async Task Database_FailingRun_SavesCounterexampleBuffer()
     {
-        var dbPath = Path.Combine(tempDir, "conjecture.db");
         ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var testId = "nunit-e2e-fail-saves";
 
-        using ExampleDatabase db = new(dbPath);
+        ExampleDatabase db = new(tempDir);
         await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
 
-        Assert.That(db.Load(testId), Is.Not.Empty);
+        Assert.That(db.Load(testId), Is.Not.Null);
     }
 
     [Test]
     public async Task Database_SecondRun_ReplaysStoredBuffer()
     {
-        var dbPath = Path.Combine(tempDir, "conjecture.db");
         ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var testId = "nunit-e2e-replay";
         var replayInvoked = false;
 
-        using ExampleDatabase db = new(dbPath);
+        ExampleDatabase db = new(tempDir);
         await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
 
         await TestRunner.Run(settings, data =>
@@ -308,16 +306,15 @@ public sealed class NUnitAdapterE2ETests
     [Test]
     public async Task Database_FixedProperty_RemovesStoredBuffer()
     {
-        var dbPath = Path.Combine(tempDir, "conjecture.db");
         ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var testId = "nunit-e2e-fix-clears";
 
-        using ExampleDatabase db = new(dbPath);
+        ExampleDatabase db = new(tempDir);
         await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
-        Assert.That(db.Load(testId), Is.Not.Empty);
+        Assert.That(db.Load(testId), Is.Not.Null);
 
         await TestRunner.Run(settings, _ => { }, db, testId);
-        Assert.That(db.Load(testId), Is.Empty);
+        Assert.That(db.Load(testId), Is.Null);
     }
 
     // ── Settings ─────────────────────────────────────────────────────────────────

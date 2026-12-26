@@ -51,46 +51,6 @@ public class MSTestPropertyExecutionTests
     }
 #pragma warning restore IDE0060
 
-    // --- Unit tests for PropertyTestMethodAttribute helper methods ---
-
-    [TestMethod]
-    public void ComputeTestId_ReturnsNonNullHash()
-    {
-        var method = typeof(MSTestPropertyExecutionTests)
-            .GetMethod(nameof(IntParameter_NoAssertion_Passes))!;
-
-        var hash = TestCaseHelper.ComputeTestId(method);
-
-        Assert.IsNotNull(hash);
-        Assert.AreNotEqual(string.Empty, hash);
-    }
-
-    [TestMethod]
-    public void ComputeTestId_SameMethod_ReturnsSameHash()
-    {
-        var method = typeof(MSTestPropertyExecutionTests)
-            .GetMethod(nameof(IntParameter_NoAssertion_Passes))!;
-
-        var hash1 = TestCaseHelper.ComputeTestId(method);
-        var hash2 = TestCaseHelper.ComputeTestId(method);
-
-        Assert.AreEqual(hash1, hash2);
-    }
-
-    [TestMethod]
-    public void ComputeTestId_DifferentMethods_ReturnDifferentHashes()
-    {
-        var method1 = typeof(MSTestPropertyExecutionTests)
-            .GetMethod(nameof(IntParameter_NoAssertion_Passes))!;
-        var method2 = typeof(MSTestPropertyExecutionTests)
-            .GetMethod(nameof(AsyncTaskReturn_NoAssertion_Passes))!;
-
-        var hash1 = TestCaseHelper.ComputeTestId(method1);
-        var hash2 = TestCaseHelper.ComputeTestId(method2);
-
-        Assert.AreNotEqual(hash1, hash2);
-    }
-
     // --- Direct TestRunner tests ---
 
     [TestMethod]

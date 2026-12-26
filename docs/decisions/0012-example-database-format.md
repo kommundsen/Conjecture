@@ -1,7 +1,7 @@
 # 0012. Example Database Format
 
 **Date:** 2026-03-25
-**Status:** Accepted
+**Status:** Superseded by [0068](0068-saved-examples-in-text-files.md)
 
 ## Context
 

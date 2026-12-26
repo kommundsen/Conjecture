@@ -23,12 +23,11 @@ public sealed class XunitV3ReportingTests : IDisposable
     {
         tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         Directory.CreateDirectory(tempDir);
-        db = new(Path.Combine(tempDir, "conjecture.db"));
+        db = new(tempDir);
     }
 
     public void Dispose()
     {
-        db.Dispose();
         try
         {
             Directory.Delete(tempDir, recursive: true);
@@ -92,13 +91,11 @@ public sealed class XunitV3ReportingTests : IDisposable
     public async Task Database_FailingRun_BufferSavedToDatabase()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
-        var method = typeof(XunitV3ReportingTests)
-            .GetMethod(nameof(Database_FailingRun_BufferSavedToDatabase))!;
-        var testId = TestCaseHelper.ComputeTestId(method);
+        var testId = nameof(Database_FailingRun_BufferSavedToDatabase);
 
         await TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);
 
-        Assert.NotEmpty(db.Load(testId));
+        Assert.NotNull(db.Load(testId));
     }
 
     // 4. Database replays the stored buffer on a subsequent run
@@ -106,9 +103,7 @@ public sealed class XunitV3ReportingTests : IDisposable
     public async Task Database_SecondRun_ReplaysStoredBuffer()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
-        var method = typeof(XunitV3ReportingTests)
-            .GetMethod(nameof(Database_SecondRun_ReplaysStoredBuffer))!;
-        var testId = TestCaseHelper.ComputeTestId(method);
+        var testId = nameof(Database_SecondRun_ReplaysStoredBuffer);
         var replayInvoked = false;
 
         await TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);

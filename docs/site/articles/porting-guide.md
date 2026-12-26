@@ -85,7 +85,7 @@ var personStrategy = Strategy.Compose<Person>(ctx =>
 | `deadline=timedelta(ms=200)` | `DeadlineMilliseconds = 200` | no deadline |
 | — | `Seed = 42UL` | random |
 | — | `MaxUnsatisfiedRatio = 200` | 200 |
-| — | `DatabasePath = ".conjecture/examples/"` | `.conjecture/examples/` |
+| — | `DatabasePath = "examples/"` | next to the test's source file |
 
 ### Assembly-Level Defaults
 

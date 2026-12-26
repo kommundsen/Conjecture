@@ -73,8 +73,7 @@ internal sealed class PropertyTestRunner : XunitTestRunnerBase<XunitTestRunnerCo
         var attribute = methodInfo.GetCustomAttribute<PropertyTestAttribute>()!;
         var settings = SettingsResolver.Resolve(methodInfo, attribute.Overrides, logger);
 
-        var dbPath = Path.Combine(settings.DatabasePath, "conjecture.db");
-        var testIdHash = TestCaseHelper.ComputeTestId(methodInfo);
+        var (exampleFolder, testId) = ExampleLocator.Locate(methodInfo, attribute.SourceFilePath, settings.DatabasePath);
 
         var methodParams = methodInfo.GetParameters();
 
@@ -103,7 +102,7 @@ internal sealed class PropertyTestRunner : XunitTestRunnerBase<XunitTestRunnerCo
             }
         }
 
-        using ExampleDatabase db = new(dbPath, settings.Logger);
+        ExampleDatabase db = new(exampleFolder, settings.Logger);
         var result = await TestRunner.RunAsync(settings, async data =>
         {
             var args = SharedParameterStrategyResolver.Resolve(methodParams, data);
@@ -115,7 +114,7 @@ internal sealed class PropertyTestRunner : XunitTestRunnerBase<XunitTestRunnerCo
             {
                 throw new TestStoppedException(ex);
             }
-        }, db, testIdHash);
+        }, db, testId);
 
         if (explicitCount > 0)
         {
