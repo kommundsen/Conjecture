@@ -36,6 +36,19 @@ public class SharedParameterStrategyResolverTests
 
 #pragma warning disable IDE0060
     private static void IntParamMethod(int n) { }
+    private static void Ranges(
+        [StrategyRange(-3, 3)] int number,
+        [StrategyRange(-10, 1000)] byte clamped,
+        [StrategyRange(0.5, 2.5)] long whole,
+        [StrategyRange(0.1, 0.3)] decimal money,
+        [StrategyRange(0.1, 0.3)] double real,
+        [StrategyRange(1, 2)] float single)
+    { }
+    private static void Texts([StrategyStringLength(2, 4)] string length, [StrategyRegex("^[ab]{3}$")][StrategyStringLength(9, 9)] string pattern) { }
+    private static void RangeOnString([StrategyRange(1, 2)] string s) { }
+    private static void RangeOnEnum([StrategyRange(1, 2)] DayOfWeek day) { }
+    private static void LengthOnInt([StrategyStringLength(1, 2)] int n) { }
+    private static void RegexOnInt([StrategyRegex("a")] int n) { }
     private static void BoolParamMethod(bool b) { }
     private static void StringParamMethod(string s) { }
     private static void FloatParamMethod(float f) { }
@@ -269,5 +282,53 @@ public class SharedParameterStrategyResolverTests
             () => SharedParameterStrategyResolver.Resolve(parameters, MakeData()));
 
         Assert.Contains("Strategy<", ex.Message);
+    }
+
+    // ─── Limits ──────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Resolve_StrategyRange_StaysInTheRange()
+    {
+        var parameters = ParamsOf(nameof(Ranges));
+
+        for (var i = 0; i < 200; i++)
+        {
+            var args = SharedParameterStrategyResolver.Resolve(parameters, MakeData((ulong)i));
+
+            Assert.InRange(Assert.IsType<int>(args[0]), -3, 3);
+            Assert.IsType<byte>(args[1]);
+            Assert.InRange(Assert.IsType<long>(args[2]), 1, 2);
+            Assert.InRange(Assert.IsType<decimal>(args[3]), 0.1m, 0.3m);
+            Assert.InRange(Assert.IsType<double>(args[4]), 0.1, 0.3);
+            Assert.InRange(Assert.IsType<float>(args[5]), 1f, 2f);
+        }
+    }
+
+    [Fact]
+    public void Resolve_StrategyStringLengthAndRegex_LimitTheString()
+    {
+        var parameters = ParamsOf(nameof(Texts));
+
+        for (var i = 0; i < 100; i++)
+        {
+            var args = SharedParameterStrategyResolver.Resolve(parameters, MakeData((ulong)i));
+
+            Assert.InRange(Assert.IsType<string>(args[0]).Length, 2, 4);
+            Assert.Matches("^[ab]{3}$", Assert.IsType<string>(args[1]));
+        }
+    }
+
+    [Theory]
+    [InlineData(nameof(RangeOnString), "[StrategyRange] needs a number, but parameter 's' has type 'String'.")]
+    [InlineData(nameof(RangeOnEnum), "[StrategyRange] needs a number, but parameter 'day' has type 'DayOfWeek'.")]
+    [InlineData(nameof(LengthOnInt), "[StrategyStringLength] needs a string, but parameter 'n' has type 'Int32'.")]
+    [InlineData(nameof(RegexOnInt), "[StrategyRegex] needs a string, but parameter 'n' has type 'Int32'.")]
+    public void Resolve_LimitOnOtherType_ThrowsClearError(string method, string message)
+    {
+        var parameters = ParamsOf(method);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => SharedParameterStrategyResolver.Resolve(parameters, MakeData()));
+
+        Assert.Equal(message, ex.Message);
     }
 }

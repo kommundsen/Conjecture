@@ -1,7 +1,10 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Numerics;
 using System.Reflection;
 
 namespace Conjecture.Internal;
@@ -9,6 +12,7 @@ namespace Conjecture.Internal;
 internal static class SharedParameterStrategyResolver
 {
     private static readonly Type OpenFromAttribute = typeof(FromAttribute<>).GetGenericTypeDefinition();
+    private static readonly ConcurrentDictionary<ParameterInfo, IGeneratableStrategy?> Limited = new();
     private static readonly Type OpenStrategyProvider = typeof(IStrategyProvider<>);
     private static readonly MethodInfo GenerateFromProviderOpenMethod =
         typeof(SharedParameterStrategyResolver)
@@ -23,7 +27,8 @@ internal static class SharedParameterStrategyResolver
         {
             var found = TryGenerateFromAttribute(parameters[i], data, out var value)
                 || TryGenerateFromMethod(parameters[i], data, out value);
-            args[i] = (found ? value : TypeStrategies.For(parameters[i].ParameterType).GenerateBoxed(data))!;
+            var strategy = found ? null : Limited.GetOrAdd(parameters[i], FromLimits) ?? TypeStrategies.For(parameters[i].ParameterType);
+            args[i] = (strategy is null ? value : strategy.GenerateBoxed(data))!;
         }
         return args;
     }
@@ -112,6 +117,70 @@ internal static class SharedParameterStrategyResolver
 
         value = InvokeStatic(drawMethod, method, data);
         return true;
+    }
+
+    /// <summary>
+    /// The strategy for a parameter with <c>[StrategyRange]</c>, <c>[StrategyStringLength]</c> or <c>[StrategyRegex]</c>.
+    /// <c>StrategyEmitter</c> does the same for the members of a type with <c>[GenerateStrategy]</c>.
+    /// </summary>
+    private static IGeneratableStrategy? FromLimits(ParameterInfo parameter)
+    {
+        var type = parameter.ParameterType;
+        if (parameter.GetCustomAttribute<StrategyRangeAttribute>() is { } range)
+        {
+            return FromRange(type, range.Min, range.Max) ?? throw WrongType("StrategyRange", "a number");
+        }
+
+        if (parameter.GetCustomAttribute<StrategyRegexAttribute>() is { } regex)
+        {
+            return type == typeof(string) ? Strategy.Matching(regex.Pattern) : throw WrongType("StrategyRegex", "a string");
+        }
+
+        if (parameter.GetCustomAttribute<StrategyStringLengthAttribute>() is { } length)
+        {
+            return type == typeof(string)
+                ? Strategy.Strings(length.MinLength, length.MaxLength)
+                : throw WrongType("StrategyStringLength", "a string");
+        }
+
+        return null;
+
+        InvalidOperationException WrongType(string attribute, string expected)
+        {
+            return new($"[{attribute}] needs {expected}, but parameter '{parameter.Name}' has type '{type.Name}'.");
+        }
+    }
+
+    private static IGeneratableStrategy? FromRange(Type type, double min, double max)
+    {
+        return Type.GetTypeCode(type) switch
+        {
+            _ when type.IsEnum => null,
+            TypeCode.SByte => Integers<sbyte>(),
+            TypeCode.Byte => Integers<byte>(),
+            TypeCode.Int16 => Integers<short>(),
+            TypeCode.UInt16 => Integers<ushort>(),
+            TypeCode.Int32 => Integers<int>(),
+            TypeCode.UInt32 => Integers<uint>(),
+            TypeCode.Int64 => Integers<long>(),
+            TypeCode.UInt64 => Integers<ulong>(),
+            TypeCode.Single => Strategy.Floats((float)min, (float)max),
+            TypeCode.Double => Strategy.Doubles(min, max),
+            TypeCode.Decimal => Strategy.Decimals(ToDecimal(min), ToDecimal(max)),
+            _ => null,
+        };
+
+        IGeneratableStrategy Integers<T>()
+            where T : IBinaryInteger<T>, IMinMaxValue<T>
+        {
+            return Strategy.Integers(T.CreateSaturating(Math.Ceiling(min)), T.CreateSaturating(Math.Floor(max)));
+        }
+
+        // A cast rounds to 15 digits.
+        static decimal ToDecimal(double value)
+        {
+            return decimal.Parse(value.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);
+        }
     }
 
     // Keeps the exception type, because the runner tells a rejected example from a failed one by it.

@@ -133,9 +133,9 @@ Requirements:
 
 See [How to use source generators](../how-to/use-source-generators.md) for full usage and supported types.
 
-## Strategy.For&lt;T&gt;() constraint attributes
+## Constraint attributes
 
-Applied to constructor parameters or `init` properties of `[GenerateStrategy]` types to constrain what the source generator produces. See [Reference: Strategy.For&lt;T&gt;()](generate-for.md) for the full attribute reference.
+Applied to the parameters of a `[PropertyTest]` method, or to constructor parameters and `init` properties of `[GenerateStrategy]` types, to limit the generated values. See [Reference: Strategy.For&lt;T&gt;()](generate-for.md) for the full attribute reference.
 
 | Attribute | Target | Effect |
 |---|---|---|

@@ -148,7 +148,7 @@ These work as a `[PropertyTest]` parameter, in `Strategy.For<T>()`, and as a mem
 
 A collection has 0 to 100 elements. An `int[]` or `byte[]` parameter has up to 32, and a `string[]` parameter up to 16.
 
-`[StrategyRange]`, `[StrategyStringLength]`, and `[StrategyRegex]` override the defaults for the individual parameter they are applied to.
+`[StrategyRange]`, `[StrategyStringLength]`, and `[StrategyRegex]` override the defaults for the individual parameter they are applied to. They work on `[PropertyTest]` parameters too.
 
 ## Unions
 

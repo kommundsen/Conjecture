@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Fixed
+
+- `[StrategyRange]`, `[StrategyStringLength]` and `[StrategyRegex]` work on the parameters of a `[PropertyTest]`. They were ignored there. **On a parameter of another type, such as a range on a `string`, the test now fails**
+
 ### Changed
 
 - Failing examples are saved in text files next to the test, such as `StackTests.Push_then_pop.conjecture.txt` beside `StackTests.cs`, instead of in a SQLite database under `bin/`. **Commit the files, or add `*.conjecture.txt` to your `.gitignore`.** Examples saved by earlier versions are not read
