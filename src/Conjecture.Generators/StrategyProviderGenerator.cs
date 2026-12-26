@@ -26,7 +26,7 @@ public sealed class StrategyProviderGenerator : IIncrementalGenerator
 
         // Concrete pipeline: filter out abstract types
         var concreteTypes = types
-            .Where(static symbol => !symbol.IsAbstract);
+            .Where(static symbol => !symbol.IsAbstract && !BuiltInTypes.IsUnion(symbol));
 
         IncrementalValuesProvider<(INamedTypeSymbol Symbol, ImmutableDictionary<string, string> Registry)> concreteCombined =
             concreteTypes.Combine(registry);
@@ -46,13 +46,13 @@ public sealed class StrategyProviderGenerator : IIncrementalGenerator
                 }
             }
 
-            if (hasError)
+            if (hasError || model!.HasUnsupportedMember)
             {
                 return;
             }
 
-            var source = StrategyEmitter.Emit(model!);
-            var hintName = model!.IsPartial ? model.TypeName + ".g" : model.TypeName + "StrategyProvider.g";
+            var source = StrategyEmitter.Emit(model);
+            var hintName = model.IsPartial ? model.TypeName + ".g" : model.TypeName + "StrategyProvider.g";
             ctx.AddSource(hintName, source);
         });
 
@@ -64,13 +64,13 @@ public sealed class StrategyProviderGenerator : IIncrementalGenerator
 
         var compilationProvider = context.CompilationProvider;
 
-        IncrementalValuesProvider<((INamedTypeSymbol BaseSymbol, ImmutableArray<INamedTypeSymbol> AllSymbols) Left, Compilation Right)> hierarchyCombined =
-            abstractTypes.Combine(markedSymbols).Combine(compilationProvider);
+        var hierarchyCombined = abstractTypes.Combine(markedSymbols).Combine(compilationProvider.Combine(registry));
 
         context.RegisterSourceOutput(hierarchyCombined, static (ctx, item) =>
         {
-            ((var baseSymbol, var allSymbols), var compilation) = item;
-            (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, allSymbols, compilation);
+            ((var baseSymbol, var allSymbols), (var compilation, var reg)) = item;
+            var usableSymbols = allSymbols.Where(symbol => TypeModelExtractor.CanGenerate(symbol, reg));
+            (var model, var diagnostics) = HierarchyTypeModelExtractor.Extract(baseSymbol, usableSymbols, compilation);
 
             var hasHierarchyError = false;
             foreach (var d in diagnostics)

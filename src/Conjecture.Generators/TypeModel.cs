@@ -9,7 +9,7 @@ namespace Conjecture.Generators;
 
 internal enum ConstructionMode { Constructor, ObjectInitializer, PartialConstructor }
 
-internal enum MemberGenerationKind { Primitive, Enum, NullableValue, List, GenerateStrategyReference, ExternalStrategyProvider, Unsupported, Dictionary, ImmutableArray, Set, ValueTuple, Recursive }
+internal enum MemberGenerationKind { Primitive, Enum, NullableValue, List, GenerateStrategyReference, ExternalStrategyProvider, Unsupported, BuiltIn, Dictionary, ImmutableArray, Set, ValueTuple, Recursive }
 
 internal sealed record TypeModel(
     string FullyQualifiedName,
@@ -20,7 +20,25 @@ internal sealed record TypeModel(
     ImmutableArray<MemberModel> Members,
     ConstructionMode ConstructionMode = ConstructionMode.Constructor,
     int MaxDepth = 5,
-    bool IsPartial = true);
+    bool IsPartial = true)
+{
+    /// <summary>Whether a member has no strategy, so that no code can be generated for the type.</summary>
+    internal bool HasUnsupportedMember
+    {
+        get
+        {
+            foreach (var member in Members)
+            {
+                if (member.Kind == MemberGenerationKind.Unsupported)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+}
 
 internal sealed record MemberModel(
     string Name,

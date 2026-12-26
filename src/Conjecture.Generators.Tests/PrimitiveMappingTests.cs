@@ -57,7 +57,7 @@ public sealed class PrimitiveMappingTests
     public void Record_WithDictionaryProperty_EmitsDictionaries()
     {
         var text = GetGeneratedText(
-            "using Conjecture; using System.Collections.Generic; namespace MyApp; [GenerateStrategy] public partial record Lookup(Dictionary<string, int> Map);",
+            "using Conjecture; using System.Collections.Generic; namespace MyApp; [GenerateStrategy] public partial record Lookup(IReadOnlyDictionary<string, int> Map);",
             "Lookup.g.cs");
 
         Assert.Contains("Strategy.Dictionaries(", text);

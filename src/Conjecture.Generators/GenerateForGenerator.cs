@@ -28,7 +28,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
                 "Conjecture.GenerateStrategyAttribute",
                 predicate: static (node, _) => node is TypeDeclarationSyntax,
                 transform: static (ctx, _) => (INamedTypeSymbol)ctx.TargetSymbol)
-            .Where(static symbol => !symbol.IsAbstract && !ImplementsStrategyProvider(symbol));
+            .Where(static symbol => !symbol.IsAbstract && !ImplementsStrategyProvider(symbol) && !BuiltInTypes.IsUnion(symbol));
 
         IncrementalValuesProvider<(INamedTypeSymbol Symbol, ImmutableDictionary<string, string> Registry)> combined =
             types.Combine(registry);
@@ -60,7 +60,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
                         }
                     }
 
-                    if (!hasError && model is not null)
+                    if (!hasError && model is { HasUnsupportedMember: false })
                     {
                         entries.Add((typeFqn, typeFqn + "StrategyProviderFactory"));
                         generatedModels.Add((model, typeFqn));
@@ -106,7 +106,8 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
             (var typeArg, var location, var compilation) = pair.Left;
             var registry = pair.Right;
 
-            if (typeArg is null)
+            if (typeArg is null or ITypeParameterSymbol or IErrorTypeSymbol
+                || BuiltInTypes.IsSupported(typeArg, type => SymbolHelpers.HasProvider(type, registry)))
             {
                 return;
             }
@@ -129,10 +130,7 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
                 return;
             }
 
-            if (!registry.ContainsKey(typeName) && !SymbolHelpers.HasGenerateStrategyAttribute((INamedTypeSymbol)typeArg))
-            {
-                ctx.ReportDiagnostic(Diagnostic.Create(DiagnosticDescriptors.Con312, location, typeName));
-            }
+            ctx.ReportDiagnostic(Diagnostic.Create(DiagnosticDescriptors.Con312, location, typeName));
         });
     }
 
@@ -304,7 +302,10 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
             {
                 var member = model.Members[i];
                 var stratType = StrategyEmitter.ResolveStrategyType(member);
-                var genExpr = StrategyEmitter.ResolveGenExpr(member);
+                // The other provider of the type caps how deep the type contains itself.
+                var genExpr = member.Kind == MemberGenerationKind.Recursive
+                    ? "new global::" + member.TypeFullName + "StrategyProvider().Create()"
+                    : StrategyEmitter.ResolveGenExpr(member);
                 sb.AppendLine("    private static readonly global::Conjecture.Strategy<" + stratType + "> _ov" + i + " = " + genExpr + ";");
             }
 

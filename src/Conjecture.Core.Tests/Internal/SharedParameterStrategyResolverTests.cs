@@ -43,7 +43,7 @@ public class SharedParameterStrategyResolverTests
     private static void ListIntParamMethod(List<int> xs) { }
     private static void DayOfWeekParamMethod(DayOfWeek day) { }
     private static void NullableIntParamMethod(int? x) { }
-    private static void GuidParamMethod(Guid g) { }
+    private static void TimeProviderParamMethod(TimeProvider g) { }
 
     private static void FromPositiveInts([From<PositiveIntsProvider>] int n) { }
     private static void WrongProviderType([From<StringProvider>] int n) { }
@@ -179,8 +179,8 @@ public class SharedParameterStrategyResolverTests
     public void Resolve_UnsupportedType_ThrowsNotSupportedExceptionWithTypeName()
     {
         var ex = Assert.Throws<NotSupportedException>(
-            () => SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(GuidParamMethod)), MakeData()));
-        Assert.Contains("Guid", ex.Message);
+            () => SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(TimeProviderParamMethod)), MakeData()));
+        Assert.Contains("TimeProvider", ex.Message);
     }
 
     // ─── [From<T>] resolution ─────────────────────────────────────────────────

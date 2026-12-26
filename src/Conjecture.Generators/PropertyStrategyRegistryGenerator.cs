@@ -37,11 +37,7 @@ public sealed class PropertyStrategyRegistryGenerator : IIncrementalGenerator
                     List<(string, string)> result = [];
                     foreach (var param in method.Parameters)
                     {
-                        var typeFqn = param.Type.ToDisplayString(TypeModelExtractor.TypeNameFormat);
-                        if (reg.TryGetValue(typeFqn, out var providerFqn))
-                        {
-                            result.Add((typeFqn, providerFqn));
-                        }
+                        AddProviders(param.Type, reg, result);
                     }
 
                     return result;
@@ -70,6 +66,24 @@ public sealed class PropertyStrategyRegistryGenerator : IIncrementalGenerator
             var source = EmitRegistry(unique);
             ctx.AddSource("ConjectureStrategyRegistry.g.cs", source);
         });
+    }
+
+    // Also of the types that the type is made of, such as the element type of a list.
+    private static void AddProviders(
+        ITypeSymbol type, ImmutableDictionary<string, string> registry, List<(string TypeFqn, string ProviderFqn)> result)
+    {
+        var typeFqn = type.ToDisplayString(TypeModelExtractor.TypeNameFormat);
+        if (registry.TryGetValue(typeFqn, out var providerFqn))
+        {
+            result.Add((typeFqn, providerFqn));
+        }
+        else if (type is not INamedTypeSymbol named || !BuiltInTypes.IsUnion(named))
+        {
+            foreach (var part in BuiltInTypes.GetParts(type) ?? [])
+            {
+                AddProviders(part, registry, result);
+            }
+        }
     }
 
     private static bool IsPropertyMethodCandidate(SyntaxNode node)

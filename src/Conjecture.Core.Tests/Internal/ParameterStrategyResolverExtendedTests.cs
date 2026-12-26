@@ -22,7 +22,7 @@ public class ParameterStrategyResolverExtendedTests
     private static void ListIntParamMethod(List<int> xs) { }
     private static void DayOfWeekParamMethod(DayOfWeek day) { }
     private static void NullableIntParamMethod(int? x) { }
-    private static void GuidParamMethod(Guid g) { }
+    private static void TimeProviderParamMethod(TimeProvider g) { }
 #pragma warning restore IDE0060
 
     private static ParameterInfo[] ParamsOf(string methodName) =>
@@ -104,7 +104,7 @@ public class ParameterStrategyResolverExtendedTests
     public void Resolve_UnsupportedType_ThrowsNotSupportedExceptionWithTypeName()
     {
         var ex = Assert.Throws<NotSupportedException>(
-            () => SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(GuidParamMethod)), MakeData()));
-        Assert.Contains("Guid", ex.Message);
+            () => SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(TimeProviderParamMethod)), MakeData()));
+        Assert.Contains("TimeProvider", ex.Message);
     }
 }

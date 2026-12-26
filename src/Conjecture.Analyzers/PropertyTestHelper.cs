@@ -58,14 +58,14 @@ internal static class PropertyTestHelper
             {
                 var info = model.GetSymbolInfo(attr);
                 var symbol = info.Symbol ?? info.CandidateSymbols.FirstOrDefault();
-                if (symbol?.ContainingType?.MetadataName == "FromAttribute`1")
+                if (symbol?.ContainingType?.MetadataName is "FromAttribute`1" or "FromMethodAttribute")
                 {
                     return true;
                 }
 
                 // Fallback: name-based when attribute is unresolvable
                 var name = attr.Name.ToString();
-                if (name.StartsWith("From<", System.StringComparison.Ordinal) || name == "From")
+                if (name.StartsWith("From<", System.StringComparison.Ordinal) || name is "From" or "FromMethod")
                 {
                     return true;
                 }

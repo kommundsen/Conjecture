@@ -174,12 +174,12 @@ internal static class StrategyEmitter
             // Base case: all recursive members get null, others use their strategy
             sb.Append("            global::Conjecture.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + "(");
             EmitConstructorArgs(sb, model, isBaseCase: true);
-            sb.AppendLine("),");
+            sb.AppendLine(",");
 
             // Recursive case: recursive members use ctx.Generate(inner)
             sb.Append("            inner => global::Conjecture.Strategy.Compose<" + fqn + ">(ctx => new " + fqn + "(");
             EmitConstructorArgs(sb, model, isBaseCase: false);
-            sb.AppendLine("),");
+            sb.AppendLine(",");
         }
 
         sb.AppendLine("            maxDepth: " + model.MaxDepth + ");");
@@ -264,6 +264,8 @@ internal static class StrategyEmitter
                 "global::" + member.TypeFullName,
             MemberGenerationKind.Recursive =>
                 "global::" + member.TypeFullName,
+            MemberGenerationKind.BuiltIn =>
+                member.AuxiliaryTypeName,
             _ =>
                 "/* unsupported */",
         };
@@ -284,7 +286,8 @@ internal static class StrategyEmitter
             MemberGenerationKind.Dictionary =>
                 BuildDictionaryGenExpr(member.AuxiliaryTypeName),
             MemberGenerationKind.ImmutableArray =>
-                BuildWrappedExpr(member.AuxiliaryTypeName, "Lists") + ".Select(global::System.Collections.Immutable.ImmutableArray.CreateRange)",
+                "global::Conjecture.StrategyExtensions.Select(" + BuildWrappedExpr(member.AuxiliaryTypeName, "Lists")
+                    + ", global::System.Collections.Immutable.ImmutableArray.CreateRange)",
             MemberGenerationKind.Set =>
                 BuildWrappedExpr(member.AuxiliaryTypeName, "Sets"),
             MemberGenerationKind.ValueTuple =>
@@ -297,6 +300,8 @@ internal static class StrategyEmitter
                 BuildPrimitiveExpr(member),
             MemberGenerationKind.Recursive =>
                 "inner",
+            MemberGenerationKind.BuiltIn =>
+                "global::Conjecture.Strategy.For<" + member.AuxiliaryTypeName + ">()",
             _ =>
                 $"/* unsupported type: {member.TypeFullName} */",
         };
@@ -324,7 +329,7 @@ internal static class StrategyEmitter
                 "System.SByte" => $"global::Conjecture.Strategy.Integers<sbyte>({(sbyte)min}, {(sbyte)max})",
                 "System.Double" => $"global::Conjecture.Strategy.Doubles({min.ToString("R", CultureInfo.InvariantCulture)}D, {max.ToString("R", CultureInfo.InvariantCulture)}D)",
                 "System.Single" => $"global::Conjecture.Strategy.Floats({((float)min).ToString("R", CultureInfo.InvariantCulture)}F, {((float)max).ToString("R", CultureInfo.InvariantCulture)}F)",
-                "System.Decimal" => $"global::Conjecture.Strategy.Decimals({((decimal)min).ToString("G", CultureInfo.InvariantCulture)}m, {((decimal)max).ToString("G", CultureInfo.InvariantCulture)}m)",
+                "System.Decimal" => $"global::Conjecture.Strategy.Decimals({ToDecimalText(min)}m, {ToDecimalText(max)}m)",
                 _ => string.Empty,
             };
 
@@ -350,6 +355,13 @@ internal static class StrategyEmitter
         return PrimitiveData.TryGetValue(m.TypeFullName, out var d)
             ? d.GenExpr
             : $"/* unsupported type: {m.TypeFullName} */";
+    }
+
+    // Through text, because .NET 11 converts 0.01 to the exact value of the double instead of to 0.01m.
+    private static string ToDecimalText(double value)
+    {
+        return decimal.Parse(value.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture)
+            .ToString("G", CultureInfo.InvariantCulture);
     }
 
     private static string BuildWrappedExpr(string innerFqn, string wrapper)

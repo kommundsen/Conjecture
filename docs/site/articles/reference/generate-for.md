@@ -8,14 +8,14 @@ API surface, attribute reference, primitive mapping, and diagnostic codes for `S
 **Package:** `Conjecture.Core` (bundled — no extra NuGet package)
 
 ```csharp
-// Returns the registered strategy for T.
+// Returns the default strategy for T.
 public static Strategy<T> For<T>();
 
 // Returns the registered strategy for T with property overrides applied.
 public static Strategy<T> For<T>(Action<ForConfiguration<T>> configure);
 ```
 
-`T` must be decorated with `[GenerateStrategy]`. If no provider is registered, a **CON312** error is raised at the call site.
+`T` can be any type in [Supported types](#supported-types). For another type, a **CON312** error is raised at the call site. The second overload needs `[GenerateStrategy]` on `T`.
 
 ## `ForConfiguration<T>`
 
@@ -116,14 +116,15 @@ At depth 0, nullable recursive parameters produce `null` (leaf nodes). At depth 
 
 Default depth when the attribute is absent: **5**.
 
-## Primitive type → default strategy mapping
+## Supported types
 
-| Parameter type | Generated strategy |
+These work as a `[PropertyTest]` parameter, in `Strategy.For<T>()`, and as a member of a `[GenerateStrategy]` type, without any attribute on the parameter. They also work inside each other, such as `Dictionary<string, List<(int, Guid)>>`.
+
+| Type | Default strategy |
 |---|---|
 | `bool` | `Strategy.Booleans()` |
-| `byte`, `short`, `int`, `long` | `Strategy.Integers<T>()` (full range) |
-| `uint`, `ulong`, `ushort`, `sbyte` | `Strategy.Integers<T>()` (full range) |
-| `float` | `Strategy.Floats()` |
+| Integer types, also `nint`, `Int128` and their unsigned versions | `Strategy.Integers<T>()` (full range) |
+| `Half`, `float` | `Strategy.Halves()`, `Strategy.Floats()` |
 | `double` | `Strategy.Doubles()` |
 | `decimal` | `Strategy.Decimals()` |
 | `string` | `Strategy.Strings()` (length 0–20, printable ASCII) |
@@ -134,26 +135,39 @@ Default depth when the attribute is absent: **5**.
 | `DateOnly` | `Strategy.DateOnlyValues()` |
 | `TimeOnly` | `Strategy.TimeOnlyValues()` |
 | `TimeSpan` | `Strategy.TimeSpans()` |
+| `Rune`, `Index`, `Range`, `Version` | `Strategy.Runes()`, `Strategy.Indices()`, `Strategy.Ranges()`, `Strategy.Versions()` |
+| `Uri`, `IPAddress`, `IPEndPoint`, `MailAddress` | See [Network strategies](network-strategies.md) |
 | `T?` (value type) | `inner.OrNull()` (~10% null probability) |
-| `T?` (reference type) | `inner.OrNull()` (~10% null probability) |
 | Enum `T` | `Strategy.Enums<T>()` |
-| `[GenerateStrategy]` type | `Strategy.For<T>()` (nested) |
+| `T[]`, `List<T>`, `ImmutableArray<T>`, `ImmutableList<T>`, `IEnumerable<T>`, and the other list interfaces | `Strategy.Lists(inner)` |
+| `HashSet<T>`, `ISet<T>`, `IReadOnlySet<T>` | `Strategy.Sets(inner)` |
+| `Dictionary<K, V>`, `IDictionary<K, V>`, `IReadOnlyDictionary<K, V>` | `Strategy.Dictionaries(keys, values)` |
+| Tuples such as `(int, string)` | One value for each element |
+| [Unions](#unions) | One of the case types |
+| A type with `[GenerateStrategy]`, or with a provider that has it | That provider |
+
+A collection has 0 to 100 elements. An `int[]` or `byte[]` parameter has up to 32, and a `string[]` parameter up to 16.
 
 `[StrategyRange]`, `[StrategyStringLength]`, and `[StrategyRegex]` override the defaults for the individual parameter they are applied to.
 
-## Supported collection types
+## Unions
 
-| Parameter type | Generated strategy |
-|---|---|
-| `List<T>` | `Strategy.Lists(inner)` |
-| `IReadOnlyList<T>` | `Strategy.Lists(inner)` |
-| `IList<T>` | `Strategy.Lists(inner)` |
-| `IEnumerable<T>` | `Strategy.Lists(inner)` |
-| `T[]` | `Strategy.Lists(inner).Select(l => l.ToArray())` |
-| `IReadOnlySet<T>`, `HashSet<T>` | `Strategy.Sets(inner)` |
-| `IReadOnlyDictionary<K,V>`, `Dictionary<K,V>` | `Strategy.Dictionaries(keyInner, valueInner)` |
+A C# 15 union needs no attribute, if each of its case types is a supported type:
 
-Collection size defaults to 0–100 elements. Apply `[StrategyRange]` to a `List<T>` parameter to constrain the element count.
+```csharp
+public union Expression(int, Add);
+
+[GenerateStrategy]
+public partial record Add(Expression Left, Expression Right);
+
+[PropertyTest]
+public void Simplifying_keeps_the_value(Expression expression)
+{
+    Assert.Equal(Evaluate(expression), Evaluate(Simplify(expression)));
+}
+```
+
+Each case is as likely as the others, and a failing example shrinks toward the first one. A union can contain itself, as here. It nests at most 5 deep, so at least one case must not contain the union.
 
 ## `Strategy.For<T>()` call-site diagnostics
 
@@ -163,7 +177,7 @@ These diagnostics fire at the `Strategy.For<T>()` or `[From<T>]` call site, not 
 
 **Severity:** Error
 
-`Strategy.For<T>()` cannot generate a strategy for an interface type. Apply `[GenerateStrategy]` to each concrete implementation and use `Strategy.OneOf(...)` to combine them.
+`Strategy.For<T>()` cannot generate a strategy for an interface type, other than those of collections. Apply `[GenerateStrategy]` to each concrete implementation and use `Strategy.OneOf(...)` to combine them.
 
 ```csharp
 // Error:
@@ -197,7 +211,7 @@ public partial class Dog : Animal { }
 
 **Severity:** Error
 
-`Strategy.For<T>()` was called for a type that has no `[GenerateStrategy]` attribute and therefore no registered `IStrategyProvider<T>`.
+`Strategy.For<T>()` was called for a type that isn't [supported](#supported-types), or for one that is made of such a type, such as `List<Widget>` here.
 
 ```csharp
 // Error:

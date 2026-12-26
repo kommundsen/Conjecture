@@ -75,8 +75,8 @@ internal static class ProviderRegistry
                 }
 
                 var targetType = iface.TypeArguments[0];
-                var targetFqn = targetType.ToDisplayString(TypeModelExtractor.TypeNameFormat);
-                var providerFqn = type.ToDisplayString(TypeModelExtractor.TypeNameFormat);
+                var targetFqn = targetType.ToDisplayString(SymbolHelpers.TypeNameFormat);
+                var providerFqn = type.ToDisplayString(SymbolHelpers.TypeNameFormat);
 
                 if (!builder.ContainsKey(targetFqn))
                 {

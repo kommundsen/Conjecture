@@ -31,7 +31,7 @@ public sealed class PersonStrategyProvider : IStrategyProvider<Person>
 
 ```csharp
 [PropertyTest]
-public bool People_have_names([From<PersonStrategyProvider>] Person person)
+public bool People_have_names(Person person)
 {
     return person.Name is not null;
 }
@@ -41,7 +41,7 @@ public bool People_have_names([From<PersonStrategyProvider>] Person person)
 
 - The type must be `partial` (the generator emits companion code alongside it)
 - Must have at least one accessible constructor
-- All constructor parameter types must have auto-resolvable strategies: primitives, strings, collections, enums, or other `[GenerateStrategy]` types
+- Every constructor parameter must have a [supported type](../reference/generate-for.md#supported-types)
 
 ## Nested types
 
@@ -77,15 +77,9 @@ public partial struct Point
 
 ## Supported parameter types
 
-| Category | Examples |
-|---|---|
-| Integer types | `int`, `long`, `byte`, `short`, `uint`, `ulong`, etc. |
-| Floating point | `double`, `float` |
-| Other primitives | `bool`, `string`, `char` |
-| Nullable value types | `int?`, `double?`, etc. |
-| Enums | Any `enum` type |
-| Collections | `List<T>`, `IReadOnlyList<T>` (with supported element type) |
-| Nested `[GenerateStrategy]` | Other types marked with `[GenerateStrategy]` |
+Numbers, strings, dates, `Guid`, enums, nullable types, collections, tuples, C# unions, and other types with `[GenerateStrategy]`. [Supported types](../reference/generate-for.md#supported-types) has the full list.
+
+A type can contain itself directly, such as `Node? Next`. A type that contains a collection of itself, such as `List<Node>`, isn't supported and gives CON202. Write a provider with `Strategy.Recursive` for it, see [How to generate recursive structures](generate-recursive-structures.md).
 
 ## Generator diagnostics
 
@@ -93,7 +87,7 @@ public partial struct Point
 |---|---|---|
 | CON200 | Error | No accessible constructor found |
 | CON201 | Error | Type is not `partial` |
-| CON202 | Warning | Parameter type has no resolvable strategy |
+| CON202 | Warning | Parameter type has no strategy, so none is generated for this type either |
 
 ## See also
 

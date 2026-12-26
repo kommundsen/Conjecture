@@ -13,11 +13,11 @@ namespace Conjecture.Generators;
 
 internal static class TypeModelExtractor
 {
-    internal static readonly SymbolDisplayFormat TypeNameFormat = new(
-        globalNamespaceStyle: SymbolDisplayGlobalNamespaceStyle.Omitted,
-        typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces,
-        genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
-        miscellaneousOptions: SymbolDisplayMiscellaneousOptions.ExpandNullable);
+    internal static readonly SymbolDisplayFormat TypeNameFormat = SymbolHelpers.TypeNameFormat;
+
+    /// <summary>The name of any type as generated code needs it, such as <c>global::System.Collections.Generic.List&lt;int?&gt;</c>.</summary>
+    private static readonly SymbolDisplayFormat SourceFormat = SymbolDisplayFormat.FullyQualifiedFormat
+        .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
     internal static (TypeModel? Model, ImmutableArray<Diagnostic> Diagnostics) Extract(
         INamedTypeSymbol symbol,
@@ -300,7 +300,7 @@ internal static class TypeModelExtractor
         {
             var typeName = param.Type.ToDisplayString(TypeNameFormat);
             var isNullable = param.NullableAnnotation == NullableAnnotation.Annotated;
-            (var kind, var innerFqn) = ClassifyMemberType(param.Type, providerRegistry, recursionStack);
+            (var kind, var innerFqn) = ClassifyMemberType(param.Type, containingType, providerRegistry, recursionStack);
 
             if (kind == MemberGenerationKind.Unsupported)
             {
@@ -350,7 +350,7 @@ internal static class TypeModelExtractor
 
             var typeName = prop.Type.ToDisplayString(TypeNameFormat);
             var isNullable = prop.NullableAnnotation == NullableAnnotation.Annotated;
-            (var kind, var innerFqn) = ClassifyMemberType(prop.Type, providerRegistry, recursionStack);
+            (var kind, var innerFqn) = ClassifyMemberType(prop.Type, symbol, providerRegistry, recursionStack);
 
             if (kind == MemberGenerationKind.Unsupported)
             {
@@ -645,17 +645,11 @@ internal static class TypeModelExtractor
 
     private static (MemberGenerationKind Kind, string InnerFqn) ClassifyMemberType(
         ITypeSymbol type,
+        INamedTypeSymbol containingType,
         IReadOnlyDictionary<string, string>? providerRegistry,
         ImmutableHashSet<string> recursionStack)
     {
-        if (IsPrimitive(type.SpecialType))
-        {
-            return (MemberGenerationKind.Primitive, "");
-        }
-
-        var typeFqn = type.ToDisplayString(TypeNameFormat);
-
-        if (KnownNonSpecialPrimitives.Contains(typeFqn))
+        if (IsPrimitive(type))
         {
             return (MemberGenerationKind.Primitive, "");
         }
@@ -665,94 +659,167 @@ internal static class TypeModelExtractor
             return (MemberGenerationKind.Enum, "");
         }
 
-        if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullableType)
+        if (ClassifyMadeOfPrimitives(type) is { } madeOfPrimitives)
         {
-            var innerFqn = nullableType.TypeArguments[0].ToDisplayString(TypeNameFormat);
-            return (MemberGenerationKind.NullableValue, innerFqn);
+            return madeOfPrimitives;
         }
 
-        if (type is INamedTypeSymbol { IsTupleType: true } tupleType
-            && tupleType.TypeArguments.Length is >= 2 and <= 4)
-        {
-            var parts = ImmutableArray.CreateBuilder<string>(tupleType.TypeArguments.Length);
-            foreach (var arg in tupleType.TypeArguments)
-            {
-                parts.Add(arg.ToDisplayString(TypeNameFormat));
-            }
-
-            return (MemberGenerationKind.ValueTuple, string.Join("|", parts));
-        }
-
-        if (type is INamedTypeSymbol { TypeArguments.Length: 1 } singleArgType
-            && IsInSystemCollectionsGeneric(singleArgType))
-        {
-            var innerFqn = singleArgType.TypeArguments[0].ToDisplayString(TypeNameFormat);
-            return singleArgType.Name switch
-            {
-                "List" or "IReadOnlyList" or "IList" => (MemberGenerationKind.List, innerFqn),
-                "HashSet" or "IReadOnlySet" => (MemberGenerationKind.Set, innerFqn),
-                _ => (MemberGenerationKind.Unsupported, ""),
-            };
-        }
-
-        if (type is INamedTypeSymbol { Name: "ImmutableArray", TypeArguments.Length: 1 } immArrType
-            && IsInSystemCollectionsImmutable(immArrType))
-        {
-            var innerFqn = immArrType.TypeArguments[0].ToDisplayString(TypeNameFormat);
-            return (MemberGenerationKind.ImmutableArray, innerFqn);
-        }
-
-        if (type is INamedTypeSymbol { Name: "Dictionary", TypeArguments.Length: 2 } dictType
-            && IsInSystemCollectionsGeneric(dictType))
-        {
-            var keyFqn = dictType.TypeArguments[0].ToDisplayString(TypeNameFormat);
-            var valFqn = dictType.TypeArguments[1].ToDisplayString(TypeNameFormat);
-            return (MemberGenerationKind.Dictionary, keyFqn + "|" + valFqn);
-        }
-
-        if (type is INamedTypeSymbol namedType && SymbolHelpers.HasGenerateStrategyAttribute(namedType))
-        {
-            return recursionStack.Contains(typeFqn)
-                ? (MemberGenerationKind.Recursive, "")
-                : (MemberGenerationKind.GenerateStrategyReference, "");
-        }
-
+        var typeFqn = type.ToDisplayString(TypeNameFormat);
         if (providerRegistry is not null && providerRegistry.TryGetValue(typeFqn, out var providerFqn))
         {
             return (MemberGenerationKind.ExternalStrategyProvider, providerFqn);
         }
 
-        return (MemberGenerationKind.Unsupported, "");
+        // The generated provider is internal, so code in another assembly has to look it up.
+        if (type is INamedTypeSymbol named
+            && SymbolHelpers.HasProvider(named, null)
+            && SymbolEqualityComparer.Default.Equals(named.ContainingAssembly, containingType.ContainingAssembly))
+        {
+            return recursionStack.Contains(typeFqn)
+                ? (MemberGenerationKind.Recursive, "")
+                : CanGenerate(named, providerRegistry, recursionStack)
+                    ? (MemberGenerationKind.GenerateStrategyReference, "")
+                    : (MemberGenerationKind.Unsupported, "");
+        }
+
+        return BuiltInTypes.IsSupported(type, part => HasWorkingProvider(part, containingType, providerRegistry, recursionStack))
+            && !Contains(type, recursionStack, [])
+            ? (MemberGenerationKind.BuiltIn, type.ToDisplayString(SourceFormat))
+            : (MemberGenerationKind.Unsupported, "");
     }
 
-    private static bool IsInSystemCollectionsGeneric(INamedTypeSymbol type)
+    /// <summary>Whether a provider can be generated for <paramref name="symbol"/>, so whether other generated code can use it.</summary>
+    internal static bool CanGenerate(
+        INamedTypeSymbol symbol,
+        IReadOnlyDictionary<string, string>? providerRegistry,
+        ImmutableHashSet<string>? recursionStack = null)
     {
-        return type.ContainingNamespace is
+        if (symbol.IsAbstract)
         {
-            Name: "Generic",
-            ContainingNamespace.Name: "Collections",
-            ContainingNamespace.ContainingNamespace.Name: "System",
-            ContainingNamespace.ContainingNamespace.ContainingNamespace.IsGlobalNamespace: true,
+            return true;
+        }
+
+        var (model, _) = Extract(symbol, providerRegistry, recursionStack ?? ImmutableHashSet<string>.Empty);
+        return model is not { HasUnsupportedMember: true };
+    }
+
+    private static bool HasWorkingProvider(
+        ITypeSymbol type,
+        INamedTypeSymbol containingType,
+        IReadOnlyDictionary<string, string>? providerRegistry,
+        ImmutableHashSet<string> recursionStack)
+    {
+        return SymbolHelpers.HasProvider(type, providerRegistry)
+            && (type is not INamedTypeSymbol named
+                || providerRegistry?.ContainsKey(type.ToDisplayString(TypeNameFormat)) == true
+                || recursionStack.Contains(type.ToDisplayString(TypeNameFormat))
+                || !SymbolEqualityComparer.Default.Equals(named.ContainingAssembly, containingType.ContainingAssembly)
+                || CanGenerate(named, providerRegistry, recursionStack));
+    }
+
+    /// <summary>
+    /// Whether a value of <paramref name="type"/> always contains one of <paramref name="targets"/>, so that generating it
+    /// wouldn't end. A union ends, because it can pick another case.
+    /// </summary>
+    private static bool Contains(ITypeSymbol type, ImmutableHashSet<string> targets, HashSet<string> visited)
+    {
+        var typeFqn = type.ToDisplayString(TypeNameFormat);
+        if (targets.Contains(typeFqn))
+        {
+            return true;
+        }
+
+        if (type is INamedTypeSymbol union && BuiltInTypes.IsUnion(union))
+        {
+            return false;
+        }
+
+        if (BuiltInTypes.GetParts(type) is { } parts)
+        {
+            foreach (var part in parts)
+            {
+                if (Contains(part, targets, visited))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        if (type is INamedTypeSymbol named && SymbolHelpers.HasGenerateStrategyAttribute(named) && visited.Add(typeFqn))
+        {
+            foreach (var memberType in GetMemberTypes(named))
+            {
+                if (Contains(memberType, targets, visited))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static IEnumerable<ITypeSymbol> GetMemberTypes(INamedTypeSymbol symbol)
+    {
+        if (FindBestConstructor(symbol) is { } constructor)
+        {
+            foreach (var parameter in constructor.Parameters)
+            {
+                yield return parameter.Type;
+            }
+
+            yield break;
+        }
+
+        foreach (var member in symbol.GetMembers())
+        {
+            if (member is IPropertySymbol { DeclaredAccessibility: Accessibility.Public, SetMethod.IsInitOnly: true } property)
+            {
+                yield return property.Type;
+            }
+        }
+    }
+
+    // These don't need reflection when the tests run.
+    private static (MemberGenerationKind Kind, string InnerFqn)? ClassifyMadeOfPrimitives(ITypeSymbol type)
+    {
+        if (type is not INamedTypeSymbol named || BuiltInTypes.IsUnion(named) || BuiltInTypes.GetParts(named) is not { } parts)
+        {
+            return null;
+        }
+
+        List<string> names = [];
+        foreach (var part in parts)
+        {
+            if (!IsPrimitive(part) || part.NullableAnnotation == NullableAnnotation.Annotated)
+            {
+                return null;
+            }
+
+            names.Add(part.ToDisplayString(TypeNameFormat));
+        }
+
+        return named switch
+        {
+            { IsTupleType: true } => names.Count is >= 2 and <= 4 ? (MemberGenerationKind.ValueTuple, string.Join("|", names)) : null,
+            { Name: "Nullable" } => (MemberGenerationKind.NullableValue, names[0]),
+            { Name: "List" or "IReadOnlyList" or "IList" } => (MemberGenerationKind.List, names[0]),
+            { Name: "IReadOnlySet" } => (MemberGenerationKind.Set, names[0]),
+            { Name: "ImmutableArray" } => (MemberGenerationKind.ImmutableArray, names[0]),
+            { Name: "IReadOnlyDictionary" } => (MemberGenerationKind.Dictionary, names[0] + "|" + names[1]),
+            _ => null,
         };
     }
 
-    private static bool IsInSystemCollectionsImmutable(INamedTypeSymbol type)
+    private static bool IsPrimitive(ITypeSymbol type)
     {
-        return type.ContainingNamespace is
-        {
-            Name: "Immutable",
-            ContainingNamespace.Name: "Collections",
-            ContainingNamespace.ContainingNamespace.Name: "System",
-            ContainingNamespace.ContainingNamespace.ContainingNamespace.IsGlobalNamespace: true,
-        };
-    }
-
-    private static bool IsPrimitive(SpecialType st)
-    {
-        return st is SpecialType.System_Int32 or SpecialType.System_Int64 or SpecialType.System_Byte
+        return type.SpecialType is SpecialType.System_Int32 or SpecialType.System_Int64 or SpecialType.System_Byte
             or SpecialType.System_Boolean or SpecialType.System_String
             or SpecialType.System_Double or SpecialType.System_Single or SpecialType.System_Char
             or SpecialType.System_Decimal or SpecialType.System_UInt32 or SpecialType.System_UInt64
-            or SpecialType.System_Int16 or SpecialType.System_UInt16 or SpecialType.System_SByte;
+            or SpecialType.System_Int16 or SpecialType.System_UInt16 or SpecialType.System_SByte
+            || KnownNonSpecialPrimitives.Contains(type.ToDisplayString(TypeNameFormat));
     }
 }
