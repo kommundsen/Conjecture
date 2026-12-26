@@ -7,17 +7,9 @@ namespace Conjecture;
 
 internal sealed class ArrayStrategy<T>(Strategy<T> inner, int minSize, int maxSize) : Strategy<T[]>
 {
-    private readonly ulong ulongMinSize = (ulong)minSize;
-    private readonly ulong ulongMaxSize = (ulong)maxSize;
-
     internal override T[] Generate(ConjectureData data)
     {
-        var size = (int)data.NextInteger(ulongMinSize, ulongMaxSize);
-        var array = new T[size];
-        for (var i = 0; i < size; i++)
-        {
-            array[i] = inner.Generate(data);
-        }
-        return array;
+        var size = CollectionElements.DrawSize(data, minSize, maxSize);
+        return CollectionElements.Generate(data, inner, size);
     }
 }

@@ -16,10 +16,6 @@ namespace Conjecture;
 /// </summary>
 internal sealed class StringStrategy : Strategy<string>
 {
-    private const int FirstSurrogate = 0xD800;
-    private const int LastSurrogate = 0xDFFF;
-    private const int SurrogateCount = LastSurrogate - FirstSurrogate + 1;
-
     private readonly ulong minLength;
     private readonly ulong maxLength;
 
@@ -28,15 +24,19 @@ internal sealed class StringStrategy : Strategy<string>
     private readonly ulong last;
     private readonly ulong? lastNarrow;
     private readonly Func<ulong, int> toCharacter;
+    private readonly ulong[] special;
+    private readonly ulong[] whiteSpace;
 
     internal StringStrategy(int minLength = 0, int maxLength = 20, int minCodepoint = 32, int maxCodepoint = 126)
         : this(
             minLength,
             maxLength,
-            SkipSurrogates(minCodepoint),
-            SkipSurrogates(maxCodepoint + 1) - 1,
-            minCodepoint <= char.MaxValue ? SkipSurrogates(Math.Min(maxCodepoint, char.MaxValue) + 1) - 1 : null,
-            AddSurrogates)
+            Codepoints.ToNumber(minCodepoint),
+            Codepoints.ToNumber(maxCodepoint + 1) - 1,
+            minCodepoint <= char.MaxValue ? Codepoints.ToNumber(Math.Min(maxCodepoint, char.MaxValue) + 1) - 1 : null,
+            Codepoints.FromNumber,
+            CharacterEdgeCases.Between(minCodepoint, maxCodepoint),
+            CharacterEdgeCases.WhiteSpaceBetween(minCodepoint, maxCodepoint))
     {
         if (first > last)
         {
@@ -56,11 +56,13 @@ internal sealed class StringStrategy : Strategy<string>
             0,
             (ulong)alphabet.Characters.Length - 1,
             alphabet.NarrowCount > 0 ? (ulong)alphabet.NarrowCount - 1 : null,
-            index => alphabet.Characters[(int)index])
+            index => alphabet.Characters[(int)index],
+            [],
+            [.. Enumerable.Range(0, alphabet.Characters.Length).Where(i => CharacterEdgeCases.IsWhiteSpace(alphabet.Characters[i]))])
     {
     }
 
-    private StringStrategy(int minLength, int maxLength, ulong first, ulong last, ulong? lastNarrow, Func<ulong, int> toCharacter)
+    private StringStrategy(int minLength, int maxLength, ulong first, ulong last, ulong? lastNarrow, Func<ulong, int> toCharacter, int[] special, int[] whiteSpace)
     {
         this.minLength = (ulong)minLength;
         this.maxLength = (ulong)maxLength;
@@ -68,6 +70,8 @@ internal sealed class StringStrategy : Strategy<string>
         this.last = last;
         this.lastNarrow = lastNarrow;
         this.toCharacter = toCharacter;
+        this.special = [.. special.Select(Codepoints.ToNumber)];
+        this.whiteSpace = [.. whiteSpace.Select(Codepoints.ToNumber)];
 
         if (lastNarrow is null && minLength == maxLength && minLength % 2 == 1)
         {
@@ -75,27 +79,53 @@ internal sealed class StringStrategy : Strategy<string>
         }
     }
 
+    private enum Content
+    {
+        Mixed,
+        WhiteSpace,
+        OneCharacter,
+    }
+
     internal override string Generate(ConjectureData data)
     {
-        if (lastNarrow is not { } narrow)
-        {
-            var pairs = new char[2 * (int)data.NextStringLength((minLength + 1) / 2, maxLength / 2)];
-            for (var i = 0; i < pairs.Length;)
-            {
-                i += Write(data.NextStringChar(first, last), pairs.AsSpan(i));
-            }
+        var isWide = lastNarrow is null;
+        var maxLast = lastNarrow ?? last;
+        var size = isWide ? 2UL : 1UL;
+        var minCount = (minLength + size - 1) / size;
+        var maxCount = maxLength / size;
+        var chosenCount = EdgeCases.Size(data.EdgeCaseRandom, maxCount - minCount) + minCount;
+        var chars = new char[(int)(data.NextStringLength(minCount, maxCount, chosenCount) * size)];
 
-            return new(pairs);
-        }
-
-        var chars = new char[(int)data.NextStringLength(minLength, maxLength)];
+        var content = ChooseContent(data.EdgeCaseRandom);
+        ulong? previous = null;
         for (var i = 0; i < chars.Length;)
         {
-            var hasRoomForTwo = i + 1 < chars.Length;
-            i += Write(data.NextStringChar(first, hasRoomForTwo ? last : narrow), chars.AsSpan(i));
+            var limit = i + 1 < chars.Length ? last : maxLast;
+            var chosen = ChooseCharacter(data.EdgeCaseRandom, content, previous);
+            var number = data.NextStringChar(first, limit, chosen >= first && chosen <= limit ? chosen : null);
+            i += Write(number, chars.AsSpan(i));
+            previous = number;
         }
 
         return new(chars);
+    }
+
+    private Content ChooseContent(IRandom? random)
+    {
+        return random?.Below(32) switch
+        {
+            0 when whiteSpace.Length > 0 => Content.WhiteSpace,
+            1 or 2 => Content.OneCharacter,
+            _ => Content.Mixed,
+        };
+    }
+
+    private ulong? ChooseCharacter(IRandom? random, Content content, ulong? previous)
+    {
+        return random is null ? null
+            : content == Content.WhiteSpace ? whiteSpace[random.Below(whiteSpace.Length)]
+            : previous is not null && (content == Content.OneCharacter || random.Below(16) == 0) ? previous
+            : CharacterEdgeCases.Choose(random, first, last, special);
     }
 
     private int Write(ulong number, Span<char> destination)
@@ -108,23 +138,6 @@ internal sealed class StringStrategy : Strategy<string>
 
         destination[0] = (char)character;
         return 1;
-    }
-
-    /// <summary>Numbers the codepoints without the surrogates. Below the surrogates the number is the codepoint.</summary>
-    private static ulong SkipSurrogates(int codepoint)
-    {
-        return codepoint switch
-        {
-            < FirstSurrogate => (ulong)codepoint,
-            <= LastSurrogate => FirstSurrogate,
-            _ => (ulong)(codepoint - SurrogateCount),
-        };
-    }
-
-    private static int AddSurrogates(ulong number)
-    {
-        var codepoint = (int)number;
-        return codepoint < FirstSurrogate ? codepoint : codepoint + SurrogateCount;
     }
 
     private static (int[] Characters, int NarrowCount) SplitAlphabet(string alphabet)

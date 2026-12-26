@@ -28,7 +28,8 @@ public static class DateTimeOffsetExtensions
                 var jitterTicks = ctx.Generate(Strategy.Integers<long>(
                     -TimeSpan.FromMinutes(30).Ticks,
                     TimeSpan.FromMinutes(30).Ticks));
-                return utcDate.AddTicks(jitterTicks);
+                // The first midnight there is has nothing before it.
+                return new DateTimeOffset(Math.Max(utcDate.Ticks + jitterTicks, 0), TimeSpan.Zero);
             });
         }
 
@@ -110,7 +111,11 @@ public static class DateTimeOffsetExtensions
             return Strategy.Compose<(DateTimeOffset Original, DateTimeOffset Stripped)>(ctx =>
             {
                 var dto = ctx.Generate(s);
-                var offsetMinutes = ctx.Generate(Strategy.Integers<int>(-840, 840));
+
+                // The UTC time has to be a valid date too, which limits the offsets near the first and last date.
+                var earliest = Math.Max(-840, (dto.Ticks - DateTime.MaxValue.Ticks) / TimeSpan.TicksPerMinute);
+                var latest = Math.Min(840, dto.Ticks / TimeSpan.TicksPerMinute);
+                var offsetMinutes = ctx.Generate(Strategy.Integers((int)earliest, (int)latest));
                 var offset = TimeSpan.FromMinutes(offsetMinutes);
                 DateTimeOffset original = new(dto.Ticks, offset);
                 DateTimeOffset stripped = new(dto.Ticks, TimeSpan.Zero);

@@ -323,7 +323,7 @@ public static partial class Strategy
     public static Strategy<decimal> Decimals(decimal min, decimal max)
     {
         ThrowIfWrongOrder(min, max);
-        return new DecimalStrategy(min, max);
+        return new DecimalRangeStrategy(min, max);
     }
 
     /// <summary>Returns a strategy that generates <see cref="decimal"/> values in [<paramref name="min"/>, <paramref name="max"/>] with at most <paramref name="scale"/> decimal places, such as amounts of money.</summary>

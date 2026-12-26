@@ -12,115 +12,128 @@ using Conjecture.Internal;
 namespace Conjecture;
 
 internal sealed class FloatingPointStrategy<T> : Strategy<T>
-    where T : struct, IBinaryFloatingPointIeee754<T>
+    where T : struct, IBinaryFloatingPointIeee754<T>, IMinMaxValue<T>
 {
-    // Cached once per T instantiation; avoids recomputing on every bounded generation.
-    private static readonly T MaxUlong = T.CreateSaturating(ulong.MaxValue);
-
-    private static readonly ulong[] DoubleSpecialBits =
+    private static readonly T[] Special =
     [
-        Unsafe.BitCast<double, ulong>(double.NaN),
-        Unsafe.BitCast<double, ulong>(double.PositiveInfinity),
-        Unsafe.BitCast<double, ulong>(double.NegativeInfinity),
-        Unsafe.BitCast<double, ulong>(0.0),
-        Unsafe.BitCast<double, ulong>(-0.0),
-        Unsafe.BitCast<double, ulong>(double.MaxValue),
-        Unsafe.BitCast<double, ulong>(double.MinValue),
-        Unsafe.BitCast<double, ulong>(double.Epsilon),
+        T.NaN,
+        T.PositiveInfinity,
+        T.NegativeInfinity,
+        T.Zero,
+        T.NegativeZero,
+        T.One,
+        T.NegativeOne,
+        T.MaxValue,
+        T.MinValue,
+        T.Epsilon,
+        -T.Epsilon,
+        T.CreateChecked(0.1),
     ];
 
-    private static readonly uint[] FloatSpecialBits =
-    [
-        Unsafe.BitCast<float, uint>(float.NaN),
-        Unsafe.BitCast<float, uint>(float.PositiveInfinity),
-        Unsafe.BitCast<float, uint>(float.NegativeInfinity),
-        Unsafe.BitCast<float, uint>(0f),
-        Unsafe.BitCast<float, uint>(-0f),
-        Unsafe.BitCast<float, uint>(float.MaxValue),
-        Unsafe.BitCast<float, uint>(float.MinValue),
-        Unsafe.BitCast<float, uint>(float.Epsilon),
-    ];
-
-    private static readonly ushort[] HalfSpecialBits =
-    [
-        BitConverter.HalfToUInt16Bits(Half.NaN),
-        BitConverter.HalfToUInt16Bits(Half.PositiveInfinity),
-        BitConverter.HalfToUInt16Bits(Half.NegativeInfinity),
-        BitConverter.HalfToUInt16Bits((Half)0),
-        BitConverter.HalfToUInt16Bits(-(Half)0),
-        BitConverter.HalfToUInt16Bits(Half.MaxValue),
-        BitConverter.HalfToUInt16Bits(Half.MinValue),
-        BitConverter.HalfToUInt16Bits(Half.Epsilon),
-    ];
+    private static readonly int[] Divisors = [1, 1, 2, 4, 10, 100];
 
     private readonly bool bounded;
     private readonly T min;
-    private readonly T range;
+    private readonly T max;
+    private readonly T[] edges;
 
-    internal FloatingPointStrategy() { }
+    internal FloatingPointStrategy()
+    {
+        min = T.NegativeInfinity;
+        max = T.PositiveInfinity;
+        edges = Special;
+    }
 
     internal FloatingPointStrategy(T min, T max)
     {
+        if (T.IsNaN(min) || T.IsNaN(max))
+        {
+            throw new ArgumentException("The limits must be numbers.", T.IsNaN(min) ? nameof(min) : nameof(max));
+        }
+
         if (max < min)
         {
             throw new ArgumentException($"max ({max}) must be >= min ({min}).", nameof(max));
         }
 
-
         bounded = true;
         this.min = min;
-        range = max - min;
+        this.max = max;
+        edges = [min, max, .. Special.Where(value => value >= min && value <= max)];
     }
 
     internal override T Generate(ConjectureData data)
     {
-        if (bounded)
-        {
-            if (Unsafe.SizeOf<T>() == sizeof(double))
-            {
-                var raw = data.NextFloat64(0UL, ulong.MaxValue);
-                var t = T.CreateSaturating(raw) / MaxUlong;
-                return min + range * t;
-            }
-            if (Unsafe.SizeOf<T>() == sizeof(float))
-            {
-                var raw = data.NextFloat32(0UL, uint.MaxValue);
-                var t = T.CreateSaturating(raw) / MaxUlong;
-                return min + range * t;
-            }
-            // Half (2 bytes): normalize via double to preserve precision across the small range.
-            var rawHalf = data.NextInteger(0UL, ushort.MaxValue);
-            var tHalf = T.CreateSaturating(rawHalf / (double)ushort.MaxValue);
-            return min + range * tHalf;
-        }
-
-        var bias = data.NextInteger(0UL, 63UL);
-        return DrawUnbounded(data, useSpecial: bias == 0);
+        // The bits of the value are what shrinks. They grow with the size of a positive value, and 0 stands for zero.
+        var chosen = Choose(data.EdgeCaseRandom) ?? (bounded && data.Random is { } random ? Between(random) : null);
+        var value = Draw(data, chosen);
+        return bounded ? MoveIntoLimits(value) : value;
     }
 
-    private T DrawUnbounded(ConjectureData data, bool useSpecial)
+    private T? Choose(IRandom? random)
     {
-        if (Unsafe.SizeOf<T>() == sizeof(double))
+        if (random is null)
         {
-            var bits = useSpecial
-                ? DoubleSpecialBits[(int)data.NextInteger(0UL, (ulong)(DoubleSpecialBits.Length - 1))]
-                : data.NextFloat64(0UL, ulong.MaxValue);
-            return Unsafe.BitCast<ulong, T>(bits);
+            return null;
         }
-        if (Unsafe.SizeOf<T>() == sizeof(float))
+
+        switch (random.Below(16))
         {
-            var bits = useSpecial
-                ? FloatSpecialBits[(int)data.NextInteger(0UL, (ulong)(FloatSpecialBits.Length - 1))]
-                : (uint)data.NextFloat32(0UL, uint.MaxValue);
-            return Unsafe.BitCast<uint, T>(bits);
+            case < 4:
+                return edges[random.Below(edges.Length)];
+            case < 7:
+                // A whole number or a short fraction, like people write them.
+                var number = T.CreateSaturating((ulong)EdgeCases.SmallNumber(random, uint.MaxValue)) / T.CreateChecked(Divisors[random.Below(Divisors.Length)]);
+                var signed = random.Below(2) == 0 ? number : -number;
+                return signed >= min && signed <= max ? signed : null;
+            default:
+                return null;
         }
-        if (Unsafe.SizeOf<T>() == sizeof(ushort))
+    }
+
+    private T Between(IRandom random)
+    {
+        var fraction = T.CreateChecked(random.NextUInt64() / (double)ulong.MaxValue);
+        var value = (min * (T.One - fraction)) + (max * fraction);
+
+        // A limit that is infinite leaves no even spread, so any bits will do.
+        return T.IsFinite(value) ? value : FromBits(random.NextUInt64());
+    }
+
+    private T MoveIntoLimits(T value)
+    {
+        return T.IsNaN(value) ? min : T.Clamp(value, min, max);
+    }
+
+    private static T Draw(ConjectureData data, T? chosen)
+    {
+        var bits = chosen is { } value ? ToBits(value) : (ulong?)null;
+        return FromBits(Unsafe.SizeOf<T>() switch
         {
-            var bits = useSpecial
-                ? HalfSpecialBits[(int)data.NextInteger(0UL, (ulong)(HalfSpecialBits.Length - 1))]
-                : (ushort)data.NextInteger(0UL, ushort.MaxValue);
-            return Unsafe.BitCast<ushort, T>(bits);
-        }
-        throw new NotSupportedException($"FloatingPointStrategy does not support {typeof(T).Name} (size={Unsafe.SizeOf<T>()}).");
+            sizeof(double) => data.NextFloat64(0UL, ulong.MaxValue, bits),
+            sizeof(float) => data.NextFloat32(0UL, uint.MaxValue, bits),
+            sizeof(ushort) => data.NextInteger(0UL, ushort.MaxValue, bits),
+            _ => throw new NotSupportedException($"FloatingPointStrategy does not support {typeof(T).Name} (size={Unsafe.SizeOf<T>()})."),
+        });
+    }
+
+    private static T FromBits(ulong bits)
+    {
+        return Unsafe.SizeOf<T>() switch
+        {
+            sizeof(double) => Unsafe.BitCast<ulong, T>(bits),
+            sizeof(float) => Unsafe.BitCast<uint, T>((uint)bits),
+            _ => Unsafe.BitCast<ushort, T>((ushort)bits),
+        };
+    }
+
+    private static ulong ToBits(T value)
+    {
+        return Unsafe.SizeOf<T>() switch
+        {
+            sizeof(double) => Unsafe.BitCast<T, ulong>(value),
+            sizeof(float) => Unsafe.BitCast<T, uint>(value),
+            _ => Unsafe.BitCast<T, ushort>(value),
+        };
     }
 }

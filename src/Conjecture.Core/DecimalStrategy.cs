@@ -7,25 +7,36 @@ namespace Conjecture;
 
 internal sealed class DecimalStrategy : Strategy<decimal>
 {
-    private readonly decimal? min;
-    private readonly decimal? max;
+    private const int MaxScale = 28;
 
-    internal DecimalStrategy() { }
-
-    internal DecimalStrategy(decimal rangeMin, decimal rangeMax)
-    {
-        min = rangeMin;
-        max = rangeMax;
-    }
+    private static readonly decimal[] Special =
+    [
+        0m, 1m, -1m, 0.1m, 0.01m, 0.5m, 1.5m, 2.5m, decimal.MaxValue, decimal.MinValue, new(1, 0, 0, false, MaxScale), 1.00m,
+    ];
 
     internal override decimal Generate(ConjectureData data)
     {
-        var lo = (int)(data.NextInteger(0UL, (ulong)int.MaxValue));
-        var mid = (int)(data.NextInteger(0UL, (ulong)int.MaxValue));
-        var hi = (int)(data.NextInteger(0UL, (ulong)int.MaxValue));
-        var isNegative = data.NextInteger(0UL, 1UL) == 1UL;
-        var scale = (byte)data.NextInteger(0UL, 28UL);
-        decimal value = new(lo, mid, hi, isNegative, scale);
-        return min.HasValue && max.HasValue ? Math.Clamp(value, min.Value, max.Value) : value;
+        var chosen = Choose(data.EdgeCaseRandom) is { } value ? decimal.GetBits(value) : null;
+        var lo = DrawPart(data, chosen?[0]);
+        var mid = DrawPart(data, chosen?[1]);
+        var hi = DrawPart(data, chosen?[2]);
+        var isNegative = data.NextInteger(0UL, 1UL, chosen is null ? null : (ulong)(chosen[3] < 0 ? 1 : 0)) == 1UL;
+        var scale = (byte)data.NextInteger(0UL, MaxScale, chosen is null ? null : (ulong)((chosen[3] >> 16) & 0xFF));
+        return new(lo, mid, hi, isNegative, scale);
+    }
+
+    private static int DrawPart(ConjectureData data, int? chosen)
+    {
+        return unchecked((int)data.NextInteger(0UL, uint.MaxValue, chosen is { } part ? (uint)part : null));
+    }
+
+    private static decimal? Choose(IRandom? random)
+    {
+        return random?.Below(16) switch
+        {
+            < 4 => Special[random.Below(Special.Length)],
+            < 7 => new((int)(uint)EdgeCases.SmallNumber(random, uint.MaxValue), 0, 0, random.Below(2) == 0, (byte)random.Below(5)),
+            _ => null,
+        };
     }
 }

@@ -12,4 +12,9 @@ internal sealed class TimeOnlyStrategy : TickRangeStrategy<TimeOnly>
     }
 
     protected override TimeOnly FromTicks(long ticks) => new(ticks);
+
+    protected override long? ChooseEdgeCase(IRandom random, long min, long max)
+    {
+        return TimeEdgeCases.TimeOfDay(random, min, max);
+    }
 }

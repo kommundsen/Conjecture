@@ -10,86 +10,82 @@ using Conjecture.Internal;
 
 namespace Conjecture;
 
-internal sealed class IntegerStrategy<T>(T min, T max) : Strategy<T> where T : IBinaryInteger<T>
+internal sealed class IntegerStrategy<T> : Strategy<T> where T : IBinaryInteger<T>
 {
-    // True when T is a 128-bit type: T.CreateTruncating(UInt128.MaxValue) differs from
-    // T.CreateTruncating(ulong.MaxValue) only for types wider than 64 bits.
-    private static readonly bool Is128Bit =
-        T.CreateTruncating(UInt128.MaxValue) != T.CreateTruncating(ulong.MaxValue);
+    private static readonly UInt128 Mask = UInt128.MaxValue >> (128 - (T.Zero.GetByteCount() * 8));
+
+    private readonly T min;
+    private readonly UInt128 range;
+
+    // How far the range reaches below and above zero. Both are zero when it doesn't have zero inside.
+    private readonly UInt128 below;
+    private readonly UInt128 above;
+    private readonly UInt128[] edges;
+
+    internal IntegerStrategy(T min, T max)
+    {
+        this.min = min;
+        range = ToUnsigned(max - min);
+        if (T.IsNegative(min) && T.IsPositive(max))
+        {
+            below = ToUnsigned(T.Zero - min);
+            above = ToUnsigned(max);
+        }
+
+        edges = below > 0
+            ? [0, 1, 2, NumberOf(below, negative: true), NumberOf(below - 1, negative: true), NumberOf(above, negative: false), NumberOf(above - 1, negative: false)]
+            : [0, 1, range - (range > 0 ? 1u : 0u), range];
+    }
 
     internal override T Generate(ConjectureData data)
     {
-        if (min == max)
+        if (range == 0)
         {
             return min;
         }
 
-        // Unsigned span of [min, max]. For signed full-range types the subtraction
-        // wraps in two's-complement, yielding the correct unsigned width.
-        var range = max - min;
-
-        // Use an interleaved-around-zero encoding only when zero is strictly
-        // inside [min, max] (both negative and positive values are reachable).
-        // This drives the shrinker toward 0. For all-positive or all-negative
-        // ranges, min + raw is used so raw = 0 maps to min (the shrinker target).
-        var useInterleaved = T.IsNegative(min) && T.IsPositive(max);
-
-        var raw = DrawRaw(data, range);
-
-        return useInterleaved
-            ? InterleavedDecodeAroundZero(raw)
-            : min + raw;
+        // The number is what shrinks. 0 is the simplest value: zero if it is inside the range, and the minimum otherwise.
+        var number = DrawNumber(data, EdgeCases.Number(data.EdgeCaseRandom, range, edges));
+        return below > 0 ? AroundZero(number) : min + T.CreateTruncating(number);
     }
 
-    private static T DrawRaw(ConjectureData data, T range)
+    private UInt128 DrawNumber(ConjectureData data, UInt128? chosen)
     {
-        if (Is128Bit)
+        var rangeHigh = (ulong)(range >> 64);
+        var rangeLow = (ulong)(range & ulong.MaxValue);
+        var chosenLow = chosen is { } c ? (ulong)(c & ulong.MaxValue) : (ulong?)null;
+        if (rangeHigh == 0)
         {
-            var rangeHigh = range >>> 64;
-            if (rangeHigh != T.Zero)
-            {
-                var highMask = T.CreateTruncating(ulong.MaxValue);
-                return Draw128(data, rangeHigh, range & highMask);
-            }
+            return data.NextInteger(0UL, rangeLow, chosenLow);
         }
 
-        var raw = data.NextInteger(0UL, ulong.CreateTruncating(range));
-        return T.CreateTruncating(raw);
+        var high = data.NextInteger(0UL, rangeHigh, (ulong?)(chosen >> 64));
+        var maxLow = high < rangeHigh ? ulong.MaxValue : rangeLow;
+        var low = data.NextInteger(0UL, maxLow, chosenLow <= maxLow ? chosenLow : null);
+        return new(high, low);
     }
 
-    // Draws uniformly from [0, rangeHigh * 2^64 + rangeLow] using two IR nodes.
-    private static T Draw128(ConjectureData data, T rangeHigh, T rangeLow)
+    /// <summary>Numbers the values 0, -1, 1, -2, 2, ... and goes on with the longer side when the shorter one ends.</summary>
+    private T AroundZero(UInt128 number)
     {
-        var highUl = ulong.CreateTruncating(rangeHigh);
-        var lowUl = ulong.CreateTruncating(rangeLow);
-
-        var drawnHigh = data.NextInteger(0UL, highUl);
-
-        var drawnLow = drawnHigh < highUl
-            ? data.NextInteger(0UL, ulong.MaxValue)
-            : data.NextInteger(0UL, lowUl);
-
-        return (T.CreateTruncating(drawnHigh) << 64) | T.CreateTruncating(drawnLow);
+        var shorter = UInt128.Min(below, above);
+        var isPaired = number <= shorter * 2;
+        var distance = isPaired ? (number + 1) / 2 : number - shorter;
+        var isNegative = isPaired ? UInt128.IsOddInteger(number) : below > above;
+        var value = T.CreateTruncating(distance);
+        return isNegative ? T.Zero - value : value;
     }
 
-    private T InterleavedDecodeAroundZero(T raw)
+    private UInt128 NumberOf(UInt128 distance, bool negative)
     {
-        if (raw == T.Zero)
-        {
-            return T.Zero;
-        }
+        var shorter = UInt128.Min(below, above);
+        return distance > shorter ? distance + shorter
+            : distance == 0 ? 0
+            : (distance * 2) - (negative ? 1u : 0u);
+    }
 
-        var step = (raw + T.One) >>> 1;
-        var goNegative = T.IsOddInteger(raw);
-
-        if (goNegative)
-        {
-            var candidate = T.Zero - step;
-            var stepsBelow = T.Zero - min;
-            return candidate >= min ? candidate : T.Zero + (step - stepsBelow);
-        }
-
-        var positiveCandidate = T.Zero + step;
-        return positiveCandidate <= max ? positiveCandidate : T.Zero - (step - max);
+    private static UInt128 ToUnsigned(T value)
+    {
+        return UInt128.CreateTruncating(value) & Mask;
     }
 }

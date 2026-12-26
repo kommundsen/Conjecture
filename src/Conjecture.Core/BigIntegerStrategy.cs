@@ -7,113 +7,122 @@ using Conjecture.Internal;
 
 namespace Conjecture;
 
-internal sealed class BigIntegerStrategy(BigInteger min, BigInteger max) : Strategy<BigInteger>
+internal sealed class BigIntegerStrategy : Strategy<BigInteger>
 {
-    private readonly BigInteger min = min > max
-        ? throw new ArgumentOutOfRangeException(nameof(min), "min must be less than or equal to max.")
-        : min;
-    private readonly BigInteger max = max;
+    private readonly BigInteger min;
+    private readonly BigInteger max;
+    private readonly BigInteger range;
+
+    // The range in parts of 64 bits, with the most significant part first.
+    private readonly ulong[] rangeParts;
+    private readonly BigInteger[] edges;
+
+    internal BigIntegerStrategy(BigInteger min, BigInteger max)
+    {
+        if (min > max)
+        {
+            throw new ArgumentOutOfRangeException(nameof(min), "min must be less than or equal to max.");
+        }
+
+        this.min = min;
+        this.max = max;
+        range = max - min;
+        rangeParts = Split(range, (range.GetByteCount(isUnsigned: true) + 7) / 8);
+        edges = HasZeroInside
+            ? [0, 1, 2, NumberOf(min), NumberOf(min + 1), NumberOf(max), NumberOf(max - 1)]
+            : [0, 1, range - 1, range];
+    }
+
+    private bool HasZeroInside => min.Sign < 0 && max.Sign > 0;
 
     internal override BigInteger Generate(ConjectureData data)
     {
-        if (min == max)
+        if (range.IsZero)
         {
             return min;
         }
 
-        var range = max - min;
-
-        // Use interleaved-around-zero encoding when zero is strictly inside [min, max].
-        var useInterleaved = min < BigInteger.Zero && max > BigInteger.Zero;
-
-        var raw = DrawRaw(data, range);
-
-        if (useInterleaved)
-        {
-            return InterleavedDecodeAroundZero(raw);
-        }
-
-        // For all-positive ranges, min + raw shrinks toward min (closest to zero).
-        // For all-negative ranges, max - raw shrinks toward max (closest to zero).
-        return max < BigInteger.Zero ? max - raw : min + raw;
+        // The number is what shrinks. 0 is the value closest to zero.
+        var number = DrawNumber(data, ChooseNumber(data.EdgeCaseRandom));
+        return HasZeroInside ? AroundZero(number)
+            : max.Sign < 0 ? max - number
+            : min + number;
     }
 
-    private static BigInteger DrawRaw(ConjectureData data, BigInteger range)
+    private BigInteger? ChooseNumber(IRandom? random)
     {
-        // Determine how many bytes are needed to represent range.
-        var byteLen = range.GetByteCount(isUnsigned: true);
-
-        // Number of full 8-byte (ulong) chunks needed to cover byteLen bytes.
-        var ulongCount = (byteLen + 7) / 8;
-
-        if (ulongCount == 1)
+        if (random is null || range <= ulong.MaxValue)
         {
-            var raw = data.NextInteger(0UL, (ulong)range);
-            return (BigInteger)raw;
+            return EdgeCases.Number(random, (UInt128)BigInteger.Min(range, ulong.MaxValue), [.. edges.Select(static e => (UInt128)BigInteger.Min(e, ulong.MaxValue))]);
         }
 
-        // For multi-chunk draws: build the value chunk by chunk (big-endian).
-        // The highest chunk is bounded by the high portion of range;
-        // lower chunks are bounded by ulong.MaxValue unless the high chunk
-        // exactly equals the high bound, in which case they're bounded by
-        // their respective parts of range.
-        var result = DrawMultiChunk(data, range, ulongCount);
-        return result;
+        switch (random.Below(16))
+        {
+            case < 4:
+                return edges[random.Below(edges.Length)];
+            case < 8:
+                var bits = 1 + random.Below((int)range.GetBitLength());
+                BigInteger number = new(random.NextUInt64());
+                for (var length = 64; length < bits; length += 64)
+                {
+                    number = (number << 64) | random.NextUInt64();
+                }
+
+                number >>= Math.Max(0, (int)number.GetBitLength() - bits);
+                return number <= range ? number : null;
+            default:
+                return null;
+        }
     }
 
-    private static BigInteger DrawMultiChunk(ConjectureData data, BigInteger range, int ulongCount)
+    private BigInteger DrawNumber(ConjectureData data, BigInteger? chosen)
     {
-        // We decompose range into ulongCount chunks of 64 bits each (big-endian order).
-        // chunk[0] is the most-significant chunk.
-        var rangeChunks = new ulong[ulongCount];
-        var remaining = range;
-        for (var i = ulongCount - 1; i >= 0; i--)
-        {
-            rangeChunks[i] = (ulong)(remaining & ulong.MaxValue);
-            remaining >>= 64;
-        }
-
-        // Draw each chunk, constraining based on whether higher chunks are at their max.
-        var drawnChunks = new ulong[ulongCount];
-        var atMax = true;
-        for (var i = 0; i < ulongCount; i++)
-        {
-            var chunkMax = atMax ? rangeChunks[i] : ulong.MaxValue;
-            drawnChunks[i] = data.NextInteger(0UL, chunkMax);
-            if (drawnChunks[i] < chunkMax)
-            {
-                atMax = false;
-            }
-        }
-
-        // Reassemble the BigInteger from drawn chunks (big-endian).
+        var chosenParts = chosen is { } c ? Split(c, rangeParts.Length) : null;
         var result = BigInteger.Zero;
-        for (var i = 0; i < ulongCount; i++)
+        var atMax = true;
+        for (var i = 0; i < rangeParts.Length; i++)
         {
-            result = (result << 64) | (BigInteger)drawnChunks[i];
+            // A part only has a limit while all parts before it are at theirs.
+            var partMax = atMax ? rangeParts[i] : ulong.MaxValue;
+            var part = data.NextInteger(0UL, partMax, chosenParts?[i] <= partMax ? chosenParts[i] : null);
+            atMax &= part == partMax;
+            result = (result << 64) | part;
         }
 
         return result;
     }
 
-    private BigInteger InterleavedDecodeAroundZero(BigInteger raw)
+    /// <summary>Numbers the values 0, -1, 1, -2, 2, ... and goes on with the longer side when the shorter one ends.</summary>
+    private BigInteger AroundZero(BigInteger number)
     {
-        if (raw == BigInteger.Zero)
+        var shorter = BigInteger.Min(-min, max);
+        if (number > shorter * 2)
         {
-            return BigInteger.Zero;
+            var distance = number - shorter;
+            return -min > max ? -distance : distance;
         }
 
-        var step = (raw + BigInteger.One) >> 1;
-        var goNegative = !raw.IsEven;
+        return number.IsEven ? number / 2 : -((number + 1) / 2);
+    }
 
-        if (goNegative)
+    private BigInteger NumberOf(BigInteger value)
+    {
+        var shorter = BigInteger.Min(-min, max);
+        var distance = BigInteger.Abs(value);
+        return distance > shorter ? distance + shorter
+            : value.Sign < 0 ? (distance * 2) - 1
+            : distance * 2;
+    }
+
+    private static ulong[] Split(BigInteger value, int count)
+    {
+        var parts = new ulong[Math.Max(1, count)];
+        for (var i = parts.Length - 1; i >= 0; i--)
         {
-            var candidate = BigInteger.Zero - step;
-            var stepsBelow = BigInteger.Zero - min;
-            return candidate >= min ? candidate : BigInteger.Zero + (step - stepsBelow);
+            parts[i] = (ulong)(value & ulong.MaxValue);
+            value >>= 64;
         }
 
-        var positiveCandidate = BigInteger.Zero + step;
-        return positiveCandidate <= max ? positiveCandidate : BigInteger.Zero - (step - max);
+        return parts;
     }
 }

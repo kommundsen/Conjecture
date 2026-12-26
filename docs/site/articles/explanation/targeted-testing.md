@@ -2,9 +2,9 @@
 
 ## The limits of pure random generation
 
-Random generation explores the input space uniformly. For most properties, uniform exploration is exactly what you want — bugs distributed across the input space will be found proportionally to their frequency.
+Conjecture draws about half of its values at random, and the others from [values that often break code](../reference/strategies.md#edge-cases), such as `0`, an empty list or the largest number. For most properties that is enough.
 
-But some bugs only appear at extremes. A sorting algorithm might fail only on lists with more than 10,000 elements. A compression library might fail only when a specific structural pattern appears deep in a large input. An O(n²) algorithm might look fine at 100 elements but time out at 10,000.
+But some bugs need a combination that neither gives. A sorting algorithm might fail only on lists with more than 10,000 elements. A compression library might fail only when a specific structural pattern appears deep in a large input. An O(n²) algorithm might look fine at 100 elements but time out at 10,000.
 
 Pure random generation will eventually find these bugs, but "eventually" might mean millions of examples. Targeted testing accelerates this by giving Conjecture a signal to steer toward the interesting region.
 
@@ -29,7 +29,7 @@ Critically, observations have **no effect on shrinking**. If a targeted run find
 Targeted testing is most effective when:
 
 - The property you care about has a **measurable scalar signal** that correlates with bug likelihood (list length, tree depth, number of distinct keys)
-- The bug is **rare under uniform sampling** but common in a specific region
+- The bug is **rare under random generation** but common in a specific region
 - You want to **stress-test** a system under adversarial load patterns
 
 It adds the most value for:
@@ -40,7 +40,7 @@ It adds the most value for:
 It adds little value for:
 - Properties where any random input is equally likely to fail
 - Properties with no obvious scalar signal
-- Very fast properties with high `MaxExamples` (uniform exploration is already thorough)
+- Very fast properties with high `MaxExamples` (random generation is already thorough)
 
 ## The hill-climbing tradeoff
 

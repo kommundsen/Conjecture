@@ -9,8 +9,10 @@ namespace Conjecture.Core.Tests.Strategies;
 
 file sealed class DateTimeWithNonGregorianCultureProvider : IStrategyProvider<(DateTime, CultureInfo)>
 {
+    internal static DateTime LastDateWithNextMonth => new(9999, 11, 30);
+
     public Strategy<(DateTime, CultureInfo)> Create() =>
-        Strategy.Tuples(Strategy.DateTimes(), Strategy.CulturesNonGregorian());
+        Strategy.Tuples(Strategy.DateTimes(DateTime.MinValue, LastDateWithNextMonth), Strategy.CulturesNonGregorian());
 }
 
 public class CultureCalendarStrategyTests
@@ -81,7 +83,9 @@ public class CultureCalendarStrategyTests
         // For Gregorian cultures, Calendar.AddMonths should agree with DateTime.AddMonths
         // because Gregorian months align with the DateTime epoch.
         var strategy =
-            Strategy.Tuples(Strategy.DateTimes(), Strategy.CulturesByCalendar<GregorianCalendar>());
+            Strategy.Tuples(
+                Strategy.DateTimes(DateTime.MinValue, DateTimeWithNonGregorianCultureProvider.LastDateWithNextMonth),
+                Strategy.CulturesByCalendar<GregorianCalendar>());
 
         IReadOnlyList<(DateTime Dt, CultureInfo Culture)> samples = strategy.WithSeed(42UL).Sample(50);
 
@@ -101,7 +105,7 @@ public class CultureCalendarStrategyTests
         // DateTime falls outside the calendar's supported range, or may return a value
         // different from DateTime.AddMonths (different month numbering / era).
         // Either outcome is evidence that non-Gregorian semantics differ from DateTime.
-        // DateTime.AddMonths always succeeds for valid DateTimes — that difference is the spec.
+        // DateTime.AddMonths succeeds for every date but those in the last month there is — that difference is the spec.
         var calendarEx = Record.Exception(() => pair.Culture.Calendar.AddMonths(pair.Dt, 1));
 
         if (calendarEx is not null)

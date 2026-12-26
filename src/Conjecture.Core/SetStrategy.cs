@@ -11,12 +11,10 @@ namespace Conjecture;
 internal sealed class SetStrategy<T>(Strategy<T> inner, int minSize, int maxSize) : Strategy<IReadOnlySet<T>>
 {
     private const int MaxAttemptsPerElement = 200;
-    private readonly ulong ulongMinSize = (ulong)minSize;
-    private readonly ulong ulongMaxSize = (ulong)maxSize;
 
     internal override IReadOnlySet<T> Generate(ConjectureData data)
     {
-        var size = (int)data.NextInteger(ulongMinSize, ulongMaxSize);
+        var size = CollectionElements.DrawSize(data, minSize, maxSize);
         var set = new HashSet<T>(size);
         for (var i = 0; i < size; i++)
         {
@@ -30,6 +28,11 @@ internal sealed class SetStrategy<T>(Strategy<T> inner, int minSize, int maxSize
             }
             if (attempt == MaxAttemptsPerElement)
             {
+                if (set.Count >= minSize)
+                {
+                    break;
+                }
+
                 data.MarkInvalid();
                 throw new UnsatisfiedAssumptionException("Couldn't find enough distinct values for the set.");
             }

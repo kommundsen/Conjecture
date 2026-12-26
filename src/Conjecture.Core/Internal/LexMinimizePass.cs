@@ -27,7 +27,8 @@ internal sealed class LexMinimizePass : IShrinkPass
             }
 
             // Try decrementing by 1; if rejected, try larger steps toward min.
-            for (ulong step = 1; node.Value >= node.Min + step; step *= 2)
+            // The step becomes 0 when it doubles past 64 bits.
+            for (ulong step = 1; step != 0 && step <= node.Value - node.Min; step *= 2)
             {
                 var candidate = ShrinkHelper.Replace(state.Nodes, i,
                     node.WithValue(node.Value - step));

@@ -1,6 +1,22 @@
 # Strategies reference
 
-All factory methods on the `Generate` static class, plus LINQ combinators from `StrategyExtensions`.
+All factory methods on the `Strategy` static class, plus LINQ combinators from `StrategyExtensions`.
+
+## Edge cases
+
+About half of the values come from chance alone. The others are values that often break code, so a run of 100 examples nearly always has them:
+
+| Strategy | Edge cases |
+|---|---|
+| Integers | `0`, `1`, `-1`, both limits and their neighbors, small numbers, numbers near a power of two |
+| `Doubles`, `Floats`, `Halves` | `NaN`, infinity, `0`, `-0`, the limits, whole numbers, short fractions such as `0.25` |
+| `Decimals` | `0`, `1`, both limits, short fractions |
+| Dates | Both limits, midnight, the first and last day of a month or year, 29 February, 1970-01-01, 2038-01-19 |
+| `TimeOnlyValues`, `TimeSpans` | Both limits, `0`, noon, whole hours, minutes and seconds |
+| `Strings`, `Chars`, `Runes` | Empty, only white space, one character repeated, and within the allowed characters: control characters, line breaks, combining marks, emoji |
+| Lists, arrays, sets, dictionaries | Empty, one element, the largest size. Lists and arrays also repeat elements |
+
+They stay within the limits you give, and shrink like any other value. A range of 16 or fewer steps has no edge cases, because chance covers it.
 
 ## Numeric strategies
 
