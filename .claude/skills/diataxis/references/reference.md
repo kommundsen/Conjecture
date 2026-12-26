@@ -49,8 +49,8 @@ Clinical and precise. Third person or noun phrases. "The `Seed` property pins th
 ## What belongs here
 
 - `[ConjectureSettings]` attribute — all properties, types, defaults, constraints
-- `Generate.*` strategy methods — signatures, type parameters, overloads
-- `Assume` API — methods and their behavior on filter budget exhaustion
+- `Strategy.*` factory methods — signatures, type parameters, overloads
+- `Property.Assume` — methods and their behavior on filter budget exhaustion
 - `IStateMachine<TState, TCommand>` interface — all members
 - Settings profiles — all named profiles and what they set
 - Source generator attributes — `[From<T>]`, `[IStrategyProvider<T>]`

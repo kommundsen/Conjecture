@@ -35,7 +35,7 @@ GitHub Issues is the canonical work tracking tool for all development from Phase
 
 **What does not change:**
 
-- `docs/plans/` is frozen as historical record for Phases 0–7. No new phase files will be added.
+- `docs/plans/` is frozen as historical record for Phases 0–7. No new phase files will be added. (Removed after 0.31.0. The files are at tag [`v0.31.0`](https://github.com/kommundsen/Conjecture/tree/v0.31.0/docs/plans).)
 - `docs/decisions/` ADRs are unchanged. Issues link to ADR files via relative markdown links.
 - Slash commands (`/test`, `/implement-cycle`, `/decision`, etc.) continue to be used identically during implementation.
 

@@ -65,7 +65,7 @@ Cache `discussion.id` and `discussion.number`.
 Read the thread end-to-end. Build a small **research brief** in three buckets:
 
 - **Codebase questions** — what already exists? what would the idea touch? what patterns
-  would it follow or break? (e.g. "is there a `Generate.X` for this already?",
+  would it follow or break? (e.g. "is there a `Strategy.X` for this already?",
   "where does the Strategy interface live?", "is there a similar shrinker?").
 - **Prior-art questions** — what does Hypothesis (Python), FsCheck, QuickCheck, jqwik,
   ScalaCheck, or fast-check do here? Are there papers or blog posts that name the

@@ -18,7 +18,7 @@ You are a developer. Your job is to write the minimum production code that makes
 
 You will receive:
 - `sub_issue_number` — the GitHub issue number (e.g. `429`). Fetch the body yourself; do NOT expect it to be inlined.
-- `test_class_name` — the failing test class to target (e.g. `JsonSchemaParserTests`).
+- `test_class_name` — the failing test class to target (e.g. `RegexParserTests`).
 - Optionally: `fix_implementation_findings` — a reviewer's `FIX_IMPLEMENTATION` findings from a previous iteration; address each one while keeping tests green.
 - Optionally: `previous_failure` — failure output from the previous developer attempt (on green-retry).
 

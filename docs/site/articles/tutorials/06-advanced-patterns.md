@@ -55,19 +55,19 @@ Roslyn analyzers are bundled in `Conjecture.Core` and active automatically. Diag
 
 When a test fails, Conjecture stores the failing byte buffer in a local SQLite database. Next time the test runs, it replays that input first — guaranteeing the bug is caught immediately without waiting for random generation to rediscover it.
 
-The database lives at `DatabasePath` (default: `.conjecture/examples/`).
+The database lives at `DatabasePath` (default: `.conjecture/examples/`, in the output folder when you run `dotnet test`).
 
 ### Workflow
 
 1. Test fails → failing example saved to database
 2. You fix the bug
-3. Test passes → example stays in database as a regression test
-4. Future runs replay stored examples before generating new ones
+3. The next run replays the example, sees that it passes, and removes it
+4. Add the input as a `[Sample]` if you want to keep testing it
 
 ### CI Considerations
 
 The example database is a local file. In CI, you can:
-- **Commit it** — `.conjecture/examples/` in your repo ensures CI replays known failures
+- **Commit it** — CI then replays failures that are still open. [Move it to the project folder](../how-to/manage-example-database.md#configure-the-database-path) first
 - **Disable it** — `[assembly: ConjectureSettings(UseDatabase = false)]`
 
 ## Assembly-Level Settings

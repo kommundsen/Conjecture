@@ -45,7 +45,7 @@ The practical result: a regex counterexample minimises to the shortest string us
 characters in the leftmost alternation branch at the minimum repetition count — exactly the
 minimal form a developer wants to read when diagnosing a failure.
 
-This is the reason `Gen.String().Filter(r.IsMatch)` is an inferior alternative: the filter
+This is the reason `Strategy.Strings().Where(r.IsMatch)` is an inferior alternative: the filter
 accepts or rejects strings but cannot steer the byte buffer toward the pattern, so the shrinker
 cannot reduce the matching string at all. Shrinking with a filter-only approach produces output
 that is only as minimal as the original random sample happened to be.
