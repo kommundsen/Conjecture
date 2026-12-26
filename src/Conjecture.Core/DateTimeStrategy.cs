@@ -5,21 +5,15 @@ using Conjecture.Internal;
 
 namespace Conjecture;
 
-internal sealed class DateTimeStrategy : Strategy<DateTime>
+internal sealed class DateTimeStrategy(DateTime min, DateTime max) : TickRangeStrategy<DateTime>(min.Ticks, max.Ticks)
 {
-    private readonly DateTime min;
-    private readonly DateTime max;
-
-    internal DateTimeStrategy(DateTime min, DateTime max)
+    protected override DateTime FromTicks(long ticks)
     {
-        this.min = min;
-        this.max = max;
+        return new(ticks, min.Kind);
     }
 
-    internal override DateTime Generate(ConjectureData data)
+    protected override long? ChooseEdgeCase(IRandom random, long min, long max)
     {
-        var rangeMinus1 = (ulong)(max.Ticks - min.Ticks);
-        var raw = data.NextInteger(0UL, rangeMinus1);
-        return new DateTime(min.Ticks + (long)raw, min.Kind);
+        return TimeEdgeCases.Moment(random, min, max);
     }
 }

@@ -15,15 +15,25 @@ internal sealed class ConjectureData
     private int cursor;
     private readonly List<IRNode> nodes;
     private readonly Dictionary<string, double> observations = [];
+    private readonly bool choosesEdgeCases;
     private bool frozen;
+    private int repeatCursor;
+    private int repeatEnd;
 
     internal Status Status { get; private set; } = Status.Valid;
     internal IReadOnlyList<IRNode> IRNodes => nodes;
     internal IReadOnlyDictionary<string, double> Observations => observations;
     internal bool IsReplay => replayNodes is not null;
 
+    /// <summary>Where strategies choose edge cases with. <see langword="null"/> when the values are already decided.</summary>
+    internal IRandom? EdgeCaseRandom => choosesEdgeCases && repeatCursor >= repeatEnd ? rng : null;
+
+    /// <summary>The source of all values. <see langword="null"/> in a replay.</summary>
+    internal IRandom? Random => rng;
+
     private ConjectureData(IRandom rng)
     {
+        choosesEdgeCases = rng is not BufferRandom;
         this.rng = rng;
         this.nodes = [];
     }
@@ -38,7 +48,18 @@ internal sealed class ConjectureData
     internal static ConjectureData ForRecord(IReadOnlyList<IRNode> nodes) => new(nodes);
     internal static ConjectureData FromBuffer(byte[] buffer) => new(new BufferRandom(buffer));
 
-    internal ulong NextInteger(ulong min, ulong max)
+    /// <summary>
+    /// Makes the next draws repeat the values that were drawn from <paramref name="start"/> up to <paramref name="end"/>.
+    /// It stops at the first draw that they don't fit.
+    /// </summary>
+    internal void RepeatNodes(int start, int end)
+    {
+        repeatCursor = start;
+        repeatEnd = end;
+    }
+
+    /// <summary>Draws a number. A new example uses <paramref name="chosen"/> if a strategy chose one, and a random number otherwise.</summary>
+    internal ulong NextInteger(ulong min, ulong max, ulong? chosen = null)
     {
         ThrowIfNotActive();
         if (replayNodes is not null)
@@ -52,7 +73,7 @@ internal sealed class ConjectureData
             nodes.Add(node);
             return node.Value;
         }
-        var value = PrngAdapter.NextUInt64(rng!, max - min) + min;
+        var value = DrawValue(min, max, IRNodeKind.Integer, chosen);
         nodes.Add(IRNode.ForInteger(value, min, max));
         return value;
     }
@@ -71,17 +92,17 @@ internal sealed class ConjectureData
             nodes.Add(node);
             return node.Value == 1UL;
         }
-        var value = (rng!.NextUInt64() & 1UL) == 1UL;
+        var value = DrawValue(0UL, 1UL, IRNodeKind.Boolean, null) == 1UL;
         nodes.Add(IRNode.ForBoolean(value));
         return value;
     }
 
-    internal ulong NextFloat64(ulong min, ulong max) => NextTyped(min, max, IRNodeKind.Float64);
-    internal ulong NextFloat32(ulong min, ulong max) => NextTyped(min, max, IRNodeKind.Float32);
-    internal ulong NextStringLength(ulong min, ulong max) => NextTyped(min, max, IRNodeKind.StringLength);
-    internal ulong NextStringChar(ulong min, ulong max) => NextTyped(min, max, IRNodeKind.StringChar);
+    internal ulong NextFloat64(ulong min, ulong max, ulong? chosen = null) => NextTyped(min, max, IRNodeKind.Float64, chosen);
+    internal ulong NextFloat32(ulong min, ulong max, ulong? chosen = null) => NextTyped(min, max, IRNodeKind.Float32, chosen);
+    internal ulong NextStringLength(ulong min, ulong max, ulong? chosen = null) => NextTyped(min, max, IRNodeKind.StringLength, chosen);
+    internal ulong NextStringChar(ulong min, ulong max, ulong? chosen = null) => NextTyped(min, max, IRNodeKind.StringChar, chosen);
 
-    private ulong NextTyped(ulong min, ulong max, IRNodeKind kind)
+    private ulong NextTyped(ulong min, ulong max, IRNodeKind kind, ulong? chosen)
     {
         ThrowIfNotActive();
         if (replayNodes is not null)
@@ -95,7 +116,7 @@ internal sealed class ConjectureData
             nodes.Add(node);
             return node.Value;
         }
-        var value = PrngAdapter.NextUInt64(rng!, max - min) + min;
+        var value = DrawValue(min, max, kind, chosen);
         nodes.Add(kind switch
         {
             IRNodeKind.Float64 => IRNode.ForFloat64(value, min, max),
@@ -105,6 +126,22 @@ internal sealed class ConjectureData
             _ => IRNode.ForInteger(value, min, max),
         });
         return value;
+    }
+
+    private ulong DrawValue(ulong min, ulong max, IRNodeKind kind, ulong? chosen)
+    {
+        if (repeatCursor < repeatEnd)
+        {
+            var repeated = nodes[repeatCursor++];
+            if (repeated.Kind == kind && repeated.Value >= min && repeated.Value <= max)
+            {
+                return repeated.Value;
+            }
+
+            repeatEnd = 0;
+        }
+
+        return chosen ?? (PrngAdapter.NextUInt64(rng!, max - min) + min);
     }
 
     internal byte[] NextBytes(int length)
@@ -173,6 +210,7 @@ internal sealed class ConjectureData
                 $"Cannot truncate to {length}; current node count is {nodes.Count}.");
         }
         nodes.RemoveRange(length, nodes.Count - length);
+        repeatEnd = Math.Min(repeatEnd, length);
     }
 
     internal void MarkInvalid() => Status = Status.Invalid;

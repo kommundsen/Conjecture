@@ -14,12 +14,10 @@ internal sealed class DictionaryStrategy<TKey, TValue>(
     where TKey : notnull
 {
     private const int MaxAttemptsPerElement = 200;
-    private readonly ulong ulongMinSize = (ulong)minSize;
-    private readonly ulong ulongMaxSize = (ulong)maxSize;
 
     internal override IReadOnlyDictionary<TKey, TValue> Generate(ConjectureData data)
     {
-        var size = (int)data.NextInteger(ulongMinSize, ulongMaxSize);
+        var size = CollectionElements.DrawSize(data, minSize, maxSize);
         var dict = new Dictionary<TKey, TValue>(size);
         for (var i = 0; i < size; i++)
         {
@@ -35,6 +33,11 @@ internal sealed class DictionaryStrategy<TKey, TValue>(
             }
             if (attempt == MaxAttemptsPerElement)
             {
+                if (dict.Count >= minSize)
+                {
+                    break;
+                }
+
                 data.MarkInvalid();
                 throw new UnsatisfiedAssumptionException("Couldn't find enough distinct keys for the dictionary.");
             }

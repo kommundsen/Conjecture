@@ -8,8 +8,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Added
+
+- Strategies try the values that often break code: `0`, the smallest and largest value, `NaN`, midnight, leap days, blank strings, empty lists, repeated elements and more. A bug at `0` or `int.MaxValue` was almost never found in 100 examples, and now nearly always is. **Tests that passed may now find a bug, and a seed gives other examples than before**
+
 ### Fixed
 
+- `Strategy.Integers(min, max)` with limits on both sides of zero covers the whole range. `Integers(-1, 1000)` never gave more than 500 before, and `Integers<int>()` never gave `int.MinValue`
+- `Strategy.Doubles(min, max)` no longer gives infinity when the limits are far apart
+- Shrinking a very large number, such as `ulong.MaxValue`, ends. It went on until the time limit before
+- `Strategy.Sets` and `Strategy.Dictionaries` give a smaller collection when there aren't enough distinct values for the size they picked, as long as it has `minSize` elements. They discarded the example before
+- `NearMidnight()` and `WithStrippedOffset()` no longer throw for the first and last date
 - A test that uses `Property.Maximize` or `Property.Minimize` passes again once its bug is fixed. The saved example kept failing before (#756)
 - Failure messages show the type and message of the exception that the smallest example throws. On xUnit v3 and MSTest it is also the inner exception (#757)
 - `null` from `[From<T>]`, `[FromMethod]` or a registered provider reaches the test. A value from the default strategy took its place before (#758)

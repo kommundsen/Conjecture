@@ -47,7 +47,7 @@ Conjecture generates hundreds of lists and checks both properties for each one. 
 
 ## Why generated inputs find bugs that examples miss
 
-When you write an example, you write what you *believe* should work. The edge cases that contain bugs are, by definition, the ones you haven't considered. Random generation has no assumptions to violate — it explores the input space systematically, including regions your intuition overlooked.
+When you write an example, you write what you *believe* should work. The edge cases that contain bugs are, by definition, the ones you haven't considered. Conjecture has no assumptions to violate. It mixes random values with [values that often break code](../reference/strategies.md#edge-cases), such as limits, `0`, empty collections and duplicates.
 
 This is especially powerful for:
 - **Boundary conditions** — values just above or below valid ranges

@@ -7,9 +7,11 @@ namespace Conjecture;
 
 internal sealed class CharStrategy : Strategy<char>
 {
+    // Unlike a string, a single char can be half of a surrogate pair.
+    private static readonly ulong[] Special = [.. CharacterEdgeCases.Between(0, char.MaxValue).Select(static c => (ulong)c), 0xD800, 0xDFFF];
+
     internal override char Generate(ConjectureData data)
     {
-        var raw = data.NextInteger(0UL, char.MaxValue);
-        return (char)raw;
+        return (char)data.NextInteger(0UL, char.MaxValue, CharacterEdgeCases.Choose(data.EdgeCaseRandom, 0, char.MaxValue, Special));
     }
 }

@@ -5,21 +5,16 @@ using Conjecture.Internal;
 
 namespace Conjecture;
 
-internal sealed class DateOnlyStrategy : Strategy<DateOnly>
+/// <summary>Counts in days, not ticks.</summary>
+internal sealed class DateOnlyStrategy(DateOnly min, DateOnly max) : TickRangeStrategy<DateOnly>(min.DayNumber, max.DayNumber)
 {
-    private readonly DateOnly min;
-    private readonly DateOnly max;
-
-    internal DateOnlyStrategy(DateOnly min, DateOnly max)
+    protected override DateOnly FromTicks(long ticks)
     {
-        this.min = min;
-        this.max = max;
+        return DateOnly.FromDayNumber((int)ticks);
     }
 
-    internal override DateOnly Generate(ConjectureData data)
+    protected override long? ChooseEdgeCase(IRandom random, long min, long max)
     {
-        var rangeMinus1 = (ulong)(max.DayNumber - min.DayNumber);
-        var raw = data.NextInteger(0UL, rangeMinus1);
-        return DateOnly.FromDayNumber(min.DayNumber + (int)raw);
+        return TimeEdgeCases.Day(random, min * TimeSpan.TicksPerDay, max * TimeSpan.TicksPerDay) / TimeSpan.TicksPerDay;
     }
 }
