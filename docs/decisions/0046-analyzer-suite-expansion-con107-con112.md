@@ -34,6 +34,8 @@ Before implementing the new analyzers, two structural decisions needed to be mad
 
 **ID reservation:** CON106–CON199 are reserved for core Conjecture diagnostics. CJ0XXX is reserved for suggestion-class diagnostics (style, non-functional recommendations).
 
+**Changed in 0.33.0:** the CON112 above was never built, and the ID now stands for `Property.ForAll` that isn't awaited. The CJ prefix is gone: CJ0050 is CON113, so that one prefix covers every rule. CON100 is gone, because assertions in a `void` property are the normal style and give a better message than a `bool`.
+
 **Severity overrides** use the standard `dotnet_diagnostic.CONXXX.severity = none|suggestion|warning|error` mechanism in `.editorconfig`. No custom suppression infrastructure is introduced.
 
 **Test infrastructure** for `Conjecture.Analyzers.Tests` is migrated to `Microsoft.CodeAnalysis.Testing` (see sub-issue [#166](https://github.com/kommundsen/Conjecture/issues/166)) before the new analyzers are implemented. This provides inline diagnostic markers, automatic fixup verification, and a maintained upgrade path as Roslyn evolves.

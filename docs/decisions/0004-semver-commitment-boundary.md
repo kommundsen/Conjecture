@@ -22,7 +22,7 @@ Enforcement tooling (ADRs 0002, 0003) is active throughout — even during `0.x`
 
 - Early adopters can integrate and provide feedback without the project being locked in.
 - The explicit `0.x` policy prevents complaints about breaking changes from users who didn't read the docs — it's opt-in instability.
-- Running ApiCompat in warning mode during `0.x` (rather than error mode) preserves the freedom to break while still tracking the delta.
+- During `0.x`, a breaking change needs an entry in `CompatibilitySuppressions.xml` (ADR 0003). That preserves the freedom to break while still tracking the delta.
 - `1.0.0` is a meaningful milestone with defined criteria, not an arbitrary tag.
 
 ## Alternatives Considered

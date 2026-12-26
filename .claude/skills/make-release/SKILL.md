@@ -2,7 +2,7 @@
 name: make-release
 description: >
   Run the full release preparation checklist for Conjecture: promote PublicAPI files,
-  update CHANGELOG, run tests, run benchmarks, update api-baseline DLLs, then output the
+  update CHANGELOG, run tests, run benchmarks, check breaking changes, then output the
   commit message and tag commands. Use whenever the user wants to cut a new release.
   Triggers on "make-release", "prepare release", "cut a release", or "/make-release <version>".
 ---
@@ -73,27 +73,9 @@ cd src/Conjecture.Benchmarks && dotnet run -c Release -- --filter "*" --job shor
 - Flag any benchmark generating < 100k ops/sec or allocating > 1 KB/op as worth reviewing.
 - Tell the user the results and ask whether to continue if anything looks regressed.
 
-### 6. Update api-baseline DLLs
+### 6. Check the breaking changes
 
-**Wait for explicit user approval before this step.** After presenting benchmark results in Step 5, ask:
-
-> Benchmark results summarised above. Proceed to update api-baseline DLLs?
-
-Do not continue until the user says yes (or equivalent). If the user says no or asks for changes, stop here.
-
-The Release build from step 3/4 produces updated DLLs. Copy them:
-
-```bash
-cp src/Conjecture.Core/bin/Release/net10.0/Conjecture.Core.dll         src/api-baseline/
-cp src/Conjecture.Xunit.V3/bin/Release/net10.0/Conjecture.Xunit.V3.dll src/api-baseline/
-cp src/Conjecture.NUnit/bin/Release/net10.0/Conjecture.NUnit.dll       src/api-baseline/
-cp src/Conjecture.MSTest/bin/Release/net10.0/Conjecture.MSTest.dll     src/api-baseline/
-```
-
-If a Release build hasn't been produced yet (step 3 ran Debug only), trigger one first:
-```bash
-dotnet build src/ -c Release
-```
+`dotnet pack src/ -c Release -o /tmp/packages` compares the packages with the previous release. Check that every entry in a `CompatibilitySuppressions.xml` is in `CHANGELOG.md`.
 
 ### 7. Output the release commit message
 
@@ -104,7 +86,6 @@ Prepares <version> release
 
 - Promotes PublicAPI.Unshipped → PublicAPI.Shipped across all packages
 - Updates CHANGELOG for <version>
-- Updates api-baseline DLLs to <version> build
 ```
 
 ### 8. Publish branch and open PR
@@ -135,11 +116,12 @@ git tag <version>
 git push origin <version>
 ```
 
+Once the packages are on nuget.org, open a PR that sets `PackageValidationBaselineVersion` in `src/Directory.Build.props` to <version> and deletes every `CompatibilitySuppressions.xml`.
+
 Remind the user: pushing the tag triggers the GitHub Actions `release.yml` workflow — build → test → pack → NuGet push → GitHub Release (with auto-generated release notes).
 
 ## Guidelines
 
 - Never commit or tag — committing, merging, and tagging are the user's responsibility. The skill pushes the branch and opens the PR.
 - Never skip a step even if the user says "just do the important bits".
-- If tests fail, do not proceed to benchmarks or baseline update.
-- Always wait for explicit user approval (Step 6 gate) before updating api-baseline DLLs — even if benchmarks look fine.
+- If tests fail, do not proceed to benchmarks.

@@ -15,6 +15,12 @@
     <MinVerTagPrefix>v</MinVerTagPrefix>
     <MinVerDefaultPreReleaseIdentifiers>alpha.0</MinVerDefaultPreReleaseIdentifiers>
 
+    <!-- `dotnet pack` fails on a breaking change since this release. An intended one goes in the project's
+         CompatibilitySuppressions.xml: dotnet pack -p:ApiCompatGenerateSuppressionFile=true (ADR-0003) -->
+    <PackageValidationBaselineVersion>0.31.0</PackageValidationBaselineVersion>
+    <ApiCompatEnableRuleAttributesMustMatch>true</ApiCompatEnableRuleAttributesMustMatch>
+    <ApiCompatEnableRuleCannotChangeParameterName>true</ApiCompatEnableRuleCannotChangeParameterName>
+
     <!-- NuGet packages are distributed under MIT (source is MPL-2.0; see ADR-0031) -->
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
 

@@ -4,26 +4,6 @@ Conjecture includes Roslyn analyzers bundled in `Conjecture.Core`. They activate
 
 ## Diagnostic rules
 
-### CON100: Assertion inside `[PropertyTest]` method
-
-**Severity:** Warning  
-**Target:** `void`-returning `[PropertyTest]` methods that use framework assertions.
-
-Consider returning `bool` for simpler, clearer tests. Not reported for `Conjecture.MSTest`, which only runs methods that return no value.
-
-```csharp
-// Triggers CON100:
-[PropertyTest]
-public void Bad(int value)
-{
-    Assert.True(value >= 0);  // CON100
-}
-
-// Preferred:
-[PropertyTest]
-public bool Good(int value) => value >= 0;
-```
-
 ### CON101: High-rejection `Where()` predicate
 
 **Severity:** Warning  
@@ -198,16 +178,39 @@ public bool Good(double x)
 }
 ```
 
-### CJ0050: Suggest named method
+### CON112: `Property.ForAll` is not awaited
+
+**Severity:** Error  
+**Target:** Calls to `Property.ForAll` whose task is dropped.
+
+`Property.ForAll` reports a failure through the task it returns. Without `await`, the test passes even if the property is false.
+
+```csharp
+// Triggers CON112:
+[Fact]
+public void Bad()
+{
+    Property.ForAll(Strategy.Integers<int>(), x => x > 0);  // CON112
+}
+
+// Fix:
+[Fact]
+public async Task Good()
+{
+    await Property.ForAll(Strategy.Integers<int>(), x => x > 0);
+}
+```
+
+### CON113: Suggest named method
 
 **Severity:** Info  
 **Target:** `.Where()` predicates that match a named method: `.Positive()`, `.Negative()`, `.NonZero()`, `.NonEmpty()`.
 
-A code fix is available.
+A code fix is available. This rule was called CJ0050 before 0.33.0.
 
 ```csharp
-// Triggers CJ0050:
-var pos = Strategy.Integers<int>().Where(x => x > 0);  // CJ0050
+// Triggers CON113:
+var pos = Strategy.Integers<int>().Where(x => x > 0);  // CON113
 
 // Fix: use the named method
 var pos = Strategy.Integers<int>().Positive();
@@ -255,15 +258,14 @@ These fire when `[GenerateStrategy]` is applied to an abstract class (hierarchy 
 Per-location:
 
 ```csharp
-#pragma warning disable CON100
-[PropertyTest]
-public void Intentionally_using_assertions(int value) { /* ... */ }
-#pragma warning restore CON100
+#pragma warning disable CON101
+var primes = Strategy.Integers(0, 1_000_000).Where(IsPrime);
+#pragma warning restore CON101
 ```
 
 Project-wide via `.editorconfig`:
 
 ```ini
 [*.cs]
-dotnet_diagnostic.CON100.severity = none
+dotnet_diagnostic.CON101.severity = none
 ```

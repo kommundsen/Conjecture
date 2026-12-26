@@ -38,7 +38,6 @@ Roslyn analyzers are bundled in `Conjecture.Core` and active automatically. Diag
 
 | ID | Description |
 |---|---|
-| CON100 | Assertion inside `void` `[PropertyTest]` — consider returning `bool` |
 | CON101 | `Where()` predicate likely rejects most values |
 | CON102 | Sync-over-async (`.Result`, `.GetAwaiter().GetResult()`) inside `[PropertyTest]` |
 | CON103 | Strategy bounds are inverted (`min > max`) |
@@ -49,7 +48,8 @@ Roslyn analyzers are bundled in `Conjecture.Core` and active automatically. Diag
 | CON109 | No strategy found for `[PropertyTest]` parameter type |
 | CON110 | Async `[PropertyTest]` method contains no `await` |
 | CON111 | `Property.Maximize`/`Minimize` outside `[PropertyTest]` method |
-| CJ0050 | Suggest named method (`.Positive()`, `.NonEmpty()`) instead of `.Where()` |
+| CON112 | `Property.ForAll` is not awaited |
+| CON113 | Suggest named method (`.Positive()`, `.NonEmpty()`) instead of `.Where()` |
 
 ## The Example Database
 

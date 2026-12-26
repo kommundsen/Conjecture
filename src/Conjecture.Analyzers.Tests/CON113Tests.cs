@@ -7,9 +7,9 @@ using Microsoft.CodeAnalysis.Testing;
 
 namespace Conjecture.Analyzers.Tests;
 
-public sealed class CJ0050Tests
+public sealed class CON113Tests
 {
-    // Types defined at file scope — CJ0050Analyzer checks type.Name == "Strategy", not namespace.
+    // Types defined at file scope — CON113Analyzer checks type.Name == "Strategy", not namespace.
     // Using a namespace + trailing `using` would cause CS1529 under the new test framework.
     private const string Preamble = """
         using System;
@@ -25,70 +25,70 @@ public sealed class CJ0050Tests
         }
         """;
 
-    // --- .Where(x => x > 0) on Strategy<int> → CJ0050 ---
+    // --- .Where(x => x > 0) on Strategy<int> → CON113 ---
 
     [Fact]
-    public async Task WhereXGreaterThan0_OnStrategyInt_EmitsCJ0050()
+    public async Task WhereXGreaterThan0_OnStrategyInt_EmitsCON113()
     {
         await VerifyAnalyzerAsync(Preamble + """
             class Tests {
-                void Foo() { Strategy<int> s = {|CJ0050:StrategyFactory.Integers().Where(x => x > 0)|}; }
+                void Foo() { Strategy<int> s = {|CON113:StrategyFactory.Integers().Where(x => x > 0)|}; }
             }
             """);
     }
 
-    // --- .Where(x => x < 0) on Strategy<int> → CJ0050 ---
+    // --- .Where(x => x < 0) on Strategy<int> → CON113 ---
 
     [Fact]
-    public async Task WhereXLessThan0_OnStrategyInt_EmitsCJ0050()
+    public async Task WhereXLessThan0_OnStrategyInt_EmitsCON113()
     {
         await VerifyAnalyzerAsync(Preamble + """
             class Tests {
-                void Foo() { Strategy<int> s = {|CJ0050:StrategyFactory.Integers().Where(x => x < 0)|}; }
+                void Foo() { Strategy<int> s = {|CON113:StrategyFactory.Integers().Where(x => x < 0)|}; }
             }
             """);
     }
 
-    // --- .Where(x => x != 0) on Strategy<int> → CJ0050 ---
+    // --- .Where(x => x != 0) on Strategy<int> → CON113 ---
 
     [Fact]
-    public async Task WhereXNotEqualTo0_OnStrategyInt_EmitsCJ0050()
+    public async Task WhereXNotEqualTo0_OnStrategyInt_EmitsCON113()
     {
         await VerifyAnalyzerAsync(Preamble + """
             class Tests {
-                void Foo() { Strategy<int> s = {|CJ0050:StrategyFactory.Integers().Where(x => x != 0)|}; }
+                void Foo() { Strategy<int> s = {|CON113:StrategyFactory.Integers().Where(x => x != 0)|}; }
             }
             """);
     }
 
-    // --- .Where(x => x.Length > 0) on Strategy<string> → CJ0050 ---
+    // --- .Where(x => x.Length > 0) on Strategy<string> → CON113 ---
 
     [Fact]
-    public async Task WhereXLengthGreaterThan0_OnStrategyString_EmitsCJ0050()
+    public async Task WhereXLengthGreaterThan0_OnStrategyString_EmitsCON113()
     {
         await VerifyAnalyzerAsync(Preamble + """
             class Tests {
-                void Foo() { Strategy<string> s = {|CJ0050:StrategyFactory.Strings().Where(x => x.Length > 0)|}; }
+                void Foo() { Strategy<string> s = {|CON113:StrategyFactory.Strings().Where(x => x.Length > 0)|}; }
             }
             """);
     }
 
-    // --- .Where(x => x.Count > 0) on Strategy<List<int>> → CJ0050 ---
+    // --- .Where(x => x.Count > 0) on Strategy<List<int>> → CON113 ---
 
     [Fact]
-    public async Task WhereXCountGreaterThan0_OnStrategyList_EmitsCJ0050()
+    public async Task WhereXCountGreaterThan0_OnStrategyList_EmitsCON113()
     {
         await VerifyAnalyzerAsync(Preamble + """
             class Tests {
-                void Foo() { Strategy<List<int>> s = {|CJ0050:StrategyFactory.Lists<int>().Where(x => x.Count > 0)|}; }
+                void Foo() { Strategy<List<int>> s = {|CON113:StrategyFactory.Lists<int>().Where(x => x.Count > 0)|}; }
             }
             """);
     }
 
-    // --- .Where(x => x > 1) on Strategy<int> → no CJ0050 (custom predicate) ---
+    // --- .Where(x => x > 1) on Strategy<int> → no CON113 (custom predicate) ---
 
     [Fact]
-    public async Task WhereCustomPredicate_OnStrategyInt_NoCJ0050()
+    public async Task WhereCustomPredicate_OnStrategyInt_NoCON113()
     {
         await VerifyAnalyzerAsync(Preamble + """
             class Tests {
@@ -97,10 +97,10 @@ public sealed class CJ0050Tests
             """);
     }
 
-    // --- .Where(x => x > 0) on IEnumerable<int> (plain LINQ) → no CJ0050 ---
+    // --- .Where(x => x > 0) on IEnumerable<int> (plain LINQ) → no CON113 ---
 
     [Fact]
-    public async Task WhereXGreaterThan0_OnIEnumerableInt_NoCJ0050()
+    public async Task WhereXGreaterThan0_OnIEnumerableInt_NoCON113()
     {
         // Use fully-qualified names to avoid placing `using` directives after the Preamble's
         // type declarations (which would cause CS1529 under the new test framework).
@@ -119,7 +119,7 @@ public sealed class CJ0050Tests
     // --- Severity is Info ---
 
     [Fact]
-    public async Task CJ0050_IsInfoSeverity()
+    public async Task CON113_IsInfoSeverity()
     {
         await VerifyAnalyzerAsync(
             Preamble + """
@@ -127,7 +127,7 @@ public sealed class CJ0050Tests
                 void Foo() { Strategy<int> s = {|#0:StrategyFactory.Integers().Where(x => x > 0)|}; }
             }
             """,
-            new DiagnosticResult("CJ0050", DiagnosticSeverity.Info).WithLocation(0));
+            new DiagnosticResult("CON113", DiagnosticSeverity.Info).WithLocation(0));
     }
 
     // --- Code fix: .Where(x => x > 0) → .Positive() ---
@@ -138,7 +138,7 @@ public sealed class CJ0050Tests
         await VerifyCodeFixAsync(
             Preamble + """
             class Tests {
-                void Foo() { Strategy<int> s = {|CJ0050:StrategyFactory.Integers().Where(x => x > 0)|}; }
+                void Foo() { Strategy<int> s = {|CON113:StrategyFactory.Integers().Where(x => x > 0)|}; }
             }
             """,
             Preamble + """
@@ -152,7 +152,7 @@ public sealed class CJ0050Tests
 
     private static Task VerifyAnalyzerAsync(string source, params DiagnosticResult[] expected)
     {
-        CSharpAnalyzerTest<CJ0050Analyzer, DefaultVerifier> test = new()
+        CSharpAnalyzerTest<CON113Analyzer, DefaultVerifier> test = new()
         {
             TestCode = source,
         };
@@ -162,7 +162,7 @@ public sealed class CJ0050Tests
 
     private static Task VerifyCodeFixAsync(string source, string fixedSource)
     {
-        CSharpCodeFixTest<CJ0050Analyzer, CJ0050CodeFix, DefaultVerifier> test = new()
+        CSharpCodeFixTest<CON113Analyzer, CON113CodeFix, DefaultVerifier> test = new()
         {
             TestCode = source,
             FixedCode = fixedSource,
