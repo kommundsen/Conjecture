@@ -44,7 +44,10 @@ public static class Property
     /// <typeparam name="T">The type of value under test.</typeparam>
     /// <param name="strategy">Strategy used to generate test inputs.</param>
     /// <param name="assertion">The property body. Throws to fail.</param>
-    /// <param name="settings">Optional settings override. When <see langword="null"/>, defaults are used.</param>
+    /// <param name="settings">
+    /// Settings for this run. When <see langword="null"/>, <c>[assembly: ConjectureSettings]</c> of the assembly that has
+    /// <paramref name="assertion"/> applies, or else the defaults.
+    /// </param>
     /// <param name="cancellationToken">Stops the run when cancelled.</param>
     /// <exception cref="PropertyFailedException">Thrown when a falsifying example is found.</exception>
     public static Task ForAll<T>(
@@ -58,14 +61,17 @@ public static class Property
         {
             assertion(value);
             return Task.CompletedTask;
-        }, settings, cancellationToken);
+        }, settings ?? DefaultsFor(assertion), cancellationToken);
     }
 
     /// <summary>Checks that <paramref name="assertion"/> returns <see langword="true"/> for generated values.</summary>
     /// <typeparam name="T">The type of value under test.</typeparam>
     /// <param name="strategy">Strategy used to generate test inputs.</param>
     /// <param name="assertion">The property body. Returns <see langword="false"/> or throws to fail.</param>
-    /// <param name="settings">Optional settings override. When <see langword="null"/>, defaults are used.</param>
+    /// <param name="settings">
+    /// Settings for this run. When <see langword="null"/>, <c>[assembly: ConjectureSettings]</c> of the assembly that has
+    /// <paramref name="assertion"/> applies, or else the defaults.
+    /// </param>
     /// <param name="cancellationToken">Stops the run when cancelled.</param>
     /// <exception cref="PropertyFailedException">Thrown when a falsifying example is found.</exception>
     public static Task ForAll<T>(
@@ -79,14 +85,17 @@ public static class Property
         {
             TestCaseHelper.ThrowIfFalse(assertion(value));
             return Task.CompletedTask;
-        }, settings, cancellationToken);
+        }, settings ?? DefaultsFor(assertion), cancellationToken);
     }
 
     /// <summary>Checks that <paramref name="assertion"/> completes for generated values.</summary>
     /// <typeparam name="T">The type of value under test.</typeparam>
     /// <param name="strategy">Strategy used to generate test inputs.</param>
     /// <param name="assertion">The property body. Throws to fail.</param>
-    /// <param name="settings">Optional settings override. When <see langword="null"/>, defaults are used.</param>
+    /// <param name="settings">
+    /// Settings for this run. When <see langword="null"/>, <c>[assembly: ConjectureSettings]</c> of the assembly that has
+    /// <paramref name="assertion"/> applies, or else the defaults.
+    /// </param>
     /// <param name="cancellationToken">Stops the run when cancelled.</param>
     /// <exception cref="PropertyFailedException">Thrown when a falsifying example is found.</exception>
     public static Task ForAll<T>(
@@ -104,14 +113,17 @@ public static class Property
             {
                 TestCaseHelper.ThrowIfFalse(await result);
             }
-        }, settings, cancellationToken);
+        }, settings ?? DefaultsFor(assertion), cancellationToken);
     }
 
     /// <summary>Checks that <paramref name="assertion"/> returns <see langword="true"/> for generated values.</summary>
     /// <typeparam name="T">The type of value under test.</typeparam>
     /// <param name="strategy">Strategy used to generate test inputs.</param>
     /// <param name="assertion">The property body. Returns <see langword="false"/> or throws to fail.</param>
-    /// <param name="settings">Optional settings override. When <see langword="null"/>, defaults are used.</param>
+    /// <param name="settings">
+    /// Settings for this run. When <see langword="null"/>, <c>[assembly: ConjectureSettings]</c> of the assembly that has
+    /// <paramref name="assertion"/> applies, or else the defaults.
+    /// </param>
     /// <param name="cancellationToken">Stops the run when cancelled.</param>
     /// <exception cref="PropertyFailedException">Thrown when a falsifying example is found.</exception>
     public static Task ForAll<T>(
@@ -121,7 +133,7 @@ public static class Property
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(assertion);
-        return Run(strategy, async value => TestCaseHelper.ThrowIfFalse(await assertion(value)), settings, cancellationToken);
+        return Run(strategy, async value => TestCaseHelper.ThrowIfFalse(await assertion(value)), settings ?? DefaultsFor(assertion), cancellationToken);
     }
 
     /// <summary>
@@ -131,7 +143,10 @@ public static class Property
     /// <typeparam name="TCommand">The type representing a command that can be applied to the state.</typeparam>
     /// <param name="machine">The state machine that models the expected behavior.</param>
     /// <param name="maxSteps">The most commands to run in one example.</param>
-    /// <param name="settings">Optional settings override. When <see langword="null"/>, defaults are used.</param>
+    /// <param name="settings">
+    /// Settings for this run. When <see langword="null"/>, <c>[assembly: ConjectureSettings]</c> of the assembly that has
+    /// <paramref name="machine"/> applies, or else the defaults.
+    /// </param>
     /// <param name="cancellationToken">Stops the run when cancelled. Also passed to the machine.</param>
     /// <exception cref="PropertyFailedException">Thrown when a command or the invariant fails.</exception>
     public static async Task ForAll<TState, TCommand>(
@@ -144,17 +159,22 @@ public static class Property
         ArgumentOutOfRangeException.ThrowIfNegative(maxSteps);
 
         AsyncStateMachineRunner<TState, TCommand> runner = new(machine, maxSteps, cancellationToken);
-        var result = await RunExamples(runner.Run, settings, cancellationToken);
+        var result = await RunExamples(runner.Run, settings ?? SettingsResolver.Resolve(machine.GetType().Assembly), cancellationToken);
         if (!result.Passed)
         {
             throw new PropertyFailedException(runner.FormatFailure(result), result.Failure);
         }
     }
 
+    private static ConjectureSettings DefaultsFor(Delegate assertion)
+    {
+        return SettingsResolver.Resolve(assertion.Method.Module.Assembly);
+    }
+
     private static async Task Run<T>(
         Strategy<T> strategy,
         Func<T, Task> assertion,
-        ConjectureSettings? settings,
+        ConjectureSettings settings,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(strategy);
@@ -170,12 +190,12 @@ public static class Property
 
     private static async Task<TestRunResult> RunExamples(
         Func<ConjectureData, Task> example,
-        ConjectureSettings? settings,
+        ConjectureSettings settings,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var result = await TestRunner.RunAsync(settings ?? new ConjectureSettings(), async data =>
+        var result = await TestRunner.RunAsync(settings, async data =>
         {
             cancellationToken.ThrowIfCancellationRequested();
             await example(data);

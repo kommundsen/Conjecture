@@ -6,6 +6,7 @@
     <IsTrimmable>true</IsTrimmable>
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <Description>Property-based testing for .NET, inspired by Hypothesis. Includes analyzers and source generator.</Description>
+    <EnablePackageValidation>true</EnablePackageValidation>
     <PackageTags>property-based-testing;testing;hypothesis;dotnet;roslyn;analyzer;source-generator</PackageTags>
   </PropertyGroup>
 
@@ -16,7 +17,6 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
-    <PackageReference Include="Microsoft.DotNet.ApiCompat.Task" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>
 
@@ -34,12 +34,6 @@
       <None Include="$(MSBuildThisFileDirectory)..\Conjecture.Generators\bin\$(Configuration)\netstandard2.0\Conjecture.Generators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
     </ItemGroup>
   </Target>
-
-  <PropertyGroup>
-    <ApiCompatEnableRuleAttributesMustMatch>true</ApiCompatEnableRuleAttributesMustMatch>
-    <ApiCompatBaseline>$(MSBuildThisFileDirectory)..\api-baseline\Conjecture.Core.dll</ApiCompatBaseline>
-    <ApiCompatTreatIssuesAsErrors>false</ApiCompatTreatIssuesAsErrors>
-  </PropertyGroup>
 
   <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">

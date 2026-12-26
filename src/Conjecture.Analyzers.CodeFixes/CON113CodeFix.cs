@@ -14,12 +14,12 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Conjecture.Analyzers;
 
-[ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(CJ0050CodeFix))]
+[ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(CON113CodeFix))]
 [Shared]
-internal sealed class CJ0050CodeFix : CodeFixProvider
+internal sealed class CON113CodeFix : CodeFixProvider
 {
     public override ImmutableArray<string> FixableDiagnosticIds =>
-        ImmutableArray.Create(CJ0050Analyzer.Rule.Id);
+        ImmutableArray.Create(CON113Analyzer.Rule.Id);
 
     public override FixAllProvider GetFixAllProvider()
     {
@@ -32,7 +32,7 @@ internal sealed class CJ0050CodeFix : CodeFixProvider
             CodeAction.Create(
                 title: "Replace with named method",
                 createChangedDocument: ct => ApplyFixAsync(context.Document, context.Diagnostics[0], ct),
-                equivalenceKey: "CJ0050_ReplaceWithMethod"),
+                equivalenceKey: "CON113_ReplaceWithMethod"),
             context.Diagnostics[0]);
         return Task.CompletedTask;
     }
@@ -48,7 +48,7 @@ internal sealed class CJ0050CodeFix : CodeFixProvider
             return document;
         }
 
-        if (!diagnostic.Properties.TryGetValue(CJ0050Analyzer.MethodNameKey, out var methodName) ||
+        if (!diagnostic.Properties.TryGetValue(CON113Analyzer.MethodNameKey, out var methodName) ||
             methodName is null)
         {
             return document;

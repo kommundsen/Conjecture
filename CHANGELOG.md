@@ -8,6 +8,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Added
+
+- Analyzer CON112 reports `Property.ForAll` without `await` as an error. The test passed before, even when the property was false. **Such a test no longer compiles**
+
+### Changed
+
+- `[assembly: ConjectureSettings]` applies to `Property.ForAll` too, unless you pass settings
+- Analyzer CJ0050 is now CON113, like the other rules. **Change the ID in your `.editorconfig` or `#pragma` if you use it**
+
+### Removed
+
+- Analyzer CON100, which warned about assertions in a `void` property. That is the normal style, and the message is better than for a `bool`
+
 ---
 
 ## [0.32.0] — 2026-12-26

@@ -18,6 +18,12 @@ internal static class SettingsResolver
         return settings with { TestName = testMethod.Name, TestClassName = testClass?.FullName };
     }
 
+    /// <summary>Settings for a property without a test attribute: those of the assembly attribute, or else the defaults.</summary>
+    internal static ConjectureSettings Resolve(Assembly assembly)
+    {
+        return assembly.GetCustomAttribute<ConjectureSettingsAttribute>()?.Apply(new()) ?? new();
+    }
+
     internal static ConjectureSettings Resolve(ConjectureSettingsAttribute? assemblyLevel, SettingsOverrides testLevel, ILogger logger)
     {
         ConjectureSettings defaults = new() { Logger = logger };

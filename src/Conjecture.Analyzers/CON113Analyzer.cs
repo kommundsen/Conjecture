@@ -11,15 +11,15 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Conjecture.Analyzers;
 
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-internal sealed class CJ0050Analyzer : DiagnosticAnalyzer
+internal sealed class CON113Analyzer : DiagnosticAnalyzer
 {
     internal const string MethodNameKey = "MethodName";
 
     internal static readonly DiagnosticDescriptor Rule = new(
-        id: "CJ0050",
+        id: "CON113",
         title: "Suggest named method",
         messageFormat: "Use .{0}() instead of .Where({1})",
-        category: "Usage",
+        category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: "A common .Where() predicate pattern has a method with a name.");

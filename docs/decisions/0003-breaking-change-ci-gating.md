@@ -1,7 +1,7 @@
 # 0003. Breaking Change CI Gating
 
 **Date:** 2026-03-25
-**Status:** Accepted
+**Status:** Accepted, changed 2026-12-26 (see [Update](#update-2026-12-26))
 
 ## Context
 
@@ -34,3 +34,17 @@ The baseline (`api-baseline.txt`) is regenerated and committed when a new versio
 
 **NuGet Package Validation (`EnablePackageValidation`):**
 - The SDK-built-in option. Less mature and configurable than ApiCompat; ApiCompat gives finer control over which rules are enforced and supports baseline suppression files.
+
+## Update 2026-12-26
+
+The check above never ran: `ApiCompatBaseline` isn't a property that `Microsoft.DotNet.ApiCompat.Task` reads, so nothing was ever compared.
+
+NuGet package validation, which is part of the SDK and uses ApiCompat itself, replaces it. `dotnet pack` compares each package with the release in `PackageValidationBaselineVersion` (`src/Directory.Build.props`), and CI packs on every PR. There are no baseline DLLs to commit.
+
+A breaking change is an error, also before 1.0. An intended one is recorded in the project's `CompatibilitySuppressions.xml`, so that the PR shows it:
+
+```bash
+dotnet pack src/Conjecture.Core -p:ApiCompatGenerateSuppressionFile=true
+```
+
+After each release, set `PackageValidationBaselineVersion` to it and delete the suppressions.

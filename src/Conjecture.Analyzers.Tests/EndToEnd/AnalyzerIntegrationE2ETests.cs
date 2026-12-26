@@ -19,7 +19,7 @@ namespace Conjecture.Analyzers.Tests.EndToEnd;
 /// </summary>
 public sealed class AnalyzerIntegrationE2ETests
 {
-    // Stub [PropertyTest] attribute works for CON100/CON102 (detected by name).
+    // Stub [PropertyTest] attribute works for CON102 (detected by name).
     // Real Conjecture.Core is referenced for CON101/CON103/CON104/CON105.
     private const string Preamble = """
         using System;
@@ -58,13 +58,12 @@ public sealed class AnalyzerIntegrationE2ETests
     // --- All 6 diagnostics fire on purpose-built code ---
 
     [Fact]
-    public async Task AllViolations_AllSixDiagnosticsFire()
+    public async Task AllViolations_AllDiagnosticsFire()
     {
         var diagnostics =
             await GetDiagnosticsAsync(Preamble + AllViolationsSource, AllAnalyzers());
 
         var ids = diagnostics.Select(d => d.Id).Distinct().Order().ToArray();
-        Assert.Contains("CON100", ids);
         Assert.Contains("CON101", ids);
         Assert.Contains("CON102", ids);
         Assert.Contains("CON103", ids);
@@ -78,7 +77,6 @@ public sealed class AnalyzerIntegrationE2ETests
         var diagnostics =
             await GetDiagnosticsAsync(Preamble + AllViolationsSource, AllAnalyzers());
 
-        Assert.Single(diagnostics, d => d.Id == "CON100");
         Assert.Single(diagnostics, d => d.Id == "CON101");
         Assert.Single(diagnostics, d => d.Id == "CON102");
         Assert.Single(diagnostics, d => d.Id == "CON103");
@@ -138,7 +136,6 @@ public sealed class AnalyzerIntegrationE2ETests
         var combined =
             await GetDiagnosticsAsync(source, AllAnalyzers());
 
-        Assert.Equal(1, combined.Count(d => d.Id == "CON100"));
         Assert.Equal(1, combined.Count(d => d.Id == "CON101"));
         Assert.Equal(1, combined.Count(d => d.Id == "CON102"));
         Assert.Equal(1, combined.Count(d => d.Id == "CON103"));
@@ -169,7 +166,6 @@ public sealed class AnalyzerIntegrationE2ETests
 
     private static ImmutableArray<DiagnosticAnalyzer> AllAnalyzers() =>
     [
-        new CON100Analyzer(),
         new CON101Analyzer(),
         new CON102Analyzer(),
         new CON103Analyzer(),

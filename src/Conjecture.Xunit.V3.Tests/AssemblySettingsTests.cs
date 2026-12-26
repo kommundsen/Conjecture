@@ -29,6 +29,44 @@ public class AssemblySettingsTests
         Assert.Equal(100, await CountExamplesAsync(nameof(Fixture.SetToDefault)));
     }
 
+    [Fact]
+    public async Task ForAll_WithoutSettings_UsesAssemblySettings()
+    {
+        Dictionary<string, int> examples = new() { ["action"] = 0, ["predicate"] = 0, ["task"] = 0, ["task of bool"] = 0 };
+        var values = Strategy.Integers(0, 1000);
+
+        await Property.ForAll(values, _ => examples["action"]++);
+        await Property.ForAll(values, _ => ++examples["predicate"] > 0);
+        await Property.ForAll(values, _ =>
+        {
+            examples["task"]++;
+            return Task.CompletedTask;
+        });
+        await Property.ForAll(values, _ => Task.FromResult(++examples["task of bool"] > 0));
+
+        Assert.All(examples, count => Assert.Equal(101, count.Value));
+    }
+
+    [Fact]
+    public async Task ForAll_WithSettings_IgnoresAssemblySettings()
+    {
+        var examples = 0;
+
+        await Property.ForAll(Strategy.Integers(0, 1000), _ => examples++, new ConjectureSettings());
+
+        Assert.Equal(100, examples);
+    }
+
+    [Fact]
+    public async Task ForAll_StateMachineWithoutSettings_UsesAssemblySettings()
+    {
+        CountingMachine machine = new();
+
+        await Property.ForAll(machine);
+
+        Assert.Equal(101, machine.Examples);
+    }
+
     private static async Task<int> CountExamplesAsync(string methodName)
     {
         XunitTestAssembly assembly = new(typeof(Fixture).Assembly);
@@ -46,6 +84,32 @@ public class AssemblySettingsTests
 
         Assert.Equal(0, summary.Failed);
         return Fixture.Examples.Value.Count;
+    }
+
+    private sealed class CountingMachine : IStateMachineAsync<int, int>
+    {
+        internal int Examples { get; private set; }
+
+        public ValueTask<int> InitialState(CancellationToken cancellationToken)
+        {
+            Examples++;
+            return ValueTask.FromResult(0);
+        }
+
+        public IEnumerable<Strategy<int>> Commands(int state)
+        {
+            return [Strategy.Integers(0, 5)];
+        }
+
+        public ValueTask<int> RunCommand(int state, int command, CancellationToken cancellationToken)
+        {
+            return ValueTask.FromResult(state + command);
+        }
+
+        public ValueTask Invariant(int state, CancellationToken cancellationToken)
+        {
+            return ValueTask.CompletedTask;
+        }
     }
 
     private sealed class IgnoringMessageBus : IMessageBus

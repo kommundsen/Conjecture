@@ -8,7 +8,10 @@ using Conjecture.Internal;
 
 namespace Conjecture;
 
-/// <summary>Default settings for all <c>[PropertyTest]</c> tests in the assembly. A value on a test's own attribute wins.</summary>
+/// <summary>
+/// Default settings for all <c>[PropertyTest]</c> tests and <see cref="Property"/><c>.ForAll</c> calls in the assembly.
+/// A value on a test's own attribute wins, and so do settings passed to <c>ForAll</c>.
+/// </summary>
 [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = false)]
 public sealed class ConjectureSettingsAttribute : Attribute
 {

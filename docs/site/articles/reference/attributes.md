@@ -146,7 +146,7 @@ Applied to constructor parameters or `init` properties of `[GenerateStrategy]` t
 
 ## `[assembly: ConjectureSettings]`
 
-Sets the defaults for every `[PropertyTest]` test in the assembly. A value on the test's own `[PropertyTest]` wins. See [Reference: Settings](settings.md) for all properties.
+Sets the defaults for every `[PropertyTest]` test and `Property.ForAll` call in the assembly. A value on the test's own `[PropertyTest]` wins, and so do settings passed to `ForAll`. See [Reference: Settings](settings.md) for all properties.
 
 ```csharp
 // In any .cs file in your test project:
