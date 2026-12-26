@@ -76,6 +76,9 @@ public record ConjectureSettings
     /// <summary>Output path for exported reproduction files. Defaults to <c>.conjecture/repros/</c>.</summary>
     public string ReproductionPath { get; init; } = ".conjecture/repros/";
 
+    /// <summary>How long to look for a smaller failing example before reporting the smallest one so far.</summary>
+    internal TimeSpan ShrinkTimeLimit { get; init; } = TimeSpan.FromMinutes(1);
+
     /// <summary>Set by test framework adapters to populate the <c>test.name</c> tag on trace spans.</summary>
     internal string? TestName { get; init; }
 

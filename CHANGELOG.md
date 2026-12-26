@@ -8,6 +8,26 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Fixed
+
+- A test that uses `Property.Maximize` or `Property.Minimize` passes again once its bug is fixed. The saved example kept failing before (#756)
+- Failure messages show the type and message of the exception that the smallest example throws. On xUnit v3 and MSTest it is also the inner exception (#757)
+- `null` from `[From<T>]`, `[FromMethod]` or a registered provider reaches the test. A value from the default strategy took its place before (#758)
+- xUnit v3 runs `InitializeAsync`, `DisposeAsync`, `Dispose` and before/after attributes for property tests, once for all examples. `Assert.Skip` skips the test, and `TestContext.Current` works (#759)
+- `Property.Assume` works on MSTest. It failed the test before (#759)
+- `Assert.Inconclusive` on MSTest and `Assert.Ignore` on NUnit skip the test, and `Assume.That` and `Assert.Pass` work inside NUnit properties (#759)
+- NUnit messages no longer repeat the failed assertion of every example that was tried (#757)
+- A failed `[Sample]` on MSTest shows its arguments (#757)
+- Counterexamples show the elements of arrays and collections, also inside records and other types. They showed type names such as `System.Int32[]` before (#760)
+- Shrinking stops after one minute and reports the smallest example so far. The message says so. An example that takes longer than the deadline no longer holds up shrinking (#761)
+- Shrinking only keeps examples that fail with the same type of exception, thrown from the same place. It could report a different bug before (#762)
+- `Strategy.Strings` gives valid strings for characters above U+FFFF, in a range or an alphabet, and skips surrogates (#763)
+
+### Changed
+
+- Strategies with a minimum and a maximum throw an `ArgumentException` when the limits are in the wrong order or a size is negative. **A strategy that quietly gave wrong values may now throw** (#764)
+- `Strategy.VersionStrings` throws when a limit is above 9. It gave characters that aren't digits before (#764)
+
 ---
 
 ## [0.31.0] — 2026-12-25

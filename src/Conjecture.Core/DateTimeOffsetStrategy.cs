@@ -9,10 +9,6 @@ internal sealed class DateTimeOffsetStrategy : TickRangeStrategy<DateTimeOffset>
 {
     internal DateTimeOffsetStrategy(DateTimeOffset min, DateTimeOffset max) : base(min.Ticks, max.Ticks)
     {
-        if (min > max)
-        {
-            throw new ArgumentOutOfRangeException(nameof(min), "min must be less than or equal to max.");
-        }
     }
 
     protected override DateTimeOffset FromTicks(long ticks) => new(ticks, TimeSpan.Zero);

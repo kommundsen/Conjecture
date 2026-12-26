@@ -7,11 +7,15 @@ internal static class StackTraceTrimmer
 {
     private static readonly string[] FilteredPrefixes =
     [
+        "--- End of stack trace from previous location",
         "Conjecture.Internal.",
-        "Conjecture.Internal.",
+        "Conjecture.PropertyTestAttribute.",
+        "InvokeStub_",
         "System.RuntimeMethodHandle.",
         "System.Reflection.MethodBase.",
+        "System.Reflection.MethodBaseInvoker.",
         "System.Reflection.MethodInvoker.",
+        "Microsoft.VisualStudio.TestPlatform.MSTest.",
     ];
 
     internal static string Trim(string? stackTrace)
@@ -26,7 +30,7 @@ internal static class StackTraceTrimmer
         foreach (var line in lines)
         {
             var trimmed = line.TrimStart();
-            if (!trimmed.StartsWith("at ", StringComparison.Ordinal) || !IsFiltered(trimmed[3..]))
+            if (!IsFiltered(trimmed.StartsWith("at ", StringComparison.Ordinal) ? trimmed[3..] : trimmed))
             {
                 kept.Add(line);
             }

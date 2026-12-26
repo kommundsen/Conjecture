@@ -25,7 +25,7 @@ internal static class StateMachineRunner
         for (var i = 0; i < commands.Count; i++)
         {
             state = machine.RunCommand(state, commands[i]);
-            var label = formatter?.Format(commands[i]!) ?? commands[i]?.ToString() ?? string.Empty;
+            var label = formatter?.Format(commands[i]!) ?? ValueDisplay.Format(commands[i]);
 
             try
             {
@@ -54,7 +54,7 @@ internal static class StateMachineRunner
         for (var i = 0; i < steps.Count; i++)
         {
             var marker = i == failureStepIndex ? " ✗" : "  ";
-            sb.AppendLine($"{marker}[{i}] {steps[i].CommandLabel} → state={steps[i].State}");
+            sb.AppendLine($"{marker}[{i}] {steps[i].CommandLabel} → state={ValueDisplay.Format(steps[i].State)}");
         }
         return sb.ToString().TrimEnd();
     }

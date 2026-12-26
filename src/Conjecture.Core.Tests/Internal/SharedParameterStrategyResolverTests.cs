@@ -53,7 +53,36 @@ public class SharedParameterStrategyResolverTests
     private static void WithMissingMethod([FromMethod("NoSuchMethod")] int n) { }
     private static void WithNonStaticFactory([FromMethod(nameof(NonStaticFactory))] int n) { }
     private static void WithWrongReturnType([FromMethod(nameof(WrongReturnTypeFactory))] int n) { }
+    private sealed class NullProvider : IStrategyProvider<string>
+    {
+        public Strategy<string> Create() => Strategy.Constant<string>(null!);
+    }
+
+    public sealed class Registered;
+
+    [GenerateStrategy]
+    public sealed class RegisteredStrategyProvider : IStrategyProvider<Registered>
+    {
+        public Strategy<Registered> Create() => Strategy.Constant<Registered>(null!);
+    }
+
+    public static Strategy<string> NullStrings() => Strategy.Constant<string>(null!);
+
+    private static void NullFromAttribute([From<NullProvider>] string s) { }
+    private static void NullFromMethod([FromMethod(nameof(NullStrings))] string s) { }
+    private static void NullFromRegisteredProvider(Registered r) { }
 #pragma warning restore IDE0060
+
+    [Theory]
+    [InlineData(nameof(NullFromAttribute))]
+    [InlineData(nameof(NullFromMethod))]
+    [InlineData(nameof(NullFromRegisteredProvider))]
+    public void Resolve_StrategyGivesNull_PassesNull(string methodName)
+    {
+        var args = SharedParameterStrategyResolver.Resolve(ParamsOf(methodName), MakeData());
+
+        Assert.Null(Assert.Single(args));
+    }
 
     private static ParameterInfo[] ParamsOf(string methodName) =>
         typeof(SharedParameterStrategyResolverTests)

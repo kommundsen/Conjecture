@@ -54,10 +54,10 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
             {
                 try
                 {
-                    RunTask(TestCaseHelper.InvokeAsync(methodInfo, testInstance, sa.Arguments!));
+                    RunTask(RunExample(methodInfo, testInstance, sa.Arguments!));
                     explicitCount++;
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not TestStoppedException)
                 {
                     explicitFailure = new Exception(
                         TestCaseHelper.BuildSampleFailureMessage(sa, methodParams, ex),
@@ -73,17 +73,11 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
             }
 
             using ExampleDatabase db = new(dbPath, settings.Logger);
-            var runTask = isAsync
-                ? TestRunner.RunAsync(settings, async data =>
-                {
-                    var args = SharedParameterStrategyResolver.Resolve(methodParams, data);
-                    await TestCaseHelper.InvokeAsync(methodInfo, testInstance, args);
-                }, db, testIdHash)
-                : TestRunner.Run(settings, data =>
-                {
-                    var args = SharedParameterStrategyResolver.Resolve(methodParams, data);
-                    TestCaseHelper.InvokeSync(methodInfo, testInstance, args);
-                }, db, testIdHash);
+            var runTask = TestRunner.RunAsync(settings, async data =>
+            {
+                var args = SharedParameterStrategyResolver.Resolve(methodParams, data);
+                await RunExample(methodInfo, testInstance, args);
+            }, db, testIdHash);
 
             // NUnit constraint: DelegatingTestCommand.Execute() has no async override.
             // TODO: revisit when NUnit provides an async test command API.
@@ -133,12 +127,48 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
                     TestCaseHelper.BuildFailureMessage(result, methodParams));
             }
         }
+        catch (TestStoppedException stopped)
+        {
+            context.CurrentResult.RecordException(stopped.InnerException!);
+        }
         catch (Exception ex)
         {
             context.CurrentResult.RecordException(ex);
         }
 
         return context.CurrentResult;
+    }
+
+    /// <summary>
+    /// Runs one example. <c>Assert.Pass</c> ends the example, <c>Assume.That</c> and <c>Assert.Inconclusive</c> reject it like
+    /// <see cref="Property.Assume"/>, and <c>Assert.Ignore</c> ends the whole test.
+    /// </summary>
+    [RequiresUnreferencedCode("Awaits ValueTask<T> results via reflection; not trim-safe.")]
+    private static async Task RunExample(MethodInfo method, object? instance, object[] args)
+    {
+        // NUnit adds up the failed assertions of a test. Keep those of other examples out of this one's message.
+        var testOutput = TestExecutionContext.CurrentContext.CurrentResult.OutWriter;
+        using TestExecutionContext.IsolatedContext isolated = new();
+        var exampleResult = TestExecutionContext.CurrentContext.CurrentResult;
+        try
+        {
+            await TestCaseHelper.InvokeAsync(method, instance, args);
+        }
+        catch (SuccessException)
+        {
+        }
+        catch (InconclusiveException ex)
+        {
+            throw new UnsatisfiedAssumptionException(ex.Message);
+        }
+        catch (IgnoreException ex)
+        {
+            throw new TestStoppedException(ex);
+        }
+        finally
+        {
+            testOutput.Write(exampleResult.Output);
+        }
     }
 
     // NUnit constraint: Execute() is sync-only; no async alternative exists.

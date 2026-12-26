@@ -97,6 +97,18 @@ All adapters also support:
 - Automatic strategy resolution from parameter types
 - Byte-stream shrinking
 
+## Setup, Cleanup and Skipping
+
+| | xUnit v3 | NUnit | MSTest |
+|---|---|---|---|
+| Instance of the test class | One for all examples | One for all examples | A new one for each example |
+| Setup and cleanup | Once (constructor, `IAsyncLifetime`, `IDisposable`) | Once (`[SetUp]`, `[TearDown]`) | For each example (`[TestInitialize]`, `[TestCleanup]`) |
+| Skip the whole test | `Assert.Skip` | `Assert.Ignore` | `Assert.Inconclusive` |
+
+With xUnit v3 and NUnit, a field that one example changes keeps its value in the next. Create what an example changes inside the test method. MSTest always makes a new instance when it calls a test method, so expensive setup belongs in `[ClassInitialize]` there.
+
+To skip only the current example, use `Property.Assume`. In NUnit, `Assume.That` does the same.
+
 ## Choosing a Framework
 
 The choice is usually dictated by your existing test suite. Conjecture's `[PropertyTest]` tests coexist with your regular `[Fact]`/`[Test]`/`[TestMethod]` tests in the same project.

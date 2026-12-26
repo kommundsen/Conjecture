@@ -82,7 +82,7 @@ public sealed class StateMachineAsyncTests
         var ex = await Assert.ThrowsAsync<PropertyFailedException>(
             () => Property.ForAll(new CounterMachine(commandLimit: 1), settings: Settings()));
 
-        Assert.Equal(" ✗[1] \"add 1\"", ex.Message.Split(Environment.NewLine)[^2]);
+        Assert.Equal(" ✗[1] \"add 1\"", ex.Message.Split(Environment.NewLine)[^3]);
         Assert.Equal("command failed", ex.InnerException?.Message);
     }
 

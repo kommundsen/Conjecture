@@ -168,7 +168,7 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
         Assert.False(second.Passed);
         Assert.Null(second.Seed);
         var message = TestCaseHelper.BuildFailureMessage(second, parameters);
-        Assert.DoesNotContain("Seed", message);
+        Assert.DoesNotContain("Seed = ", message);
         Assert.Contains("Saved by an earlier run. Run the test again to reproduce it.", message);
 
         Task<TestRunResult> RunSmallNumber()

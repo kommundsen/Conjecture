@@ -2,6 +2,7 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Diagnostics.CodeAnalysis;
+using System.Text;
 
 using Conjecture.Internal;
 
@@ -146,7 +147,7 @@ public static class Property
         var result = await RunExamples(runner.Run, settings, cancellationToken);
         if (!result.Passed)
         {
-            throw new PropertyFailedException(runner.FormatFailure(result), runner.LastFailure);
+            throw new PropertyFailedException(runner.FormatFailure(result), result.Failure);
         }
     }
 
@@ -158,25 +159,12 @@ public static class Property
     {
         ArgumentNullException.ThrowIfNull(strategy);
 
-        Exception? lastFailure = null;
-        var result = await RunExamples(async data =>
-        {
-            var value = strategy.Generate(data);
-            try
-            {
-                await assertion(value);
-            }
-            catch (Exception ex) when (ex is not UnsatisfiedAssumptionException)
-            {
-                // Shrinking keeps every smaller example that fails, so the last failure belongs to the smallest one.
-                lastFailure = ex;
-                throw;
-            }
-        }, settings, cancellationToken);
+        var result = await RunExamples(
+            data => assertion(strategy.Generate(data)), settings, cancellationToken);
 
         if (!result.Passed)
         {
-            throw new PropertyFailedException(FormatFailure(result, strategy), lastFailure);
+            throw new PropertyFailedException(FormatFailure(result, strategy), result.Failure);
         }
     }
 
@@ -201,12 +189,14 @@ public static class Property
     private static string FormatFailure<T>(TestRunResult result, Strategy<T> strategy)
     {
         var value = strategy.Generate(ConjectureData.ForRecord(result.Counterexample!));
-        return CounterexampleFormatter.Format(
+        StringBuilder message = new(CounterexampleFormatter.Format(
             [(strategy.Label ?? "value", (object)value!)],
             result.Seed,
             result.ExampleCount,
             result.ShrinkCount,
             result.TargetingScores,
-            hasAttribute: false);
+            hasAttribute: false));
+        CounterexampleFormatter.AppendFailure(message, result);
+        return message.ToString();
     }
 }

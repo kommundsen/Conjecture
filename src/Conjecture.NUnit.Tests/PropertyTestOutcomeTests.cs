@@ -1,0 +1,116 @@
+// Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
+// See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
+
+using System.Text.RegularExpressions;
+
+using NUnit.Framework;
+using NUnit.Framework.Interfaces;
+using NUnit.Framework.Internal;
+using NUnit.Framework.Internal.Commands;
+
+#pragma warning disable IDE0060 // Properties must have a parameter.
+
+namespace Conjecture.NUnit.Tests;
+
+/// <summary>How NUnit's own ways to end a test work inside a property.</summary>
+[TestFixture]
+public class PropertyTestOutcomeTests
+{
+    private int setUps;
+    private int? firstSetUps;
+
+    [SetUp]
+    public void SetUp()
+    {
+        setUps++;
+    }
+
+    [PropertyTest(MaxExamples = 5, Seed = 1)]
+    public void SetUp_RunsOnceForAllExamples(int x)
+    {
+        // Other tests share the fixture, so compare with the first example.
+        firstSetUps ??= setUps;
+        Assert.That(setUps, Is.EqualTo(firstSetUps));
+    }
+
+    [Test]
+    public void FailedAssertion_MessageHasOnlyTheSmallestExample()
+    {
+        var result = Run(nameof(Fixture.Fails));
+
+        Assert.That(result.ResultState, Is.EqualTo(ResultState.Failure));
+        Assert.That(Regex.Count(result.Message, "But was:"), Is.EqualTo(1));
+        Assert.That(result.Message, Does.Contain("But was:  100"));
+    }
+
+    [Test]
+    public void Output_OfTheExamples_IsKept()
+    {
+        var result = Run(nameof(Fixture.Writes));
+
+        Assert.That(result.Output, Does.Contain("from the example"));
+    }
+
+    [Test]
+    public void AssertPass_PassesTheExample()
+    {
+        Assert.That(Run(nameof(Fixture.CallsPass)).ResultState, Is.EqualTo(ResultState.Success));
+    }
+
+    [Test]
+    public void AssertIgnore_SkipsTheTest()
+    {
+        var result = Run(nameof(Fixture.CallsIgnore));
+
+        Assert.That(result.ResultState, Is.EqualTo(ResultState.Ignored));
+        Assert.That(result.Message, Is.EqualTo("not here"));
+    }
+
+    [Test]
+    public void AssumeThat_RejectsTheExample()
+    {
+        Assert.That(Run(nameof(Fixture.CallsAssumeThat)).ResultState, Is.EqualTo(ResultState.Success));
+    }
+
+    private static TestResult Run(string methodName)
+    {
+        PropertyTestAttribute attribute = new() { Seed = 1UL, UseDatabase = false };
+        var test = ((ITestBuilder)attribute).BuildFrom(new MethodWrapper(typeof(Fixture), methodName), null).Single();
+        using TestExecutionContext.IsolatedContext isolated = new();
+        var context = TestExecutionContext.CurrentContext;
+        context.CurrentTest = test;
+        context.CurrentResult = test.MakeTestResult();
+        context.TestObject = new Fixture();
+
+        return ((ICommandWrapper)attribute).Wrap(new EmptyTestCommand(test)).Execute(context);
+    }
+
+    private sealed class Fixture
+    {
+        public void Fails(int x)
+        {
+            Assert.That(x, Is.LessThan(100));
+        }
+
+        public void Writes(int x)
+        {
+            TestContext.Out.WriteLine($"from the example {x}");
+        }
+
+        public void CallsPass(int x)
+        {
+            Assert.Pass($"{x} is fine");
+        }
+
+        public void CallsIgnore(int x)
+        {
+            Assert.Ignore("not here");
+        }
+
+        public void CallsAssumeThat(int x)
+        {
+            Assume.That(x, Is.GreaterThan(0));
+            Assert.That(x, Is.GreaterThan(0));
+        }
+    }
+}

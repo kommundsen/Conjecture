@@ -32,10 +32,39 @@ internal static class Shrinker
         Func<IReadOnlyList<IRNode>, ValueTask<Status>> isInteresting,
         ILogger logger)
     {
-        ShrinkState state = new(nodes, isInteresting);
+        (var shrunk, var shrinkCount, _) = await ShrinkAsync(nodes, isInteresting, logger, timeLimit: null);
+        return (shrunk, shrinkCount);
+    }
+
+    /// <summary>Shrinks until nothing gets smaller, or until <paramref name="timeLimit"/>. <c>Stopped</c> tells which.</summary>
+    internal static async Task<(IReadOnlyList<IRNode> Nodes, int ShrinkCount, bool Stopped)> ShrinkAsync(
+        IReadOnlyList<IRNode> nodes,
+        Func<IReadOnlyList<IRNode>, ValueTask<Status>> isInteresting,
+        ILogger logger,
+        TimeSpan? timeLimit)
+    {
+        ShrinkState state = new(nodes, isInteresting, timeLimit);
         Log.ShrinkingStarted(logger, nodes.Count);
         var sw = Stopwatch.StartNew();
 
+        var stopped = false;
+        try
+        {
+            await RunPasses(state, logger);
+        }
+        catch (ShrinkTimeLimitException)
+        {
+            stopped = true;
+        }
+
+        sw.Stop();
+        Instruments.ShrinkReductionsTotal.Add(state.ShrinkCount);
+        Log.ShrinkingCompleted(logger, state.Nodes.Count, state.ShrinkCount, sw.Elapsed.TotalMilliseconds);
+        return (state.Nodes, state.ShrinkCount, stopped);
+    }
+
+    private static async Task RunPasses(ShrinkState state, ILogger logger)
+    {
         bool outerProgress;
         do
         {
@@ -57,12 +86,5 @@ internal static class Shrinker
                 } while (tierProgress);
             }
         } while (outerProgress);
-
-        sw.Stop();
-        Instruments.ShrinkReductionsTotal.Add(state.ShrinkCount);
-        Log.ShrinkingCompleted(logger, state.Nodes.Count, state.ShrinkCount, sw.Elapsed.TotalMilliseconds);
-        return (state.Nodes, state.ShrinkCount);
     }
-
-
 }

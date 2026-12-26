@@ -114,9 +114,17 @@ public static class StrategyRegistry
         return new Scope(previous);
     }
 
-    internal static object? GenerateParameter(Type type, ConjectureData data)
+    /// <summary>Returns <see langword="false"/> when no strategy is registered for <paramref name="type"/>. A strategy may give <see langword="null"/>.</summary>
+    internal static bool TryGenerateParameter(Type type, ConjectureData data, out object? value)
     {
-        return parameterResolver?.Invoke(type) is IGeneratableStrategy strategy ? strategy.GenerateBoxed(data) : null;
+        if (parameterResolver?.Invoke(type) is IGeneratableStrategy strategy)
+        {
+            value = strategy.GenerateBoxed(data);
+            return true;
+        }
+
+        value = null;
+        return false;
     }
 
     internal static Strategy<T> Resolve<T>()

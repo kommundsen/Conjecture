@@ -8,7 +8,9 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Text;
+
 using Conjecture.Generated;
 
 namespace Conjecture;
@@ -32,7 +34,10 @@ public static partial class Strategy
 
     /// <summary>Returns a strategy that generates random <typeparamref name="T"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
     public static Strategy<T> Integers<T>(T min, T max) where T : IBinaryInteger<T>
-        => new IntegerStrategy<T>(min, max);
+    {
+        ThrowIfWrongOrder(min, max);
+        return new IntegerStrategy<T>(min, max);
+    }
 
     /// <summary>Returns a strategy that generates random <see cref="BigInteger"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
     public static Strategy<BigInteger> Integers(BigInteger min, BigInteger max)
@@ -42,6 +47,7 @@ public static partial class Strategy
     public static Strategy<T[]> Arrays<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)
     {
         ArgumentNullException.ThrowIfNull(elements);
+        ThrowIfInvalidSize(minSize, maxSize);
         return new ArrayStrategy<T>(elements, minSize, maxSize);
     }
 
@@ -101,11 +107,24 @@ public static partial class Strategy
     /// <summary>Returns a strategy that generates random <see cref="Half"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
     public static Strategy<Half> Halves(Half min, Half max) => new FloatingPointStrategy<Half>(min, max);
 
-    /// <summary>Returns a strategy that generates random strings. When <paramref name="alphabet"/> is provided it takes precedence and <paramref name="minCodepoint"/>/<paramref name="maxCodepoint"/> are ignored.</summary>
+    /// <summary>
+    /// Returns a strategy that generates random strings. The lengths limit <see cref="string.Length"/>, so a character above U+FFFF,
+    /// such as an emoji, counts twice. Surrogates in the range are skipped, so the strings are always valid.
+    /// When <paramref name="alphabet"/> is provided it takes precedence and <paramref name="minCodepoint"/>/<paramref name="maxCodepoint"/> are ignored.
+    /// </summary>
     public static Strategy<string> Strings(int minLength = 0, int maxLength = 20, int minCodepoint = 32, int maxCodepoint = 126, string? alphabet = null)
-        => alphabet is not null
-            ? new StringStrategy(alphabet, minLength, maxLength)
-            : new StringStrategy(minLength, maxLength, minCodepoint, maxCodepoint);
+    {
+        ThrowIfInvalidSize(minLength, maxLength);
+        if (alphabet is not null)
+        {
+            return new StringStrategy(alphabet, minLength, maxLength);
+        }
+
+        ArgumentOutOfRangeException.ThrowIfNegative(minCodepoint);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(maxCodepoint, 0x10FFFF);
+        ThrowIfWrongOrder(minCodepoint, maxCodepoint);
+        return new StringStrategy(minLength, maxLength, minCodepoint, maxCodepoint);
+    }
 
     /// <summary>Returns a strategy that produces <see cref="ValueTuple{T1,T2}"/> tuples from two component strategies.</summary>
     public static Strategy<(T1, T2)> Tuples<T1, T2>(Strategy<T1> first, Strategy<T2> second) => first.Zip(second);
@@ -122,6 +141,7 @@ public static partial class Strategy
     public static Strategy<List<T>> Lists<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)
     {
         ArgumentNullException.ThrowIfNull(elements);
+        ThrowIfInvalidSize(minSize, maxSize);
         return new ListStrategy<T>(elements, minSize, maxSize);
     }
 
@@ -129,6 +149,7 @@ public static partial class Strategy
     public static Strategy<IReadOnlySet<T>> Sets<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)
     {
         ArgumentNullException.ThrowIfNull(elements);
+        ThrowIfInvalidSize(minSize, maxSize);
         return new SetStrategy<T>(elements, minSize, maxSize);
     }
 
@@ -138,6 +159,7 @@ public static partial class Strategy
     {
         ArgumentNullException.ThrowIfNull(keys);
         ArgumentNullException.ThrowIfNull(values);
+        ThrowIfInvalidSize(minSize, maxSize);
         return new DictionaryStrategy<TKey, TValue>(keys, values, minSize, maxSize);
     }
 
@@ -193,7 +215,10 @@ public static partial class Strategy
 
     /// <summary>Returns a strategy that generates random <see cref="DateTimeOffset"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
     public static Strategy<DateTimeOffset> DateTimeOffsets(DateTimeOffset min, DateTimeOffset max)
-        => new DateTimeOffsetStrategy(min, max);
+    {
+        ThrowIfWrongOrder(min, max);
+        return new DateTimeOffsetStrategy(min, max);
+    }
 
     /// <summary>Returns a strategy that generates random <see cref="TimeSpan"/> values across the full range.</summary>
     public static Strategy<TimeSpan> TimeSpans()
@@ -201,7 +226,10 @@ public static partial class Strategy
 
     /// <summary>Returns a strategy that generates random <see cref="TimeSpan"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
     public static Strategy<TimeSpan> TimeSpans(TimeSpan min, TimeSpan max)
-        => new TimeSpanStrategy(min, max);
+    {
+        ThrowIfWrongOrder(min, max);
+        return new TimeSpanStrategy(min, max);
+    }
 
     /// <summary>Returns a strategy that generates random <see cref="DateOnly"/> values across the full range.</summary>
     public static Strategy<DateOnly> DateOnlyValues()
@@ -209,7 +237,10 @@ public static partial class Strategy
 
     /// <summary>Returns a strategy that generates random <see cref="DateOnly"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
     public static Strategy<DateOnly> DateOnlyValues(DateOnly min, DateOnly max)
-        => new DateOnlyStrategy(min, max);
+    {
+        ThrowIfWrongOrder(min, max);
+        return new DateOnlyStrategy(min, max);
+    }
 
     /// <summary>Returns a strategy that generates random <see cref="TimeOnly"/> values across the full range.</summary>
     public static Strategy<TimeOnly> TimeOnlyValues()
@@ -217,7 +248,10 @@ public static partial class Strategy
 
     /// <summary>Returns a strategy that generates random <see cref="TimeOnly"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
     public static Strategy<TimeOnly> TimeOnlyValues(TimeOnly min, TimeOnly max)
-        => new TimeOnlyStrategy(min, max);
+    {
+        ThrowIfWrongOrder(min, max);
+        return new TimeOnlyStrategy(min, max);
+    }
 
     /// <summary>Returns a strategy that generates identifier strings of the form <c>[a-z]+\d+</c>. The alpha prefix is generated via IR string nodes so <c>StringAwarePass</c> can shrink it toward 'a', and the digit suffix is generated so <c>NumericAwareShrinkPass</c> can shrink it.</summary>
     public static Strategy<string> IdentifierStrings(
@@ -225,7 +259,11 @@ public static partial class Strategy
         int maxPrefixLength = 6,
         int minDigits = 1,
         int maxDigits = 4)
-        => new IdentifierStringStrategy(minPrefixLength, maxPrefixLength, minDigits, maxDigits);
+    {
+        ThrowIfInvalidSize(minPrefixLength, maxPrefixLength);
+        ThrowIfInvalidSize(minDigits, maxDigits);
+        return new IdentifierStringStrategy(minPrefixLength, maxPrefixLength, minDigits, maxDigits);
+    }
 
     /// <summary>Returns a strategy that generates strings of the form <c>[prefix][digits][suffix]</c> where the digit part is generated via IR string nodes so <c>NumericAwareShrinkPass</c> can shrink it.</summary>
     public static Strategy<string> NumericStrings(
@@ -233,14 +271,22 @@ public static partial class Strategy
         int maxDigits = 6,
         string? prefix = null,
         string? suffix = null)
-        => new NumericStringStrategy(minDigits, maxDigits, prefix, suffix);
+    {
+        ThrowIfInvalidSize(minDigits, maxDigits);
+        return new NumericStringStrategy(minDigits, maxDigits, prefix, suffix);
+    }
 
     /// <summary>Returns a strategy that generates version strings of the form <c>MAJOR.MINOR.PATCH</c> where each component is a numeric string generated via IR string nodes so <c>NumericAwareShrinkPass</c> can shrink each segment independently.</summary>
     public static Strategy<string> VersionStrings(
         int maxMajor = 9,
         int maxMinor = 9,
         int maxPatch = 9)
-        => new VersionStringStrategy(maxMajor, maxMinor, maxPatch);
+    {
+        ThrowIfNotDigit(maxMajor);
+        ThrowIfNotDigit(maxMinor);
+        ThrowIfNotDigit(maxPatch);
+        return new VersionStringStrategy(maxMajor, maxMinor, maxPatch);
+    }
 
     /// <summary>Returns a strategy that generates DNS-like host names: 1..<paramref name="maxLabels"/> labels of lowercase alphanumerics joined by '.', with a TLD-shaped final label (lowercase letters only, length >= 2).</summary>
     public static Strategy<string> HostNameStrings(int minLabels = 1, int maxLabels = 3)
@@ -274,7 +320,11 @@ public static partial class Strategy
     public static Strategy<decimal> Decimals() => new DecimalStrategy();
 
     /// <summary>Returns a strategy that generates random <see cref="decimal"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
-    public static Strategy<decimal> Decimals(decimal min, decimal max) => new DecimalStrategy(min, max);
+    public static Strategy<decimal> Decimals(decimal min, decimal max)
+    {
+        ThrowIfWrongOrder(min, max);
+        return new DecimalStrategy(min, max);
+    }
 
     /// <summary>Returns a strategy that generates <see cref="decimal"/> values in [<paramref name="min"/>, <paramref name="max"/>] with at most <paramref name="scale"/> decimal places, such as amounts of money.</summary>
     public static Strategy<decimal> Decimals(decimal min, decimal max, int scale)
@@ -302,7 +352,10 @@ public static partial class Strategy
 
     /// <summary>Returns a strategy that generates random <see cref="DateTime"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
     public static Strategy<DateTime> DateTimes(DateTime min, DateTime max)
-        => new DateTimeStrategy(min, max);
+    {
+        ThrowIfWrongOrder(min, max);
+        return new DateTimeStrategy(min, max);
+    }
 
     /// <summary>Returns a strategy that generates random <see cref="char"/> values across the full Unicode range.</summary>
     public static Strategy<char> Chars() => new CharStrategy();
@@ -342,7 +395,11 @@ public static partial class Strategy
     public static Strategy<Rune> Runes() => new RuneStrategy(new Rune(0), new Rune(0x10FFFF));
 
     /// <summary>Returns a strategy that generates random <see cref="Rune"/> values in [<paramref name="min"/>, <paramref name="max"/>], excluding surrogates.</summary>
-    public static Strategy<Rune> Runes(Rune min, Rune max) => new RuneStrategy(min, max);
+    public static Strategy<Rune> Runes(Rune min, Rune max)
+    {
+        ThrowIfWrongOrder(min, max);
+        return new RuneStrategy(min, max);
+    }
 
     /// <summary>Returns a strategy for <typeparamref name="T"/> using its registered <see cref="IStrategyProvider{T}"/>. The type must be decorated with <c>[GenerateStrategy]</c>.</summary>
     public static Strategy<T> For<T>() => StrategyRegistry.Resolve<T>();
@@ -401,5 +458,26 @@ public static partial class Strategy
         }
 
         return [.. result];
+    }
+
+    private static void ThrowIfWrongOrder<T>(T min, T max, [CallerArgumentExpression(nameof(min))] string minName = "", [CallerArgumentExpression(nameof(max))] string maxName = "")
+        where T : IComparable<T>
+    {
+        if (min.CompareTo(max) > 0)
+        {
+            throw new ArgumentOutOfRangeException(minName, min, $"{minName} must be less than or equal to {maxName} ({max}).");
+        }
+    }
+
+    private static void ThrowIfInvalidSize(int min, int max, [CallerArgumentExpression(nameof(min))] string minName = "", [CallerArgumentExpression(nameof(max))] string maxName = "")
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(min, minName);
+        ThrowIfWrongOrder(min, max, minName, maxName);
+    }
+
+    private static void ThrowIfNotDigit(int value, [CallerArgumentExpression(nameof(value))] string name = "")
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(value, name);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(value, 9, name);
     }
 }

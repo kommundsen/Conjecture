@@ -1,22 +1,18 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace Conjecture.Internal;
 
-/// <summary>Generates and runs one command sequence per example, and remembers the last one that failed.</summary>
+/// <summary>Generates and runs one command sequence per example, and remembers the steps of the ones that failed.</summary>
 internal sealed class AsyncStateMachineRunner<TState, TCommand>(
     IStateMachineAsync<TState, TCommand> machine,
     int maxSteps,
     CancellationToken cancellationToken)
 {
-    private IReadOnlyList<string> lastFailedSteps = [];
-
-    /// <summary>
-    /// The last failure. Shrinking keeps every smaller example that fails, so it belongs to the smallest one.
-    /// </summary>
-    internal Exception? LastFailure { get; private set; }
+    private readonly ConditionalWeakTable<Exception, IReadOnlyList<string>> stepsByFailure = [];
 
     internal async Task Run(ConjectureData data)
     {
@@ -35,33 +31,34 @@ internal sealed class AsyncStateMachineRunner<TState, TCommand>(
 
                 data.InsertCommandStart();
                 var command = new OneOfStrategy<TCommand>(commands).Generate(data);
-                var label = FormatterRegistry.Get<TCommand>()?.Format(command) ?? command?.ToString() ?? "null";
+                var label = FormatterRegistry.Get<TCommand>()?.Format(command) ?? ValueDisplay.Format(command);
                 steps.Add(label);
                 state = await machine.RunCommand(state, command, cancellationToken);
-                steps[^1] = $"{label} → state={state}";
+                steps[^1] = $"{label} → state={ValueDisplay.Format(state)}";
                 await machine.Invariant(state, cancellationToken);
             }
         }
         catch (Exception ex) when (ex is not UnsatisfiedAssumptionException && data.Status != Status.Overrun)
         {
-            lastFailedSteps = steps;
-            LastFailure = ex;
+            stepsByFailure.AddOrUpdate(ex, steps);
             throw;
         }
     }
 
     internal string FormatFailure(TestRunResult result)
     {
+        var steps = result.Failure is { } failure && stepsByFailure.TryGetValue(failure, out var failedSteps) ? failedSteps : [];
         StringBuilder message = new();
         message.AppendLine($"State machine failed after {result.ExampleCount} examples (shrunk {result.ShrinkCount} times)");
         message.AppendLine("Executed steps:");
-        for (var i = 0; i < lastFailedSteps.Count; i++)
+        for (var i = 0; i < steps.Count; i++)
         {
-            var marker = i == lastFailedSteps.Count - 1 ? " ✗" : "  ";
-            message.AppendLine($"{marker}[{i}] {lastFailedSteps[i]}");
+            var marker = i == steps.Count - 1 ? " ✗" : "  ";
+            message.AppendLine($"{marker}[{i}] {steps[i]}");
         }
 
         CounterexampleFormatter.AppendReproduceLine(message, result.Seed, hasAttribute: false);
+        CounterexampleFormatter.AppendFailure(message, result);
         return message.ToString();
     }
 }
