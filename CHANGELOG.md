@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+---
+
+## [0.33.0] — 2026-12-26
+
 ### Added
 
 - Analyzer CON112 reports `Property.ForAll` without `await` as an error. The test passed before, even when the property was false. **Such a test no longer compiles**
