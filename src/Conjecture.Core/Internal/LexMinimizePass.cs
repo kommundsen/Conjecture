@@ -6,8 +6,22 @@
 
 namespace Conjecture.Internal;
 
+/// <summary>
+/// Lowers numbers in steps of other sizes than <see cref="IntegerReductionPass"/>, for bugs that only some numbers have,
+/// such as even ones or multiples of 3.
+/// </summary>
 internal sealed class LexMinimizePass : IShrinkPass
 {
+    private const ulong LargestSmallStep = 20;
+
+    // The even ones first, because they keep the sign.
+    private static readonly ulong[] Steps =
+    [
+        .. Enumerable.Range(1, (int)LargestSmallStep / 2).Select(i => (ulong)i * 2),
+        .. Enumerable.Range(0, (int)LargestSmallStep / 2).Select(i => ((ulong)i * 2) + 1),
+        .. Enumerable.Range(5, 59).Select(i => 1UL << i),
+    ];
+
     public string PassName => "lex_minimize";
 
     public async ValueTask<bool> TryReduce(ShrinkState state)
@@ -15,30 +29,21 @@ internal sealed class LexMinimizePass : IShrinkPass
         var progress = false;
         for (var i = 0; i < state.Nodes.Count; i++)
         {
-            var node = state.Nodes[i];
-            if (!node.IsIntegerLike)
+            if (!state.Nodes[i].IsIntegerLike)
             {
                 continue;
             }
 
-            if (node.Value == node.Min)
+            foreach (var step in Steps)
             {
-                continue;
-            }
-
-            // Try decrementing by 1; if rejected, try larger steps toward min.
-            // The step becomes 0 when it doubles past 64 bits.
-            for (ulong step = 1; step != 0 && step <= node.Value - node.Min; step *= 2)
-            {
-                var candidate = ShrinkHelper.Replace(state.Nodes, i,
-                    node.WithValue(node.Value - step));
-                if (await state.TryUpdate(candidate))
+                if (await ShrinkHelper.Lower(state, [i], step))
                 {
                     progress = true;
                     break;
                 }
             }
         }
+
         return progress;
     }
 }

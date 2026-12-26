@@ -21,12 +21,12 @@ public class ShrinkerPassOrderTests
     }
 
     [Fact]
-    public void PassRegistration_AllTwelvePassTypes_ArePresent()
+    public void PassRegistration_AllPassTypes_ArePresent()
     {
         var tiers = GetPassTiers();
         var all = tiers.SelectMany(t => t).ToList();
 
-        Assert.Equal(12, all.Count);
+        Assert.Equal(13, all.Count);
         Assert.Contains(all, static p => p is ZeroBlocksPass);
         Assert.Contains(all, static p => p is DeleteBlocksPass);
         Assert.Contains(all, static p => p is IntervalDeletionPass);
@@ -38,34 +38,34 @@ public class ShrinkerPassOrderTests
         Assert.Contains(all, static p => p is FloatSimplificationPass);
         Assert.Contains(all, static p => p is StringAwarePass);
         Assert.Contains(all, static p => p is NumericAwareShrinkPass);
-        Assert.Contains(all, static p => p is AdaptivePass);
+        Assert.Contains(all, static p => p is DeleteElementsPass);
+        Assert.Contains(all, static p => p is EqualValuesPass);
     }
 
     [Fact]
-    public void TierStructure_TierZeroContainsExactlyFourCheapPasses()
+    public void TierStructure_TierZeroContainsThePassesThatRemoveTheMost()
     {
         var tiers = GetPassTiers();
         Assert.True(tiers.Length >= 3, $"Expected ≥ 3 tiers, got {tiers.Length}.");
 
         var tier0 = tiers[0];
-        Assert.Equal(4, tier0.Length);
+        Assert.Equal(3, tier0.Length);
+        Assert.Contains(tier0, p => p is DeleteElementsPass);
         Assert.Contains(tier0, p => p is ZeroBlocksPass);
-        Assert.Contains(tier0, p => p is DeleteBlocksPass);
-        Assert.Contains(tier0, p => p is IntervalDeletionPass);
         Assert.Contains(tier0, p => p is CommandSequenceShrinkPass);
     }
 
     [Fact]
     public void TierStructure_TierTwoContainsExpensivePasses()
     {
-        // Tier 2: FloatSimplification, StringAware, Adaptive — expensive specialised passes.
+        // Tier 2 has the passes that take a call or more for every node and rarely find something.
         var tiers = GetPassTiers();
         Assert.True(tiers.Length >= 3, $"Expected ≥ 3 tiers, got {tiers.Length}.");
 
         var tier2 = tiers[2];
-        Assert.Contains(tier2, p => p is FloatSimplificationPass);
+        Assert.Contains(tier2, p => p is DeleteBlocksPass);
+        Assert.Contains(tier2, p => p is LexMinimizePass);
         Assert.Contains(tier2, p => p is StringAwarePass);
-        Assert.Contains(tier2, p => p is AdaptivePass);
     }
 
     [Fact]

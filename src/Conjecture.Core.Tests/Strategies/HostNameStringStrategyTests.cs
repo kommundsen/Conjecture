@@ -122,8 +122,7 @@ public class HostNameStringStrategyTests
         Assert.False(result.Passed);
         var replay = ConjectureData.ForRecord(result.Counterexample!);
         var shrunk = strategy.Generate(replay);
-        // Deterministic minimum for default (minLabels=1, maxLabels=3) with seed=2
-        Assert.Equal("aaa.aa", shrunk);
+        Assert.Equal("aa", shrunk);
     }
 
     // --- Behaviour 7: invalid args throw ArgumentOutOfRangeException ---

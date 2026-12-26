@@ -12,7 +12,7 @@ public class ShrinkQualityAdvancedTests
     // ── Float > threshold shrinks to just above threshold ─────────────────────
 
     [Fact]
-    public async Task Shrink_FloatAboveOne_ShrinksToJustAboveOne()
+    public async Task Shrink_FloatAboveOne_ShrinksToNextWholeNumber()
     {
         var largeBits = Unsafe.BitCast<double, ulong>(1e200);
         IRNode[] nodes = [IRNode.ForFloat64(largeBits, 0UL, ulong.MaxValue)];
@@ -41,8 +41,7 @@ public class ShrinkQualityAdvancedTests
         Assert.Equal(Status.Interesting, FloatAboveOne(result));
         Assert.False(double.IsNaN(resultValue), "Shrunken float must not be NaN.");
         Assert.False(double.IsInfinity(resultValue), "Shrunken float must not be infinite.");
-        Assert.True(resultValue < 2.0,
-            $"Expected shrunken float < 2.0 (just above threshold 1.0), got {resultValue}.");
+        Assert.Equal(2.0, resultValue);
     }
 
     // ── String with "error" prefix shrinks to exactly "error" ─────────────────

@@ -62,6 +62,18 @@ public class RedistributionPassTests
     }
 
     [Fact]
+    public async Task TryReduce_BorrowsFromLeft_WhenBothArePartsOfOneNumber()
+    {
+        static Status AtLeast15(IReadOnlyList<IRNode> nodes) =>
+            (nodes[0].Value * 100) + nodes[1].Value >= 15 ? Status.Interesting : Status.Valid;
+        IRNode[] nodes = [IRNode.ForInteger(1, 0, 99), IRNode.ForInteger(0, 0, 99)];
+        var state = MakeState(nodes, AtLeast15);
+
+        Assert.True(await new RedistributionPass().TryReduce(state));
+        Assert.Equal(0UL, state.Nodes[0].Value);
+    }
+
+    [Fact]
     public async Task TryReduce_Noop_WhenRightNodeAtMax()
     {
         // (5, 10) where max=10: any shift would push right above max — no valid candidate.

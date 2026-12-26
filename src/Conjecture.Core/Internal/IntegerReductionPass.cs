@@ -6,6 +6,7 @@
 
 namespace Conjecture.Internal;
 
+/// <summary>Finds the smallest value for each number, by bisection.</summary>
 internal sealed class IntegerReductionPass : IShrinkPass
 {
     public string PassName => "integer_reduction";
@@ -15,37 +16,16 @@ internal sealed class IntegerReductionPass : IShrinkPass
         var progress = false;
         for (var i = 0; i < state.Nodes.Count; i++)
         {
-            var node = state.Nodes[i];
-            if (!node.IsIntegerLike)
+            if (!state.Nodes[i].IsIntegerLike)
             {
                 continue;
             }
 
-            if (node.Value == node.Min)
-            {
-                continue;
-            }
-
-            ulong lo = node.Min, hi = node.Value;
-            while (lo < hi)
-            {
-                var mid = lo + (hi - lo) / 2;
-                var candidate = ShrinkHelper.Replace(state.Nodes, i, node.WithValue(mid));
-                if (await state.TryUpdate(candidate))
-                {
-                    hi = mid;
-                }
-                else
-                {
-                    lo = mid + 1;
-                }
-            }
-
-            if (state.Nodes[i].Value < node.Value)
-            {
-                progress = true;
-            }
+            // Numbers count 0, -1, 1, -2, 2, ... so steps of 2 keep the sign.
+            progress |= await ShrinkHelper.Lower(state, [i], 2);
+            progress |= await ShrinkHelper.Lower(state, [i], 1);
         }
+
         return progress;
     }
 }

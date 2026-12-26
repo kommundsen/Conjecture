@@ -6,8 +6,12 @@
 
 namespace Conjecture.Internal;
 
+/// <summary>Moves as much as possible from a number to the next one, for bugs that depend on both.</summary>
 internal sealed class RedistributionPass : IShrinkPass
 {
+    // Numbers count 0, -1, 1, -2, 2, ... so steps of 2 keep the sign.
+    private static readonly ulong[] Steps = [2, 1, 3];
+
     public string PassName => "redistribution";
 
     public async ValueTask<bool> TryReduce(ShrinkState state)
@@ -15,44 +19,60 @@ internal sealed class RedistributionPass : IShrinkPass
         var progress = false;
         for (var i = 0; i < state.Nodes.Count - 1; i++)
         {
-            var left = state.Nodes[i];
-            var right = state.Nodes[i + 1];
-
-            if (left.Kind != IRNodeKind.Integer || right.Kind != IRNodeKind.Integer)
+            foreach (var step in Steps)
             {
-                continue;
+                progress |= await TryMove(state, i, step);
             }
 
-            var maxShift = Math.Min(left.Value - left.Min, right.Max - right.Value);
-            if (maxShift == 0)
-            {
-                continue;
-            }
-
-            ulong lo = 1, hi = maxShift;
-            var pairProgress = false;
-            while (lo <= hi)
-            {
-                var mid = lo + ((hi - lo) / 2);
-                var candidate = ShrinkHelper.Replace(state.Nodes, i, left.WithValue(left.Value - mid));
-                candidate[i + 1] = right.WithValue(right.Value + mid);
-                if (await state.TryUpdate(candidate))
-                {
-                    pairProgress = true;
-                    lo = mid + 1;
-                }
-                else
-                {
-                    if (mid == 0)
-                    {
-                        break;
-                    }
-                    hi = mid - 1;
-                }
-            }
-
-            progress |= pairProgress;
+            progress |= await TryBorrow(state, i);
         }
+
         return progress;
+    }
+
+    /// <summary>
+    /// Lowers a number by 1 and raises the next one to its maximum. A strategy for large numbers draws them in parts,
+    /// and this gets from 1 followed by 0 to something smaller.
+    /// </summary>
+    private static async ValueTask<bool> TryBorrow(ShrinkState state, int index)
+    {
+        if (index >= state.Nodes.Count - 1)
+        {
+            return false;
+        }
+
+        var left = state.Nodes[index];
+        var right = state.Nodes[index + 1];
+        if (left.Kind != IRNodeKind.Integer || right.Kind != IRNodeKind.Integer || left.Value == left.Min || right.Value == right.Max)
+        {
+            return false;
+        }
+
+        var candidate = ShrinkHelper.Replace(state.Nodes, index, left.WithValue(left.Value - 1));
+        candidate[index + 1] = right.WithValue(right.Max);
+        return await state.TryUpdate(candidate);
+    }
+
+    private static async ValueTask<bool> TryMove(ShrinkState state, int index, ulong step)
+    {
+        if (index >= state.Nodes.Count - 1)
+        {
+            return false;
+        }
+
+        var left = state.Nodes[index];
+        var right = state.Nodes[index + 1];
+        if (left.Kind != IRNodeKind.Integer || right.Kind != IRNodeKind.Integer)
+        {
+            return false;
+        }
+
+        var largest = Math.Min(left.Value - left.Min, right.Max - right.Value);
+        return await ShrinkHelper.Lower(left.Value, left.Value - largest, step, value =>
+        {
+            var candidate = ShrinkHelper.Replace(state.Nodes, index, left.WithValue(value));
+            candidate[index + 1] = right.WithValue(right.Value + (left.Value - value));
+            return state.TryUpdate(candidate);
+        });
     }
 }

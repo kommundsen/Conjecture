@@ -23,6 +23,9 @@ internal readonly struct IRNode
         RawBytes = rawBytes;
     }
 
+    internal static IRNode For(IRNodeKind kind, ulong value, ulong min, ulong max) =>
+        new(kind, value, min, max);
+
     internal static IRNode ForInteger(ulong value, ulong min, ulong max) =>
         new(IRNodeKind.Integer, value, min, max);
 
@@ -53,6 +56,7 @@ internal readonly struct IRNode
 
     internal IRNode WithValue(ulong newValue) => Kind switch
     {
+        IRNodeKind.Boolean => ForBoolean(newValue != 0),
         IRNodeKind.Float64 => ForFloat64(newValue, Min, Max),
         IRNodeKind.Float32 => ForFloat32(newValue, Min, Max),
         IRNodeKind.StringLength => ForStringLength(newValue, Min, Max),

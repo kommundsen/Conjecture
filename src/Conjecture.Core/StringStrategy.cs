@@ -98,15 +98,24 @@ internal sealed class StringStrategy : Strategy<string>
 
         var content = ChooseContent(data.EdgeCaseRandom);
         ulong? previous = null;
+        var starts = data.StartCollection(chars.Length / (int)size);
         for (var i = 0; i < chars.Length;)
         {
             var limit = i + 1 < chars.Length ? last : maxLast;
             var chosen = ChooseCharacter(data.EdgeCaseRandom, content, previous);
             var number = data.NextStringChar(first, limit, chosen >= first && chosen <= limit ? chosen : null);
-            i += Write(number, chars.AsSpan(i));
+            for (var end = i + Write(number, chars.AsSpan(i)); i < end; i++)
+            {
+                if (i % (int)size == 0)
+                {
+                    data.EndElement(starts, i / (int)size);
+                }
+            }
+
             previous = number;
         }
 
+        data.EndCollection(starts, chars.Length / (int)size);
         return new(chars);
     }
 

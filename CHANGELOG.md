@@ -12,8 +12,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 - Strategies try the values that often break code: `0`, the smallest and largest value, `NaN`, midnight, leap days, blank strings, empty lists, repeated elements and more. A bug at `0` or `int.MaxValue` was almost never found in 100 examples, and now nearly always is. **Tests that passed may now find a bug, and a seed gives other examples than before**
 
+- Shrinking is about 20 times faster. Over 34 typical bugs it runs the test 2,500 times instead of 54,000, and the slowest run of one went from 39,530 to 178
+- Shrinking ends on smaller examples when the size of a list comes from another value, when two values must be equal, and when a strategy uses `Where`. Floating-point numbers get few decimals: `1001` instead of `1000.0000000000001`
+
 ### Fixed
 
+- `true` shrinks to `false`. Booleans never got simpler before
 - `Strategy.Integers(min, max)` with limits on both sides of zero covers the whole range. `Integers(-1, 1000)` never gave more than 500 before, and `Integers<int>()` never gave `int.MinValue`
 - `Strategy.Doubles(min, max)` no longer gives infinity when the limits are far apart
 - Shrinking a very large number, such as `ulong.MaxValue`, ends. It went on until the time limit before

@@ -16,6 +16,8 @@ internal sealed class ConjectureData
     private readonly List<IRNode> nodes;
     private readonly Dictionary<string, double> observations = [];
     private readonly bool choosesEdgeCases;
+    private readonly bool isShrinking;
+    private readonly List<CollectionSpan> collections = [];
     private bool frozen;
     private int repeatCursor;
     private int repeatEnd;
@@ -23,6 +25,10 @@ internal sealed class ConjectureData
     internal Status Status { get; private set; } = Status.Valid;
     internal IReadOnlyList<IRNode> IRNodes => nodes;
     internal IReadOnlyDictionary<string, double> Observations => observations;
+
+    /// <summary>The collections among the nodes, in the order of their size nodes. Only known after a replay for the shrinker.</summary>
+    internal IReadOnlyList<CollectionSpan> Collections => [.. collections.OrderBy(collection => collection.SizeNode)];
+
     internal bool IsReplay => replayNodes is not null;
 
     /// <summary>Where strategies choose edge cases with. <see langword="null"/> when the values are already decided.</summary>
@@ -38,14 +44,22 @@ internal sealed class ConjectureData
         this.nodes = [];
     }
 
-    private ConjectureData(IReadOnlyList<IRNode> nodes)
+    private ConjectureData(IReadOnlyList<IRNode> nodes, bool isShrinking = false)
     {
+        this.isShrinking = isShrinking;
         replayNodes = nodes;
         this.nodes = new(nodes.Count);
     }
 
     internal static ConjectureData ForGeneration(IRandom rng) => new(rng);
     internal static ConjectureData ForRecord(IReadOnlyList<IRNode> nodes) => new(nodes);
+
+    /// <summary>
+    /// A replay for the shrinker. A value that no longer fits is moved into the limits instead of ending the example,
+    /// and <see cref="Collections"/> tells where the collections are.
+    /// </summary>
+    internal static ConjectureData ForShrinking(IReadOnlyList<IRNode> nodes) => new(nodes, isShrinking: true);
+
     internal static ConjectureData FromBuffer(byte[] buffer) => new(new BufferRandom(buffer));
 
     /// <summary>
@@ -64,7 +78,7 @@ internal sealed class ConjectureData
         ThrowIfNotActive();
         if (replayNodes is not null)
         {
-            var node = ConsumeReplayNode();
+            var node = MoveIntoLimits(ConsumeReplayNode(), IRNodeKind.Integer, min, max);
             if (node.Kind != IRNodeKind.Integer || node.Value < min || node.Value > max)
             {
                 Status = Status.Overrun;
@@ -83,7 +97,7 @@ internal sealed class ConjectureData
         ThrowIfNotActive();
         if (replayNodes is not null)
         {
-            var node = ConsumeReplayNode();
+            var node = MoveIntoLimits(ConsumeReplayNode(), IRNodeKind.Boolean, 0UL, 1UL);
             if (node.Kind != IRNodeKind.Boolean)
             {
                 Status = Status.Overrun;
@@ -107,7 +121,7 @@ internal sealed class ConjectureData
         ThrowIfNotActive();
         if (replayNodes is not null)
         {
-            var node = ConsumeReplayNode();
+            var node = MoveIntoLimits(ConsumeReplayNode(), kind, min, max);
             if (node.Kind != kind || node.Value < min || node.Value > max)
             {
                 Status = Status.Overrun;
@@ -117,15 +131,42 @@ internal sealed class ConjectureData
             return node.Value;
         }
         var value = DrawValue(min, max, kind, chosen);
-        nodes.Add(kind switch
-        {
-            IRNodeKind.Float64 => IRNode.ForFloat64(value, min, max),
-            IRNodeKind.Float32 => IRNode.ForFloat32(value, min, max),
-            IRNodeKind.StringLength => IRNode.ForStringLength(value, min, max),
-            IRNodeKind.StringChar => IRNode.ForStringChar(value, min, max),
-            _ => IRNode.ForInteger(value, min, max),
-        });
+        nodes.Add(IRNode.For(kind, value, min, max));
         return value;
+    }
+
+    private IRNode MoveIntoLimits(IRNode node, IRNodeKind kind, ulong min, ulong max)
+    {
+        return isShrinking ? IRNode.For(kind, node.Kind == kind ? Math.Clamp(node.Value, min, max) : min, min, max) : node;
+    }
+
+    /// <summary>
+    /// Starts noting where the elements of a collection are, right after its size was drawn.
+    /// Returns <see langword="null"/> when nobody needs to know.
+    /// </summary>
+    internal int[]? StartCollection(int count)
+    {
+        if (!isShrinking)
+        {
+            return null;
+        }
+
+        var starts = new int[count + 1];
+        starts[0] = nodes.Count;
+        return starts;
+    }
+
+    internal void EndElement(int[]? starts, int index)
+    {
+        starts?[index + 1] = nodes.Count;
+    }
+
+    internal void EndCollection(int[]? starts, int count)
+    {
+        if (starts is not null)
+        {
+            collections.Add(new(starts[0] - 1, starts[..(count + 1)]));
+        }
     }
 
     private ulong DrawValue(ulong min, ulong max, IRNodeKind kind, ulong? chosen)
@@ -211,6 +252,7 @@ internal sealed class ConjectureData
         }
         nodes.RemoveRange(length, nodes.Count - length);
         repeatEnd = Math.Min(repeatEnd, length);
+        collections.RemoveAll(collection => collection.SizeNode >= length);
     }
 
     internal void MarkInvalid() => Status = Status.Invalid;

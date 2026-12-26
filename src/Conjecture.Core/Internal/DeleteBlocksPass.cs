@@ -12,14 +12,19 @@ internal sealed class DeleteBlocksPass : IShrinkPass
 
     public async ValueTask<bool> TryReduce(ShrinkState state)
     {
-        for (var i = 0; i < state.Nodes.Count; i++)
+        var progress = false;
+        for (var i = 0; i < state.Nodes.Count;)
         {
-            var candidate = ShrinkHelper.Without(state.Nodes, i);
-            if (await state.TryUpdate(candidate))
+            if (await state.TryUpdate(ShrinkHelper.Without(state.Nodes, i)))
             {
-                return true;
+                progress = true;
+            }
+            else
+            {
+                i++;
             }
         }
-        return false;
+
+        return progress;
     }
 }
