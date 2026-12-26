@@ -6,7 +6,7 @@ using Conjecture.Generated;
 
 namespace Conjecture.Core.Tests.Generated;
 
-[Collection("StrategyRegistry")]
+[Collection("Sequential")]
 public sealed class StrategyRegistryTests : IDisposable
 {
     public void Dispose()
@@ -15,29 +15,37 @@ public sealed class StrategyRegistryTests : IDisposable
     }
 
     [Fact]
-    public void TryGenerateParameter_ResolverReturnsStrategy_DrawsFromIt()
+    public void ParameterResolver_ReturnsStrategy_IsUsed()
     {
         StrategyRegistry.RegisterParameterResolver(static type => type == typeof(int) ? Strategy.Constant(42) : null);
 
-        Assert.True(StrategyRegistry.TryGenerateParameter(typeof(int), NewData(), out var value));
-        Assert.Equal(42, value);
+        Assert.Equal(42, TypeStrategies.For(typeof(int)).GenerateBoxed(NewData()));
     }
 
     [Fact]
-    public void TryGenerateParameter_ResolverDoesNotKnowType_ReturnsFalse()
+    public void ParameterResolver_DoesNotKnowType_FindsNothing()
     {
         StrategyRegistry.RegisterParameterResolver(static type => type == typeof(int) ? Strategy.Constant(42) : null);
 
-        Assert.False(StrategyRegistry.TryGenerateParameter(typeof(string), NewData(), out _));
+        Assert.Null(StrategyRegistry.FindParameterStrategy(typeof(string)));
     }
 
     [Fact]
-    public void TryGenerateParameter_StrategyGivesNull_ReturnsTrue()
+    public void ParameterResolver_KnowsElementType_IsUsedInCollection()
+    {
+        StrategyRegistry.RegisterParameterResolver(static type => type == typeof(int) ? Strategy.Constant(42) : null);
+
+        var lists = TypeStrategies.For<List<int>>();
+
+        Assert.All(Enumerable.Range(0, 20).SelectMany(_ => lists.Generate(NewData())), value => Assert.Equal(42, value));
+    }
+
+    [Fact]
+    public void ParameterResolver_StrategyGivesNull_IsNull()
     {
         StrategyRegistry.RegisterParameterResolver(static _ => Strategy.Constant<string?>(null));
 
-        Assert.True(StrategyRegistry.TryGenerateParameter(typeof(string), NewData(), out var value));
-        Assert.Null(value);
+        Assert.Null(TypeStrategies.For(typeof(string)).GenerateBoxed(NewData()));
     }
 
     private static ConjectureData NewData()

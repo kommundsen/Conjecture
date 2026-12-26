@@ -17,14 +17,12 @@ internal static class StrategyProviderScanner
     /// <summary>
     /// Scans all loaded assemblies (and probes the app's base directory for any unloaded assemblies)
     /// for a type named <c>{paramType.Name}StrategyProvider</c> that implements
-    /// <see cref="IStrategyProvider{T}"/> for <paramref name="paramType"/>, and returns a closed
-    /// <paramref name="generateFromProviderOpenMethod"/> ready to invoke.
+    /// <see cref="IStrategyProvider{T}"/> for <paramref name="paramType"/>, and returns that type.
     /// Returns <see langword="null"/> when no matching provider is found.
     /// The caller is responsible for caching the result.
     /// </summary>
     [RequiresUnreferencedCode("Scans loaded assemblies for provider types by name; not trim-safe.")]
-    [RequiresDynamicCode("Calls MakeGenericMethod to construct typed generate helper.")]
-    internal static MethodInfo? FindGenerateMethod(Type paramType, MethodInfo generateFromProviderOpenMethod)
+    internal static Type? FindProvider(Type paramType)
     {
         var candidateName = paramType.Name + "StrategyProvider";
         // Source-generated providers put [GenerateStrategy] on the record, not the provider class.
@@ -63,7 +61,7 @@ internal static class StrategyProviderScanner
                     continue;
                 }
 
-                return generateFromProviderOpenMethod.MakeGenericMethod(type, paramType);
+                return type;
             }
         }
 

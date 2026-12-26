@@ -26,7 +26,7 @@ internal static class DiagnosticDescriptors
     internal static readonly DiagnosticDescriptor Con202 = new(
         id: "CON202",
         title: "Unsupported member type",
-        messageFormat: "Member '{0}' has unsupported type '{1}'; cannot auto-generate strategy. Use [From<T>] to provide one manually.",
+        messageFormat: "Member '{0}' has unsupported type '{1}', so no strategy is generated. Add [GenerateStrategy] to that type, or write an IStrategyProvider<T> yourself.",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
@@ -98,7 +98,7 @@ internal static class DiagnosticDescriptors
     internal static readonly DiagnosticDescriptor Con312 = new(
         id: "CON312",
         title: "Strategy.For<T>() has no registered provider",
-        messageFormat: "Strategy.For<{0}>() cannot generate a strategy because no IStrategyProvider<{0}> is registered; decorate '{0}' with [GenerateStrategy]",
+        messageFormat: "Strategy.For<{0}>() cannot generate a strategy because no IStrategyProvider<{0}> is registered; add [GenerateStrategy] to '{0}', or to the types it is made of",
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);

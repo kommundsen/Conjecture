@@ -30,6 +30,12 @@ public sealed class CON109Tests
     [InlineData(
         "",
         "TimeProvider {|CON109:clock|}")]
+    [InlineData(
+        "",
+        "System.Collections.Generic.List<TimeProvider> {|CON109:clocks|}")]
+    [InlineData(
+        "",
+        "object {|CON109:o|}")]
     public async Task PropertyParam_CustomType_EmitsCon109(string typeDecl, string param)
     {
         await VerifyAsync(Preamble + $$"""
@@ -76,12 +82,47 @@ public sealed class CON109Tests
     [InlineData("string s", "s is not null")]
     [InlineData("double d", "double.IsFinite(d) || !double.IsFinite(d)")]
     [InlineData("System.Int32 x", "x >= 0")]
+    [InlineData("int[] xs", "true")]
+    [InlineData("decimal? m", "true")]
+    [InlineData("System.Guid id", "true")]
+    [InlineData("DayOfWeek day", "true")]
+    [InlineData("System.Collections.Generic.List<int> xs", "true")]
+    [InlineData("System.Collections.Generic.IReadOnlyDictionary<string, (int, Guid)[]> map", "true")]
     public async Task PropertyParam_BuiltInType_NoCon109(string param, string body)
     {
         await VerifyAsync(Preamble + $$"""
             class Tests {
                 [PropertyTest]
                 public bool Foo({{param}}) => {{body}};
+            }
+            """);
+    }
+
+    [Fact]
+    public async Task PropertyParam_WithFromMethod_NoCon109()
+    {
+        await VerifyAsync(Preamble + """
+            struct MyPoint { }
+            class Tests {
+                static Strategy<MyPoint> Points() => Strategy.Constant(new MyPoint());
+                [PropertyTest]
+                public bool Foo([FromMethod("Points")] MyPoint p) => true;
+            }
+            """);
+    }
+
+    [Fact]
+    public async Task PropertyParam_ListOfTypeWithProvider_NoCon109()
+    {
+        await VerifyAsync(Preamble + """
+            struct MyPoint { }
+            [GenerateStrategy] class MyPointStrategyProvider : IStrategyProvider<MyPoint>
+            {
+                public Strategy<MyPoint> Create() => Strategy.Constant(new MyPoint());
+            }
+            class Tests {
+                [PropertyTest]
+                public bool Foo(System.Collections.Generic.List<MyPoint> p) => true;
             }
             """);
     }

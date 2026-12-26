@@ -5,6 +5,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 
 using Conjecture;
@@ -32,8 +33,7 @@ public static class StrategyRegistry
     /// Registers built-in primitive types whose factory has no required arguments so
     /// <see cref="Strategy.For{T}()"/> works out of the box for those types without requiring
     /// <c>[GenerateStrategy]</c> decoration or source-generator output.
-    /// Only types with fully-defaulted factory signatures (e.g. <see cref="Version"/>) belong here;
-    /// types like <see cref="Guid"/> that have no strategy overload are intentionally excluded.
+    /// <c>TypeStrategies</c> has the other built-in types.
     /// </summary>
     private static ConcurrentDictionary<Type, Func<IStrategyProvider>> InitProviders()
     {
@@ -89,6 +89,7 @@ public static class StrategyRegistry
     public static void Register(Type type, Func<IStrategyProvider> factory)
     {
         Providers[type] = factory;
+        ResetStrategies();
     }
 
     /// <summary>Registers the resolver for <c>[PropertyTest]</c> parameters. Called by source-generated module initializers.</summary>
@@ -96,6 +97,7 @@ public static class StrategyRegistry
     public static void RegisterParameterResolver(Func<Type, object?> resolver)
     {
         parameterResolver = resolver;
+        ResetStrategies();
     }
 
     /// <summary>Gets the context that generated partial constructors draw their values from.</summary>
@@ -114,25 +116,36 @@ public static class StrategyRegistry
         return new Scope(previous);
     }
 
-    /// <summary>Returns <see langword="false"/> when no strategy is registered for <paramref name="type"/>. A strategy may give <see langword="null"/>.</summary>
-    internal static bool TryGenerateParameter(Type type, ConjectureData data, out object? value)
+    /// <summary>The strategy that the source generator registered for a parameter of <paramref name="type"/>, if any.</summary>
+    internal static IGeneratableStrategy? FindParameterStrategy(Type type)
     {
-        if (parameterResolver?.Invoke(type) is IGeneratableStrategy strategy)
-        {
-            value = strategy.GenerateBoxed(data);
-            return true;
-        }
-
-        value = null;
-        return false;
+        return parameterResolver?.Invoke(type) as IGeneratableStrategy;
     }
 
+    /// <summary>The registered provider factory for <paramref name="type"/>, if any.</summary>
+    internal static Func<IStrategyProvider>? FindProvider(Type type)
+    {
+        return Providers.GetValueOrDefault(type);
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "The caller names T, and a provider is only looked up by reflection when none is registered.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Types with a registered provider don't need dynamic code. The rest fail with a clear exception.")]
     internal static Strategy<T> Resolve<T>()
     {
-        return !Providers.TryGetValue(typeof(T), out var factory)
-            ? throw new InvalidOperationException(
-                $"No IStrategyProvider<T> is registered for '{typeof(T).FullName}'. Decorate the type with [GenerateStrategy].")
-            : ((IStrategyProvider<T>)factory()).Create();
+        if (Providers.TryGetValue(typeof(T), out var factory))
+        {
+            return ((IStrategyProvider<T>)factory()).Create();
+        }
+
+        try
+        {
+            return TypeStrategies.For<T>();
+        }
+        catch (NotSupportedException ex)
+        {
+            throw new InvalidOperationException(
+                $"No IStrategyProvider<T> is registered for '{typeof(T)}'. {ex.Message}", ex);
+        }
     }
 
     /// <summary>Resolves an override-aware strategy for <typeparamref name="T"/> using the registered <see cref="IStrategyProvider"/> and the provided <paramref name="cfg"/>. Throws if the type is not registered.</summary>
@@ -143,6 +156,13 @@ public static class StrategyRegistry
             ? throw new InvalidOperationException(
                 $"No IStrategyProvider<T> is registered for '{key.FullName}'. Decorate the type with [GenerateStrategy].")
             : (Strategy<T>)factory(cfg);
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Only clears a cache.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Only clears a cache.")]
+    private static void ResetStrategies()
+    {
+        TypeStrategies.Reset();
     }
 
     private sealed class Scope(IGenerationContext? previous) : IDisposable

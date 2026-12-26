@@ -11,6 +11,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Added
 
 - Analyzer CON112 reports `Property.ForAll` without `await` as an error. The test passed before, even when the property was false. **Such a test no longer compiles**
+- Many more types work as a `[PropertyTest]` parameter without an attribute: `decimal`, `char`, `Guid`, `DateTime`, tuples, and arrays, lists, sets and dictionaries of any supported type. `Strategy.For<T>()` and members of a `[GenerateStrategy]` type take the same types (#715)
+- C# 15 unions are generated without an attribute, also when they contain themselves (#79)
+
+### Fixed
+
+- The analyzers and source generator work with .NET SDK 10.0.1xx. Its compiler skipped them (#714)
+- A `[GenerateStrategy]` type with an unsupported member gives only warning CON202. The generated code didn't compile (#716)
+- The code for a `[GenerateStrategy]` type that contains itself, or has a `Dictionary`, `HashSet` or `ImmutableArray` member, compiles
+- `[StrategyRange]` on a `decimal` keeps its exact limits on .NET 11 (#717)
+- CON109 warns only about parameter types without a strategy. It also warned about types that work, such as `int[]` (#715)
 
 ### Changed
 

@@ -1,12 +1,15 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System;
 using System.Collections.Immutable;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+
+using Conjecture.Generators;
 
 namespace Conjecture.Analyzers;
 
@@ -16,7 +19,7 @@ internal sealed class CON109Analyzer : DiagnosticAnalyzer
     internal static readonly DiagnosticDescriptor Rule = new(
         id: "CON109",
         title: "No strategy found for [PropertyTest] parameter",
-        messageFormat: "No strategy found for parameter '{0}' of type '{1}'; add [GenerateStrategy] to the type or use [From<TStrategy>]",
+        messageFormat: "No strategy found for parameter '{0}' of type '{1}'; add [GenerateStrategy] to the type, or use [From<TProvider>]",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
@@ -29,10 +32,15 @@ internal sealed class CON109Analyzer : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterSyntaxNodeAction(AnalyzeMethod, SyntaxKind.MethodDeclaration);
+        context.RegisterCompilationStartAction(static start =>
+        {
+            Lazy<ImmutableDictionary<string, string>> providers = new(() => ProviderRegistry.Build(start.Compilation));
+            start.RegisterSyntaxNodeAction(node => AnalyzeMethod(node, providers), SyntaxKind.MethodDeclaration);
+        });
     }
 
-    private static void AnalyzeMethod(SyntaxNodeAnalysisContext context)
+    private static void AnalyzeMethod(
+        SyntaxNodeAnalysisContext context, Lazy<ImmutableDictionary<string, string>> providers)
     {
         var method = (MethodDeclarationSyntax)context.Node;
 
@@ -56,17 +64,8 @@ internal sealed class CON109Analyzer : DiagnosticAnalyzer
 
             var typeSymbol = context.SemanticModel.GetTypeInfo(typeSyntax).Type;
 
-            if (typeSymbol is null)
-            {
-                continue;
-            }
-
-            if (typeSymbol.SpecialType != SpecialType.None)
-            {
-                continue;
-            }
-
-            if (PropertyTestHelper.HasGenerateStrategyAttribute(typeSymbol))
+            if (typeSymbol is null or IErrorTypeSymbol or ITypeParameterSymbol
+                || BuiltInTypes.IsSupported(typeSymbol, type => SymbolHelpers.HasProvider(type, providers.Value)))
             {
                 continue;
             }

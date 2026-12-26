@@ -130,7 +130,7 @@ public bool Good([From<PositiveInts>] int x) => x * 2 > x;
 ### CON109: No strategy found for `[PropertyTest]` parameter
 
 **Severity:** Warning  
-**Target:** `[PropertyTest]` method parameters whose type has no resolvable strategy — no built-in support, no `[From<T>]`, and no `[GenerateStrategy]` on the type.
+**Target:** `[PropertyTest]` method parameters whose type isn't a [supported type](generate-for.md#supported-types), without `[From<T>]` or `[FromMethod]`.
 
 ```csharp
 // Triggers CON109:
@@ -226,7 +226,7 @@ The `[GenerateStrategy]` source generator reports its own set of diagnostics:
 |---|---|---|
 | CON200 | Error | No accessible constructor found on `[GenerateStrategy]` type |
 | CON201 | Error | `[GenerateStrategy]` type is not `partial` |
-| CON202 | Warning | Constructor parameter type has no resolvable strategy |
+| CON202 | Warning | Constructor parameter type has no strategy, so none is generated for this type either |
 
 ### `Strategy.For<T>()` call-site diagnostics (CON310–CON313)
 
@@ -236,7 +236,7 @@ These fire at `Strategy.For<T>()` or `[From<T>]` call sites. See [Reference: Str
 |---|---|---|
 | CON310 | Error | `Strategy.For<T>()` target is an interface |
 | CON311 | Error | `Strategy.For<T>()` target is abstract with no `[GenerateStrategy]` subtypes |
-| CON312 | Error | `Strategy.For<T>()` has no registered provider — type lacks `[GenerateStrategy]` |
+| CON312 | Error | `Strategy.For<T>()` target, or a type it is made of, has no strategy |
 | CON313 | Warning | Mutually recursive `[GenerateStrategy]` types without `[StrategyMaxDepth]` |
 
 ### Sealed hierarchy diagnostics (CON205, CON300–CON302)

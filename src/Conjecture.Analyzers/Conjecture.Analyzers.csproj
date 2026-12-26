@@ -14,6 +14,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- CON109 and the source generator must agree on which types have a strategy. -->
+    <Compile Include="..\Conjecture.Generators\BuiltInTypes.cs" Link="Shared\BuiltInTypes.cs" />
+    <Compile Include="..\Conjecture.Generators\ProviderRegistry.cs" Link="Shared\ProviderRegistry.cs" />
+    <Compile Include="..\Conjecture.Generators\SymbolHelpers.cs" Link="Shared\SymbolHelpers.cs" />
   </ItemGroup>
 
 </Project>

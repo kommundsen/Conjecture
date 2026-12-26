@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Uses the packages the way a user does. CI runs it with the oldest supported SDK, where the compiler skips a source
+       generator that is built against a newer Roslyn, and with .NET 11, for C# unions. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Conjecture.Core" Version="[$(ConjectureVersion)]" />
+  </ItemGroup>
+
+</Project>

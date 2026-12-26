@@ -301,7 +301,7 @@ public static partial class Strategy
     /// Useful for deterministic seed replay and round-trip testing.
     /// </summary>
     public static Strategy<T> FromBytes<T>(ReadOnlySpan<byte> buffer)
-        => new Internal.FromBytesStrategy<T>(buffer, Internal.SharedParameterStrategyResolver.GetDefault<T>());
+        => new Internal.FromBytesStrategy<T>(buffer, StrategyRegistry.Resolve<T>());
 
     /// <summary>Returns a strategy that generates random <see cref="Guid"/> values.</summary>
     public static Strategy<Guid> Guids() => new GuidStrategy();
@@ -401,7 +401,11 @@ public static partial class Strategy
         return new RuneStrategy(min, max);
     }
 
-    /// <summary>Returns a strategy for <typeparamref name="T"/> using its registered <see cref="IStrategyProvider{T}"/>. The type must be decorated with <c>[GenerateStrategy]</c>.</summary>
+    /// <summary>
+    /// Returns the default strategy for <typeparamref name="T"/>: a built-in type, a type with <c>[GenerateStrategy]</c>, or a
+    /// collection, tuple or union of those.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Thrown when the type has no strategy.</exception>
     public static Strategy<T> For<T>() => StrategyRegistry.Resolve<T>();
 
     /// <summary>Returns a strategy for <typeparamref name="T"/> with property overrides applied via <paramref name="configure"/>. The type must be decorated with <c>[GenerateStrategy]</c>.</summary>

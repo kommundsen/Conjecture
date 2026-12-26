@@ -5,6 +5,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # The compiler skips our analyzers and source generator if they need a newer Roslyn than it has.
+      # The oldest supported SDK, 10.0.1xx, has 5.0.
+      - dependency-name: Microsoft.CodeAnalysis.CSharp
+      - dependency-name: Microsoft.CodeAnalysis.CSharp.Workspaces
+      - dependency-name: Microsoft.CodeAnalysis.Workspaces.Common
 
   - package-ecosystem: github-actions
     directory: /
