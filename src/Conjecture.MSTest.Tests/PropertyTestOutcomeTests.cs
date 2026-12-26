@@ -1,0 +1,111 @@
+// Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
+// See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
+
+using System.Reflection;
+
+using Conjecture;
+
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+#pragma warning disable IDE0060 // Properties must have a parameter.
+
+namespace Conjecture.MSTest.Tests;
+
+/// <summary>How MSTest's setup and its own ways to end a test work with a property.</summary>
+[TestClass]
+public class PropertyTestOutcomeTests
+{
+    private int examples;
+    private bool initialized;
+
+    [TestInitialize]
+    public void Initialize()
+    {
+        initialized = true;
+    }
+
+    [PropertyTest(MaxExamples = 5, Seed = 1)]
+    public void EachExample_GetsAnInitializedInstance(int x)
+    {
+        examples++;
+        Assert.IsTrue(initialized);
+        Assert.AreEqual(1, examples);
+    }
+
+    [PropertyTest(MaxExamples = 20, Seed = 1)]
+    public void Assume_RejectsTheExample(int x)
+    {
+        Property.Assume(x > 0);
+        Assert.IsTrue(x > 0);
+    }
+
+    [TestMethod]
+    public async Task FailedProperty_KeepsWhatTheTestThrew()
+    {
+        var result = await Run(static x => x >= 100 ? new InvalidOperationException($"{x} is too large") : null);
+
+        Assert.AreEqual(UnitTestOutcome.Failed, result.Outcome);
+        Assert.Contains("System.InvalidOperationException: 100 is too large", result.TestFailureException!.Message);
+        Assert.AreEqual("100 is too large", result.TestFailureException.InnerException!.Message);
+    }
+
+    [TestMethod]
+    public async Task AssertInconclusive_EndsTheTest()
+    {
+        var result = await Run(static _ => new AssertInconclusiveException("not here"), UnitTestOutcome.Inconclusive);
+
+        Assert.AreEqual(UnitTestOutcome.Inconclusive, result.Outcome);
+        Assert.Contains("not here", result.TestFailureException!.Message);
+    }
+
+    [TestMethod]
+    public async Task FailedSample_ShowsItsArguments()
+    {
+        var result = await Run(static _ => new InvalidOperationException("wrong"), method: nameof(WithSample));
+
+        Assert.Contains("x = 7", result.TestFailureException!.Message);
+        Assert.Contains("wrong", result.TestFailureException.Message);
+    }
+
+    private static async Task<TestResult> Run(
+        Func<int, Exception?> test, UnitTestOutcome failure = UnitTestOutcome.Failed, string method = nameof(WithoutSample))
+    {
+        PropertyTestAttribute attribute = new() { Seed = 1UL, UseDatabase = false };
+        var results = await attribute.ExecuteAsync(new FakeTestMethod(method, x =>
+            test(x) is { } ex
+                ? new TestResult { Outcome = failure, TestFailureException = ex }
+                : new TestResult { Outcome = UnitTestOutcome.Passed }));
+        return results.Single();
+    }
+
+    private static void WithoutSample(int x) { }
+
+    [Sample(7)]
+    private static void WithSample(int x) { }
+
+    private sealed class FakeTestMethod(string name, Func<int, TestResult> invoke) : ITestMethod
+    {
+        public string TestMethodName => name;
+        public string TestClassName => nameof(PropertyTestOutcomeTests);
+        public Type ReturnType => typeof(void);
+        public object?[]? Arguments => null;
+        public ParameterInfo[] ParameterTypes => MethodInfo.GetParameters();
+        public MethodInfo MethodInfo => typeof(PropertyTestOutcomeTests).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static)!;
+
+        public Attribute[]? GetAllAttributes()
+        {
+            return [];
+        }
+
+        public TAttribute[] GetAttributes<TAttribute>()
+            where TAttribute : Attribute
+        {
+            return [];
+        }
+
+        public Task<TestResult> InvokeAsync(object?[]? arguments)
+        {
+            return Task.FromResult(invoke((int)arguments![0]!));
+        }
+    }
+}

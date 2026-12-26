@@ -50,6 +50,14 @@ After finding a failing buffer, Conjecture runs up to 10 shrink passes in sequen
 
 The passes interact: an `IntegerReduction` pass might enable a subsequent `DeleteBlocks` pass to remove bytes that the smaller integer no longer uses.
 
+## When shrinking stops
+
+Shrinking ends when no pass finds a smaller example, or after one minute. The message says so if the time ran out, because a smaller example may then exist. An example that takes longer than the deadline is skipped, so one that hangs doesn't hold up the rest.
+
+## One bug at a time
+
+A smaller example may fail because of another bug. Conjecture only keeps an example that fails in the same way as the first one: with the same type of exception, thrown from the same place in your code. For an assertion, that is the line with the assertion.
+
 ## Why universal shrinking works
 
 Earlier property testing frameworks (QuickCheck, FsCheck) use type-directed shrinking: every generator comes with a `shrink` function that knows how to produce "simpler" values of that type. Integers shrink toward zero; lists shrink by removing elements; and so on.
@@ -76,11 +84,15 @@ For common types:
 Every failure is tied to a seed — the initial state of the PRNG that produced the failing byte buffer. The seed is reported in every failure message:
 
 ```text
-Falsifying example after 47 examples (seed: 0xDEADBEEF12345678):
-  value = 42
+Falsifying example found after 47 examples (shrunk 31 times)
+value = 1785221475
+Minimal counterexample:
+value = 42
+Reproduce with: [PropertyTest(Seed = 0xDEADBEEF12345678)]
+System.InvalidOperationException: 42 is too large
 ```
 
-The *shrunk* counterexample is the one shown — the original failing input may have been much larger. To reproduce the exact sequence that led to the failure (not just the shrunk counterexample), pin the seed:
+The message shows the example that failed first, the smallest one, and what the smallest one throws. To reproduce the exact sequence that led to the failure (not just the shrunk counterexample), pin the seed:
 
 ```csharp
 [PropertyTest(Seed = 0xDEADBEEF12345678)]

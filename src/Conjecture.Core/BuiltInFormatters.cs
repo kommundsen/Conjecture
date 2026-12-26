@@ -4,6 +4,8 @@
 using System.Globalization;
 using System.Text;
 
+using Conjecture.Internal;
+
 namespace Conjecture;
 
 /// <summary>Built-in <see cref="IValueFormatter{T}"/> instances for common primitive types.</summary>
@@ -71,7 +73,7 @@ internal static class BuiltInFormatters
     }
 
     private static string FormatElement<T>(T element) =>
-        FormatterRegistry.Get<T>()?.Format(element!) ?? element?.ToString() ?? "null";
+        FormatterRegistry.Get<T>()?.Format(element!) ?? ValueDisplay.Format(element);
 
     private static string FormatSequence<T>(IEnumerable<T> items, char open, char close) =>
         $"{open}{string.Join(", ", items.Select(FormatElement))}{close}";

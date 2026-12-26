@@ -25,7 +25,7 @@ internal static class ValueRenderer
         [typeof(object)] = "object",
     };
 
-    private static string GetTypeName(Type type)
+    internal static string GetTypeName(Type type)
     {
         if (TypeAliases.TryGetValue(type, out var alias))
         {
@@ -48,7 +48,7 @@ internal static class ValueRenderer
             return type.Name;
         }
 
-        var baseName = type.Name[..type.Name.IndexOf('`')];
+        var baseName = type.Name.Split('`')[0];
         var args = string.Join(", ", type.GetGenericArguments().Select(GetTypeName));
         return $"{baseName}<{args}>";
     }

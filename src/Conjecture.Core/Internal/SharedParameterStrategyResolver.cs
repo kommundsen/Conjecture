@@ -31,17 +31,17 @@ internal static class SharedParameterStrategyResolver
         var args = new object[parameters.Length];
         for (var i = 0; i < parameters.Length; i++)
         {
-            args[i] = TryGenerateFromAttribute(parameters[i], data)
-                ?? TryGenerateFromMethod(parameters[i], data)
-                ?? TryGenerateFromStrategyProvider(parameters[i], data)
-                ?? GenerateValue(parameters[i].ParameterType, data);
+            var found = TryGenerateFromAttribute(parameters[i], data, out var value)
+                || TryGenerateFromMethod(parameters[i], data, out value)
+                || TryGenerateFromStrategyProvider(parameters[i], data, out value);
+            args[i] = found ? value! : GenerateValue(parameters[i].ParameterType, data);
         }
         return args;
     }
 
     [RequiresUnreferencedCode("Accesses provider type interfaces via reflection.")]
     [RequiresDynamicCode("Calls MakeGenericMethod to construct typed generate helper.")]
-    private static object? TryGenerateFromAttribute(ParameterInfo parameter, ConjectureData data)
+    private static bool TryGenerateFromAttribute(ParameterInfo parameter, ConjectureData data, out object? value)
     {
         foreach (var attr in parameter.GetCustomAttributes())
         {
@@ -70,20 +70,23 @@ internal static class SharedParameterStrategyResolver
             }
 
             var drawMethod = GenerateFromProviderOpenMethod.MakeGenericMethod(providerType, strategyValueType);
-            return InvokeStatic(drawMethod, data)!;
+            value = InvokeStatic(drawMethod, data);
+            return true;
         }
 
-        return null;
+        value = null;
+        return false;
     }
 
     [RequiresUnreferencedCode("Accesses declaring type methods via reflection.")]
     [RequiresDynamicCode("Calls MakeGenericMethod to construct typed generate helper.")]
-    private static object? TryGenerateFromMethod(ParameterInfo parameter, ConjectureData data)
+    private static bool TryGenerateFromMethod(ParameterInfo parameter, ConjectureData data, out object? value)
     {
         var attr = parameter.GetCustomAttribute<FromMethodAttribute>();
         if (attr is null)
         {
-            return null;
+            value = null;
+            return false;
         }
 
         var declaringType = parameter.Member.DeclaringType
@@ -118,28 +121,29 @@ internal static class SharedParameterStrategyResolver
             .GetMethod(nameof(GenerateFromMethod), BindingFlags.NonPublic | BindingFlags.Static)!
             .MakeGenericMethod(parameter.ParameterType);
 
-        return InvokeStatic(drawMethod, method, data)!;
+        value = InvokeStatic(drawMethod, method, data);
+        return true;
     }
 
     [RequiresUnreferencedCode("Scans loaded assemblies for provider types by name; not trim-safe.")]
     [RequiresDynamicCode("Calls MakeGenericMethod to construct typed generate helper.")]
-    private static object? TryGenerateFromStrategyProvider(ParameterInfo parameter, ConjectureData data)
+    private static bool TryGenerateFromStrategyProvider(ParameterInfo parameter, ConjectureData data, out object? value)
     {
         // Check the source-generated AOT-safe registry first.
-        var registered = StrategyRegistry.GenerateParameter(parameter.ParameterType, data);
-        if (registered is not null)
+        if (StrategyRegistry.TryGenerateParameter(parameter.ParameterType, data, out value))
         {
-            return registered;
+            return true;
         }
 
         var paramType = parameter.ParameterType;
         var drawMethod = StrategyProviderCache.GetOrAdd(paramType, FindProviderGenerateMethod);
         if (drawMethod is null)
         {
-            return null;
+            return false;
         }
 
-        return InvokeStatic(drawMethod, data);
+        value = InvokeStatic(drawMethod, data);
+        return true;
     }
 
     [RequiresUnreferencedCode("Scans loaded assemblies for provider types by name; not trim-safe.")]

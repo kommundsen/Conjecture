@@ -15,19 +15,29 @@ public sealed class StrategyRegistryTests : IDisposable
     }
 
     [Fact]
-    public void GenerateParameter_ResolverReturnsStrategy_DrawsFromIt()
+    public void TryGenerateParameter_ResolverReturnsStrategy_DrawsFromIt()
     {
         StrategyRegistry.RegisterParameterResolver(static type => type == typeof(int) ? Strategy.Constant(42) : null);
 
-        Assert.Equal(42, StrategyRegistry.GenerateParameter(typeof(int), NewData()));
+        Assert.True(StrategyRegistry.TryGenerateParameter(typeof(int), NewData(), out var value));
+        Assert.Equal(42, value);
     }
 
     [Fact]
-    public void GenerateParameter_ResolverDoesNotKnowType_ReturnsNull()
+    public void TryGenerateParameter_ResolverDoesNotKnowType_ReturnsFalse()
     {
         StrategyRegistry.RegisterParameterResolver(static type => type == typeof(int) ? Strategy.Constant(42) : null);
 
-        Assert.Null(StrategyRegistry.GenerateParameter(typeof(string), NewData()));
+        Assert.False(StrategyRegistry.TryGenerateParameter(typeof(string), NewData(), out _));
+    }
+
+    [Fact]
+    public void TryGenerateParameter_StrategyGivesNull_ReturnsTrue()
+    {
+        StrategyRegistry.RegisterParameterResolver(static _ => Strategy.Constant<string?>(null));
+
+        Assert.True(StrategyRegistry.TryGenerateParameter(typeof(string), NewData(), out var value));
+        Assert.Null(value);
     }
 
     private static ConjectureData NewData()

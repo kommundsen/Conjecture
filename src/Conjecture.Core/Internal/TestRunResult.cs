@@ -12,10 +12,14 @@ internal sealed class TestRunResult
     internal ulong? Seed { get; }
     internal int ExampleCount { get; }
     internal int ShrinkCount { get; }
-    internal string? FailureStackTrace { get; }
+    /// <summary>What the smallest failing example threw.</summary>
+    internal Exception? Failure { get; }
+    internal string? FailureStackTrace => Failure?.StackTrace;
+    /// <summary>Whether shrinking ran out of time, so that a smaller failing example may exist.</summary>
+    internal bool ShrinkingStopped { get; }
     internal IReadOnlyDictionary<string, double>? TargetingScores { get; }
 
-    private TestRunResult(bool passed, IReadOnlyList<IRNode>? counterexample, IReadOnlyList<IRNode>? originalCounterexample, ulong? seed, int exampleCount, int shrinkCount, string? failureStackTrace, IReadOnlyDictionary<string, double>? targetingScores = null)
+    private TestRunResult(bool passed, IReadOnlyList<IRNode>? counterexample, IReadOnlyList<IRNode>? originalCounterexample, ulong? seed, int exampleCount, int shrinkCount, Exception? failure, bool shrinkingStopped, IReadOnlyDictionary<string, double>? targetingScores = null)
     {
         Passed = passed;
         Counterexample = counterexample;
@@ -23,14 +27,15 @@ internal sealed class TestRunResult
         Seed = seed;
         ExampleCount = exampleCount;
         ShrinkCount = shrinkCount;
-        FailureStackTrace = failureStackTrace;
+        Failure = failure;
+        ShrinkingStopped = shrinkingStopped;
         TargetingScores = targetingScores;
     }
 
     internal static TestRunResult Pass(ulong seed, int exampleCount, IReadOnlyDictionary<string, double>? targetingScores = null) =>
-        new(true, null, null, seed, exampleCount, 0, null, targetingScores);
-    internal static TestRunResult Fail(IReadOnlyList<IRNode> counterexample, IReadOnlyList<IRNode> originalCounterexample, ulong? seed, int exampleCount, int shrinkCount, string? failureStackTrace = null) =>
-        new(false, counterexample, originalCounterexample, seed, exampleCount, shrinkCount, failureStackTrace);
+        new(true, null, null, seed, exampleCount, 0, null, false, targetingScores);
+    internal static TestRunResult Fail(IReadOnlyList<IRNode> counterexample, IReadOnlyList<IRNode> originalCounterexample, ulong? seed, int exampleCount, int shrinkCount, Exception? failure = null, bool shrinkingStopped = false) =>
+        new(false, counterexample, originalCounterexample, seed, exampleCount, shrinkCount, failure, shrinkingStopped);
     internal static TestRunResult WithExtraExamples(TestRunResult result, int extraCount) =>
-        new(result.Passed, result.Counterexample, result.OriginalCounterexample, result.Seed, result.ExampleCount + extraCount, result.ShrinkCount, result.FailureStackTrace, result.TargetingScores);
+        new(result.Passed, result.Counterexample, result.OriginalCounterexample, result.Seed, result.ExampleCount + extraCount, result.ShrinkCount, result.Failure, result.ShrinkingStopped, result.TargetingScores);
 }

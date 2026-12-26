@@ -17,8 +17,8 @@ Generates strings with length in `[minLength, maxLength]`.
 
 | Parameter | Default | Description |
 |---|---|---|
-| `minLength` | `0` | Minimum string length (characters). Must be ≥ 0 and ≤ `maxLength`. |
-| `maxLength` | `20` | Maximum string length (characters). |
+| `minLength` | `0` | Smallest `string.Length`. Must be ≥ 0 and ≤ `maxLength`. |
+| `maxLength` | `20` | Largest `string.Length`. |
 | `minCodepoint` | `32` | Minimum Unicode code point (default: space). |
 | `maxCodepoint` | `126` | Maximum Unicode code point (default: `~`). Default range is printable ASCII. |
 | `alphabet` | `null` | If provided, characters are drawn from this string instead of the codepoint range. |
@@ -36,6 +36,8 @@ Strategy.Strings(alphabet: "abcdefghijklmnopqrstuvwxyz")
 // Unicode range
 Strategy.Strings(minCodepoint: 0, maxCodepoint: 0x10FFFF)
 ```
+
+The lengths count `char`s, like `string.Length`. A character above U+FFFF, such as an emoji, takes two, so it counts twice. The strings are always valid: a character is never cut in half, and surrogates in the range are skipped.
 
 ## `Strategy.IdentifierStrings`
 

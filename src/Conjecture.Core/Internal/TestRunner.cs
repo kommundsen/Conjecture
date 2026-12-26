@@ -14,6 +14,12 @@ internal static class TestRunner
 {
     private readonly record struct DbContext(ExampleDatabase Database, string TestIdHash);
 
+    private readonly record struct ReplayResult(
+        Status Status, IReadOnlyDictionary<string, double> Observations, Exception? Failure, bool TimedOut = false);
+
+    private readonly record struct ShrinkResult(
+        IReadOnlyList<IRNode> Nodes, int ShrinkCount, Exception Failure, bool Stopped);
+
     internal static Task<TestRunResult> Run(
         ConjectureSettings settings,
         Action<ConjectureData> test,
@@ -59,17 +65,16 @@ internal static class TestRunner
             {
                 var nodes = DeserializeNodes(buffer);
                 Instruments.DatabaseReplaysTotal.Add(1);
-                var replayStatus = await ReplayAsync(nodes, test);
-                if (replayStatus == Status.Interesting)
+                var replay = await ReplayAsync(nodes, test, settings.Deadline);
+                if (replay.Failure is not null)
                 {
                     Instruments.ExamplesTotal.Add(1);
                     Instruments.FailuresTotal.Add(1);
-                    (var shrunk, var shrinkCount) = await Shrinker.ShrinkAsync(
-                        nodes, n => ReplayAsync(n, test), settings.Logger);
+                    var shrunk = await ShrinkAsync(nodes, replay.Failure, test, settings);
                     db.Delete(testIdHash);
-                    db.Save(testIdHash, SerializeNodes(shrunk));
+                    db.Save(testIdHash, SerializeNodes(shrunk.Nodes));
                     Instruments.DatabaseSavesTotal.Add(1);
-                    return TestRunResult.Fail(shrunk, nodes, seed: null, 1, shrinkCount);
+                    return Fail(shrunk, nodes, seed: null, 1);
                 }
             }
 
@@ -139,14 +144,9 @@ internal static class TestRunner
                 exampleSw.Restart();
                 try
                 {
-                    var testTask = test(data);
-                    if (deadline.HasValue)
+                    if (!await FinishesWithin(deadline, test(data)))
                     {
-                        await testTask.WaitAsync(deadline.Value);
-                    }
-                    else
-                    {
-                        await testTask;
+                        throw DeadlineExceeded(deadline!.Value);
                     }
 
                     valid++;
@@ -163,10 +163,6 @@ internal static class TestRunner
                     {
                         throw DeadlineExceeded(deadline!.Value);
                     }
-                }
-                catch (TimeoutException)
-                {
-                    throw DeadlineExceeded(deadline!.Value);
                 }
                 catch (UnsatisfiedAssumptionException rejection)
                 {
@@ -185,7 +181,7 @@ internal static class TestRunner
                         throw TooManyRejections(unsatisfied, valid, lastRejection);
                     }
                 }
-                catch (ConjectureException)
+                catch (Exception ex) when (ex is ConjectureException or TestStoppedException)
                 {
                     throw;
                 }
@@ -194,7 +190,6 @@ internal static class TestRunner
                     data.MarkInteresting();
                     Instruments.ExamplesTotal.Add(1);
                     Instruments.FailuresTotal.Add(1);
-                    var stackTrace = failureEx.StackTrace;
                     var firstFailureNodes = data.IRNodes;
                     generationActivity?.SetTag("examples", valid + 1);
                     generationActivity?.SetTag("failures", 1);
@@ -202,14 +197,13 @@ internal static class TestRunner
                     generationActivity?.Stop();
 
                     var shrinkActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest.Shrinking");
-                    (var shrunk, var shrinkCount) = await Shrinker.ShrinkAsync(
-                        firstFailureNodes, n => ReplayAsync(n, test), logger);
-                    shrinkActivity?.SetTag("reductions", shrinkCount);
+                    var shrunk = await ShrinkAsync(firstFailureNodes, failureEx, test, settings);
+                    shrinkActivity?.SetTag("reductions", shrunk.ShrinkCount);
                     shrinkActivity?.Stop();
 
                     if (dbContext is DbContext ctx)
                     {
-                        ctx.Database.Save(ctx.TestIdHash, SerializeNodes(shrunk));
+                        ctx.Database.Save(ctx.TestIdHash, SerializeNodes(shrunk.Nodes));
                         Instruments.DatabaseSavesTotal.Add(1);
                     }
 
@@ -218,7 +212,7 @@ internal static class TestRunner
                     Log.PropertyTestFailure(logger, valid + 1, $"0x{seed:X16}");
                     rootActivity?.SetTag("test.status", "fail");
                     rootActivity?.Stop();
-                    return TestRunResult.Fail(shrunk, firstFailureNodes, seed, valid + 1, shrinkCount, stackTrace);
+                    return Fail(shrunk, firstFailureNodes, seed, valid + 1);
                 }
                 finally
                 {
@@ -256,16 +250,18 @@ internal static class TestRunner
                     var currentNodes = bestPerLabel.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.Nodes);
                     var currentScores = bestPerLabel.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.Score);
                     IReadOnlyList<IRNode>? failingNodes = null;
+                    Exception? failure = null;
 
                     async Task<(Status, IReadOnlyDictionary<string, double>)> EvalForClimb(IReadOnlyList<IRNode> nodes)
                     {
-                        (var status, var obs) = await ReplayAndObserveAsync(nodes, test);
-                        if (status == Status.Interesting)
+                        var replay = await ReplayAsync(nodes, test, deadline);
+                        if (replay.Failure is not null)
                         {
                             failingNodes = nodes;
+                            failure = replay.Failure;
                         }
 
-                        return (status, obs);
+                        return (replay.Status, replay.Observations);
                     }
 
                     var labelIdx = 0;
@@ -300,14 +296,13 @@ internal static class TestRunner
                     if (failingNodes is not null)
                     {
                         var shrinkActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest.Shrinking");
-                        (var shrunk, var shrinkCount) = await Shrinker.ShrinkAsync(
-                            failingNodes, n => ReplayAsync(n, test), logger);
-                        shrinkActivity?.SetTag("reductions", shrinkCount);
+                        var shrunk = await ShrinkAsync(failingNodes, failure!, test, settings);
+                        shrinkActivity?.SetTag("reductions", shrunk.ShrinkCount);
                         shrinkActivity?.Stop();
 
                         if (dbContext is DbContext ctx)
                         {
-                            ctx.Database.Save(ctx.TestIdHash, SerializeNodes(shrunk));
+                            ctx.Database.Save(ctx.TestIdHash, SerializeNodes(shrunk.Nodes));
                             Instruments.DatabaseSavesTotal.Add(1);
                         }
 
@@ -315,7 +310,7 @@ internal static class TestRunner
                         Log.PropertyTestFailure(logger, valid + 1, $"0x{seed:X16}");
                         rootActivity?.SetTag("test.status", "fail");
                         rootActivity?.Stop();
-                        return TestRunResult.Fail(shrunk, failingNodes, seed, valid + 1, shrinkCount);
+                        return Fail(shrunk, failingNodes, seed, valid + 1);
                     }
 
                     rootActivity?.SetTag("test.status", "pass");
@@ -356,49 +351,136 @@ internal static class TestRunner
         return data => { test(data); return Task.CompletedTask; };
     }
 
-    private static async ValueTask<Status> ReplayAsync(IReadOnlyList<IRNode> nodes, Func<ConjectureData, Task> test)
+    private static TestRunResult Fail(ShrinkResult shrunk, IReadOnlyList<IRNode> original, ulong? seed, int exampleCount)
     {
-        var data = ConjectureData.ForRecord(nodes);
-        try
+        return TestRunResult.Fail(shrunk.Nodes, original, seed, exampleCount, shrunk.ShrinkCount, shrunk.Failure, shrunk.Stopped);
+    }
+
+    /// <summary>Waits for <paramref name="example"/>, and returns <see langword="false"/> if it takes longer than <paramref name="limit"/>.</summary>
+    private static async Task<bool> FinishesWithin(TimeSpan? limit, Task example)
+    {
+        if (limit is { } time && !example.IsCompleted)
         {
-            await test(data);
-            return Status.Valid;
+            using CancellationTokenSource stopTimer = new();
+            if (await Task.WhenAny(example, Task.Delay(time, stopTimer.Token)) != example)
+            {
+                return false;
+            }
+
+            await stopTimer.CancelAsync();
         }
-        catch (UnsatisfiedAssumptionException)
+
+        await example;
+        return true;
+    }
+
+    /// <summary>Looks for the smallest example that fails in the same way as <paramref name="failure"/>.</summary>
+    private static async Task<ShrinkResult> ShrinkAsync(
+        IReadOnlyList<IRNode> nodes,
+        Exception failure,
+        Func<ConjectureData, Task> test,
+        ConjectureSettings settings)
+    {
+        var smallestNodes = nodes;
+        var smallestFailure = failure;
+        var origin = FailureOrigin.Of(failure);
+        var started = Stopwatch.GetTimestamp();
+
+        (var shrunk, var shrinkCount, var stopped) = await Shrinker.ShrinkAsync(
+            nodes, TryExample, settings.Logger, settings.ShrinkTimeLimit);
+        return new(shrunk, shrinkCount, smallestFailure, stopped);
+
+        async ValueTask<Status> TryExample(IReadOnlyList<IRNode> candidate)
         {
-            return Status.Invalid;
+            try
+            {
+                return await FailsInTheSameWay(candidate);
+            }
+            catch (TestStoppedException)
+            {
+                // The test asked to be skipped, but it already failed.
+                return Status.Valid;
+            }
         }
-        catch (Exception) when (data.Status == Status.Overrun)
+
+        async ValueTask<Status> FailsInTheSameWay(IReadOnlyList<IRNode> candidate)
         {
-            return Status.Overrun;
-        }
-        catch (Exception)
-        {
+            var limit = TimeForExample();
+            var replay = await ReplayAsync(candidate, test, limit);
+            if (replay.TimedOut && limit != settings.Deadline)
+            {
+                throw new ShrinkTimeLimitException();
+            }
+
+            if (replay.Failure is null)
+            {
+                return replay.Status;
+            }
+
+            if (!await IsSameFailure(replay.Failure))
+            {
+                return Status.Valid;
+            }
+
+            smallestNodes = candidate;
+            smallestFailure = replay.Failure;
             return Status.Interesting;
+        }
+
+        async ValueTask<bool> IsSameFailure(Exception candidateFailure)
+        {
+            var candidateOrigin = FailureOrigin.Of(candidateFailure);
+            if (candidateOrigin == origin)
+            {
+                return true;
+            }
+
+            if (candidateFailure.GetType() != smallestFailure.GetType())
+            {
+                return false;
+            }
+
+            // The runtime optimizes code while it runs, which can move the place that a stack trace shows.
+            // So see where the smallest example fails now.
+            var again = await ReplayAsync(smallestNodes, test, TimeForExample());
+            if (again.Failure is not null)
+            {
+                origin = FailureOrigin.Of(again.Failure);
+            }
+
+            return candidateOrigin == origin;
+        }
+
+        TimeSpan TimeForExample()
+        {
+            var left = settings.ShrinkTimeLimit - Stopwatch.GetElapsedTime(started);
+            var limit = settings.Deadline < left ? settings.Deadline.Value : left;
+            return limit > TimeSpan.Zero ? limit : TimeSpan.Zero;
         }
     }
 
-    private static async Task<(Status, IReadOnlyDictionary<string, double>)> ReplayAndObserveAsync(
-        IReadOnlyList<IRNode> nodes, Func<ConjectureData, Task> test)
+    /// <summary>Runs the test on a recorded example. An example that takes longer than <paramref name="limit"/> doesn't count as a failure.</summary>
+    private static async Task<ReplayResult> ReplayAsync(
+        IReadOnlyList<IRNode> nodes, Func<ConjectureData, Task> test, TimeSpan? limit)
     {
         var data = ConjectureData.ForRecord(nodes);
         CurrentExample.Data.Value = data;
         try
         {
-            await test(data);
-            return (Status.Valid, data.Observations);
+            var finished = await FinishesWithin(limit, test(data));
+            return new(Status.Valid, data.Observations, null, TimedOut: !finished);
         }
         catch (UnsatisfiedAssumptionException)
         {
-            return (Status.Invalid, data.Observations);
+            return new(Status.Invalid, data.Observations, null);
         }
         catch (Exception) when (data.Status == Status.Overrun)
         {
-            return (Status.Overrun, data.Observations);
+            return new(Status.Overrun, data.Observations, null);
         }
-        catch (Exception)
+        catch (Exception ex) when (ex is not TestStoppedException)
         {
-            return (Status.Interesting, data.Observations);
+            return new(Status.Interesting, data.Observations, ex);
         }
         finally
         {

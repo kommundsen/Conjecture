@@ -30,14 +30,21 @@ internal static class TestCaseHelper
     }
 
     [RequiresUnreferencedCode("Resolves parameter strategies by Type, which may be trimmed.")]
-    internal static string BuildFailureMessage(TestRunResult result, ParameterInfo[] parameters)
+    internal static string BuildFailureMessage(TestRunResult result, ParameterInfo[] parameters, bool withStackTrace = true)
     {
         var shrunkPairs = ResolvePairs(result.Counterexample!);
         var message = result.OriginalCounterexample is not null
             ? CounterexampleFormatter.Format(ResolvePairs(result.OriginalCounterexample), shrunkPairs, result.Seed, result.ExampleCount, result.ShrinkCount, result.TargetingScores)
             : CounterexampleFormatter.Format(shrunkPairs, result.Seed, result.ExampleCount, result.ShrinkCount, result.TargetingScores);
-        var trimmedTrace = StackTraceTrimmer.Trim(result.FailureStackTrace);
-        return string.IsNullOrEmpty(trimmedTrace) ? message : message + Environment.NewLine + trimmedTrace;
+        StringBuilder sb = new(message);
+        CounterexampleFormatter.AppendFailure(sb, result);
+        var trimmedTrace = withStackTrace ? StackTraceTrimmer.Trim(result.FailureStackTrace) : "";
+        if (trimmedTrace.Length > 0)
+        {
+            sb.AppendLine().Append(trimmedTrace);
+        }
+
+        return sb.ToString();
 
         IEnumerable<(string name, object value)> ResolvePairs(IReadOnlyList<IRNode> nodes)
         {

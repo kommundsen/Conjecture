@@ -9,10 +9,6 @@ internal sealed class TimeSpanStrategy : TickRangeStrategy<TimeSpan>
 {
     internal TimeSpanStrategy(TimeSpan min, TimeSpan max) : base(min.Ticks, max.Ticks)
     {
-        if (min > max)
-        {
-            throw new ArgumentOutOfRangeException(nameof(min), "min must be less than or equal to max.");
-        }
     }
 
     protected override TimeSpan FromTicks(long ticks) => TimeSpan.FromTicks(ticks);

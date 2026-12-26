@@ -7,8 +7,12 @@ A message that says `Saved by an earlier run` has no seed. The example comes fro
 ## Find the seed in the failure output
 
 ```text
-Falsifying example after 42 examples (seed: 0xDEADBEEF12345678):
-  value = 42
+Falsifying example found after 47 examples (shrunk 31 times)
+value = 1785221475
+Minimal counterexample:
+value = 42
+Reproduce with: [PropertyTest(Seed = 0xDEADBEEF12345678)]
+System.InvalidOperationException: 42 is too large
 ```
 
 ## Pin the seed with `[PropertyTest(Seed = ...)]`

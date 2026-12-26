@@ -27,7 +27,7 @@ internal static class CounterexampleFormatter
         sb.AppendLine($"Shrunk {shrinkCount} times from original");
         foreach ((var name, var value) in parameters)
         {
-            sb.AppendLine($"{name} = {FormatValue(value)}");
+            sb.AppendLine($"{name} = {ValueDisplay.Format(value)}");
         }
 
         AppendTargetScores(sb, targetingScores);
@@ -47,7 +47,7 @@ internal static class CounterexampleFormatter
         sb.AppendLine($"Falsifying example found after {exampleCount} examples (shrunk {shrinkCount} times)");
         foreach ((var name, var value) in originalParameters)
         {
-            sb.AppendLine($"{name} = {FormatValue(value)}");
+            sb.AppendLine($"{name} = {ValueDisplay.Format(value)}");
         }
 
         if (shrinkCount > 0)
@@ -55,7 +55,7 @@ internal static class CounterexampleFormatter
             sb.AppendLine("Minimal counterexample:");
             foreach ((var name, var value) in shrunkParameters)
             {
-                sb.AppendLine($"{name} = {FormatValue(value)}");
+                sb.AppendLine($"{name} = {ValueDisplay.Format(value)}");
             }
         }
 
@@ -70,7 +70,7 @@ internal static class CounterexampleFormatter
         sb.AppendLine("Explicit example failed:");
         foreach ((var name, var value) in parameters)
         {
-            sb.AppendLine($"  {name} = {FormatValue(value)}");
+            sb.AppendLine($"  {name} = {ValueDisplay.Format(value)}");
         }
 
         sb.Append(failure.Message);
@@ -103,14 +103,17 @@ internal static class CounterexampleFormatter
         sb.Append(hasAttribute ? $"[PropertyTest(Seed = 0x{seed:X})]" : $"new ConjectureSettings {{ Seed = 0x{seed:X} }}");
     }
 
-    private static string FormatValue(object? value)
+    /// <summary>Adds what the smallest failing example threw, and whether shrinking ran out of time.</summary>
+    internal static void AppendFailure(StringBuilder sb, TestRunResult result)
     {
-        if (value is null)
+        if (result.ShrinkingStopped)
         {
-            return "null";
+            sb.AppendLine().Append("Shrinking was stopped because it took too long. A smaller example may exist.");
         }
 
-        var fmt = FormatterRegistry.GetUntyped(value.GetType());
-        return fmt is not null ? fmt(value) : value.ToString() ?? "null";
+        if (result.Failure is { } failure)
+        {
+            sb.AppendLine().Append(failure.GetType().FullName).Append(": ").Append(failure.Message);
+        }
     }
 }

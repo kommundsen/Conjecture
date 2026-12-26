@@ -146,4 +146,27 @@ public sealed class TestRunnerDatabaseTests : IDisposable
 
         Assert.False(replayInvoked, "explicit Seed should skip DB replay");
     }
+
+    [Fact]
+    public async Task Run_SavedExampleOfTargetedPropertyThatIsFixed_Passes()
+    {
+        ConjectureSettings settings = new() { MaxExamples = 50 };
+        var limit = 10;
+        var testId = "test-targeted-fixed";
+
+        void Test(ConjectureData data)
+        {
+            var value = data.NextInteger(0UL, 1000UL);
+            Property.Maximize(value);
+            Assert.True(value < (ulong)limit);
+        }
+
+        var failed = await TestRunner.Run(settings, Test, db, testId);
+        limit = 2000;
+        var passed = await TestRunner.Run(settings, Test, db, testId);
+
+        Assert.False(failed.Passed);
+        Assert.Equal(10UL, failed.Counterexample![0].Value);
+        Assert.True(passed.Passed);
+    }
 }

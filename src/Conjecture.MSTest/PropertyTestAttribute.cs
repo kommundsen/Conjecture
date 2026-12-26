@@ -112,9 +112,13 @@ public sealed class PropertyTestAttribute(
             var invResult = await testMethod.InvokeAsync(sampleArgs);
             if (invResult.Outcome != UnitTestOutcome.Passed)
             {
-                explicitFailure = invResult.TestFailureException
-                    ?? new Exception(TestCaseHelper.BuildSampleFailureMessage(
-                        sa, methodParams, new Exception($"Sample failed with outcome: {invResult.Outcome}")));
+                if (invResult.Outcome == UnitTestOutcome.Inconclusive)
+                {
+                    return [invResult];
+                }
+
+                var failure = Unwrap(invResult.TestFailureException) ?? new Exception($"Sample failed with outcome: {invResult.Outcome}");
+                explicitFailure = new AssertFailedException(TestCaseHelper.BuildSampleFailureMessage(sa, methodParams, failure), failure);
                 break;
             }
 
@@ -127,16 +131,33 @@ public sealed class PropertyTestAttribute(
         }
 
         using ExampleDatabase db = new(dbPath, settings.Logger);
-        var result = await TestRunner.RunAsync(settings, async data =>
+        TestRunResult result;
+        TestResult? inconclusive = null;
+        try
         {
-            var args = SharedParameterStrategyResolver.Resolve(methodParams, data);
-            var invResult = await testMethod.InvokeAsync(args);
-            if (invResult.Outcome != UnitTestOutcome.Passed)
+            result = await TestRunner.RunAsync(settings, async data =>
             {
-                var ex = invResult.TestFailureException ?? new Exception("Property test invocation failed");
+                var args = SharedParameterStrategyResolver.Resolve(methodParams, data);
+                var invResult = await testMethod.InvokeAsync(args);
+                if (invResult.Outcome == UnitTestOutcome.Passed)
+                {
+                    return;
+                }
+
+                var ex = Unwrap(invResult.TestFailureException) ?? new Exception("Property test invocation failed");
+                if (invResult.Outcome == UnitTestOutcome.Inconclusive)
+                {
+                    inconclusive = invResult;
+                    throw new TestStoppedException(ex);
+                }
+
                 ExceptionDispatchInfo.Capture(ex).Throw();
-            }
-        }, db, testIdHash);
+            }, db, testIdHash);
+        }
+        catch (TestStoppedException)
+        {
+            return [inconclusive!];
+        }
 
         if (explicitCount > 0)
         {
@@ -180,8 +201,16 @@ public sealed class PropertyTestAttribute(
             {
                 Outcome = UnitTestOutcome.Failed,
                 TestFailureException = new AssertFailedException(
-                    TestCaseHelper.BuildFailureMessage(result, methodParams)),
+                    TestCaseHelper.BuildFailureMessage(result, methodParams), result.Failure!),
             }
         ];
+    }
+
+    /// <summary>MSTest hands over its own exception with the one that the test threw inside.</summary>
+    private static Exception? Unwrap(Exception? failure)
+    {
+        return failure is { InnerException: { } thrown } && failure.GetType().Assembly.GetName().Name!.StartsWith("MSTest", StringComparison.Ordinal)
+            ? thrown
+            : failure;
     }
 }

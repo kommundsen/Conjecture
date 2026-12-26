@@ -9,10 +9,6 @@ internal sealed class TimeOnlyStrategy : TickRangeStrategy<TimeOnly>
 {
     internal TimeOnlyStrategy(TimeOnly min, TimeOnly max) : base(min.Ticks, max.Ticks)
     {
-        if (min > max)
-        {
-            throw new ArgumentOutOfRangeException(nameof(min), "min must be less than or equal to max.");
-        }
     }
 
     protected override TimeOnly FromTicks(long ticks) => new(ticks);

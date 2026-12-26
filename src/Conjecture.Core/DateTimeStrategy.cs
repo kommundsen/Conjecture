@@ -12,11 +12,6 @@ internal sealed class DateTimeStrategy : Strategy<DateTime>
 
     internal DateTimeStrategy(DateTime min, DateTime max)
     {
-        if (min > max)
-        {
-            throw new ArgumentOutOfRangeException(nameof(min), "min must be less than or equal to max.");
-        }
-
         this.min = min;
         this.max = max;
     }
