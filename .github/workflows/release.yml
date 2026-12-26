@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: production # must match the trusted publishing policy on NuGet
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
