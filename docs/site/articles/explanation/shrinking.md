@@ -31,24 +31,30 @@ This means:
 
 Shrinking operates on the buffer, not the value. The shrinker doesn't need to know anything about the type being generated — it just tries to find a smaller buffer that still produces a failing input.
 
-## The 10-pass shrinking architecture
+## The shrink passes
 
-After finding a failing buffer, Conjecture runs up to 10 shrink passes in sequence, repeating until no pass makes progress:
+After finding a failing buffer, Conjecture runs shrink passes in three groups. When a group makes progress it starts over with the first one, so the passes that remove the most always get the next try. It ends when no pass finds anything.
 
 | Pass | What it does |
 |---|---|
-| ZeroBlocks | Replaces blocks of bytes with zeros |
-| DeleteBlocks | Removes blocks of bytes entirely |
-| LexMinimize | Tries to reduce bytes lexicographically |
-| IntegerReduction | Finds integers in the buffer and reduces them toward zero |
-| FloatSimplification | Simplifies floating-point values toward simple rationals |
-| StringAware | Applies text-specific reductions (shorter strings, simpler characters) |
-| BlockSwapping | Tries reordering adjacent blocks to find a smaller ordering |
-| NumericAware | Reduces numeric strings digit-by-digit |
+| **First group** | |
+| DeleteElements | Removes elements from lists, strings, sets and dictionaries: all at once, then half, down to single ones |
+| ZeroBlocks | Sets values to their minimum, also starting with all at once |
 | CommandSequence | Removes steps from stateful test sequences |
-| (Additional passes) | Library-specific passes added in later versions |
+| **Second group** | |
+| FloatSimplification | Looks for floating-point numbers with fewer decimals, closer to zero |
+| IntegerReduction | Finds the smallest number that still fails, by bisection |
+| EqualValues | Lowers equal values together, for bugs that need two of them |
+| BlockSwapping | Swaps neighbors to get the smaller one first |
+| **Third group** | |
+| IntervalDeletion, DeleteBlocks | Remove any 8, 4, 2 or 1 values in a row |
+| Redistribution | Moves as much as possible from one number to the next, for bugs that depend on a sum |
+| LexMinimize | Lowers numbers in other steps, for bugs that only even numbers or multiples of 3 have |
+| StringAware, NumericAware | Try simpler characters, and lower the numbers inside a text |
 
-The passes interact: an `IntegerReduction` pass might enable a subsequent `DeleteBlocks` pass to remove bytes that the smaller integer no longer uses.
+The passes interact: a smaller number from IntegerReduction may allow DeleteElements to remove more.
+
+Your test runs once for each candidate, so the number of candidates decides how long shrinking takes. Conjecture never runs the same one twice, and a typical bug takes 50 to 200 runs.
 
 ## When shrinking stops
 
@@ -72,7 +78,7 @@ The practical result: a deeply nested custom object type built from a `Strategy.
 
 For common types:
 - **Integers** shrink toward zero
-- **Floats/doubles** shrink toward simple rationals: 0.0, 1.0, -1.0, 0.5
+- **Floats/doubles** shrink toward zero, and prefer few decimals: a test that fails above 1000 ends on 1001, not on 1000.0000000000001
 - **Strings** shrink toward shorter strings with simpler characters (spaces, `"a"`)
 - **Collections** shrink by removing elements, then shrinking remaining elements
 - **Enums** shrink toward the first declared value

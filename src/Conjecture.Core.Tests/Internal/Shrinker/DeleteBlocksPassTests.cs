@@ -15,15 +15,14 @@ public class DeleteBlocksPassTests
     private static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
 
     [Fact]
-    public async Task TryReduce_TwoNodes_DeletesOneAndReturnsTrue()
+    public async Task TryReduce_TwoNodesAndOneNeeded_DeletesOneAndReturnsTrue()
     {
-        // Two integer nodes; deleting either still leaves a non-empty buffer.
         IRNode[] nodes =
         [
             IRNode.ForInteger(1, 0, 10),
             IRNode.ForInteger(2, 0, 10),
         ];
-        var state = MakeState(nodes, AlwaysInteresting);
+        var state = MakeState(nodes, static candidate => candidate.Count > 0 ? Status.Interesting : Status.Valid);
         DeleteBlocksPass pass = new();
 
         var progress = await pass.TryReduce(state);
@@ -86,7 +85,7 @@ public class DeleteBlocksPassTests
         ];
         // Interesting only when there are ≤2 nodes — triggers on first deletion.
         static Status InterestingWhenShorter(IReadOnlyList<IRNode> ns) =>
-            ns.Count <= 2 ? Status.Interesting : Status.Valid;
+            ns.Count == 2 ? Status.Interesting : Status.Valid;
         var state = MakeState(nodes, InterestingWhenShorter);
         DeleteBlocksPass pass = new();
 

@@ -14,18 +14,22 @@ internal sealed class IntervalDeletionPass : IShrinkPass
 
     public async ValueTask<bool> TryReduce(ShrinkState state)
     {
+        var progress = false;
         foreach (var size in Sizes)
         {
-            var limit = state.Nodes.Count - size;
-            for (var i = 0; i <= limit; i++)
+            for (var i = 0; i <= state.Nodes.Count - size;)
             {
-                var candidate = ShrinkHelper.WithoutInterval(state.Nodes, i, size);
-                if (await state.TryUpdate(candidate))
+                if (await state.TryUpdate(ShrinkHelper.WithoutInterval(state.Nodes, i, size)))
                 {
-                    return true;
+                    progress = true;
+                }
+                else
+                {
+                    i++;
                 }
             }
         }
-        return false;
+
+        return progress;
     }
 }

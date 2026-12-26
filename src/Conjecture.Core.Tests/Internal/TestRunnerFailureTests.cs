@@ -125,9 +125,13 @@ public sealed class TestRunnerFailureTests
 
         var result = await TestRunner.RunAsync(settings, async data =>
         {
+            // Every value has its own limit to find, which takes far more calls than there is time for.
             for (var i = 0; i < 100; i++)
             {
-                data.NextInteger(0UL, ulong.MaxValue);
+                if (data.NextInteger(0UL, ulong.MaxValue) < 1000)
+                {
+                    return;
+                }
             }
 
             if (failures++ > 0)

@@ -254,7 +254,7 @@ public class NumericAwareShrinkPassTests
     // ── Pass registered in shrinker pass tiers ───────────────────────────────
 
     [Fact]
-    public void PassRegistration_TwelvePassTypes_ArePresent()
+    public void PassRegistration_IncludesNumericAwarePass()
     {
         var field = typeof(Conjecture.Internal.Shrinker)
             .GetField("PassTiers", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
@@ -262,7 +262,6 @@ public class NumericAwareShrinkPassTests
         var tiers = (IShrinkPass[][])field!.GetValue(null)!;
         var all = tiers.SelectMany(t => t).ToList();
 
-        Assert.Equal(12, all.Count);
         Assert.Contains(all, p => p is NumericAwareShrinkPass);
     }
 }

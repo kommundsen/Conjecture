@@ -17,11 +17,13 @@ internal sealed class DecimalStrategy : Strategy<decimal>
     internal override decimal Generate(ConjectureData data)
     {
         var chosen = Choose(data.EdgeCaseRandom) is { } value ? decimal.GetBits(value) : null;
-        var lo = DrawPart(data, chosen?[0]);
-        var mid = DrawPart(data, chosen?[1]);
-        var hi = DrawPart(data, chosen?[2]);
+
+        // The first values shrink the most, so the digits that count the least come last.
         var isNegative = data.NextInteger(0UL, 1UL, chosen is null ? null : (ulong)(chosen[3] < 0 ? 1 : 0)) == 1UL;
         var scale = (byte)data.NextInteger(0UL, MaxScale, chosen is null ? null : (ulong)((chosen[3] >> 16) & 0xFF));
+        var hi = DrawPart(data, chosen?[2]);
+        var mid = DrawPart(data, chosen?[1]);
+        var lo = DrawPart(data, chosen?[0]);
         return new(lo, mid, hi, isNegative, scale);
     }
 

@@ -13,11 +13,15 @@ namespace Conjecture.Internal;
 
 internal static class Shrinker
 {
+    // The ones that remove the most for a call come first.
     private static readonly IShrinkPass[][] PassTiers =
     [
-        [new ZeroBlocksPass(), new DeleteBlocksPass(), new IntervalDeletionPass(), new CommandSequenceShrinkPass()],
-        [new LexMinimizePass(), new IntegerReductionPass(), new BlockSwappingPass(), new RedistributionPass()],
-        [new FloatSimplificationPass(), new StringAwarePass(), new NumericAwareShrinkPass(), new AdaptivePass(new IntegerReductionPass())],
+        [new DeleteElementsPass(), new ZeroBlocksPass(), new CommandSequenceShrinkPass()],
+        [new FloatSimplificationPass(), new IntegerReductionPass(), new EqualValuesPass(), new BlockSwappingPass()],
+        [
+            new IntervalDeletionPass(), new DeleteBlocksPass(), new RedistributionPass(), new LexMinimizePass(),
+            new StringAwarePass(), new NumericAwareShrinkPass(),
+        ],
     ];
 
     internal static Task<(IReadOnlyList<IRNode> Nodes, int ShrinkCount)> ShrinkAsync(
@@ -32,59 +36,56 @@ internal static class Shrinker
         Func<IReadOnlyList<IRNode>, ValueTask<Status>> isInteresting,
         ILogger logger)
     {
-        (var shrunk, var shrinkCount, _) = await ShrinkAsync(nodes, isInteresting, logger, timeLimit: null);
-        return (shrunk, shrinkCount);
+        ShrinkState state = new(nodes, isInteresting);
+        await ShrinkAsync(state, logger);
+        return (state.Nodes, state.ShrinkCount);
     }
 
-    /// <summary>Shrinks until nothing gets smaller, or until <paramref name="timeLimit"/>. <c>Stopped</c> tells which.</summary>
-    internal static async Task<(IReadOnlyList<IRNode> Nodes, int ShrinkCount, bool Stopped)> ShrinkAsync(
-        IReadOnlyList<IRNode> nodes,
-        Func<IReadOnlyList<IRNode>, ValueTask<Status>> isInteresting,
-        ILogger logger,
-        TimeSpan? timeLimit)
+    /// <summary>Shrinks until nothing gets smaller. Returns <see langword="false"/> if the time was up before that.</summary>
+    internal static async Task<bool> ShrinkAsync(ShrinkState state, ILogger logger)
     {
-        ShrinkState state = new(nodes, isInteresting, timeLimit);
-        Log.ShrinkingStarted(logger, nodes.Count);
+        Log.ShrinkingStarted(logger, state.Nodes.Count);
         var sw = Stopwatch.StartNew();
 
-        var stopped = false;
+        var finished = true;
         try
         {
-            await RunPasses(state, logger);
+            await state.FindCollections();
+            while (await RunPasses(state, logger))
+            {
+            }
         }
         catch (ShrinkTimeLimitException)
         {
-            stopped = true;
+            finished = false;
         }
 
         sw.Stop();
         Instruments.ShrinkReductionsTotal.Add(state.ShrinkCount);
         Log.ShrinkingCompleted(logger, state.Nodes.Count, state.ShrinkCount, sw.Elapsed.TotalMilliseconds);
-        return (state.Nodes, state.ShrinkCount, stopped);
+        return finished;
     }
 
-    private static async Task RunPasses(ShrinkState state, ILogger logger)
+    /// <summary>Runs tier after tier, up to the first one that makes progress. After that, the cheap ones are worth another try.</summary>
+    private static async Task<bool> RunPasses(ShrinkState state, ILogger logger)
     {
-        bool outerProgress;
-        do
+        foreach (var tier in PassTiers)
         {
-            outerProgress = false;
-            foreach (var tier in PassTiers)
+            var progress = false;
+            foreach (var pass in tier)
             {
-                bool tierProgress;
-                do
-                {
-                    tierProgress = false;
-                    foreach (var pass in tier)
-                    {
-                        var madeProgress = await pass.TryReduce(state);
-                        tierProgress |= madeProgress;
-                        Instruments.ShrinkPassesTotal.Add(1, new KeyValuePair<string, object?>("pass_name", pass.PassName));
-                        Log.ShrinkPassProgress(logger, pass.PassName, madeProgress);
-                    }
-                    outerProgress |= tierProgress;
-                } while (tierProgress);
+                var madeProgress = await pass.TryReduce(state);
+                progress |= madeProgress;
+                Instruments.ShrinkPassesTotal.Add(1, new KeyValuePair<string, object?>("pass_name", pass.PassName));
+                Log.ShrinkPassProgress(logger, pass.PassName, madeProgress);
             }
-        } while (outerProgress);
+
+            if (progress)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

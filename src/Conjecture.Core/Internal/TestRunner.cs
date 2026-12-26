@@ -386,11 +386,11 @@ internal static class TestRunner
         var origin = FailureOrigin.Of(failure);
         var started = Stopwatch.GetTimestamp();
 
-        (var shrunk, var shrinkCount, var stopped) = await Shrinker.ShrinkAsync(
-            nodes, TryExample, settings.Logger, settings.ShrinkTimeLimit);
-        return new(shrunk, shrinkCount, smallestFailure, stopped);
+        ShrinkState state = new(nodes, TryExample, settings.ShrinkTimeLimit);
+        var finished = await Shrinker.ShrinkAsync(state, settings.Logger);
+        return new(state.Nodes, state.ShrinkCount, smallestFailure, Stopped: !finished);
 
-        async ValueTask<Status> TryExample(IReadOnlyList<IRNode> candidate)
+        async ValueTask<ShrinkAttempt> TryExample(IReadOnlyList<IRNode> candidate)
         {
             try
             {
@@ -399,14 +399,15 @@ internal static class TestRunner
             catch (TestStoppedException)
             {
                 // The test asked to be skipped, but it already failed.
-                return Status.Valid;
+                return new(Status.Valid, candidate, []);
             }
         }
 
-        async ValueTask<Status> FailsInTheSameWay(IReadOnlyList<IRNode> candidate)
+        async ValueTask<ShrinkAttempt> FailsInTheSameWay(IReadOnlyList<IRNode> candidate)
         {
             var limit = TimeForExample();
-            var replay = await ReplayAsync(candidate, test, limit);
+            var data = ConjectureData.ForShrinking(candidate);
+            var replay = await ReplayAsync(data, test, limit);
             if (replay.TimedOut && limit != settings.Deadline)
             {
                 throw new ShrinkTimeLimitException();
@@ -414,17 +415,20 @@ internal static class TestRunner
 
             if (replay.Failure is null)
             {
-                return replay.Status;
+                return new(replay.Status, candidate, []);
             }
 
-            if (!await IsSameFailure(replay.Failure))
+            // The test may have used other values than the candidate has, so it can be larger than what we have.
+            var used = data.IRNodes;
+            var isFirst = ReferenceEquals(candidate, nodes);
+            if ((!isFirst && !ShrinkHelper.IsSimpler(used, smallestNodes)) || !await IsSameFailure(replay.Failure))
             {
-                return Status.Valid;
+                return new(Status.Valid, candidate, []);
             }
 
-            smallestNodes = candidate;
+            smallestNodes = used;
             smallestFailure = replay.Failure;
-            return Status.Interesting;
+            return new(Status.Interesting, used, data.Collections);
         }
 
         async ValueTask<bool> IsSameFailure(Exception candidateFailure)
@@ -460,10 +464,13 @@ internal static class TestRunner
     }
 
     /// <summary>Runs the test on a recorded example. An example that takes longer than <paramref name="limit"/> doesn't count as a failure.</summary>
-    private static async Task<ReplayResult> ReplayAsync(
-        IReadOnlyList<IRNode> nodes, Func<ConjectureData, Task> test, TimeSpan? limit)
+    private static Task<ReplayResult> ReplayAsync(IReadOnlyList<IRNode> nodes, Func<ConjectureData, Task> test, TimeSpan? limit)
     {
-        var data = ConjectureData.ForRecord(nodes);
+        return ReplayAsync(ConjectureData.ForRecord(nodes), test, limit);
+    }
+
+    private static async Task<ReplayResult> ReplayAsync(ConjectureData data, Func<ConjectureData, Task> test, TimeSpan? limit)
+    {
         CurrentExample.Data.Value = data;
         try
         {

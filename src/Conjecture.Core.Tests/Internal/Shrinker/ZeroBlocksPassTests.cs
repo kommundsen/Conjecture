@@ -79,16 +79,41 @@ public class ZeroBlocksPassTests
     }
 
     [Fact]
-    public async Task TryReduce_NonIntegerNodes_IgnoredReturnsFalse()
+    public async Task TryReduce_NodesWithoutSmallerValue_IgnoredReturnsFalse()
     {
-        // Boolean node — ZeroBlocks operates only on integers; nothing to do.
-        IRNode[] nodes = [IRNode.ForBoolean(true)];
+        IRNode[] nodes = [IRNode.ForBytes(3), IRNode.ForCommandStart()];
         var state = MakeState(nodes, AlwaysInteresting);
         ZeroBlocksPass pass = new();
 
         var progress = await pass.TryReduce(state);
 
         Assert.False(progress);
+    }
+
+    [Fact]
+    public async Task TryReduce_True_BecomesFalse()
+    {
+        var state = MakeState([IRNode.ForBoolean(true)], AlwaysInteresting);
+
+        Assert.True(await new ZeroBlocksPass().TryReduce(state));
+        Assert.Equal(IRNodeKind.Boolean, state.Nodes[0].Kind);
+        Assert.Equal(0UL, state.Nodes[0].Value);
+    }
+
+    [Fact]
+    public async Task TryReduce_OnlyOneNodeMatters_ZeroesTheOthersInFewCalls()
+    {
+        var calls = 0;
+        IRNode[] nodes = [.. Enumerable.Range(0, 128).Select(_ => IRNode.ForInteger(7, 0, 10))];
+        var state = MakeState(nodes, candidate =>
+        {
+            calls++;
+            return candidate[50].Value == 7 ? Status.Interesting : Status.Valid;
+        });
+
+        Assert.True(await new ZeroBlocksPass().TryReduce(state));
+        Assert.Equal(7, state.Nodes.Sum(node => (int)node.Value));
+        Assert.InRange(calls, 1, 20);
     }
 
     [Fact]

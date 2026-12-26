@@ -6,6 +6,7 @@
 
 namespace Conjecture.Internal;
 
+/// <summary>Sets values to their minimum: all at once first, then half as many at a time down to single ones.</summary>
 internal sealed class ZeroBlocksPass : IShrinkPass
 {
     public string PassName => "zero_blocks";
@@ -13,28 +14,24 @@ internal sealed class ZeroBlocksPass : IShrinkPass
     public async ValueTask<bool> TryReduce(ShrinkState state)
     {
         var progress = false;
-        // Right-to-left: early-drawn nodes (low indices) survive zeroing last, so they
-        // remain non-minimum when later passes try to shrink the length/count node that
-        // controls how many of them are consumed. This is essential for collection shrinking.
-        for (var i = state.Nodes.Count - 1; i >= 0; i--)
+        for (var size = state.Nodes.Count; size > 0; size /= 2)
         {
-            var node = state.Nodes[i];
-            if (!node.IsIntegerLike)
+            // Right-to-left: the first nodes, such as the size of a list, decide what the later ones are for.
+            for (var end = state.Nodes.Count; end > 0; end = Math.Min(end - size, state.Nodes.Count))
             {
-                continue;
-            }
+                IRNode[] candidate = [.. state.Nodes];
+                for (var i = Math.Max(0, end - size); i < end; i++)
+                {
+                    if (candidate[i].IsIntegerLike || candidate[i].Kind == IRNodeKind.Boolean)
+                    {
+                        candidate[i] = candidate[i].WithValue(candidate[i].Min);
+                    }
+                }
 
-            if (node.Value == node.Min)
-            {
-                continue;
-            }
-
-            var candidate = ShrinkHelper.Replace(state.Nodes, i, node.WithValue(node.Min));
-            if (await state.TryUpdate(candidate))
-            {
-                progress = true;
+                progress |= await state.TryUpdate(candidate);
             }
         }
+
         return progress;
     }
 }

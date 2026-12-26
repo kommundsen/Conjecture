@@ -19,27 +19,30 @@ internal static class CollectionElements
         var random = data.EdgeCaseRandom;
         if (size < 2 || random is null || random.Below(4) != 0)
         {
+            var starts = data.StartCollection(size);
             for (var i = 0; i < size; i++)
             {
                 elements[i] = strategy.Generate(data);
+                data.EndElement(starts, i);
             }
 
+            data.EndCollection(starts, size);
             return elements;
         }
 
-        var starts = new int[size + 1];
-        starts[0] = data.NodeCount;
+        var repeatable = new int[size + 1];
+        repeatable[0] = data.NodeCount;
         for (var i = 0; i < size; i++)
         {
             if (i > 0 && random.Below(3) == 0)
             {
                 var earlier = random.Below(i);
-                data.RepeatNodes(starts[earlier], starts[earlier + 1]);
+                data.RepeatNodes(repeatable[earlier], repeatable[earlier + 1]);
             }
 
             elements[i] = strategy.Generate(data);
             data.RepeatNodes(0, 0);
-            starts[i + 1] = data.NodeCount;
+            repeatable[i + 1] = data.NodeCount;
         }
 
         return elements;

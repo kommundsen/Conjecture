@@ -19,6 +19,7 @@ internal sealed class DictionaryStrategy<TKey, TValue>(
     {
         var size = CollectionElements.DrawSize(data, minSize, maxSize);
         var dict = new Dictionary<TKey, TValue>(size);
+        var starts = data.StartCollection(size);
         for (var i = 0; i < size; i++)
         {
             int attempt;
@@ -41,7 +42,11 @@ internal sealed class DictionaryStrategy<TKey, TValue>(
                 data.MarkInvalid();
                 throw new UnsatisfiedAssumptionException("Couldn't find enough distinct keys for the dictionary.");
             }
+
+            data.EndElement(starts, i);
         }
+
+        data.EndCollection(starts, dict.Count);
         return dict;
     }
 }

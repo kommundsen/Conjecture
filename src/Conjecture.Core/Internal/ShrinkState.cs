@@ -9,51 +9,78 @@ internal sealed class ShrinkState
 {
     private readonly long started = Stopwatch.GetTimestamp();
     private readonly TimeSpan? timeLimit;
-    private readonly Func<IReadOnlyList<IRNode>, ValueTask<Status>> isInteresting;
+    private readonly Func<IReadOnlyList<IRNode>, ValueTask<ShrinkAttempt>> attempt;
+
+    // The passes often come up with the same candidate again. A hash is enough to tell, since 128 bits don't collide by chance.
+    private readonly HashSet<UInt128> tried = [];
 
     internal IReadOnlyList<IRNode> Nodes { get; private set; }
 
+    /// <summary>The collections among <see cref="Nodes"/>, in the order of their size nodes.</summary>
+    internal IReadOnlyList<CollectionSpan> Collections { get; private set; } = [];
+
     internal ShrinkState(IReadOnlyList<IRNode> nodes, Func<IReadOnlyList<IRNode>, ValueTask<Status>> isInteresting, TimeSpan? timeLimit = null)
+        : this(nodes, async candidate => new ShrinkAttempt(await isInteresting(candidate), candidate, []), timeLimit)
+    {
+    }
+
+    internal ShrinkState(IReadOnlyList<IRNode> nodes, Func<IReadOnlyList<IRNode>, ValueTask<ShrinkAttempt>> attempt, TimeSpan? timeLimit = null)
     {
         Nodes = nodes;
         this.timeLimit = timeLimit;
-        this.isInteresting = isInteresting;
+        this.attempt = attempt;
+        tried.Add(ShrinkHelper.Hash(nodes));
     }
 
     internal int ShrinkCount { get; private set; }
 
-    /// <summary>Index of the node most recently modified by a successful TryUpdate call, or -1.</summary>
-    internal int LastModifiedIndex { get; private set; } = -1;
-
-    /// <summary>
-    /// Try replacing current nodes with <paramref name="candidate"/>.
-    /// Updates state and returns true only if the candidate is still interesting.
-    /// Resets <see cref="LastModifiedIndex"/> to -1 on success.
-    /// </summary>
-    internal async ValueTask<bool> TryUpdate(IReadOnlyList<IRNode> candidate)
+    /// <summary>Runs the example that it starts from, to learn where its collections are.</summary>
+    internal async ValueTask FindCollections()
     {
-        return await TryUpdate(candidate, -1);
+        if (Nodes.Count == 0)
+        {
+            return;
+        }
+
+        var first = await attempt(Nodes);
+        if (first.Status == Status.Interesting)
+        {
+            Use(first);
+        }
     }
 
     /// <summary>
-    /// Try replacing current nodes with <paramref name="candidate"/>, recording
-    /// <paramref name="modifiedIndex"/> as <see cref="LastModifiedIndex"/> on success.
+    /// Replaces the nodes with <paramref name="candidate"/> if it is still interesting. Returns <see langword="false"/>
+    /// if it isn't, or if it was tried before.
     /// </summary>
     /// <exception cref="ShrinkTimeLimitException">Thrown when the time for shrinking is up.</exception>
-    internal async ValueTask<bool> TryUpdate(IReadOnlyList<IRNode> candidate, int modifiedIndex)
+    internal async ValueTask<bool> TryUpdate(IReadOnlyList<IRNode> candidate)
     {
         if (Stopwatch.GetElapsedTime(started) >= timeLimit)
         {
             throw new ShrinkTimeLimitException();
         }
 
-        if (await isInteresting(candidate) == Status.Interesting)
+        if (!tried.Add(ShrinkHelper.Hash(candidate)))
         {
-            Nodes = candidate;
-            ShrinkCount++;
-            LastModifiedIndex = modifiedIndex;
-            return true;
+            return false;
         }
-        return false;
+
+        var result = await attempt(candidate);
+        if (result.Status != Status.Interesting)
+        {
+            return false;
+        }
+
+        Use(result);
+        ShrinkCount++;
+        return true;
+    }
+
+    private void Use(ShrinkAttempt result)
+    {
+        Nodes = result.Nodes;
+        Collections = result.Collections;
+        tried.Add(ShrinkHelper.Hash(Nodes));
     }
 }

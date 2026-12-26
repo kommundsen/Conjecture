@@ -10,10 +10,10 @@ namespace Conjecture.Core.Tests.EndToEnd;
 
 public class AdvancedShrinkingE2ETests
 {
-    // ── Float > 100.0 shrinks to smallest double above 100.0 ──────────────────
+    // ── Float > 100.0 shrinks to the smallest whole number above 100.0 ─────────
 
     [Fact]
-    public async Task Float_GreaterThan100_ShrinksToSmallestDoubleAbove100()
+    public async Task Float_GreaterThan100_ShrinksToSmallestWholeNumberAbove100()
     {
         ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, UseDatabase = false };
 
@@ -34,7 +34,7 @@ public class AdvancedShrinkingE2ETests
         Assert.True(shrunkValue > 100.0, $"Shrunk value {shrunkValue} must be > 100.0");
         Assert.False(double.IsNaN(shrunkValue), "Shrunk value must not be NaN");
         Assert.False(double.IsInfinity(shrunkValue), "Shrunk value must not be infinite");
-        Assert.Equal(Math.BitIncrement(100.0), shrunkValue);
+        Assert.Equal(101.0, shrunkValue);
     }
 
     // ── String containing "err" shrinks to exactly "err" ─────────────────────

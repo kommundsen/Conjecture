@@ -16,6 +16,7 @@ internal sealed class SetStrategy<T>(Strategy<T> inner, int minSize, int maxSize
     {
         var size = CollectionElements.DrawSize(data, minSize, maxSize);
         var set = new HashSet<T>(size);
+        var starts = data.StartCollection(size);
         for (var i = 0; i < size; i++)
         {
             int attempt;
@@ -36,7 +37,11 @@ internal sealed class SetStrategy<T>(Strategy<T> inner, int minSize, int maxSize
                 data.MarkInvalid();
                 throw new UnsatisfiedAssumptionException("Couldn't find enough distinct values for the set.");
             }
+
+            data.EndElement(starts, i);
         }
+
+        data.EndCollection(starts, set.Count);
         return set;
     }
 }
