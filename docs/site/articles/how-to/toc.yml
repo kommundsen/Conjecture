@@ -45,5 +45,19 @@ items:
     href: test-regex-validator.md
   - name: Audit a regex for catastrophic backtracking
     href: audit-regex-for-redos.md
+  - name: Test JSON round trips
+    href: test-json-round-trips.md
+  - name: Test binary serializers and schema changes
+    href: test-binary-serializers.md
+  - name: Test parsers for Span&lt;byte&gt;
+    href: test-span-parsers.md
+  - name: Test the binding of configuration
+    href: test-options-binding.md
+  - name: Test message handlers
+    href: test-message-handlers.md
+  - name: Test authorization policies
+    href: test-authorization-policies.md
+  - name: Test the order of middleware
+    href: test-middleware-order.md
   - name: Troubleshoot
     href: troubleshoot.md
