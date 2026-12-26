@@ -1,81 +1,74 @@
 # How to manage the example database
 
-Conjecture can persist failing test inputs in a local SQLite database, ensuring known failures are always re-checked on subsequent runs.
+When a test fails, Conjecture saves the smallest failing example it found, and tries it first in the next run.
 
 > [!NOTE]
-> For background on why the database exists and what it stores internally, see [Understanding the example database](../explanation/example-database.md).
+> For background on why the examples are saved and what the files contain, see [Understanding the example database](../explanation/example-database.md).
 
-## How it works
+## Find the saved examples
 
-1. A `[PropertyTest]` test fails with some input
-2. Conjecture saves the failing byte buffer to the database
-3. On the next run, stored examples are replayed **before** generating new random inputs
-4. If none of them fails anymore, Conjecture removes them and generates new inputs
+Each example is a text file next to the source file of its test:
+
+```text
+StackTests.cs
+StackTests.Push_then_pop.conjecture.txt
+```
+
+The file is there only while the test fails. Fix the bug, run the test, and Conjecture deletes it. You can also delete it yourself.
 
 To keep an input as a permanent regression test, add it as a [`[Sample]`](../reference/attributes.md#sample).
 
-## Configure the database path
+## Commit the examples or ignore them
 
-The default path is `.conjecture/examples/`. Override it for the assembly:
+**Commit them**, and CI and your team replay the failures that are still open.
 
-```csharp
-[assembly: ConjectureSettings(DatabasePath = ".test-data/conjecture/")]
+**Ignore them**, and each developer and each CI run starts fresh. Add this to `.gitignore`:
+
+```gitignore
+*.conjecture.txt
 ```
 
-A relative path starts at the working directory of the test run. With `dotnet test` that is the output folder of the test project, such as `bin/Debug/net10.0/`, so the database is gone after a clean build. To keep it in the project folder, go up from there:
+## Nest the files in your editor
 
-```csharp
-[assembly: ConjectureSettings(DatabasePath = "../../../.conjecture/examples/")]
+Visual Studio and Rider show the files under their source file, without any setup.
+
+For the file explorer of VS Code, add this to `.vscode/settings.json`:
+
+```json
+{
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.patterns": {
+    "*.cs": "${capture}.*.conjecture.txt"
+  }
+}
 ```
 
-## Disable the database
+## Keep the examples in one folder
 
-**Globally** — for CI or stateless test runs:
+Set `DatabasePath` for the assembly. A relative path starts at the project folder:
+
+```csharp
+[assembly: ConjectureSettings(DatabasePath = ".conjecture/examples/")]
+```
+
+The folder then has a folder for each test class. Conjecture also uses `.conjecture/examples/` when it can't find the source file, for example because the tests run on another machine than the build.
+
+## Save no examples
+
+For the whole assembly:
 
 ```csharp
 [assembly: ConjectureSettings(UseDatabase = false)]
 ```
 
-**Per-test:**
+For one test:
 
 ```csharp
 [PropertyTest(UseDatabase = false)]
 public bool Stateless_test(int value) => ...;
 ```
 
-**CI only:**
+## See also
 
-```csharp
-#if CI
-[assembly: ConjectureSettings(UseDatabase = false)]
-#endif
-```
-
-## Version control options
-
-### Option A: Commit the database
-
-Keep the database in the project folder, as shown above, and add it to your repo. CI and your team then replay the failures that are still open.
-
-### Option B: Ignore the database
-
-Add to `.gitignore`:
-
-```gitignore
-.conjecture/
-```
-
-Each developer and CI run starts fresh. Good for projects that want stateless, independent test runs.
-
-### Option C: CI-only disable
-
-Keep the database locally, disable in CI via an environment variable and a conditional directive (see above).
-
-## Settings reference
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `UseDatabase` | `bool` | `true` | Enable/disable database persistence |
-| `DatabasePath` | `string` | `".conjecture/examples/"` | Directory for database files |
-
-See [Reference: Settings](../reference/settings.md) for the full settings table.
+- [Reference: Settings](../reference/settings.md) — `UseDatabase`, `DatabasePath`
+- [How to reproduce a failure](reproduce-a-failure.md)

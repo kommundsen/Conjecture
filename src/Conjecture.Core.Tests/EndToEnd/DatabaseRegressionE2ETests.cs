@@ -16,13 +16,11 @@ namespace Conjecture.Core.Tests.EndToEnd;
 public sealed class DatabaseRegressionE2ETests : IDisposable
 {
     private readonly string tempDir;
-    private readonly string dbPath;
 
     public DatabaseRegressionE2ETests()
     {
         tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         Directory.CreateDirectory(tempDir);
-        dbPath = Path.Combine(tempDir, "conjecture.db");
     }
 
     public void Dispose()
@@ -44,10 +42,10 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
         ConjectureSettings settings = new() { MaxExamples = 20, UseDatabase = true };
         var testId = "e2e-roundtrip-fail-saves";
 
-        using ExampleDatabase db = new(dbPath);
+        ExampleDatabase db = new(tempDir);
         await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
 
-        Assert.NotEmpty(db.Load(testId));
+        Assert.NotNull(db.Load(testId));
     }
 
     [Fact]
@@ -56,11 +54,11 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
         ConjectureSettings settings = new() { MaxExamples = 20, UseDatabase = true };
         var testId = "e2e-roundtrip-replay";
 
-        using ExampleDatabase db = new(dbPath);
+        ExampleDatabase db = new(tempDir);
 
         // First run: always fails → saves buffer
         await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
-        Assert.NotEmpty(db.Load(testId));
+        Assert.NotNull(db.Load(testId));
 
         // Second run: verify the stored buffer is replayed
         var replayInvoked = false;
@@ -82,46 +80,16 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
         ConjectureSettings settings = new() { MaxExamples = 20, UseDatabase = true };
         var testId = "e2e-roundtrip-fix-cleans";
 
-        using ExampleDatabase db = new(dbPath);
+        ExampleDatabase db = new(tempDir);
 
         // First run: always fails → saves buffer
         await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
-        Assert.NotEmpty(db.Load(testId));
+        Assert.NotNull(db.Load(testId));
 
         // Second run: property "fixed" (always passes) → stored buffer removed
         await TestRunner.Run(settings, _ => { }, db, testId);
 
-        Assert.Empty(db.Load(testId));
-    }
-
-    // --- DB file on disk ---
-
-    [Fact]
-    public async Task FailingProperty_Database_DbFileExistsOnDisk()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
-        var testId = "e2e-db-file-exists";
-
-        using (ExampleDatabase db = new(dbPath))
-        {
-            await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
-        }
-
-        Assert.True(File.Exists(dbPath), $"Expected DB file at {dbPath}");
-    }
-
-    [Fact]
-    public async Task FailingProperty_Database_DbFileContainsSavedBuffer()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
-        var testId = "e2e-db-file-has-buffer";
-
-        using ExampleDatabase db = new(dbPath);
-        await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
-
-        // Reopen database to confirm persistence is on disk, not just in-memory
-        using ExampleDatabase db2 = new(dbPath);
-        Assert.NotEmpty(db2.Load(testId));
+        Assert.Null(db.Load(testId));
     }
 
     // --- Seed in failure message ---
@@ -133,7 +101,7 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
         ConjectureSettings settings = new() { MaxExamples = 50, UseDatabase = true };
         var testId = "e2e-seed-in-message";
 
-        using ExampleDatabase db = new(dbPath);
+        ExampleDatabase db = new(tempDir);
         var result = await TestRunner.Run(settings, data =>
         {
             var x = strategy.Generate(data);
@@ -159,7 +127,7 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
             .GetMethod(nameof(SmallNumber), BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
         ConjectureSettings settings = new() { MaxExamples = 50, UseDatabase = true };
-        using ExampleDatabase db = new(dbPath);
+        ExampleDatabase db = new(tempDir);
 
         var first = await RunSmallNumber();
         var second = await RunSmallNumber();
@@ -196,7 +164,7 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
 
         // First run: no seed, find a failing example
         ConjectureSettings settings1 = new() { MaxExamples = 50, UseDatabase = false };
-        using ExampleDatabase db = new(dbPath);
+        ExampleDatabase db = new(tempDir);
         var first = await TestRunner.Run(settings1, data =>
         {
             var x = strategy.Generate(data);

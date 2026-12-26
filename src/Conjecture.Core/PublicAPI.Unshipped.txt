@@ -1,1 +1,5 @@
 #nullable enable
+*REMOVED*Conjecture.ConjectureSettings.DatabasePath.get -> string!
+*REMOVED*Conjecture.ConjectureSettingsAttribute.DatabasePath.get -> string!
+Conjecture.ConjectureSettings.DatabasePath.get -> string?
+Conjecture.ConjectureSettingsAttribute.DatabasePath.get -> string?

@@ -25,13 +25,12 @@ public sealed class MSTestReportingTests
     {
         tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         Directory.CreateDirectory(tempDir);
-        db = new(Path.Combine(tempDir, "conjecture.db"));
+        db = new(tempDir);
     }
 
     [TestCleanup]
     public void Cleanup()
     {
-        db?.Dispose();
         try { Directory.Delete(tempDir, recursive: true); }
         catch (IOException) { }
     }
@@ -104,22 +103,18 @@ public sealed class MSTestReportingTests
     public async Task Database_FailingRun_BufferSavedToDatabase()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
-        var method = typeof(MSTestReportingTests)
-            .GetMethod(nameof(Database_FailingRun_BufferSavedToDatabase))!;
-        var testId = TestCaseHelper.ComputeTestId(method);
+        var testId = nameof(Database_FailingRun_BufferSavedToDatabase);
 
         await TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);
 
-        Assert.IsTrue(db.Load(testId).Count > 0);
+        Assert.IsNotNull(db.Load(testId));
     }
 
     [TestMethod]
     public async Task Database_SecondRun_ReplaysStoredBuffer()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
-        var method = typeof(MSTestReportingTests)
-            .GetMethod(nameof(Database_SecondRun_ReplaysStoredBuffer))!;
-        var testId = TestCaseHelper.ComputeTestId(method);
+        var testId = nameof(Database_SecondRun_ReplaysStoredBuffer);
         var replayInvoked = false;
 
         await TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);

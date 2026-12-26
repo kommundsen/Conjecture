@@ -40,6 +40,11 @@
     <PackageIcon>conjecture-nuget-icon.png</PackageIcon>
   </PropertyGroup>
 
+  <!-- PublicApiAnalyzers checks nullable annotations. The compiler moves these attributes around when nothing changed. -->
+  <ItemGroup>
+    <ApiCompatExcludeAttributesFile Include="$(MSBuildThisFileDirectory)ApiCompatExcludedAttributes.txt" />
+  </ItemGroup>
+
   <ItemGroup Condition="'$(IsPackable)' != 'false'">
     <None Include="$(MSBuildThisFileDirectory)..\LICENSE-MIT.txt" Pack="true" PackagePath="\" Visible="false" />
     <None Include="$(MSBuildThisFileDirectory)..\assets\conjecture-nuget-icon.png" Pack="true" PackagePath="\" Visible="false" />

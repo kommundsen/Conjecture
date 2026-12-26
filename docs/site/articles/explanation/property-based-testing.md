@@ -71,7 +71,7 @@ Conjecture is a direct port of the [Hypothesis](https://hypothesis.works/) engin
 
 **Byte-stream-backed generation.** Every generated value is backed by a raw byte buffer. The same buffer, replayed through the same strategy, always produces the same value. This is what makes shrinking universal — see [Understanding shrinking](shrinking.md).
 
-**Example database.** When a test fails, Conjecture saves the byte buffer to a SQLite database. Future runs replay stored failures before generating new ones. Once a bug is found, it's checked on every run until the test passes. See [Understanding the example database](example-database.md).
+**Example database.** When a test fails, Conjecture saves the example in a text file next to the test. Future runs replay it before generating new ones. Once a bug is found, it's checked on every run until the test passes. See [Understanding the example database](example-database.md).
 
 **No shrink functions.** In QuickCheck and its descendants, every generator comes with a `shrink` function that produces smaller values. In Conjecture, shrinking operates on the underlying byte buffer — any value that can be generated can be shrunk, without any per-type code.
 

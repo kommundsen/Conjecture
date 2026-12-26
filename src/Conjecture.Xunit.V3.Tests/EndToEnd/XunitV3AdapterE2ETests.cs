@@ -267,25 +267,23 @@ public sealed class XunitV3AdapterE2ETests : IDisposable
     [Fact]
     public async Task Database_FailingRun_SavesCounterexampleBuffer()
     {
-        var dbPath = Path.Combine(tempDir, "conjecture.db");
         ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var testId = "v3-e2e-fail-saves";
 
-        using ExampleDatabase db = new(dbPath);
+        ExampleDatabase db = new(tempDir);
         await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
 
-        Assert.NotEmpty(db.Load(testId));
+        Assert.NotNull(db.Load(testId));
     }
 
     [Fact]
     public async Task Database_SecondRun_ReplaysStoredBuffer()
     {
-        var dbPath = Path.Combine(tempDir, "conjecture.db");
         ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var testId = "v3-e2e-replay";
         var replayInvoked = false;
 
-        using ExampleDatabase db = new(dbPath);
+        ExampleDatabase db = new(tempDir);
         await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
 
         await TestRunner.Run(settings, data =>
@@ -300,16 +298,15 @@ public sealed class XunitV3AdapterE2ETests : IDisposable
     [Fact]
     public async Task Database_FixedProperty_RemovesStoredBuffer()
     {
-        var dbPath = Path.Combine(tempDir, "conjecture.db");
         ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
         var testId = "v3-e2e-fix-clears";
 
-        using ExampleDatabase db = new(dbPath);
+        ExampleDatabase db = new(tempDir);
         await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
-        Assert.NotEmpty(db.Load(testId));
+        Assert.NotNull(db.Load(testId));
 
         await TestRunner.Run(settings, _ => { }, db, testId);
-        Assert.Empty(db.Load(testId));
+        Assert.Null(db.Load(testId));
     }
 
     // ── Settings ─────────────────────────────────────────────────────────────────

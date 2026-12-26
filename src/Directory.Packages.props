@@ -11,9 +11,6 @@
     <!-- API surface tracking (dev-time) -->
     <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="3.3.4" />
 
-    <!-- Database -->
-    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.16" />
-
     <!-- Benchmarking -->
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
 

@@ -8,6 +8,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Changed
+
+- Failing examples are saved in text files next to the test, such as `StackTests.Push_then_pop.conjecture.txt` beside `StackTests.cs`, instead of in a SQLite database under `bin/`. **Commit the files, or add `*.conjecture.txt` to your `.gitignore`.** Examples saved by earlier versions are not read
+- `DatabasePath` has no default value any more. **A relative path starts at the project folder** instead of the output folder
+- `[PropertyTest]` on NUnit takes the path of the source file, which the compiler fills in. Rebuild your tests
+
+### Removed
+
+- The dependency on `Microsoft.Data.Sqlite`, the only one with native code
+
 ---
 
 ## [0.33.0] — 2026-12-26

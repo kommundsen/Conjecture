@@ -15,12 +15,11 @@ public sealed class IRNodeKindWiringTests : IDisposable
     {
         tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         Directory.CreateDirectory(tempDir);
-        db = new ExampleDatabase(Path.Combine(tempDir, "test.db"));
+        db = new ExampleDatabase(tempDir);
     }
 
     public void Dispose()
     {
-        db.Dispose();
         try
         {
             Directory.Delete(tempDir, recursive: true);
@@ -207,42 +206,5 @@ public sealed class IRNodeKindWiringTests : IDisposable
 
         Assert.NotNull(replayNodes);
         Assert.Contains(replayNodes, n => n.Kind == IRNodeKind.StringLength);
-    }
-
-    // ── Backward compatibility ────────────────────────────────────────────────
-
-    [Fact]
-    public async Task Deserialization_OldIntegerKindBytes_DeserializesCorrectly()
-    {
-        const string testId = "legacy-integer";
-        const ulong expectedValue = 7UL;
-        const ulong min = 0UL;
-        const ulong max = 10UL;
-
-        db.Save(testId, BuildIntegerNodeBuffer(expectedValue, min, max));
-
-        ulong? replayed = null;
-        ConjectureSettings settings = new() { MaxExamples = 1, UseDatabase = true };
-        await TestRunner.Run(settings, data =>
-        {
-            if (data.IsReplay)
-            {
-                replayed = data.NextInteger(min, max);
-            }
-        }, db, testId);
-
-        Assert.Equal(expectedValue, replayed);
-    }
-
-    private static byte[] BuildIntegerNodeBuffer(ulong value, ulong min, ulong max)
-    {
-        using MemoryStream ms = new();
-        using BinaryWriter writer = new(ms);
-        writer.Write(1);           // node count
-        writer.Write((byte)0);     // kind = Integer (0x00)
-        writer.Write(value);
-        writer.Write(min);
-        writer.Write(max);
-        return ms.ToArray();
     }
 }

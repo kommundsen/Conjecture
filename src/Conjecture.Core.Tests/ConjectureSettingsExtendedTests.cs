@@ -29,10 +29,10 @@ public class ConjectureSettingsExtendedTests
     }
 
     [Fact]
-    public void DatabasePath_Default_IsConjectureExamples()
+    public void DatabasePath_Default_IsNull()
     {
         var settings = new ConjectureSettings();
-        Assert.Equal(".conjecture/examples/", settings.DatabasePath);
+        Assert.Null(settings.DatabasePath);
     }
 
     [PropertyTest]

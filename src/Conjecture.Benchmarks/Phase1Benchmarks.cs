@@ -89,58 +89,36 @@ public class FormatterRegistryBenchmarks
 /// </summary>
 [MemoryDiagnoser]
 [SimpleJob]
-public class ExampleDatabaseBenchmarks : IDisposable
+public class ExampleDatabaseBenchmarks
 {
-    private string dbPath = null!;
+    private static readonly IRNode[] Nodes = [IRNode.ForInteger(5, 0, 100), IRNode.ForBytes(64)];
+
+    private string directory = null!;
     private ExampleDatabase db = null!;
-    private static readonly byte[] SampleBuffer = new byte[64];
 
     [GlobalSetup]
     public void Setup()
     {
-        dbPath = Path.Combine(Path.GetTempPath(), $"conjecture_bench_{Guid.NewGuid():N}.db");
-        db = new ExampleDatabase(dbPath);
-        // Pre-populate one entry for Load benchmark
-        db.Save("bench_test_id", SampleBuffer);
+        directory = Directory.CreateTempSubdirectory("conjecture").FullName;
+        db = new(directory);
+        db.Save("bench_test_id", Nodes);
     }
 
     [GlobalCleanup]
     public void Cleanup()
     {
-        db.Dispose();
-
-        // On Windows, SQLite WAL mode may briefly hold a lock on the .db file
-        // after Dispose(). Swallow deletion errors — leaked temp files are
-        // acceptable in a benchmark harness and BenchmarkDotNet discards results
-        // when GlobalCleanup throws.
-        TryDelete(dbPath);
-        TryDelete(dbPath + "-wal");
-        TryDelete(dbPath + "-shm");
-
-        static void TryDelete(string path)
-        {
-            try
-            {
-                if (File.Exists(path))
-                {
-                    File.Delete(path);
-                }
-            }
-            catch (IOException) { }
-        }
+        Directory.Delete(directory, recursive: true);
     }
 
     [Benchmark]
     public void Save()
     {
-        db.Save("bench_test_id", SampleBuffer);
+        db.Save("bench_test_id", Nodes);
     }
 
     [Benchmark]
-    public IReadOnlyList<byte[]> Load()
+    public object? Load()
     {
         return db.Load("bench_test_id");
     }
-
-    public void Dispose() => Cleanup();
 }

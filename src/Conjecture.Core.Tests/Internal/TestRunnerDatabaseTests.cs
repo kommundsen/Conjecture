@@ -9,20 +9,17 @@ namespace Conjecture.Core.Tests.Internal;
 public sealed class TestRunnerDatabaseTests : IDisposable
 {
     private readonly string tempDir;
-    private readonly string dbPath;
     private readonly ExampleDatabase db;
 
     public TestRunnerDatabaseTests()
     {
         tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         Directory.CreateDirectory(tempDir);
-        dbPath = Path.Combine(tempDir, ".conjecture", "examples", "conjecture.db");
-        db = new(dbPath);
+        db = new(tempDir);
     }
 
     public void Dispose()
     {
-        db.Dispose();
         try
         {
             Directory.Delete(tempDir, recursive: true);
@@ -40,8 +37,7 @@ public sealed class TestRunnerDatabaseTests : IDisposable
 
         await TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);
 
-        var saved = db.Load(testId);
-        Assert.NotEmpty(saved);
+        Assert.NotNull(db.Load(testId));
     }
 
     [Fact]
@@ -53,7 +49,7 @@ public sealed class TestRunnerDatabaseTests : IDisposable
 
         // First run: fails and saves
         await TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);
-        Assert.NotEmpty(db.Load(testId));
+        Assert.NotNull(db.Load(testId));
 
         // Second run: replay buffer is attempted first
         await TestRunner.Run(settings, data =>
@@ -75,12 +71,12 @@ public sealed class TestRunnerDatabaseTests : IDisposable
         var testId = "test-passing-removes";
 
         // Save a buffer that would be replayed
-        db.Save(testId, [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
+        db.Save(testId, [IRNode.ForBoolean(false)]);
 
         // Run that passes — stored buffer should be removed
         await TestRunner.Run(settings, _ => { }, db, testId);
 
-        Assert.Empty(db.Load(testId));
+        Assert.Null(db.Load(testId));
     }
 
     [Fact]
@@ -91,7 +87,7 @@ public sealed class TestRunnerDatabaseTests : IDisposable
 
         await TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);
 
-        Assert.Empty(db.Load(testId));
+        Assert.Null(db.Load(testId));
     }
 
     [Fact]
@@ -100,7 +96,7 @@ public sealed class TestRunnerDatabaseTests : IDisposable
         var testId = "test-no-db-replay";
 
         // Save a buffer manually
-        db.Save(testId, [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
+        db.Save(testId, [IRNode.ForBoolean(false)]);
 
         var replayInvoked = false;
         ConjectureSettings noDbSettings = new() { MaxExamples = 10, UseDatabase = false };
@@ -123,7 +119,7 @@ public sealed class TestRunnerDatabaseTests : IDisposable
 
         await TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);
 
-        Assert.Empty(db.Load(testId));
+        Assert.Null(db.Load(testId));
     }
 
     [Fact]
@@ -132,7 +128,7 @@ public sealed class TestRunnerDatabaseTests : IDisposable
         var testId = "test-seed-no-replay";
 
         // Save a buffer manually
-        db.Save(testId, [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
+        db.Save(testId, [IRNode.ForBoolean(false)]);
 
         var replayInvoked = false;
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 99UL, UseDatabase = true };

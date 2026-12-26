@@ -35,11 +35,9 @@ public class InfrastructureSelfTests
         var tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         try
         {
-            using ExampleDatabase db = new(Path.Combine(tempDir, "conjecture.db"));
-            db.Save("key", buffer);
-            var loaded = db.Load("key");
-            Assert.Single(loaded);
-            Assert.Equal(buffer, loaded[0]);
+            ExampleDatabase db = new(tempDir);
+            db.Save("key", [IRNode.ForBytes(buffer.Length, buffer)]);
+            Assert.Equal(buffer, Assert.Single(db.Load("key")!).RawBytes);
         }
         finally
         {

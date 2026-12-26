@@ -16,7 +16,7 @@ using ILogger = Microsoft.Extensions.Logging.ILogger;
 
 namespace Conjecture.Internal;
 
-internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOverrides overrides)
+internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOverrides overrides, string sourceFile)
     : DelegatingTestCommand(innerCommand)
 {
 
@@ -41,8 +41,7 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
         var logger = TestOutputLogger.FromWriteLine(msg => TestContext.Out.WriteLine(msg));
         var settings = SettingsResolver.Resolve(methodInfo, overrides, logger);
 
-        var dbPath = Path.Combine(settings.DatabasePath, "conjecture.db");
-        var testIdHash = TestCaseHelper.ComputeTestId(methodInfo);
+        var (exampleFolder, testId) = ExampleLocator.Locate(methodInfo, sourceFile, settings.DatabasePath);
         var isAsync = TestCaseHelper.IsAsyncReturnType(methodInfo.ReturnType);
 
         try
@@ -72,12 +71,12 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
                 return context.CurrentResult;
             }
 
-            using ExampleDatabase db = new(dbPath, settings.Logger);
+            ExampleDatabase db = new(exampleFolder, settings.Logger);
             var runTask = TestRunner.RunAsync(settings, async data =>
             {
                 var args = SharedParameterStrategyResolver.Resolve(methodParams, data);
                 await RunExample(methodInfo, testInstance, args);
-            }, db, testIdHash);
+            }, db, testId);
 
             // NUnit constraint: DelegatingTestCommand.Execute() has no async override.
             // TODO: revisit when NUnit provides an async test command API.

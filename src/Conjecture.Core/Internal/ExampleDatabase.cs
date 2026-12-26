@@ -4,111 +4,32 @@
 // Derived from the Python Hypothesis library.
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
-using Microsoft.Data.Sqlite;
+using System.Globalization;
+
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Conjecture.Internal;
 
-internal sealed class ExampleDatabase : IDisposable
+/// <summary>Keeps the smallest failing example of each test in a text file, one IR node per line (ADR-0068).</summary>
+internal sealed class ExampleDatabase(string directory, ILogger? logger = null)
 {
-    private readonly SqliteConnection? connection;
-    private readonly ILogger logger;
+    private const string Header = "# The smallest example that Conjecture found for a failing test. It is deleted when the test passes.";
 
-    internal ExampleDatabase(string dbPath, ILogger? logger = null)
+    private readonly ILogger logger = logger ?? NullLogger.Instance;
+
+    internal void Save(string testId, IReadOnlyList<IRNode> nodes)
     {
-        this.logger = logger ?? NullLogger.Instance;
         try
         {
-            var dir = Path.GetDirectoryName(dbPath);
-            if (dir is not null)
-            {
-                Directory.CreateDirectory(dir);
-            }
+            var path = PathOf(testId);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
-            connection = new($"Data Source={dbPath}");
-            connection.Open();
-            InitializeSchema();
-        }
-        catch (Exception ex)
-        {
-            Log.DatabaseError(this.logger, ex.Message, ex);
-            connection?.Dispose();
-            connection = null;
-        }
-    }
-
-    private void InitializeSchema()
-    {
-        Execute("PRAGMA journal_mode = WAL");
-
-        using var tx = connection!.BeginTransaction();
-        Execute("""
-            CREATE TABLE IF NOT EXISTS schema_version (
-                version INTEGER NOT NULL
-            )
-            """, tx);
-        Execute("INSERT INTO schema_version (version) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM schema_version)", tx);
-        Execute("""
-            CREATE TABLE IF NOT EXISTS examples (
-                test_id_hash TEXT NOT NULL,
-                ir BLOB NOT NULL,
-                created_at TEXT NOT NULL,
-                UNIQUE (test_id_hash, ir)
-            )
-            """, tx);
-        MigrateBufferToIr(tx);
-        Execute("CREATE INDEX IF NOT EXISTS idx_examples_hash ON examples (test_id_hash)", tx);
-        tx.Commit();
-    }
-
-    // Renames the legacy 'buffer' column to 'ir' on databases created before the rename.
-    // Idempotent: no-op when the column has already been renamed or the table was just created.
-    private void MigrateBufferToIr(SqliteTransaction tx)
-    {
-        var hasBuffer = false;
-        var hasIr = false;
-        using (var cmd = connection!.CreateCommand())
-        {
-            cmd.CommandText = "PRAGMA table_info(examples)";
-            cmd.Transaction = tx;
-            using var reader = cmd.ExecuteReader();
-            while (reader.Read())
-            {
-                var name = reader.GetString(1);
-                if (name == "buffer")
-                {
-                    hasBuffer = true;
-                }
-                else if (name == "ir")
-                {
-                    hasIr = true;
-                }
-            }
-        }
-
-        if (hasBuffer && !hasIr)
-        {
-            Execute("ALTER TABLE examples RENAME COLUMN buffer TO ir", tx);
-        }
-    }
-
-    internal void Save(string testIdHash, byte[] ir)
-    {
-        if (connection is null)
-        {
-            return;
-        }
-
-        try
-        {
-            using var cmd = connection.CreateCommand();
-            cmd.CommandText = "INSERT OR IGNORE INTO examples (test_id_hash, ir, created_at) VALUES (@hash, @ir, @created_at)";
-            cmd.Parameters.AddWithValue("@hash", testIdHash);
-            cmd.Parameters.AddWithValue("@ir", ir);
-            cmd.Parameters.AddWithValue("@created_at", DateTime.UtcNow.ToString("O"));
-            cmd.ExecuteNonQuery();
-            Log.DatabaseSaved(logger, testIdHash);
+            // Another test run may read the file at the same time, so it never sees half of it.
+            var temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
+            File.WriteAllText(temporaryPath, string.Concat(nodes.Select(Format).Prepend(Header).Select(line => line + "\n")));
+            File.Move(temporaryPath, path, overwrite: true);
+            Log.DatabaseSaved(logger, testId);
         }
         catch (Exception ex)
         {
@@ -116,19 +37,15 @@ internal sealed class ExampleDatabase : IDisposable
         }
     }
 
-    internal void Delete(string testIdHash)
+    internal void Delete(string testId)
     {
-        if (connection is null)
-        {
-            return;
-        }
-
         try
         {
-            using var cmd = connection.CreateCommand();
-            cmd.CommandText = "DELETE FROM examples WHERE test_id_hash = @hash";
-            cmd.Parameters.AddWithValue("@hash", testIdHash);
-            cmd.ExecuteNonQuery();
+            var path = PathOf(testId);
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
         }
         catch (Exception ex)
         {
@@ -136,49 +53,55 @@ internal sealed class ExampleDatabase : IDisposable
         }
     }
 
-    internal IReadOnlyList<byte[]> Load(string testIdHash)
+    /// <summary>Returns <see langword="null"/> if there is no saved example, or none that can be read.</summary>
+    internal IReadOnlyList<IRNode>? Load(string testId)
     {
-        if (connection is null)
-        {
-            return [];
-        }
-
         try
         {
-            using var cmd = connection.CreateCommand();
-            cmd.CommandText = "SELECT ir FROM examples WHERE test_id_hash = @hash";
-            cmd.Parameters.AddWithValue("@hash", testIdHash);
-            using var reader = cmd.ExecuteReader();
-            List<byte[]> results = [];
-            while (reader.Read())
+            var path = PathOf(testId);
+            if (!File.Exists(path))
             {
-                results.Add(reader.GetFieldValue<byte[]>(0));
+                return null;
             }
 
-            if (results.Count > 0)
-            {
-                Log.DatabaseReplaying(logger, results.Count);
-            }
-
-            return results;
+            List<IRNode> nodes = [.. File.ReadLines(path).Where(line => line.Length > 0 && line[0] != '#').Select(Parse)];
+            Log.DatabaseReplaying(logger, testId);
+            return nodes;
         }
         catch (Exception ex)
         {
             Log.DatabaseError(logger, ex.Message, ex);
-            return [];
+            return null;
         }
     }
 
-    private void Execute(string sql, SqliteTransaction? tx = null)
+    private string PathOf(string testId)
     {
-        using var cmd = connection!.CreateCommand();
-        cmd.CommandText = sql;
-        cmd.Transaction = tx;
-        cmd.ExecuteNonQuery();
+        return Path.Combine(directory, testId + ".conjecture.txt");
     }
 
-    public void Dispose()
+    private static string Format(IRNode node)
     {
-        connection?.Dispose();
+        return node.Kind == IRNodeKind.Bytes
+            ? $"{node.Kind} {Convert.ToHexString(node.RawBytes ?? new byte[(int)node.Value])}"
+            : string.Create(CultureInfo.InvariantCulture, $"{node.Kind} {node.Value} {node.Min} {node.Max}");
+    }
+
+    private static IRNode Parse(string line)
+    {
+        var parts = line.Split(' ');
+        var kind = Enum.Parse<IRNodeKind>(parts[0]);
+        if (kind == IRNodeKind.Bytes)
+        {
+            var bytes = Convert.FromHexString(parts[1]);
+            return IRNode.ForBytes(bytes.Length, bytes);
+        }
+
+        return IRNode.For(kind, Number(1), Number(2), Number(3));
+
+        ulong Number(int index)
+        {
+            return ulong.Parse(parts[index], CultureInfo.InvariantCulture);
+        }
     }
 }
