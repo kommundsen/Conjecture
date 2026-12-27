@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+---
+
+## [0.34.0] — 2026-12-27
+
 ### Added
 
 - How-to guides for JSON, binary serializers, `Span<byte>` parsers, configuration, message handlers, authorization policies and middleware (#765)
