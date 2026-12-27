@@ -87,4 +87,14 @@ public class GenerateFromBytesTests
 
         Assert.Equal(first, second);
     }
+
+    [Fact]
+    public void FromBytes_NotEnoughBytes_StillGivesAValue()
+    {
+        var data = ConjectureData.FromBuffer([]);
+
+        var value = Strategy.FromBytes<DateTime>([1]).Generate(data);
+
+        Assert.IsType<DateTime>(value);
+    }
 }
