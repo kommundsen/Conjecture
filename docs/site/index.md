@@ -36,6 +36,7 @@ No hand-written test cases. Conjecture generates random lists, runs the property
 - **Source generators** — derive strategies for your types with `[GenerateStrategy]`
 - **Roslyn analyzers** — catch common mistakes at compile time
 - **Stateful testing** — model systems as state machines and explore command sequences
+- **Race conditions** — run commands on two threads, and check that some order of them explains the answers
 - **Targeted testing** — steer generation toward extremes with `Property.Maximize` / `Property.Minimize`
 - **Recursive strategies** — generate bounded-depth trees and self-referential types
 - **Example database** — persist failing inputs for automatic regression prevention

@@ -40,7 +40,7 @@
     <PackageIcon>conjecture-nuget-icon.png</PackageIcon>
   </PropertyGroup>
 
-  <!-- PublicApiAnalyzers checks nullable annotations. The compiler moves these attributes around when nothing changed. -->
+  <!-- PublicApiAnalyzers checks nullable annotations. The compiler moves these attributes around, or renames what they point to, when nothing changed. -->
   <ItemGroup>
     <ApiCompatExcludeAttributesFile Include="$(MSBuildThisFileDirectory)ApiCompatExcludedAttributes.txt" />
   </ItemGroup>

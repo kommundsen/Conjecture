@@ -29,6 +29,10 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 - **Property** — a test method decorated with the framework-specific `[PropertyTest]` attribute. _Avoid:_ invariant, predicate, spec, theorem, law.
 - **Example** — one complete run of a property with one drawn input and a resulting status. _Avoid:_ test case, trial, sample, iteration, attempt, run.
   _Note:_ "example" means a *completed* run. The unrun input is "the drawn value" or "the input", never an example.
+- **Command** — one drawn operation on a system under test, in a state machine or in `Property.ForAllParallel`. _Avoid:_ action, operation, step, event.
+- **Answer** — what a command returned or threw in `Property.ForAllParallel`. _Avoid:_ response, output, result.
+- **Lane** — the commands that one of the two threads runs, in their order. _Avoid:_ track, worker, fiber.
+- **Race condition** — commands ran in parallel, and no one-at-a-time order of them gives the same answers. _Avoid:_ linearizability violation, data race.
 - **Status** — outcome of a single example: `Valid` | `Invalid` | `Interesting` | `Overrun`. _Avoid:_ result, outcome, verdict.
 - **Interesting** — Status meaning the property failed (the example is a counterexample candidate). _Avoid:_ failed, failing, bad, broken.
 - **Invalid** — Status meaning an `Assume` rejected the example. _Avoid:_ rejected, filtered, skipped, discarded.

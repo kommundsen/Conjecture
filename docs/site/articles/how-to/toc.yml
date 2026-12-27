@@ -7,6 +7,8 @@ items:
     href: export-repros.md
   - name: Test stateful systems
     href: test-stateful-systems.md
+  - name: Find race conditions
+    href: find-race-conditions.md
   - name: Use targeted testing
     href: use-targeted-testing.md
   - name: Generate recursive structures
