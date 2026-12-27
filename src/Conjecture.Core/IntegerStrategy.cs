@@ -21,6 +21,7 @@ internal sealed class IntegerStrategy<T> : Strategy<T> where T : IBinaryInteger<
     private readonly UInt128 below;
     private readonly UInt128 above;
     private readonly UInt128[] edges;
+    private ConstantPool<UInt128>? constants;
 
     internal IntegerStrategy(T min, T max)
     {
@@ -44,9 +45,43 @@ internal sealed class IntegerStrategy<T> : Strategy<T> where T : IBinaryInteger<
             return min;
         }
 
+        var start = data.NodeCount;
+        if (data.TakeForcedNumber() is { } forced)
+        {
+            return data.NoteNumber(T.CreateTruncating(forced), forced, start);
+        }
+
         // The number is what shrinks. 0 is the simplest value: zero if it is inside the range, and the minimum otherwise.
-        var number = DrawNumber(data, EdgeCases.Number(data.EdgeCaseRandom, range, edges));
-        return below > 0 ? AroundZero(number) : min + T.CreateTruncating(number);
+        var number = DrawNumber(data, ChooseConstant(data) ?? EdgeCases.Number(data.EdgeCaseRandom, range, edges));
+        var value = below > 0 ? AroundZero(number) : min + T.CreateTruncating(number);
+        return data.NoteNumber(value, T.Zero.GetByteCount() < 16 ? Int128.CreateTruncating(value) : null, start);
+    }
+
+    private UInt128? ChooseConstant(ConjectureData data)
+    {
+        if (data.Constants is not { } all || data.EdgeCaseRandom is not { } random)
+        {
+            return null;
+        }
+
+        if (constants?.Source != all)
+        {
+            constants = new(all, all.Integers.SelectMany(c => new[] { c.Key, c.Key - 1, c.Key + 1 }.Where(IsInside).Select(i => (ToNumber(T.CreateTruncating(i)), c.Value))));
+        }
+
+        return constants.TryChoose(random, out var constant) ? constant : null;
+    }
+
+    private bool IsInside(Int128 value)
+    {
+        return Int128.CreateSaturating(min) <= value && value <= Int128.CreateSaturating(min + T.CreateTruncating(range));
+    }
+
+    private UInt128 ToNumber(T value)
+    {
+        return below == 0 ? ToUnsigned(value - min)
+            : T.IsNegative(value) ? NumberOf(ToUnsigned(T.Zero - value), negative: true)
+            : NumberOf(ToUnsigned(value), negative: false);
     }
 
     private UInt128 DrawNumber(ConjectureData data, UInt128? chosen)

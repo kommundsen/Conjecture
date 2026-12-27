@@ -5,6 +5,7 @@
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
 using System.Buffers;
+using System.Reflection;
 
 namespace Conjecture.Internal;
 
@@ -21,6 +22,12 @@ internal sealed class ConjectureData
     private bool frozen;
     private int repeatCursor;
     private int repeatEnd;
+    private readonly Experiment? experiment;
+    private readonly bool usesConstants;
+    private bool isRedrawing;
+    private int argumentStart;
+    private Int128? forcedNumber;
+    private (object Value, Int128 Position, int Start, int End)? lastNumber;
 
     internal Status Status { get; private set; } = Status.Valid;
     internal IReadOnlyList<IRNode> IRNodes => nodes;
@@ -29,16 +36,20 @@ internal sealed class ConjectureData
     /// <summary>The collections among the nodes, in the order of their size nodes. Only known after a replay for the shrinker.</summary>
     internal IReadOnlyList<CollectionSpan> Collections => [.. collections.OrderBy(collection => collection.SizeNode)];
 
-    internal bool IsReplay => replayNodes is not null;
+    internal bool IsReplay => replayNodes is not null && !isRedrawing;
 
     /// <summary>Where strategies choose edge cases with. <see langword="null"/> when the values are already decided.</summary>
-    internal IRandom? EdgeCaseRandom => choosesEdgeCases && repeatCursor >= repeatEnd ? rng : null;
+    internal IRandom? EdgeCaseRandom => choosesEdgeCases && !IsReplay && repeatCursor >= repeatEnd ? rng : null;
 
     /// <summary>The source of all values. <see langword="null"/> in a replay.</summary>
-    internal IRandom? Random => rng;
+    internal IRandom? Random => IsReplay ? null : rng;
 
-    private ConjectureData(IRandom rng)
+    /// <summary>What the code under test compares with. <see langword="null"/> when it isn't used.</summary>
+    internal CodeConstants? Constants { get; private set; }
+
+    private ConjectureData(IRandom rng, bool usesConstants = false)
     {
+        this.usesConstants = usesConstants;
         choosesEdgeCases = rng is not BufferRandom;
         this.rng = rng;
         this.nodes = [];
@@ -51,7 +62,19 @@ internal sealed class ConjectureData
         this.nodes = new(nodes.Count);
     }
 
-    internal static ConjectureData ForGeneration(IRandom rng) => new(rng);
+    private ConjectureData(Experiment experiment, bool usesConstants)
+        : this(experiment.Nodes)
+    {
+        this.experiment = experiment;
+        this.usesConstants = usesConstants;
+        rng = experiment.Random;
+        choosesEdgeCases = true;
+    }
+
+    internal static ConjectureData ForGeneration(IRandom rng, bool usesConstants = false) => new(rng, usesConstants);
+
+    /// <summary>A replay that draws some arguments again, and notes what became of each one in <see cref="Arguments"/>.</summary>
+    internal static ConjectureData ForExperiment(Experiment experiment, bool usesConstants) => new(experiment, usesConstants);
     internal static ConjectureData ForRecord(IReadOnlyList<IRNode> nodes) => new(nodes);
 
     /// <summary>
@@ -61,6 +84,75 @@ internal sealed class ConjectureData
     internal static ConjectureData ForShrinking(IReadOnlyList<IRNode> nodes) => new(nodes, isShrinking: true);
 
     internal static ConjectureData FromBuffer(byte[] buffer) => new(new BufferRandom(buffer));
+
+    /// <summary>The arguments of the test. Only known in an experiment.</summary>
+    internal List<DrawnArgument> Arguments { get; } = [];
+
+    internal void UseConstantsOf(MethodBase test)
+    {
+        if (usesConstants && (experiment is not null || !IsReplay))
+        {
+            Constants ??= CodeConstants.For(test);
+        }
+    }
+
+    internal void StartArgument()
+    {
+        if (experiment is null)
+        {
+            return;
+        }
+
+        argumentStart = nodes.Count;
+        lastNumber = null;
+        isRedrawing = experiment.Redrawn.Contains(Arguments.Count);
+        forcedNumber = isRedrawing ? experiment.Number : null;
+    }
+
+    internal void EndArgument(object? value)
+    {
+        if (experiment is null)
+        {
+            return;
+        }
+
+        // The number that was drawn is only the argument when nothing changed it on the way.
+        var number = lastNumber is { } last && last.Start == argumentStart && last.End == nodes.Count && last.Value.Equals(value)
+            ? last.Position
+            : (Int128?)null;
+        if (isRedrawing)
+        {
+            cursor = experiment.Arguments[Arguments.Count].End;
+            isRedrawing = false;
+        }
+
+        Arguments.Add(new(argumentStart, nodes.Count, value, number));
+    }
+
+    /// <summary>The position on the number line that an experiment wants instead of a drawn number.</summary>
+    internal Int128? TakeForcedNumber()
+    {
+        if (!isRedrawing || experiment!.Number is null)
+        {
+            return null;
+        }
+
+        var number = forcedNumber ?? throw new UnsatisfiedAssumptionException();
+        forcedNumber = null;
+        return number;
+    }
+
+    /// <summary>Notes a number and its position among the other values of its type, for an experiment.</summary>
+    internal T NoteNumber<T>(T value, Int128? position, int start)
+        where T : notnull
+    {
+        if (experiment is not null)
+        {
+            lastNumber = position is { } known ? (value, known, start, nodes.Count) : null;
+        }
+
+        return value;
+    }
 
     /// <summary>
     /// Makes the next draws repeat the values that were drawn from <paramref name="start"/> up to <paramref name="end"/>.
@@ -76,7 +168,7 @@ internal sealed class ConjectureData
     internal ulong NextInteger(ulong min, ulong max, ulong? chosen = null)
     {
         ThrowIfNotActive();
-        if (replayNodes is not null)
+        if (IsReplay)
         {
             var node = MoveIntoLimits(ConsumeReplayNode(), IRNodeKind.Integer, min, max);
             if (node.Kind != IRNodeKind.Integer || node.Value < min || node.Value > max)
@@ -95,7 +187,7 @@ internal sealed class ConjectureData
     internal bool NextBoolean()
     {
         ThrowIfNotActive();
-        if (replayNodes is not null)
+        if (IsReplay)
         {
             var node = MoveIntoLimits(ConsumeReplayNode(), IRNodeKind.Boolean, 0UL, 1UL);
             if (node.Kind != IRNodeKind.Boolean)
@@ -119,7 +211,7 @@ internal sealed class ConjectureData
     private ulong NextTyped(ulong min, ulong max, IRNodeKind kind, ulong? chosen)
     {
         ThrowIfNotActive();
-        if (replayNodes is not null)
+        if (IsReplay)
         {
             var node = MoveIntoLimits(ConsumeReplayNode(), kind, min, max);
             if (node.Kind != kind || node.Value < min || node.Value > max)
@@ -188,7 +280,7 @@ internal sealed class ConjectureData
     internal byte[] NextBytes(int length)
     {
         ThrowIfNotActive();
-        if (replayNodes is not null)
+        if (IsReplay)
         {
             var node = ConsumeReplayNode();
             if (node.Kind != IRNodeKind.Bytes || (int)node.Value != length)
@@ -216,7 +308,7 @@ internal sealed class ConjectureData
     internal void InsertCommandStart()
     {
         ThrowIfNotActive();
-        if (replayNodes is not null)
+        if (IsReplay)
         {
             nodes.Add(ConsumeReplayNode());
         }

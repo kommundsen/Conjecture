@@ -23,12 +23,19 @@ internal static class SharedParameterStrategyResolver
     internal static object[] Resolve(ParameterInfo[] parameters, ConjectureData data)
     {
         var args = new object[parameters.Length];
+        if (parameters.Length > 0 && parameters[0].Member is MethodBase test)
+        {
+            data.UseConstantsOf(test);
+        }
+
         for (var i = 0; i < parameters.Length; i++)
         {
+            data.StartArgument();
             var found = TryGenerateFromAttribute(parameters[i], data, out var value)
                 || TryGenerateFromMethod(parameters[i], data, out value);
             var strategy = found ? null : Limited.GetOrAdd(parameters[i], FromLimits) ?? TypeStrategies.For(parameters[i].ParameterType);
             args[i] = (strategy is null ? value : strategy.GenerateBoxed(data))!;
+            data.EndArgument(args[i]);
         }
         return args;
     }

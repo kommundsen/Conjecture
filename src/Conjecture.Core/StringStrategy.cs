@@ -26,6 +26,8 @@ internal sealed class StringStrategy : Strategy<string>
     private readonly Func<ulong, int> toCharacter;
     private readonly ulong[] special;
     private readonly ulong[] whiteSpace;
+    private readonly bool usesCodepoints;
+    private ConstantPool<string>? constants;
 
     internal StringStrategy(int minLength = 0, int maxLength = 20, int minCodepoint = 32, int maxCodepoint = 126)
         : this(
@@ -38,6 +40,7 @@ internal sealed class StringStrategy : Strategy<string>
             CharacterEdgeCases.Between(minCodepoint, maxCodepoint),
             CharacterEdgeCases.WhiteSpaceBetween(minCodepoint, maxCodepoint))
     {
+        usesCodepoints = true;
         if (first > last)
         {
             throw new ArgumentException("The range has only surrogates, which are not characters.", nameof(minCodepoint));
@@ -94,7 +97,8 @@ internal sealed class StringStrategy : Strategy<string>
         var minCount = (minLength + size - 1) / size;
         var maxCount = maxLength / size;
         var chosenCount = EdgeCases.Size(data.EdgeCaseRandom, maxCount - minCount) + minCount;
-        var chars = new char[(int)(data.NextStringLength(minCount, maxCount, chosenCount) * size)];
+        var constant = ChooseConstant(data);
+        var chars = new char[(int)(data.NextStringLength(minCount, maxCount, constant is null ? chosenCount : (ulong)constant.Length) * size)];
 
         var content = ChooseContent(data.EdgeCaseRandom);
         ulong? previous = null;
@@ -102,7 +106,7 @@ internal sealed class StringStrategy : Strategy<string>
         for (var i = 0; i < chars.Length;)
         {
             var limit = i + 1 < chars.Length ? last : maxLast;
-            var chosen = ChooseCharacter(data.EdgeCaseRandom, content, previous);
+            var chosen = i < constant?.Length ? Codepoints.ToNumber(constant[i]) : ChooseCharacter(data.EdgeCaseRandom, content, previous);
             var number = data.NextStringChar(first, limit, chosen >= first && chosen <= limit ? chosen : null);
             for (var end = i + Write(number, chars.AsSpan(i)); i < end; i++)
             {
@@ -117,6 +121,22 @@ internal sealed class StringStrategy : Strategy<string>
 
         data.EndCollection(starts, chars.Length / (int)size);
         return new(chars);
+    }
+
+    private string? ChooseConstant(ConjectureData data)
+    {
+        if (data.Constants is not { } all || data.EdgeCaseRandom is not { } random || !usesCodepoints || lastNarrow is not { } narrow)
+        {
+            return null;
+        }
+
+        if (constants?.Source != all)
+        {
+            constants = new(all, all.Strings.Select(c => (c.Key, c.Value)).Where(c => c.Key is var s && (ulong)s.Length >= minLength && (ulong)s.Length <= maxLength
+                && s.All(c => !char.IsSurrogate(c) && Codepoints.ToNumber(c) >= first && Codepoints.ToNumber(c) <= narrow)));
+        }
+
+        return constants.TryChoose(random, out var constant) ? constant : null;
     }
 
     private Content ChooseContent(IRandom? random)

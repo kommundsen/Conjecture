@@ -9,6 +9,8 @@ internal sealed class DecimalStrategy : Strategy<decimal>
 {
     private const int MaxScale = 28;
 
+    private ConstantPool<decimal>? constants;
+
     private static readonly decimal[] Special =
     [
         0m, 1m, -1m, 0.1m, 0.01m, 0.5m, 1.5m, 2.5m, decimal.MaxValue, decimal.MinValue, new(1, 0, 0, false, MaxScale), 1.00m,
@@ -16,7 +18,7 @@ internal sealed class DecimalStrategy : Strategy<decimal>
 
     internal override decimal Generate(ConjectureData data)
     {
-        var chosen = Choose(data.EdgeCaseRandom) is { } value ? decimal.GetBits(value) : null;
+        var chosen = (ChooseConstant(data) ?? Choose(data.EdgeCaseRandom)) is { } value ? decimal.GetBits(value) : null;
 
         // The first values shrink the most, so the digits that count the least come last.
         var isNegative = data.NextInteger(0UL, 1UL, chosen is null ? null : (ulong)(chosen[3] < 0 ? 1 : 0)) == 1UL;
@@ -25,6 +27,21 @@ internal sealed class DecimalStrategy : Strategy<decimal>
         var mid = DrawPart(data, chosen?[1]);
         var lo = DrawPart(data, chosen?[0]);
         return new(lo, mid, hi, isNegative, scale);
+    }
+
+    private decimal? ChooseConstant(ConjectureData data)
+    {
+        if (data.Constants is not { } all || data.EdgeCaseRandom is not { } random)
+        {
+            return null;
+        }
+
+        if (constants?.Source != all)
+        {
+            constants = new(all, all.Decimals.Select(c => (c.Key, c.Value)).Concat(all.Integers.Select(c => ((decimal)c.Key, c.Value))));
+        }
+
+        return constants.TryChoose(random, out var constant) ? constant : null;
     }
 
     private static int DrawPart(ConjectureData data, int? chosen)

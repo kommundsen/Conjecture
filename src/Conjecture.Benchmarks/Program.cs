@@ -3,4 +3,12 @@
 
 using BenchmarkDotNet.Running;
 
+using Conjecture.Benchmarks.Prototypes;
+
+if (args is ["prototype", .. var names])
+{
+    await PrototypeReport.Run(names);
+    return;
+}
+
 BenchmarkSwitcher.FromAssembly(typeof(Conjecture.Benchmarks.CoreGenerationBenchmarks).Assembly).Run(args);

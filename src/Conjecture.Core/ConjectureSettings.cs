@@ -79,6 +79,19 @@ public record ConjectureSettings
     /// <summary>How long to look for a smaller failing example before reporting the smallest one so far.</summary>
     internal TimeSpan ShrinkTimeLimit { get; init; } = TimeSpan.FromMinutes(1);
 
+    /// <summary>Prototype: says next to each argument of a failing example which other values fail.</summary>
+    internal bool ExplainFailures { get; init; } = IsPrototypeOn("explain");
+
+    /// <summary>Prototype: tries the constants in the code that the test calls.</summary>
+    internal bool UseCodeConstants { get; init; } = IsPrototypeOn("constants");
+
+    internal TimeSpan ExplainTimeLimit { get; init; } = TimeSpan.FromSeconds(2);
+
+    private static bool IsPrototypeOn(string name)
+    {
+        return Environment.GetEnvironmentVariable("CONJECTURE_PROTOTYPE")?.Split(',').Contains(name) == true;
+    }
+
     /// <summary>Set by test framework adapters to populate the <c>test.name</c> tag on trace spans.</summary>
     internal string? TestName { get; init; }
 

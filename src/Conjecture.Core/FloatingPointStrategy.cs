@@ -36,6 +36,7 @@ internal sealed class FloatingPointStrategy<T> : Strategy<T>
     private readonly T min;
     private readonly T max;
     private readonly T[] edges;
+    private ConstantPool<T>? constants;
 
     internal FloatingPointStrategy()
     {
@@ -64,10 +65,45 @@ internal sealed class FloatingPointStrategy<T> : Strategy<T>
 
     internal override T Generate(ConjectureData data)
     {
+        var start = data.NodeCount;
+        if (data.TakeForcedNumber() is { } forced)
+        {
+            return data.NoteNumber(At(forced), forced, start);
+        }
+
         // The bits of the value are what shrinks. They grow with the size of a positive value, and 0 stands for zero.
-        var chosen = Choose(data.EdgeCaseRandom) ?? (bounded && data.Random is { } random ? Between(random) : null);
+        var chosen = ChooseConstant(data) ?? Choose(data.EdgeCaseRandom) ?? (bounded && data.Random is { } random ? Between(random) : null);
         var value = Draw(data, chosen);
-        return bounded ? MoveIntoLimits(value) : value;
+        value = bounded ? MoveIntoLimits(value) : value;
+        return data.NoteNumber(value, T.IsNaN(value) ? null : PositionOf(value), start);
+    }
+
+    private T? ChooseConstant(ConjectureData data)
+    {
+        if (data.Constants is not { } all || data.EdgeCaseRandom is not { } random)
+        {
+            return null;
+        }
+
+        if (constants?.Source != all)
+        {
+            constants = new(all, all.Doubles.Select(c => (T.CreateSaturating(c.Key), c.Value)).Concat(all.Integers.Select(c => (T.CreateSaturating(c.Key), c.Value))).Where(c => c.Item1 >= min && c.Item1 <= max));
+        }
+
+        return constants.TryChoose(random, out var constant) ? constant : null;
+    }
+
+    // The bits of a positive number grow with the number, and a negative number has the bits of the positive one and a sign.
+    private static Int128 PositionOf(T value)
+    {
+        var bits = (Int128)ToBits(T.Abs(value));
+        return T.IsNegative(value) ? -bits : bits;
+    }
+
+    private static T At(Int128 position)
+    {
+        var value = FromBits((ulong)Int128.Abs(position));
+        return position < 0 ? -value : value;
     }
 
     private T? Choose(IRandom? random)
