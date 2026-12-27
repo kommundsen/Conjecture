@@ -46,6 +46,27 @@ public class GrowthCheckTests
     }
 
     [Fact]
+    public void SearchInALoop_BehindMoreWorkForEachItem_IsTooFast_ForLinear()
+    {
+        var result = Find(items =>
+        {
+            List<string> unique = [];
+            foreach (var item in items)
+            {
+                var name = string.Join('-', Enumerable.Range(0, 8).Select(i => (item + i).ToString("D11").Normalize().ToUpperInvariant()));
+                if (!unique.Contains(name))
+                {
+                    unique.Add(name);
+                }
+            }
+
+            sink += unique.Count;
+        }, Linear);
+
+        Assert.NotNull(result);
+    }
+
+    [Fact]
     public void SearchInALoop_IsFine_ForQuadratic()
     {
         Assert.Null(Find(CountUnique, Quadratic));

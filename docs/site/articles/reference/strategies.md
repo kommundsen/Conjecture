@@ -461,7 +461,7 @@ Task Property.ForAll<TState, TCommand>(IStateMachineAsync<TState, TCommand> mach
     ConjectureSettings? settings = null, CancellationToken cancellationToken = default)
 ```
 
-The assertion can also return a `bool`, a `Task` or a `Task<bool>`. Always `await` the call, or return it. A failure throws `PropertyFailedException`. Its message has the seed for `settings`, and the example isn't saved.
+The assertion can also return a `bool`, a `Task` or a `Task<bool>`. Always `await` the call, or return it. A failure throws `PropertyFailedException`. Its message has the values and the seed for `settings`, and its inner exception is what the assertion threw. The example isn't saved.
 
 For races between threads, `Property.ForAllParallel` runs commands at the same time. See [How to find race conditions](../how-to/find-race-conditions.md).
 

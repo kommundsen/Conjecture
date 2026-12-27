@@ -32,7 +32,7 @@ public sealed class PropertyForAllTests
 
         Assert.Contains("value = 6", ex.Message);
         Assert.Contains("Reproduce with: new ConjectureSettings { Seed = 0x1 }", ex.Message);
-        Assert.EndsWith("6 is too large", ex.Message);
+        Assert.DoesNotContain("is too large", ex.Message);
         Assert.Equal("6 is too large", ex.InnerException?.Message);
     }
 

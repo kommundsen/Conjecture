@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Diagnostics;
+
 namespace Conjecture.Internal;
 
 /// <summary>A kind of input that can have any size, such as sorted items.</summary>
@@ -11,7 +13,11 @@ internal sealed record InputShape<T>(string Description, Func<int, T[]> Create);
 /// <param name="Power">1 when twice the items take twice as long, 2 when they take four times as long.</param>
 /// <param name="IsExplosive">Whether a few more items already multiply the time.</param>
 /// <param name="Points">Sizes, and the time in nanoseconds of each.</param>
-internal sealed record GrowthResult<T>(InputShape<T> Shape, double Power, bool IsExplosive, IReadOnlyList<(int Size, double Nanoseconds)> Points);
+internal sealed record GrowthResult<T>(InputShape<T> Shape, double Power, bool IsExplosive, IReadOnlyList<(int Size, double Nanoseconds)> Points)
+{
+    /// <summary>A few items of the largest input, in their order, when the description doesn't name them.</summary>
+    internal string? Sample { get; init; }
+}
 
 /// <summary>
 /// Looks for a kind of input that makes a method slow. Searches small inputs for the most expensive ones, makes those longer by
@@ -33,17 +39,36 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, Action<T[]> method, doub
     private const int MostParts = 64;
     private const int FewestItemsInPart = 16;
 
+    private const int ItemsInSample = 8;
+
+    /// <summary>How many of the most common items are tried on their own, to find the one that makes an input slow.</summary>
+    private const int CommonItems = 3;
+
     private const int FewestRounds = 3;
     private const int MostRounds = 12;
+
+    /// <summary>How many of the last rounds count for the small inputs. Earlier ones can be slower, because .NET optimizes code while it runs.</summary>
+    private const int RecentRounds = 5;
+
+    /// <summary>
+    /// How close to the limit a power must be to try larger inputs. Work that is done once for each item hides a slow part in
+    /// small ones.
+    /// </summary>
+    private const double Suspicious = 0.3;
 
     /// <summary>Nobody writes a polynomial like this on purpose, so the time is exponential.</summary>
     private const double ExplosivePower = 5;
 
-    private const double LongEnough = 5_000_000;
+    private const double LongEnough = 20_000_000;
+    private const double LongEnoughToStop = 125_000_000;
+    private const double LongestComparison = 1_500_000_000;
     private const double Noticeable = 10_000;
 
     /// <summary>How many characters to generate, to see which ones of the code under test the strategy can give.</summary>
     private const int CharactersToSee = 2_000;
+
+    /// <summary>After this, no more kinds of input are tried. Only slow methods and busy machines get there.</summary>
+    private static readonly TimeSpan LongestSearch = TimeSpan.FromSeconds(10);
 
     private readonly SplittableRandom random = new(seed);
     private T[] likely = [];
@@ -54,16 +79,62 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, Action<T[]> method, doub
         cancellationToken.ThrowIfCancellationRequested();
         likely = FindLikelyCharacters();
         WarmUp();
-        foreach (var shape in FindShapes(cancellationToken))
+        var started = Stopwatch.GetTimestamp();
+        InputShape<T> randomItems = new("random items", RandomItems);
+        if (MeasureTooFast(randomItems, cancellationToken) is { } always)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (Measure(shape, cancellationToken) is { } result && (result.IsExplosive || result.Power > limit))
+            return always with { Sample = SampleOf(always) };
+        }
+
+        foreach (var shape in FindOrderedShapes())
+        {
+            if (MeasureTooFast(shape, cancellationToken) is { } ordered)
             {
-                return result;
+                // The random items were close to the limit then, or the code was still slow for another reason.
+                if (MeasureTooFast(randomItems, cancellationToken) is { } any)
+                {
+                    return any with { Sample = SampleOf(any) };
+                }
+
+                // Sorting puts equal items next to each other, and that can be the reason instead of the order.
+                return FindSlowItem(ordered, cancellationToken) ?? ordered with { Sample = SampleOf(ordered) };
             }
         }
 
-        return null;
+        return FindRepeatedShapes(cancellationToken)
+            .TakeWhile(_ => Stopwatch.GetElapsedTime(started) < LongestSearch)
+            .Select(shape => MeasureTooFast(shape, cancellationToken))
+            .FirstOrDefault(result => result is not null);
+    }
+
+    private GrowthResult<T>? MeasureTooFast(InputShape<T> shape, CancellationToken cancellationToken)
+    {
+        var result = Measure(shape, cancellationToken);
+        return result.IsExplosive || result.Power > limit ? result : null;
+    }
+
+    /// <summary>Looks for one item that is slow when it's repeated, which says more than a long input that has it.</summary>
+    private GrowthResult<T>? FindSlowItem(GrowthResult<T> result, CancellationToken cancellationToken)
+    {
+        return result.Shape.Create(result.Points[^1].Size)
+            .GroupBy(item => item)
+            .Where(group => group.Skip(1).Any())
+            .OrderByDescending(group => group.Count())
+            .Take(CommonItems)
+            .Select(group => MeasureTooFast(Repeated(group.Key), cancellationToken))
+            .FirstOrDefault(repeated => repeated is not null);
+    }
+
+    private static string SampleOf(GrowthResult<T> result)
+    {
+        var items = result.Shape.Create(result.Points[^1].Size);
+        return string.Join(", ", Enumerable.Range(0, ItemsInSample)
+            .Select(i => ValueDisplay.Format(items[(int)((long)i * (items.Length - 1) / (ItemsInSample - 1))])));
+    }
+
+    private static InputShape<T> Repeated(T item)
+    {
+        return new($"{ValueDisplay.Format(item)} repeated", size => [.. Enumerable.Repeat(item, size)]);
     }
 
     /// <summary>The runtime compiles a method again after 30 calls, in the background, which would make later runs faster.</summary>
@@ -77,21 +148,23 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, Action<T[]> method, doub
                 RunMethod([.. input], input);
             }
 
-            Thread.Sleep(50);
+            // The runtime waits until no new code has started for 100 ms.
+            Thread.Sleep(110);
         }
     }
 
-    private IEnumerable<InputShape<T>> FindShapes(CancellationToken cancellationToken)
+    private IEnumerable<InputShape<T>> FindOrderedShapes()
     {
-        yield return new("random items", RandomItems);
         if (typeof(IComparable<T>).IsAssignableFrom(typeof(T)))
         {
             yield return new("sorted items", size => [.. RandomItems(size).Order()]);
             yield return new("items sorted backwards", size => [.. RandomItems(size).OrderDescending()]);
         }
+    }
 
-        var same = NewItem();
-        yield return new($"{ValueDisplay.Format(same)} repeated", size => [.. Enumerable.Repeat(same, size)]);
+    private IEnumerable<InputShape<T>> FindRepeatedShapes(CancellationToken cancellationToken)
+    {
+        yield return Repeated(NewItem());
 
         foreach (var found in FindSlowest(cancellationToken))
         {
@@ -191,7 +264,15 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, Action<T[]> method, doub
             size = Math.Min(MostItems, size + NextStep(points));
         }
 
-        return new(shape, PowerAt(shape, size, cancellationToken), false, points);
+        var power = PowerAt(shape, size, cancellationToken, out var time);
+        while (power > limit - Suspicious && power <= limit && size < MostItems && time < LongEnoughToStop)
+        {
+            size = Math.Min(MostItems, size * 2);
+            power = PowerAt(shape, size, cancellationToken, out time);
+            points.Add((size, time));
+        }
+
+        return new(shape, power, false, points);
     }
 
     /// <summary>Goes up in steps that make a run take at most about eight times as long, because a run can't be stopped.</summary>
@@ -219,24 +300,33 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, Action<T[]> method, doub
     /// linear, so a busy machine slows both down. The lowest time of the large one counts, and the middle one of the small ones:
     /// that can hide a slow method now and then, but it doesn't fail a good one.
     /// </summary>
-    private double PowerAt(InputShape<T> shape, int size, CancellationToken cancellationToken)
+    private double PowerAt(InputShape<T> shape, int size, CancellationToken cancellationToken, out double largeTime)
     {
         var parts = Math.Clamp(size / FewestItemsInPart, 2, MostParts);
         var large = shape.Create(size);
         T[][] small = [.. Enumerable.Range(0, parts).Select(_ => shape.Create(size / parts))];
         List<double> smallTimes = [];
-        var largeTime = double.MaxValue;
-        double power;
-        do
+        var total = 0.0;
+        largeTime = double.MaxValue;
+        while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            var time = TimeOf([large]);
             smallTimes.Add(TimeOf(small));
-            largeTime = Math.Min(largeTime, TimeOf([large]));
-            power = 1 + (Math.Log(largeTime / smallTimes.Order().ElementAt(smallTimes.Count / 2)) / Math.Log(parts));
-        }
-        while (smallTimes.Count < FewestRounds || (power > limit && smallTimes.Count < MostRounds));
+            total += time + smallTimes[^1];
+            largeTime = Math.Min(largeTime, time);
+            double[] recent = [.. smallTimes.TakeLast(RecentRounds).Order()];
+            var middle = recent[recent.Length / 2];
+            var power = 1 + (Math.Log(largeTime / middle) / Math.Log(parts));
 
-        return power;
+            // A slow method can still look fast while the small inputs get faster.
+            var isSettled = smallTimes[^1] > middle * 0.9;
+            var isEnough = (power <= limit && isSettled) || (total > LongestComparison && smallTimes.Count >= RecentRounds);
+            if (smallTimes.Count == MostRounds || (smallTimes.Count >= FewestRounds && isEnough))
+            {
+                return power;
+            }
+        }
     }
 
     private double LowestTime(T[][] inputs, int runs)

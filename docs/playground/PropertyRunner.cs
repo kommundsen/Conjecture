@@ -111,7 +111,9 @@ internal static class PropertyRunner
         }
         catch (PropertyFailedException ex)
         {
-            return Finish(false, 0, ex.Message);
+            // Test frameworks show the inner exception below the message.
+            var failure = ex.InnerException is { } inner ? $"{Environment.NewLine}{inner.GetType().FullName}: {inner.Message}" : "";
+            return Finish(false, 0, ex.Message + failure);
         }
         catch (Exception ex)
         {

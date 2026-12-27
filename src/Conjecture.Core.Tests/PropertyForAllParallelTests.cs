@@ -208,7 +208,7 @@ public class PropertyForAllParallelTests
                 static () => throw new InvalidOperationException("no server"), Ops, static (_, op) => op, settings: Settings()));
 
         Assert.IsType<InvalidOperationException>(ex.InnerException);
-        Assert.Contains("no server", ex.Message);
+        Assert.Equal("no server", ex.InnerException.Message);
     }
 
     [Fact]

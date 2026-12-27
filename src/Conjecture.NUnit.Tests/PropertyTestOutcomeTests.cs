@@ -45,7 +45,7 @@ public class PropertyTestOutcomeTests
         var failure = Assert.CatchAsync<PropertyFailedException>(
             static () => Property.ForAll(Strategy.Integers<int>(), static x => Assert.That(x, Is.LessThan(100)), new() { Seed = 1 }))!;
 
-        Assert.That(Regex.Count(failure.Message, "But was:"), Is.EqualTo(1));
+        Assert.That(Regex.Count(failure.ToString(), "But was:"), Is.EqualTo(1));
         Assert.That(TestExecutionContext.CurrentContext.CurrentResult.AssertionResults, Is.Empty);
     }
 
@@ -57,7 +57,7 @@ public class PropertyTestOutcomeTests
         var failure = Assert.CatchAsync<PropertyFailedException>(
             static () => Property.ForAll(Machine(), static _ => { }, new() { Seed = 1 }))!;
 
-        Assert.That(Regex.Count(failure.Message, "But was:"), Is.EqualTo(1));
+        Assert.That(Regex.Count(failure.ToString(), "But was:"), Is.EqualTo(1));
         Assert.That(TestExecutionContext.CurrentContext.CurrentResult.AssertionResults, Is.Empty);
     }
 

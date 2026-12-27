@@ -44,22 +44,22 @@ public class NumbersTests
 - **`Growth.Linear`** is the default: twice as many items may take about twice as long. Sorting passes too.
 - **`Growth.Quadratic`** allows four times as long.
 
-A test takes about a second. Conjecture tries random, sorted, reversed and equal items. It also searches for small inputs that are slow, and repeats a part of them.
+A test takes about a second, and up to four for slow methods. Conjecture tries random, sorted, reversed and equal items. It also searches for small inputs that are slow, and repeats a part of them.
 
 ## Read the failure
 
 ```text
 The time grows too fast: about quadratic, but Growth.Linear is allowed.
-     160 items   0.002 ms
-     640 items   0.016 ms
-   4,783 items   0.385 ms
-  31,876 items  14.480 ms
-Twice as many items take about 3.2 times as long.
-Input: random items
+     160 items   0.011 ms
+   1,156 items   0.144 ms
+   8,596 items   4.257 ms
+  58,094 items  30.726 ms
+Twice as many items take about 3.4 times as long.
+Input: random items, such as -26480, -406332936, -726168933, 1668315371, 16216358, 1073741825, -2147483647, 1261621915
 Reproduce with: new ConjectureSettings { Seed = 0x2A }
 ```
 
-`Input` says which kind of input was slow. The seed repeats the inputs, but the times differ a little in each run.
+`Input` says which kind of input was slow, with a few of its items. When one item is slow on its own, it shows that instead, such as `' ' repeated`. The seed repeats the inputs, but the times differ a little in each run.
 
 Here, a `HashSet<int>` instead of the list fixes it.
 
