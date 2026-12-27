@@ -11,8 +11,8 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Conjecture.Analyzers;
 
 /// <summary>
-/// Reports an <c>[Example]</c> that <c>AttributeValue</c> in <c>Conjecture.Core</c> refuses when the test runs. It only looks at the
-/// types, so text that isn't a date is found when the test runs.
+/// Reports an <c>[Example]</c> that <c>AttributeValue</c> in <c>Conjecture.Core</c> refuses when the test runs. Text that isn't
+/// a date is only found then.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 internal sealed class CON116Analyzer : DiagnosticAnalyzer
@@ -44,7 +44,7 @@ internal sealed class CON116Analyzer : DiagnosticAnalyzer
             if (attribute is { AttributeClass.Name: "ExampleAttribute", ConstructorArguments.Length: 1 }
                 && attribute.AttributeClass.ContainingNamespace.ToDisplayString() == "Conjecture"
                 && attribute.ConstructorArguments[0].Kind == TypedConstantKind.Array
-                && FindProblem(context.Compilation, attribute.ConstructorArguments[0], method.Parameters) is { } problem)
+                && FindProblem(context.Compilation, GetArguments(attribute), method.Parameters) is { } problem)
             {
                 context.ReportDiagnostic(Diagnostic.Create(
                     Rule,
@@ -54,11 +54,18 @@ internal sealed class CON116Analyzer : DiagnosticAnalyzer
         }
     }
 
-    private static string? FindProblem(Compilation compilation, TypedConstant arguments, ImmutableArray<IParameterSymbol> parameters)
+    /// <summary>What <c>ExampleAttribute.Arguments</c> has.</summary>
+    private static TypedConstant?[] GetArguments(AttributeData attribute)
     {
-        // [Example(null)] is one null.
-        var given = arguments.IsNull ? [null] : arguments.Values.Select(static TypedConstant? (value) => value).ToArray();
+        // The constructor for an array of strings takes one argument. [Example(null)] is one null.
+        var arguments = attribute.ConstructorArguments[0];
+        return arguments.IsNull ? [null]
+            : attribute.AttributeConstructor?.Parameters[0].Type is IArrayTypeSymbol { ElementType.SpecialType: SpecialType.System_String } ? [arguments]
+            : [.. arguments.Values.Select(static TypedConstant? (value) => value)];
+    }
 
+    private static string? FindProblem(Compilation compilation, TypedConstant?[] given, ImmutableArray<IParameterSymbol> parameters)
+    {
         // The arguments can also be the items of a single collection.
         if (parameters.Length == 1 && GetElementType(parameters[0].Type) is { } element
             && !(given.Length == 1 && (given[0] is not { IsNull: false } value || value.Kind == TypedConstantKind.Array)))
@@ -97,14 +104,22 @@ internal sealed class CON116Analyzer : DiagnosticAnalyzer
 
         var target = isNullable ? ((INamedTypeSymbol)type).TypeArguments[0] : type;
         return value.Kind == TypedConstantKind.Array && GetElementType(target) is { } element ? value.Values.All(item => Fits(compilation, item, element))
-            : IsSubtype(compilation.ClassifyConversion(given, target)) || given.SpecialType switch
-            {
-                SpecialType.System_String => Implements(target, "IParsable`1") || target.ToDisplayString() == "System.Uri",
-                SpecialType.System_Single or SpecialType.System_Double => Implements(target, "INumberBase`1"),
-                SpecialType.System_Char or (>= SpecialType.System_SByte and <= SpecialType.System_UInt64) =>
-                    target.TypeKind == TypeKind.Enum || Implements(target, "INumberBase`1"),
-                _ => false,
-            };
+            : IsSubtype(compilation.ClassifyConversion(given, target))
+                || (value is { Kind: TypedConstantKind.Primitive, Value: { } primitive } && primitive is not bool && NumberFit.IsNumber(target)
+                    ? NumberFit.FindProblem(target, primitive) is null
+                    : HasConversion(given, target));
+    }
+
+    private static bool HasConversion(ITypeSymbol given, ITypeSymbol target)
+    {
+        return given.SpecialType switch
+        {
+            SpecialType.System_String => Implements(target, "IParsable`1") || target.ToDisplayString() == "System.Uri",
+            SpecialType.System_Single or SpecialType.System_Double => Implements(target, "INumberBase`1"),
+            SpecialType.System_Char or (>= SpecialType.System_SByte and <= SpecialType.System_UInt64) =>
+                target.TypeKind == TypeKind.Enum || Implements(target, "INumberBase`1"),
+            _ => false,
+        };
     }
 
     // Other implicit conversions, such as an operator of the target, are only for C#.

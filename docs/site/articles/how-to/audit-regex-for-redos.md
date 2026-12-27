@@ -42,7 +42,7 @@ On a busy machine a harmless regex can take a few milliseconds. Use 50 ms or mor
 ## Read the failure
 
 ```text
-Falsifying example found after 1 examples (shrunk 97 times)
+Falsifying example found after 1 example (shrunk 97 times)
 text = "aaaaaaaaaaaaaaaaaa\0"
 System.Text.RegularExpressions.RegexMatchTimeoutException: The Regex engine has timed out ...
 ```

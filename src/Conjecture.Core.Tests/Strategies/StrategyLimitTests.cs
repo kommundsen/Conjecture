@@ -77,6 +77,6 @@ public sealed class StrategyLimitTests
         var ex = Assert.Throws<ArgumentOutOfRangeException>(static () => Strategy.Lists(Ints, 5, 3));
 
         Assert.Equal("minSize", ex.ParamName);
-        Assert.Contains("minSize must be less than or equal to maxSize (3).", ex.Message);
+        Assert.Contains("must be less than or equal to maxSize (3).", ex.Message);
     }
 }

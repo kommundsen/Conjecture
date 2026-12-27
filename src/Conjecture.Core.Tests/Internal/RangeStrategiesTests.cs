@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Globalization;
+
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Internal;
@@ -27,11 +29,68 @@ public sealed class RangeStrategiesTests
     }
 
     [Fact]
-    public void InRange_LimitThatTheTypeDoesNotHave_LeavesOutNothing()
+    public void InRange_LimitOfAnotherNumberType_Works()
     {
-        Assert.Contains(Sample<byte>(-10L, 1000L), static n => n > 200);
-        Assert.All(Sample<int>(0.5, 2.5), static n => Assert.InRange(n, 1, 2));
         Assert.All(Sample<Half>(1L, 2L), static n => Assert.InRange(n, (Half)1, (Half)2));
+        Assert.All(Sample<int>(1.0, 2.0), static n => Assert.InRange(n, 1, 2));
+        Assert.Contains(Sample<float>(0.0, double.PositiveInfinity), float.IsPositiveInfinity);
+    }
+
+    [Fact]
+    public void InRange_LimitThatTheTypeDoesNotHave_SaysWhichValuesItHas()
+    {
+        AssertRefuses<byte>(0L, 300L, "has 300, but byte goes from 0 to 255.");
+        AssertRefuses<uint>(-5L, 5L, "has -5, but uint goes from 0 to 4294967295.");
+        AssertRefuses<int>(0.5, 1.5, "has 0.5, but int has only whole numbers.");
+        AssertRefuses<int>(0L, double.PositiveInfinity, "has Infinity, but int goes from -2147483648 to 2147483647.");
+        AssertRefuses<Half>(0L, 100000L, "has 100000, but Half goes from -65504 to 65504.");
+        AssertRefuses<decimal>(0L, 1e30, "has 1E+30, but decimal goes from ");
+        AssertRefuses<long>("0", "many", "has \"many\", which isn't a number.");
+
+        static void AssertRefuses<T>(object min, object max, string message)
+        {
+            Assert.Contains($"[StrategyRange] {message}", Assert.Throws<ArgumentException>(() => Sample<T>(min, max)).Message);
+        }
+    }
+
+    // [Range] checks a value, so [Range(0, double.MaxValue)] is common.
+    [Fact]
+    public void InValidRange_LimitThatTheTypeDoesNotHave_LeavesOutNothing()
+    {
+        Assert.Contains(SampleValid<byte>(-10L, 1000L), static n => n > 200);
+        Assert.All(SampleValid<int>(0.5, 2.5), static n => Assert.InRange(n, 1, 2));
+        Assert.All(SampleValid<int>(0L, double.PositiveInfinity), static n => Assert.True(n >= 0));
+        Assert.All(SampleValid<decimal>(double.MinValue, double.MaxValue), static n => Assert.IsType<decimal>(n));
+        Assert.DoesNotContain(SampleValid<float>(0.0, double.MaxValue), float.IsInfinity);
+
+        static IReadOnlyList<T> SampleValid<T>(object min, object max)
+        {
+            return Conjecture.Generated.StrategyRegistry.InValidRange<T>(min, max).WithSeed(1).Sample(100);
+        }
+    }
+
+    [Fact]
+    public void InRange_WrongOrder_ShowsTheLimitsTheSameOnEveryMachine()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new("nb-NO");
+        try
+        {
+            Assert.StartsWith("min (2026-12-31) must be less than or equal to max (2026-01-01).", GetMessage<DateOnly>("2026-12-31", "2026-01-01"));
+            Assert.StartsWith("min (1.5) must be less than or equal to max (0.5).", GetMessage<decimal>(1.5, 0.5));
+            Assert.StartsWith("min (1.5) must be less than or equal to max (0.5).", GetMessage<double>(1.5, 0.5));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
+
+        static string GetMessage<T>(object min, object max)
+        {
+            var message = Assert.ThrowsAny<ArgumentException>(() => Sample<T>(min, max)).Message;
+            Assert.DoesNotContain("31.12", message);
+            return message;
+        }
     }
 
     [Fact]

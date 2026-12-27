@@ -51,6 +51,12 @@ public sealed class AttributeValueTests
     [Example("a", "b")]
     private static void TwoTexts(List<string> texts) { }
 
+    [Example(new[] { "a", "b" })]
+    private static void ArrayOfTexts(string[] texts) { }
+
+    [Example(new[] { "2026-01-01" })]
+    private static void ArrayOfDates(List<DateOnly> days) { }
+
     [Example]
     private static void NoTexts(string[] texts) { }
 
@@ -132,11 +138,12 @@ public sealed class AttributeValueTests
         Assert.Equal([null], Get(nameof(OneNull)));
     }
 
-    // C# refuses [Example(new[] { "a", "b" })].
     [Fact]
     public void GetExamples_ItemsForOneCollection_AreTheCollection()
     {
         Assert.Equal(["a", "b"], Assert.IsType<List<string>>(Assert.Single(Get(nameof(TwoTexts)))));
+        Assert.Equal(["a", "b"], Assert.IsType<string[]>(Assert.Single(Get(nameof(ArrayOfTexts)))));
+        Assert.Equal([new(2026, 1, 1)], Assert.IsType<List<DateOnly>>(Assert.Single(Get(nameof(ArrayOfDates)))));
         Assert.Empty(Assert.IsType<string[]>(Assert.Single(Get(nameof(NoTexts)))));
         Assert.Equal([1, 2], Assert.IsType<int[]>(Assert.Single(Get(nameof(ArrayAsObject)))));
     }
@@ -145,7 +152,7 @@ public sealed class AttributeValueTests
     [InlineData(nameof(TooFew), "[Example] has 1 argument, but the property has 2 parameters.")]
     [InlineData(nameof(TooMany), "[Example] has 3 arguments, but the property has 2 parameters.")]
     [InlineData(nameof(NotANumber), "[Example] has \"abc\" for parameter 'x', which can't be made into int.")]
-    [InlineData(nameof(TooLarge), "[Example] has 300 for parameter 'x', which can't be made into Byte.")]
+    [InlineData(nameof(TooLarge), "[Example] has 300 for parameter 'x', which can't be made into byte.")]
     [InlineData(nameof(NotWhole), "[Example] has 1.5 for parameter 'x', which can't be made into int.")]
     [InlineData(nameof(NullNumber), "[Example] has null for parameter 'x', which can't be made into int. It can't be null.")]
     [InlineData(nameof(Record), "[Example] has 1 for parameter 'order', which can't be made into Order. It is int.")]

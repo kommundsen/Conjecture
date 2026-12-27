@@ -46,8 +46,8 @@ public class SharedParameterStrategyResolverTests
     private static void IntParamMethod(int n) { }
     private static void Ranges(
         [StrategyRange(-3, 3)] int number,
-        [StrategyRange(-10, 1000)] byte clamped,
-        [StrategyRange(0.5, 2.5)] long whole,
+        [StrategyRange(200, 255)] byte small,
+        [StrategyRange(1.0, 2.0)] long whole,
         [StrategyRange(0.1, 0.3)] decimal money,
         [StrategyRange(0.1, 0.3)] double real,
         [StrategyRange(1, 2)] float single,
@@ -308,7 +308,7 @@ public class SharedParameterStrategyResolverTests
             var args = SharedParameterStrategyResolver.Resolve(parameters, MakeData((ulong)i));
 
             Assert.InRange(Assert.IsType<int>(args[0]), -3, 3);
-            Assert.IsType<byte>(args[1]);
+            Assert.InRange(Assert.IsType<byte>(args[1]), 200, 255);
             Assert.InRange(Assert.IsType<long>(args[2]), 1, 2);
             Assert.InRange(Assert.IsType<decimal>(args[3]), 0.1m, 0.3m);
             Assert.InRange(Assert.IsType<double>(args[4]), 0.1, 0.3);

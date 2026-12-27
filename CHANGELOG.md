@@ -12,9 +12,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 - With xUnit v3 and NUnit, the test output says when setup and cleanup take most of a property's time, and how to run the slow part once
 - The documentation says what an update can change from 1.0 on, and how long a seed works: [Versions and compatibility](https://ommundsen.dev/Conjecture/articles/reference/versions.html)
+- The build reports a `[StrategyRange]` that doesn't fit its type as error CON117
+- `[Example(new[] { "a", "b" })]` compiles, and gives one array
 
 ### Changed
 
+- `[StrategyRange]` refuses a limit that the type doesn't have, such as 300 for a `byte` or 0.5 for an `int`. It moved the limit without saying so. `[Range]` still does, because it checks a value and doesn't make one
+- The build reports a number that the parameter can't have in an `[Example]` as error CON116, such as `"abc"` for a `decimal` or 300 for a `byte`. It only failed when the test ran
+- Failure messages show a character that comes 50 times or more in a row as `new string('a', 1000)`
 - With xUnit v3 and NUnit, the setup and cleanup of a test run for each example, as they already did with MSTest. xUnit makes a new instance of the test class for each example, and NUnit runs `[SetUp]` and `[TearDown]`. Before, all examples shared one setup, so what one example changed could make the next one fail. **Move slow setup to a class fixture or `[OneTimeSetUp]`**, and don't keep values in fields from one example to the next
 - With NUnit, a property's name no longer has default values in it: `Total_is_right` instead of `Total_is_right(0,null)`, which looked like the failing values
 - When an example takes longer than the deadline, the message shows its values and the seed
@@ -34,6 +39,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - The steps of a state machine show the state after each step, also when commands change the same state object. They all showed the last state
 - With MSTest, properties report how long they took
 - Failure messages leave out the stack frames of NUnit and of Conjecture's own strategies
+- A type with `[GenerateStrategy]` works with a `[Range]` whose limits are outside of the type, such as `[Range(0, double.MaxValue)] decimal`. It threw an `OverflowException` in 0.38.0
+- Errors about limits show dates and numbers the same on every machine
+- Messages say `1 example`, not `1 examples`
 - The documentation was checked against the code from start to end. Samples now compile and do what the text says, and outdated pages are corrected
 
 ---

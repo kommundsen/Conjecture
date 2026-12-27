@@ -109,6 +109,18 @@ public static class StrategyRegistry
             ?? throw new NotSupportedException($"[StrategyRange] doesn't work for {TypeName.Of(typeof(T))}.");
     }
 
+    /// <summary>
+    /// The strategy for a member with <c>[Range]</c> from <c>System.ComponentModel.DataAnnotations</c>. Its limits check a value, so they
+    /// can be outside of the type, such as in <c>[Range(0, double.MaxValue)] decimal</c>. Called by source-generated providers.
+    /// </summary>
+    /// <param name="min">The inclusive lower bound, as the attribute has it.</param>
+    /// <param name="max">The inclusive upper bound, as the attribute has it.</param>
+    public static Strategy<T> InValidRange<T>(object min, object max)
+    {
+        return (Strategy<T>?)RangeStrategies.For(typeof(T), min, max, moveLimits: true)
+            ?? throw new NotSupportedException($"[Range] doesn't work for {TypeName.Of(typeof(T))}.");
+    }
+
     /// <summary>Gets the context that generated partial constructors draw their values from.</summary>
     /// <exception cref="InvalidOperationException">Thrown when no scope is active.</exception>
     public static IGenerationContext CurrentContext =>

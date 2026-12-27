@@ -45,7 +45,7 @@ internal static class BuiltInFormatters
 
     private sealed class StringFormatter : IValueFormatter<string>
     {
-        public string Format(string value) => $"\"{TextEscaper.Escape(value, '"')}\"";
+        public string Format(string value) => TextEscaper.Quote(value);
     }
 
     private sealed class ByteArrayFormatter : IValueFormatter<byte[]>

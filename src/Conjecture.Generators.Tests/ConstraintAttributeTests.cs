@@ -98,7 +98,8 @@ public sealed class ConstraintAttributeTests
     [InlineData("[StrategyRange(1, 2)] int? Value", "OrNull(global::Conjecture.Generated.StrategyRegistry.InRange<global::System.Int32>(1L, 2L))")]
     [InlineData("[StrategyRange(1, 2)] System.Int128 Value", "InRange<global::System.Int128>(1L, 2L)")]
     [InlineData("""[StrategyRange("2026-01-01", "2026-12-31")] System.DateOnly Value""", """InRange<global::System.DateOnly>("2026-01-01", "2026-12-31")""")]
-    [InlineData("""[Range(typeof(decimal), "0.1", "0.2")] decimal Value""", """InRange<global::System.Decimal>("0.1", "0.2")""")]
+    [InlineData("[Range(0, double.MaxValue)] decimal Value", "InValidRange<global::System.Decimal>(0D, 1.7976931348623157E+308D)")]
+    [InlineData("""[Range(typeof(decimal), "0.1", "0.2")] decimal Value""", """InValidRange<global::System.Decimal>("0.1", "0.2")""")]
     [InlineData("""[StrategyRegex("a", UnicodeCoverage = UnicodeCoverage.Full)] string Value""", "UnicodeCoverage = global::Conjecture.UnicodeCoverage.Full")]
     public void Limits_EmitExactValuesThatCompile(string parameter, string expected)
     {

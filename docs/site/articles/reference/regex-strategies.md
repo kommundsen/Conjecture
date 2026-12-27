@@ -92,7 +92,7 @@ public sealed class RegexStrategyOptions
 | Value | Behaviour |
 |---|---|
 | `Ascii` (default) | Printable ASCII, so `\p{L}` gives ASCII letters and `\d` gives `0`–`9`. `\s` also gives tabs and line breaks. When nothing in ASCII matches, such as for `\p{IsGreek}`, other characters are used. |
-| `Full` | All matching characters up to U+FFFF. Half of the strings are still ASCII, so that a failure isn't only found with rare characters. Use it to find out if your code handles every string that the pattern matches: in .NET, `\d` also matches `٣`. |
+| `Full` | All matching characters up to U+FFFF. So there are no emoji such as `😀`, because .NET patterns see those as two characters. Half of the strings are still ASCII, so that a failure isn't only found with rare characters. Use it to find out if your code handles every string that the pattern matches: in .NET, `\d` also matches `٣`. |
 
 ```csharp
 // Default: ASCII only

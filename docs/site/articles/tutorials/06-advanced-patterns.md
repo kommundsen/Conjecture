@@ -53,6 +53,7 @@ Roslyn analyzers are bundled in `Conjecture.Core` and active automatically. Diag
 | CON114 | MSTest can't run this property |
 | CON115 | `[From<T>]` or `[FromMethod]` doesn't fit the parameter |
 | CON116 | `[Example]` doesn't fit the parameters |
+| CON117 | `[StrategyRange]` doesn't fit the type |
 
 ## The Example Database
 

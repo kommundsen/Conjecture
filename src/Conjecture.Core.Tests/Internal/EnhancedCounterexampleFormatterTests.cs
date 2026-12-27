@@ -73,6 +73,12 @@ public class EnhancedCounterexampleFormatterTests
         Assert.Contains("Reproduce with: [PropertyTest(Seed = 0xDEADBEEF)]", result);
     }
 
+    [Fact]
+    public void Format_OneExample_UsesTheSingular()
+    {
+        Assert.Contains("after 1 example (shrunk 1 time)", CounterexampleFormatter.Format([("x", 1)], seed: 1, exampleCount: 1, shrinkCount: 1));
+    }
+
     private sealed class FormattedValue(int n)
     {
         public int N => n;
