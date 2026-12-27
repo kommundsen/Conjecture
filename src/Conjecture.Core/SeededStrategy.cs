@@ -3,8 +3,19 @@
 
 namespace Conjecture;
 
-/// <summary>A <see cref="Strategy{T}"/> paired with a fixed seed for deterministic sampling.</summary>
+/// <summary>A <see cref="Strategy{T}"/> with a fixed seed, so that sampling gives the same values each time. Made by <c>WithSeed</c>.</summary>
 /// <typeparam name="T">The type of value produced by the underlying strategy.</typeparam>
-/// <param name="Strategy">The underlying strategy.</param>
-/// <param name="Seed">The seed used by sampling extensions on this view.</param>
-public readonly record struct SeededStrategy<T>(Strategy<T> Strategy, ulong Seed);
+public readonly record struct SeededStrategy<T>
+{
+    internal SeededStrategy(Strategy<T> strategy, ulong seed)
+    {
+        Strategy = strategy;
+        Seed = seed;
+    }
+
+    /// <summary>The underlying strategy.</summary>
+    public Strategy<T> Strategy { get; }
+
+    /// <summary>The seed used for sampling.</summary>
+    public ulong Seed { get; }
+}

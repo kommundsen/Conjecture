@@ -8,7 +8,7 @@ namespace Conjecture;
 /// <summary>Extension methods on <see cref="Strategy{T}"/> for <see cref="RecurringEventSeries"/>.</summary>
 public static class RecurringEventExtensions
 {
-    extension(Strategy<RecurringEventSeries> s)
+    extension(Strategy<RecurringEventSeries> source)
     {
         /// <summary>
         /// Returns a strategy biased toward windows that overlap a DST transition in <see cref="RecurringEventSeries.Zone"/>.
@@ -20,7 +20,7 @@ public static class RecurringEventExtensions
         {
             return Strategy.Compose<RecurringEventSeries>(ctx =>
             {
-                var sample = ctx.Generate(s);
+                var sample = ctx.Generate(source);
                 var transitions = ZoneTransitions.Of(sample.Zone);
 
                 if (transitions.Length == 0)

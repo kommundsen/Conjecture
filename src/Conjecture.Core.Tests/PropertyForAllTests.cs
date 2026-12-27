@@ -46,6 +46,36 @@ public sealed class PropertyForAllTests
     }
 
     [Fact]
+    public async Task ForAll_CallReturnsValueTask_WaitsForIt()
+    {
+        static async ValueTask Check(int value)
+        {
+            await Task.Yield();
+            Assert.True(value <= 5);
+        }
+
+        static async ValueTask<bool> IsSmall(int value)
+        {
+            await Task.Yield();
+            return value <= 5;
+        }
+
+        Func<Task>[] runs =
+        [
+            () => Property.ForAll(Numbers, value => Check(value), Settings()),
+            () => Property.ForAll(Numbers, Check, Settings()),
+            () => Property.ForAll(Numbers, value => IsSmall(value), Settings()),
+            () => Property.ForAll(Numbers, async value => await IsSmall(value), Settings()),
+        ];
+
+        foreach (var run in runs)
+        {
+            var ex = await Assert.ThrowsAsync<PropertyFailedException>(run);
+            Assert.Contains("value = 6", ex.Message);
+        }
+    }
+
+    [Fact]
     public async Task ForAll_AsyncAssertionThrows_Fails()
     {
         var ex = await Assert.ThrowsAsync<PropertyFailedException>(

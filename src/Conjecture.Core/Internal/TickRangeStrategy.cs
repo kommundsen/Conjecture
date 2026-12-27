@@ -15,6 +15,8 @@ internal abstract class TickRangeStrategy<T>(long minTicks, long maxTicks) : Str
 
     protected virtual IReadOnlyList<BigInteger> Units => NumberLine.TimeUnits;
 
+    internal sealed override (T Min, T Max)? Limits => (FromTicks(minTicks), FromTicks(maxTicks));
+
     internal sealed override T Generate(ConjectureData data)
     {
         return data.Experiment is { } experiment

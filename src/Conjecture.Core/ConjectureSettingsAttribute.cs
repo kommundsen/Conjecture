@@ -21,84 +21,84 @@ public sealed class ConjectureSettingsAttribute : Attribute
     public int MaxExamples
     {
         get => overrides.MaxExamples ?? 100;
-        init => overrides.MaxExamples = value;
+        set => overrides.MaxExamples = value;
     }
 
     /// <summary>Fixed seed for every property test. When not set, each run uses a random seed.</summary>
     public ulong Seed
     {
         get => overrides.Seed ?? 0UL;
-        init => overrides.Seed = value;
+        set => overrides.Seed = value;
     }
 
     /// <summary>Whether to use the example database. Defaults to <see langword="true"/>.</summary>
     public bool SaveExamples
     {
         get => overrides.SaveExamples ?? true;
-        init => overrides.SaveExamples = value;
+        set => overrides.SaveExamples = value;
     }
 
     /// <summary>Folder for the example database. A relative path starts at the project folder of the tests. By default, <see langword="null"/>, each example is next to the source file of its test.</summary>
     public string? ExamplesPath
     {
         get => overrides.ExamplesPath;
-        init => overrides.ExamplesPath = value;
+        set => overrides.ExamplesPath = value;
     }
 
     /// <summary>Deadline for each example in milliseconds. 0 means no deadline.</summary>
     public int DeadlineMilliseconds
     {
         get => overrides.DeadlineMilliseconds ?? 0;
-        init => overrides.DeadlineMilliseconds = value;
+        set => overrides.DeadlineMilliseconds = value;
     }
 
     /// <summary>Maximum ratio of unsatisfied assumptions. Defaults to 200.</summary>
     public int MaxUnsatisfiedRatio
     {
         get => overrides.MaxUnsatisfiedRatio ?? 200;
-        init => overrides.MaxUnsatisfiedRatio = value;
+        set => overrides.MaxUnsatisfiedRatio = value;
     }
 
     /// <summary>Whether to run a targeting phase after generation. Defaults to <see langword="true"/>.</summary>
     public bool UseTargeting
     {
         get => overrides.UseTargeting ?? true;
-        init => overrides.UseTargeting = value;
+        set => overrides.UseTargeting = value;
     }
 
     /// <summary>Fraction of <see cref="MaxExamples"/> allocated to the targeting phase. Defaults to 0.5.</summary>
     public double TargetingProportion
     {
         get => overrides.TargetingProportion ?? 0.5;
-        init => overrides.TargetingProportion = value;
+        set => overrides.TargetingProportion = value;
     }
 
     /// <summary>Whether to say in the failure message which other values fail. Runs a failing test up to a few hundred more times, for at most 2 seconds. Defaults to <see langword="true"/>.</summary>
     public bool ExplainFailures
     {
         get => overrides.ExplainFailures ?? true;
-        init => overrides.ExplainFailures = value;
+        set => overrides.ExplainFailures = value;
     }
 
     /// <summary>Whether to try the constants in the code that a test calls, such as 4096 for <c>if (size == 4096)</c>. Defaults to <see langword="true"/>.</summary>
     public bool UseCodeConstants
     {
         get => overrides.UseCodeConstants ?? true;
-        init => overrides.UseCodeConstants = value;
+        set => overrides.UseCodeConstants = value;
     }
 
     /// <summary>Whether to export a reproduction file on test failure. Defaults to <see langword="false"/>.</summary>
     public bool ExportReproduction
     {
         get => overrides.ExportReproduction ?? false;
-        init => overrides.ExportReproduction = value;
+        set => overrides.ExportReproduction = value;
     }
 
     /// <summary>Output path for exported reproduction files. Defaults to <c>.conjecture/repros/</c>.</summary>
     public string ReproductionPath
     {
         get => overrides.ReproductionPath ?? ".conjecture/repros/";
-        init => overrides.ReproductionPath = value;
+        set => overrides.ReproductionPath = value;
     }
 
     /// <summary>Returns a <see cref="ConjectureSettings"/> with explicitly-set values overriding <paramref name="baseline"/>.</summary>

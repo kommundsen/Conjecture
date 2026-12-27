@@ -3,6 +3,7 @@
 
 
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 
 namespace Conjecture.Core.Tests;
@@ -47,6 +48,16 @@ public sealed partial class PublicApiNamingTests
     public void Limits_ComeInPairs_MinimumFirst()
     {
         Assert.Empty(PublicMethods.Where(HasLoneOrReversedMinimum).Select(Describe));
+    }
+
+    [Fact]
+    public void ExtendedStrategies_AreCalledSource()
+    {
+        var others = PublicMethods
+            .Where(static method => method.IsDefined(typeof(ExtensionAttribute)))
+            .Where(static method => method.GetParameters() is [{ Name: not "source" }, ..]);
+
+        Assert.Empty(others.Select(Describe));
     }
 
     private static bool HasLoneOrReversedMinimum(MethodInfo method)

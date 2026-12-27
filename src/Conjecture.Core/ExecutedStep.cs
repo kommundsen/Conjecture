@@ -3,11 +3,20 @@
 
 namespace Conjecture;
 
-/// <summary>
-/// Represents a single executed step in a stateful test run, capturing the resulting
-/// state and a human-readable label for the command that was applied.
-/// </summary>
+/// <summary>One command that a state machine ran, with the state after it.</summary>
 /// <typeparam name="TState">The type representing the system's state.</typeparam>
-/// <param name="State">The post-command state after this step was executed.</param>
-/// <param name="CommandLabel">A human-readable label for the command that produced this state.</param>
-public readonly record struct ExecutedStep<TState>(TState State, string CommandLabel);
+public readonly record struct ExecutedStep<TState>
+{
+    // Internal, and without a Deconstruct method, so that a step can get more properties later.
+    internal ExecutedStep(TState state, string commandLabel)
+    {
+        State = state;
+        CommandLabel = commandLabel;
+    }
+
+    /// <summary>The state after the command.</summary>
+    public TState State { get; }
+
+    /// <summary>What the command looks like in a failure message.</summary>
+    public string CommandLabel { get; }
+}

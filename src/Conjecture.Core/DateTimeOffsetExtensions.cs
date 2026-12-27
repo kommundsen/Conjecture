@@ -8,87 +8,72 @@ namespace Conjecture;
 /// <summary>Extension methods on <see cref="Strategy{T}"/> for <see cref="DateTimeOffset"/> edge-case generation.</summary>
 public static class DateTimeOffsetExtensions
 {
-    private static readonly DateTimeOffset[] EpochAnchors =
+    private static readonly NearStrategies<DateTimeOffset> Near = new(
+        static value => value.UtcTicks, static ticks => new(ticks, TimeSpan.Zero), DateTimeOffset.MinValue, DateTimeOffset.MaxValue);
+
+    private static readonly DateTimeOffset[] Epochs =
     [
-        new(1970, 1, 1, 0, 0, 0, TimeSpan.Zero),
         new(1, 1, 2, 0, 0, 0, TimeSpan.Zero),
-        new(9999, 12, 30, 0, 0, 0, TimeSpan.Zero),
+        new(1970, 1, 1, 0, 0, 0, TimeSpan.Zero),
         new(2038, 1, 19, 0, 0, 0, TimeSpan.Zero),
+        new(9999, 12, 30, 0, 0, 0, TimeSpan.Zero),
     ];
 
-    extension(Strategy<DateTimeOffset> s)
+    extension(Strategy<DateTimeOffset> source)
     {
-        /// <summary>Returns a strategy that generates values within ±30 minutes of midnight UTC.</summary>
+        /// <summary>Moves the values to within 30 minutes of midnight UTC. They stay within the limits.</summary>
+        /// <exception cref="ArgumentException">Thrown when the limits have no such moment.</exception>
         public Strategy<DateTimeOffset> NearMidnight()
         {
-            return Strategy.Compose<DateTimeOffset>(ctx =>
-            {
-                var base_ = ctx.Generate(s);
-                DateTimeOffset utcDate = new(base_.UtcDateTime.Date, TimeSpan.Zero);
-                var jitterTicks = ctx.Generate(Strategy.Integers<long>(
-                    -TimeSpan.FromMinutes(30).Ticks,
-                    TimeSpan.FromMinutes(30).Ticks));
-                // The first midnight there is has nothing before it.
-                return new DateTimeOffset(Math.Max(utcDate.Ticks + jitterTicks, 0), TimeSpan.Zero);
-            });
-        }
-
-        /// <summary>Returns a strategy that generates values within ±1 day of Feb 29 in a leap year.</summary>
-        public Strategy<DateTimeOffset> NearLeapDay()
-        {
-            return Strategy.Compose<DateTimeOffset>(ctx =>
-            {
-                var year = ctx.Generate(Strategy.Integers<int>(1970, 2400));
-                ctx.Assume(DateTime.IsLeapYear(year));
-                DateTimeOffset feb29 = new(year, 2, 29, 0, 0, 0, TimeSpan.Zero);
-                var jitterTicks = ctx.Generate(Strategy.Integers<long>(
-                    -TimeSpan.FromDays(1).Ticks,
-                    TimeSpan.FromDays(1).Ticks));
-                return feb29.AddTicks(jitterTicks);
-            });
-        }
-
-        /// <summary>Returns a strategy that generates values near well-known epoch anchors.</summary>
-        public Strategy<DateTimeOffset> NearEpoch()
-        {
-            var maxJitter = TimeSpan.FromHours(1).Ticks;
-
-            return Strategy.Compose<DateTimeOffset>(ctx =>
-            {
-                var index = ctx.Generate(Strategy.Integers<int>(0, EpochAnchors.Length - 1));
-                var anchor = EpochAnchors[index];
-                var jitterTicks = ctx.Generate(Strategy.Integers<long>(-maxJitter, maxJitter));
-                var clampedTicks = Math.Clamp(
-                    anchor.Ticks + jitterTicks,
-                    DateTimeOffset.MinValue.Ticks,
-                    DateTimeOffset.MaxValue.Ticks);
-                return new DateTimeOffset(clampedTicks, TimeSpan.Zero);
-            });
+            return Near.Create(source, "midnight UTC", Moments.Midnights, 30 * TimeSpan.TicksPerMinute);
         }
 
         /// <summary>
-        /// Returns a strategy that generates values within ±1 hour of a DST transition in <paramref name="zone"/>,
-        /// between 2020 and 2030. Without a zone, each value uses one from <c>Strategy.TimeZones(onlyDst: true)</c>.
+        /// Moves the values to within a day of the start of 29 February, UTC. They stay within the limits. Without limits, they are from 1970 to 2400.
         /// </summary>
+        /// <exception cref="ArgumentException">Thrown when the limits have no such moment.</exception>
+        public Strategy<DateTimeOffset> NearLeapDay()
+        {
+            return Near.Create(
+                source,
+                "29 February",
+                static (from, to) => Moments.Within(
+                    Moments.LeapDays(from / TimeSpan.TicksPerDay, to / TimeSpan.TicksPerDay).Select(static day => day * TimeSpan.TicksPerDay), from, to),
+                TimeSpan.TicksPerDay,
+                (new(1970, 1, 1, 0, 0, 0, TimeSpan.Zero), new(2400, 12, 31, 0, 0, 0, TimeSpan.Zero)));
+        }
+
+        /// <summary>
+        /// Moves the values to within an hour of 1 January 1970, 19 January 2038, or the day after the first or before the last date there is.
+        /// They stay within the limits.
+        /// </summary>
+        /// <exception cref="ArgumentException">Thrown when the limits have no such moment.</exception>
+        public Strategy<DateTimeOffset> NearEpoch()
+        {
+            return Near.Create(
+                source,
+                "1 January 1970, 19 January 2038, or the first or last date",
+                static (from, to) => Moments.Within(Epochs.Select(static epoch => epoch.UtcTicks), from, to),
+                TimeSpan.TicksPerHour);
+        }
+
+        /// <summary>
+        /// Moves the values to within an hour of a change to or from daylight saving time in <paramref name="zone"/>. They stay within the
+        /// limits, and are between 2020 and 2030 if the limits allow it. If the zone has no change there, the values stay as they are.
+        /// </summary>
+        /// <param name="zone">The time zone. Without one, each value uses one from <c>Strategy.TimeZones(onlyDst: true)</c>.</param>
+        /// <exception cref="ArgumentException">Thrown without a zone, when no zone has a change within the limits.</exception>
         public Strategy<DateTimeOffset> NearDstTransition(TimeZoneInfo? zone = null)
         {
-            return Strategy.Compose<DateTimeOffset>(ctx =>
+            if (zone is not null)
             {
-                var resolvedZone = zone ?? ctx.Generate(Strategy.TimeZones(onlyDst: true));
-                var transitions = ZoneTransitions.Of(resolvedZone);
+                return NearChange(source, zone) ?? source;
+            }
 
-                if (transitions.Length == 0)
-                {
-                    return ctx.Generate(s.NearEpoch());
-                }
-
-                var index = ctx.Generate(Strategy.Integers<int>(0, transitions.Length - 1));
-                var transition = transitions[index];
-                var jitterTicks = ctx.Generate(Strategy.Integers<long>(
-                    -TimeSpan.FromHours(1).Ticks,
-                    TimeSpan.FromHours(1).Ticks));
-                return transition.AddTicks(jitterTicks);
-            });
+            Strategy<DateTimeOffset>[] zones = [.. TimeZoneData.DstZones.Select(dstZone => NearChange(source, dstZone)).OfType<Strategy<DateTimeOffset>>()];
+            return zones.Length == 0
+                ? throw NearStrategies<DateTimeOffset>.NothingNear(source, "a change to or from daylight saving time")
+                : Strategy.OneOf(zones);
         }
 
         /// <summary>
@@ -99,7 +84,7 @@ public static class DateTimeOffsetExtensions
         {
             return precision.Ticks <= 0
                 ? throw new ArgumentOutOfRangeException(nameof(precision), precision, "precision must be positive.")
-                : s.Select(dto => new DateTimeOffset(dto.Ticks - dto.Ticks % precision.Ticks, dto.Offset));
+                : source.Select(dto => new DateTimeOffset(dto.Ticks - dto.Ticks % precision.Ticks, dto.Offset));
         }
 
         /// <summary>
@@ -110,7 +95,7 @@ public static class DateTimeOffsetExtensions
         {
             return Strategy.Compose<(DateTimeOffset Original, DateTimeOffset Stripped)>(ctx =>
             {
-                var dto = ctx.Generate(s);
+                var dto = ctx.Generate(source);
 
                 // The UTC time has to be a valid date too, which limits the offsets near the first and last date.
                 var earliest = Math.Max(-840, (dto.Ticks - DateTime.MaxValue.Ticks) / TimeSpan.TicksPerMinute);
@@ -122,5 +107,11 @@ public static class DateTimeOffsetExtensions
                 return (original, stripped);
             });
         }
+    }
+
+    private static Strategy<DateTimeOffset>? NearChange(Strategy<DateTimeOffset> source, TimeZoneInfo zone)
+    {
+        return Near.TryCreate(
+            source, (from, to) => [.. ZoneTransitions.Within(zone, from, to).Select(static change => change.UtcTicks)], TimeSpan.TicksPerHour);
     }
 }

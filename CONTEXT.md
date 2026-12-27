@@ -100,8 +100,20 @@ Names that are `internal` to `Conjecture.Core`. Use only when discussing impleme
 4. **Changes to a strategy are methods, never properties.** `Near…` moves values toward an edge case, and `With…` adds or changes something.
 5. **Use .NET's spelling, and no abbreviations:** `IPv4` and not `Ipv4` or `V4`, `cancellationToken` and not `ct`, `Options` and not `GenOptions`.
 6. **Limits come in pairs, minimum first:** `minSize, maxSize` for collections, `minLength, maxLength` for text, `min, max` for values.
+7. **A method that starts from a strategy calls it `source`.**
 
-`PublicApiNamingTests` checks rules 4 to 6.
+`PublicApiNamingTests` checks rules 4 to 7.
+
+## Room to grow after 1.0
+
+These keep later versions free of breaking changes. `PublicApiGrowthTests` checks rules 1 and 2.
+
+1. **Types that Conjecture creates have no public constructor,** no `Deconstruct` and no public setters: `StateMachineRun`, `ExecutedStep`. Then they can get more properties.
+2. **Settings of attributes use `set`,** never `init`, and never a constructor parameter.
+3. **No parameters that exclude each other.** Make an overload for each, so none is silently ignored: `Strings(minLength, …)` and `Strings(alphabet, …)`.
+4. **Return the type that a strategy makes,** such as `HashSet<T>`, and not an interface of it. It fits everywhere, and `Strategy<T>` isn't covariant.
+5. **An interface that users implement gets a new member only with a default implementation.**
+6. **Wrong arguments throw at once:** `ArgumentNullException`, `ArgumentOutOfRangeException` for limits, and `ArgumentException` for the rest.
 
 ## Flagged ambiguities
 

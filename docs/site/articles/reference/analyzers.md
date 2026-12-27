@@ -236,7 +236,7 @@ public void Good(int x) => Assert.AreEqual(x, x + 0);
 ### CON115: Parameter has no strategy of its type
 
 **Severity:** Error  
-**Target:** `[From<T>]` and `[FromMethod]` that can't give a value for the parameter, because the strategy has another type, or the method doesn't exist, isn't static or has parameters.
+**Target:** `[From<T>]` and `[FromMethod]` that can't give a value for the parameter, because the strategy has another type, or the method doesn't exist, isn't static or has parameters. Also a parameter or property with two attributes that choose its values, such as `[StrategyRegex]` and `[StrategyStringLength]`.
 
 ```csharp
 // Triggers CON115:

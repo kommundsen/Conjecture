@@ -21,6 +21,9 @@ public abstract class Strategy<T> : IGeneratableStrategy
     /// <summary>Label used in counterexample output, or null if unlabeled.</summary>
     public string? Label { get; }
 
+    /// <summary>The smallest and largest value there can be, or <see langword="null"/> if this strategy doesn't know.</summary>
+    internal virtual (T Min, T Max)? Limits => null;
+
     internal abstract T Generate(ConjectureData data);
 
     object? IGeneratableStrategy.GenerateBoxed(ConjectureData data) => Generate(data);

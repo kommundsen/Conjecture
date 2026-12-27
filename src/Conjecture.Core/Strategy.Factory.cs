@@ -6,6 +6,7 @@
 
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
@@ -111,18 +112,12 @@ public static partial class Strategy
     /// Returns a strategy that generates random strings. The lengths limit <see cref="string.Length"/>, so a character above U+FFFF,
     /// such as an emoji, counts twice. Surrogates in the range are skipped, so the strings are always valid.
     /// By default they have printable ASCII, and half of them also some letters of other languages and emoji. For ASCII only, set
-    /// <paramref name="maxCodePoint"/> to 126. With one of the codepoints, the other one is the end of printable ASCII, 32 or 126,
+    /// <paramref name="maxCodePoint"/> to 126. With one of the code points, the other one is the end of printable ASCII, 32 or 126,
     /// or the end of Unicode when the given one is past that.
-    /// When <paramref name="alphabet"/> is provided it takes precedence and <paramref name="minCodePoint"/>/<paramref name="maxCodePoint"/> are ignored.
     /// </summary>
-    public static Strategy<string> Strings(int minLength = 0, int maxLength = 20, int? minCodePoint = null, int? maxCodePoint = null, string? alphabet = null)
+    public static Strategy<string> Strings(int minLength = 0, int maxLength = 20, int? minCodePoint = null, int? maxCodePoint = null)
     {
         ThrowIfInvalidSize(minLength, maxLength);
-        if (alphabet is not null)
-        {
-            return new StringStrategy(alphabet, minLength, maxLength);
-        }
-
         if (minCodePoint is null && maxCodePoint is null)
         {
             return new StringStrategy(minLength, maxLength);
@@ -134,6 +129,19 @@ public static partial class Strategy
         ArgumentOutOfRangeException.ThrowIfGreaterThan(last, 0x10FFFF, nameof(maxCodePoint));
         ThrowIfWrongOrder(first, last, nameof(minCodePoint), nameof(maxCodePoint));
         return new StringStrategy(minLength, maxLength, first, last);
+    }
+
+    /// <summary>
+    /// Returns a strategy that generates random strings of the characters in <paramref name="alphabet"/>. They shrink toward its first
+    /// character. The lengths limit <see cref="string.Length"/>, so a character above U+FFFF counts twice.
+    /// </summary>
+    /// <example><code>Strategy.Strings("ACGT", minLength: 1)</code></example>
+    [SuppressMessage("ApiDesign", "RS0026", Justification = "The first argument tells the overloads apart.")]
+    public static Strategy<string> Strings(string alphabet, int minLength = 0, int maxLength = 20)
+    {
+        ArgumentNullException.ThrowIfNull(alphabet);
+        ThrowIfInvalidSize(minLength, maxLength);
+        return new StringStrategy(alphabet, minLength, maxLength);
     }
 
     /// <summary>Returns a strategy that produces <see cref="ValueTuple{T1,T2}"/> tuples from two component strategies.</summary>
@@ -155,16 +163,16 @@ public static partial class Strategy
         return new ListStrategy<T>(elements, minSize, maxSize);
     }
 
-    /// <summary>Returns a strategy that generates <see cref="IReadOnlySet{T}"/> with unique elements and size in [<paramref name="minSize"/>, <paramref name="maxSize"/>].</summary>
-    public static Strategy<IReadOnlySet<T>> Sets<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)
+    /// <summary>Returns a strategy that generates <see cref="HashSet{T}"/> with unique elements and size in [<paramref name="minSize"/>, <paramref name="maxSize"/>].</summary>
+    public static Strategy<HashSet<T>> Sets<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)
     {
         ArgumentNullException.ThrowIfNull(elements);
         ThrowIfInvalidSize(minSize, maxSize);
         return new SetStrategy<T>(elements, minSize, maxSize);
     }
 
-    /// <summary>Returns a strategy that generates <see cref="IReadOnlyDictionary{TKey,TValue}"/> with unique keys and size in [<paramref name="minSize"/>, <paramref name="maxSize"/>].</summary>
-    public static Strategy<IReadOnlyDictionary<TKey, TValue>> Dictionaries<TKey, TValue>(Strategy<TKey> keys, Strategy<TValue> values, int minSize = 0, int maxSize = 100)
+    /// <summary>Returns a strategy that generates <see cref="Dictionary{TKey,TValue}"/> with unique keys and size in [<paramref name="minSize"/>, <paramref name="maxSize"/>].</summary>
+    public static Strategy<Dictionary<TKey, TValue>> Dictionaries<TKey, TValue>(Strategy<TKey> keys, Strategy<TValue> values, int minSize = 0, int maxSize = 100)
         where TKey : notnull
     {
         ArgumentNullException.ThrowIfNull(keys);

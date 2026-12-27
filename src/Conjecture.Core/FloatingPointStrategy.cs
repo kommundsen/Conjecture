@@ -55,7 +55,7 @@ internal sealed class FloatingPointStrategy<T> : Strategy<T>
 
         if (max < min)
         {
-            throw new ArgumentException($"min ({ValueDisplay.Format(min)}) must be less than or equal to max ({ValueDisplay.Format(max)}).", nameof(max));
+            throw new ArgumentOutOfRangeException(nameof(min), $"min ({ValueDisplay.Format(min)}) must be less than or equal to max ({ValueDisplay.Format(max)}).");
         }
 
         bounded = true;

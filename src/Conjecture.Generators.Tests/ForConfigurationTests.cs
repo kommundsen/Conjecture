@@ -102,7 +102,7 @@ public sealed class ForConfigurationTests
     }
 
     [Fact]
-    public void Override_InvalidMemberExpression_ThrowsInvalidOperationException()
+    public void Override_InvalidMemberExpression_ThrowsArgumentException()
     {
         ForConfiguration<SampleRecord> cfg = new();
         var strategy = Strategy.Constant(0);
@@ -110,17 +110,7 @@ public sealed class ForConfigurationTests
         // Expression that doesn't refer to a direct member — e.g. a constant expression
         Expression<Func<SampleRecord, int>> badExpr = static _ => 42;
 
-        var threw = false;
-        try
-        {
-            cfg.Override(badExpr, strategy);
-        }
-        catch (InvalidOperationException)
-        {
-            threw = true;
-        }
-
-        Assert.True(threw, "Expected InvalidOperationException for a non-member expression.");
+        Assert.Throws<ArgumentException>(() => cfg.Override(badExpr, strategy));
     }
 
     // ── Gen.For<T>(Action<ForConfiguration<T>>) overload ────────────────────

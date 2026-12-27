@@ -9,7 +9,7 @@ The end of a month, 29 February, midnight and noon cause many bugs in date arith
 | `.NearMonthBoundary()` | The first or last day of a month, from 2000 to 2099 |
 | `.NearLeapDay()` | 28 or 29 February or 1 March of a leap year, from 1970 to 2400 |
 
-Chain them after `Strategy.DateOnlyValues()`:
+Chain them after `Strategy.DateOnlyValues()`. With limits, such as `Strategy.DateOnlyValues(from, to)`, the dates stay within them instead of the years in the table:
 
 ```csharp
 using Conjecture;

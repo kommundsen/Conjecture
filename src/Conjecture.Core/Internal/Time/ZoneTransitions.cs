@@ -13,20 +13,37 @@ internal static class ZoneTransitions
     private static readonly DateTimeOffset First = new(2020, 1, 1, 0, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset Last = new(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
+    // Shorter than any daylight saving period.
+    private static readonly TimeSpan Step = TimeSpan.FromDays(7);
+
     private static readonly ConcurrentDictionary<TimeZoneInfo, DateTimeOffset[]> Cache = new();
 
     internal static DateTimeOffset[] Of(TimeZoneInfo zone)
     {
-        return Cache.GetOrAdd(zone, static zone => [.. Find(zone)]);
+        return Cache.GetOrAdd(zone, static zone => [.. Find(zone, First, Last)]);
     }
 
-    private static IEnumerable<DateTimeOffset> Find(TimeZoneInfo zone)
+    /// <summary>The transitions of the usual years between two moments. If there are none, those of other years.</summary>
+    internal static IEnumerable<DateTimeOffset> Within(TimeZoneInfo zone, long from, long to)
     {
-        var step = TimeSpan.FromDays(7); // shorter than any daylight saving period
-
-        for (var start = First; start < Last; start += step)
+        DateTimeOffset[] usual = [.. Of(zone).Where(change => change.UtcTicks >= from && change.UtcTicks <= to)];
+        if (usual.Length > 0 || (from <= First.UtcTicks && to >= Last.UtcTicks))
         {
-            var end = start + step;
+            return usual;
+        }
+
+        // Finding one looks up to a week further.
+        var min = DateTimeOffset.MinValue.UtcTicks + (2 * Step.Ticks);
+        var max = DateTimeOffset.MaxValue.UtcTicks - (2 * Step.Ticks);
+        return Find(zone, new(Math.Clamp(from, min, max), TimeSpan.Zero), new(Math.Clamp(to, min, max), TimeSpan.Zero))
+            .Where(change => change.UtcTicks >= from && change.UtcTicks <= to);
+    }
+
+    private static IEnumerable<DateTimeOffset> Find(TimeZoneInfo zone, DateTimeOffset first, DateTimeOffset last)
+    {
+        for (var start = first; start < last; start += Step)
+        {
+            var end = start + Step;
             if (zone.GetUtcOffset(start) != zone.GetUtcOffset(end))
             {
                 yield return FindChange(zone, start, end);

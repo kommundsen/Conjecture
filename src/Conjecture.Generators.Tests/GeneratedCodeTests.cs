@@ -177,6 +177,35 @@ public sealed class GeneratedCodeTests
         Assert.Single(diagnostics, d => d.Id == id);
     }
 
+    [Theory]
+    [InlineData("List<int>", "Lists(Strategy.Constant(7)")]
+    [InlineData("IReadOnlyList<int>", "Lists(Strategy.Constant(7)")]
+    [InlineData("IEnumerable<int>", "Lists(Strategy.Constant(7)")]
+    [InlineData("IReadOnlySet<int>", "Sets(Strategy.Constant(7)")]
+    [InlineData("ISet<int>", "Sets(Strategy.Constant(7)")]
+    [InlineData("IReadOnlyDictionary<int, int>", "Dictionaries(Strategy.Constant(7), Strategy.Constant(1)")]
+    public void Override_CollectionForAnInterface_IsUsed(string type, string strategy)
+    {
+        var source = $$"""
+            [GenerateStrategy] public partial record Outer({{type}} Items);
+            public class Tests
+            {
+                public static object Run() => Strategy.For<Outer>(c => c.Override(x => x.Items, Strategy.{{strategy}}, 1, 1))).Sample().Items;
+            }
+            """;
+
+        var (compilation, diagnostics) = Compile(source);
+        Assert.DoesNotContain(diagnostics, d => d.Severity >= DiagnosticSeverity.Warning);
+        using MemoryStream stream = new();
+        Assert.True(compilation.Emit(stream).Success);
+        var assembly = Assembly.Load(stream.ToArray());
+        RuntimeHelpers.RunModuleConstructor(assembly.ManifestModule.ModuleHandle);
+
+        var items = (System.Collections.IEnumerable)assembly.GetType("MyApp.Tests")!.GetMethod("Run")!.Invoke(null, null)!;
+
+        Assert.StartsWith("7", Assert.Single(items.Cast<object>()).ToString()!.TrimStart('['));
+    }
+
     [Fact]
     public void StrategyFor_TypeParameter_NoDiagnostic()
     {

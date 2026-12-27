@@ -18,12 +18,23 @@ public sealed class CON115Tests
     [InlineData("[{|#0:From<TextProvider>|}] int x", "'TextProvider' gives string and not int")]
     [InlineData("[{|#0:From<TextProvider>|}] string[] x", "'TextProvider' gives string and not string[]")]
     [InlineData("[{|#0:From<Untyped>|}] int x", "'Untyped' doesn't implement IStrategyProvider<T>")]
+    [InlineData("""[StrategyRegex("a+"), {|#0:StrategyStringLength(1, 5)|}] string x""", "[StrategyRegex] and [StrategyStringLength] both choose its values")]
+    [InlineData("[From<TextProvider>, {|#0:StrategyStringLength(1, 5)|}] string x", "[From] and [StrategyStringLength] both choose its values")]
     public async Task WrongStrategy_EmitsCon115(string parameter, string problem)
     {
         await VerifyAsync(parameter, new DiagnosticResult(CON115Analyzer.Rule).WithLocation(0).WithArguments("x", problem));
     }
 
+    [Fact]
+    public async Task TwoAttributesOnAProperty_EmitCon115()
+    {
+        await VerifyAsync(
+            """int y) { } [StrategyRegex("a+"), {|#0:StrategyStringLength(1, 5)|}] public string? x { get; set; } public void Q(int z""",
+            new DiagnosticResult(CON115Analyzer.Rule).WithLocation(0).WithArguments("x", "[StrategyRegex] and [StrategyStringLength] both choose its values"));
+    }
+
     [Theory]
+    [InlineData("[StrategyRegex(\"a+\")] string x")]
     [InlineData("[FromMethod(nameof(Texts))] string x")]
     [InlineData("[FromMethod(nameof(Texts))] string? x")]
     [InlineData("[FromMethod(nameof(Pairs))] (int, int) x")]

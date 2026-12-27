@@ -20,8 +20,8 @@ namespace Conjecture;
 /// <inheritdoc/>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
 public sealed class PropertyTestAttribute(
-    [CallerFilePath] string sourceFile = "",
-    [CallerLineNumber] int sourceLine = -1) : TestMethodAttribute(sourceFile, sourceLine), IPropertyTest, IReproductionExport
+    [CallerFilePath] string sourceFilePath = "",
+    [CallerLineNumber] int sourceLineNumber = -1) : TestMethodAttribute(sourceFilePath, sourceLineNumber), IPropertyTest, IReproductionExport
 {
     internal SettingsOverrides Overrides { get; } = new();
 

@@ -10,6 +10,6 @@ public sealed class StrategyRegexAttribute(string pattern) : Attribute
     /// <summary>Gets the regex pattern generated strings must match.</summary>
     public string Pattern { get; } = pattern;
 
-    /// <summary>Gets whether escapes such as <c>\d</c>, and characters that the pattern doesn't name, are ASCII or from all of Unicode.</summary>
-    public UnicodeCoverage UnicodeCoverage { get; init; } = UnicodeCoverage.Ascii;
+    /// <summary>Gets or sets whether escapes such as <c>\d</c>, and characters that the pattern doesn't name, are ASCII or from all of Unicode.</summary>
+    public UnicodeCoverage UnicodeCoverage { get; set; } = UnicodeCoverage.Ascii;
 }

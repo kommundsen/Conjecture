@@ -12,19 +12,19 @@ using Conjecture.Internal;
 namespace Conjecture.Interactive;
 
 /// <summary>Extension methods for rendering Strategy samples as text for interactive exploration.</summary>
-public static class StrategyExtensionsInteractive
+public static class StrategyInteractiveExtensions
 {
     private const int PreviewMaxCount = 100;
     private const int SampleTableMaxCount = 50;
 
-    extension<T>(Strategy<T> strategy)
+    extension<T>(Strategy<T> source)
     {
         /// <summary>Renders up to <paramref name="count"/> sampled values as a comma-separated string.</summary>
         public string Preview(int count = 20, ulong? seed = null)
         {
             var capped = count > PreviewMaxCount;
             var effective = capped ? PreviewMaxCount : count;
-            var samples = seed is { } s ? strategy.WithSeed(s).Sample(effective) : strategy.Sample(effective);
+            var samples = seed is { } s ? source.WithSeed(s).Sample(effective) : source.Sample(effective);
 
             StringBuilder sb = new();
             for (var i = 0; i < samples.Count; i++)
@@ -55,7 +55,7 @@ public static class StrategyExtensionsInteractive
         {
             var capped = count > SampleTableMaxCount;
             var effective = capped ? SampleTableMaxCount : count;
-            var samples = seed is { } s ? strategy.WithSeed(s).Sample(effective) : strategy.Sample(effective);
+            var samples = seed is { } s ? source.WithSeed(s).Sample(effective) : source.Sample(effective);
 
             // Compute column widths.
             var indexWidth = Math.Max(1, samples.Count.ToString().Length);
@@ -98,12 +98,12 @@ public static class StrategyExtensionsInteractive
             return sb.ToString();
         }
 
-        /// <summary>Runs a shrink trace for <paramref name="strategy"/> starting from <paramref name="seed"/>, recording each accepted reduction.</summary>
+        /// <summary>Runs a shrink trace for <paramref name="source"/> starting from <paramref name="seed"/>, recording each accepted reduction.</summary>
         public ShrinkTraceResult<T> ShrinkTrace(ulong seed, Func<T, bool> failingProperty)
         {
             SplittableRandom rng = new(seed);
             var initialData = ConjectureData.ForGeneration(rng.Split());
-            var initialValue = strategy.Generate(initialData);
+            var initialValue = source.Generate(initialData);
 
             if (!failingProperty(initialValue))
             {
@@ -117,7 +117,7 @@ public static class StrategyExtensionsInteractive
                 try
                 {
                     var data = ConjectureData.ForRecord(nodes);
-                    var value = strategy.Generate(data);
+                    var value = source.Generate(data);
                     if (data.Status == Status.Overrun)
                     {
                         return ValueTask.FromResult(Status.Overrun);
@@ -177,7 +177,7 @@ public static class StrategyExtensionsInteractive
         /// <summary>Renders a text histogram of sampled values projected by <paramref name="selector"/>.</summary>
         public string Histogram(Func<T, double> selector, int sampleSize = 1000, int bucketCount = 20, ulong? seed = null)
         {
-            var samples = seed is { } s ? strategy.WithSeed(s).Sample(sampleSize) : strategy.Sample(sampleSize);
+            var samples = seed is { } s ? source.WithSeed(s).Sample(sampleSize) : source.Sample(sampleSize);
             List<double> doubles = new(samples.Count);
             foreach (var value in samples)
             {
@@ -189,12 +189,12 @@ public static class StrategyExtensionsInteractive
     }
 
 #pragma warning disable RS0026 // multiple overloads with optional parameters
-    extension<T>(Strategy<T> strategy) where T : IConvertible
+    extension<T>(Strategy<T> source) where T : IConvertible
     {
-        /// <summary>Renders a text histogram of sampled values from <paramref name="strategy"/>.</summary>
+        /// <summary>Renders a text histogram of sampled values from <paramref name="source"/>.</summary>
         public string Histogram(int sampleSize = 1000, int bucketCount = 20, ulong? seed = null)
         {
-            var samples = seed is { } s ? strategy.WithSeed(s).Sample(sampleSize) : strategy.Sample(sampleSize);
+            var samples = seed is { } s ? source.WithSeed(s).Sample(sampleSize) : source.Sample(sampleSize);
             List<double> doubles = new(samples.Count);
             foreach (var value in samples)
             {

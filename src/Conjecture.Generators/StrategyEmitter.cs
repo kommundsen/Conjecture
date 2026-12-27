@@ -250,19 +250,11 @@ internal static class StrategyEmitter
                 "global::" + member.TypeFullName,
             MemberGenerationKind.NullableValue =>
                 PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out var n) ? n.ShortName + "?" : "/* unsupported */",
-            MemberGenerationKind.List =>
-                PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out var l)
-                    ? "global::System.Collections.Generic.List<" + l.ShortName + ">"
-                    : "/* unsupported */",
-            MemberGenerationKind.Dictionary =>
-                BuildDictionaryStrategyType(member.AuxiliaryTypeName),
+            MemberGenerationKind.List or MemberGenerationKind.Set or MemberGenerationKind.Dictionary =>
+                "global::" + member.TypeFullName,
             MemberGenerationKind.ImmutableArray =>
                 PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out var ia)
                     ? "global::System.Collections.Immutable.ImmutableArray<" + ia.ShortName + ">"
-                    : "/* unsupported */",
-            MemberGenerationKind.Set =>
-                PrimitiveData.TryGetValue(member.AuxiliaryTypeName, out var s)
-                    ? "global::System.Collections.Generic.IReadOnlySet<" + s.ShortName + ">"
                     : "/* unsupported */",
             MemberGenerationKind.ValueTuple =>
                 BuildValueTupleStrategyType(member.AuxiliaryTypeName),
@@ -290,14 +282,14 @@ internal static class StrategyEmitter
                     ? "global::Conjecture.StrategyExtensions.OrNull(" + nv.GenExpr + ")"
                     : $"/* unsupported nullable inner type: {member.AuxiliaryTypeName} */",
             MemberGenerationKind.List =>
-                BuildWrappedExpr(member.AuxiliaryTypeName, "Lists"),
+                BuildCollectionExpr(member, "List", BuildWrappedExpr(member.AuxiliaryTypeName, "Lists")),
             MemberGenerationKind.Dictionary =>
-                BuildDictionaryGenExpr(member.AuxiliaryTypeName),
+                BuildCollectionExpr(member, "Dictionary", BuildDictionaryGenExpr(member.AuxiliaryTypeName)),
             MemberGenerationKind.ImmutableArray =>
                 "global::Conjecture.StrategyExtensions.Select(" + BuildWrappedExpr(member.AuxiliaryTypeName, "Lists")
                     + ", global::System.Collections.Immutable.ImmutableArray.CreateRange)",
             MemberGenerationKind.Set =>
-                BuildWrappedExpr(member.AuxiliaryTypeName, "Sets"),
+                BuildCollectionExpr(member, "HashSet", BuildWrappedExpr(member.AuxiliaryTypeName, "Sets")),
             MemberGenerationKind.ValueTuple =>
                 BuildValueTupleGenExpr(member.AuxiliaryTypeName),
             MemberGenerationKind.GenerateStrategyReference =>
@@ -361,19 +353,14 @@ internal static class StrategyEmitter
             : $"/* unsupported {wrapper} inner type: {innerFqn} */";
     }
 
-    private static string BuildDictionaryStrategyType(string aux)
+    /// <summary>Makes the strategy for a member of an interface type, such as <c>IReadOnlySet&lt;int&gt;</c>, have that type too, so that an override fits it.</summary>
+    private static string BuildCollectionExpr(MemberModel member, string collection, string expression)
     {
-        var pipe = aux.IndexOf('|');
-        if (pipe < 0)
-        {
-            return "/* unsupported */";
-        }
-
-        var keyFqn = aux.Substring(0, pipe);
-        var valFqn = aux.Substring(pipe + 1);
-        var keyShort = PrimitiveData.TryGetValue(keyFqn, out var k) ? k.ShortName : "/* unsupported */";
-        var valShort = PrimitiveData.TryGetValue(valFqn, out var v) ? v.ShortName : "/* unsupported */";
-        return "global::System.Collections.Generic.IReadOnlyDictionary<" + keyShort + ", " + valShort + ">";
+        var declared = member.TypeFullName;
+        var made = "System.Collections.Generic." + collection + declared.Substring(declared.IndexOf('<'));
+        return declared == made
+            ? expression
+            : "global::Conjecture.StrategyExtensions.Select<global::" + made + ", global::" + declared + ">(" + expression + ", static value => value)";
     }
 
     private static string BuildDictionaryGenExpr(string aux)

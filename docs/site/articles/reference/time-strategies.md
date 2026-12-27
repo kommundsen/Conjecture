@@ -109,14 +109,13 @@ Generates a `RecurringEventSeries` by walking `nextOccurrence` from a random win
 
 ### `RecurringEventSeries` record
 
-```csharp
-public sealed record RecurringEventSeries(
-    DateTimeOffset WindowStart,
-    DateTimeOffset WindowEnd,
-    IReadOnlyList<DateTimeOffset> Occurrences,
-    TimeZoneInfo Zone,
-    Func<DateTimeOffset, DateTimeOffset?> NextOccurrence);
-```
+| Property | Description |
+|---|---|
+| `DateTimeOffset WindowStart` | Start of the window |
+| `DateTimeOffset WindowEnd` | End of the window |
+| `IReadOnlyList<DateTimeOffset> Occurrences` | The events in the window, in order |
+| `TimeZoneInfo Zone` | The time zone |
+| `Func<DateTimeOffset, DateTimeOffset?> NextOccurrence` | The function you gave |
 
 ### `.NearDstTransition()` on `Strategy<RecurringEventSeries>`
 
@@ -131,6 +130,8 @@ Biases the window start to just before a DST transition in `RecurringEventSeries
 ## DateTimeOffset extension methods
 
 Chain after `Strategy.DateTimeOffsets()`.
+
+The limits of the strategy hold, so `Strategy.DateTimeOffsets(min, max).NearMidnight()` stays between `min` and `max`. If no such moment is close to the limits, the method throws an `ArgumentException`.
 
 | Method | Description |
 |---|---|
@@ -147,7 +148,7 @@ Chain after `Strategy.DateTimeOffsets()`.
 Strategy<DateTimeOffset> NearDstTransition(TimeZoneInfo? zone = null)
 ```
 
-Values within ±1 hour of a DST transition in `zone`. The transitions are between 2020 and 2030, so a seed gives the same values every year. Without a zone, each value uses one from `Strategy.TimeZones(onlyDst: true)`. Falls back to `.NearEpoch()` if no transitions are found.
+Values within ±1 hour of a DST transition in `zone`. The transitions are between 2020 and 2030, so a seed gives the same values every year. If the strategy has limits outside those years, the transitions within its limits are used. Without a zone, each value uses one from `Strategy.TimeZones(onlyDst: true)`. If `zone` never changes its time, the values stay as they are.
 
 ### `.WithPrecision(TimeSpan precision)`
 
@@ -169,7 +170,7 @@ Pairs each value with a copy that has the UTC offset removed (`Offset = Zero`), 
 
 ## DateOnly extension methods
 
-Chain after `Strategy.DateOnlyValues()`.
+Chain after `Strategy.DateOnlyValues()`. The limits of the strategy hold, and the method throws an `ArgumentException` if no such date is within them.
 
 ### `.NearMonthBoundary()`
 
@@ -177,7 +178,7 @@ Chain after `Strategy.DateOnlyValues()`.
 Strategy<DateOnly> NearMonthBoundary()
 ```
 
-Generates the first or last day of a random month (years 2000–2099).
+Generates the first or last day of a random month. Without limits, the years are 2000–2099.
 
 ### `.NearLeapDay()`
 
@@ -185,13 +186,13 @@ Generates the first or last day of a random month (years 2000–2099).
 Strategy<DateOnly> NearLeapDay()
 ```
 
-Generates dates within ±1 day of February 29 in a leap year (years 1970–2400). Uses `ctx.Assume` to filter to leap years.
+Generates dates within ±1 day of February 29 in a leap year. Without limits, the years are 1970–2400.
 
 ---
 
 ## TimeOnly extension methods
 
-Chain after `Strategy.TimeOnlyValues()`.
+Chain after `Strategy.TimeOnlyValues()`. The limits of the strategy hold, and the method throws an `ArgumentException` if no such time is within them.
 
 ### `.NearMidnight()`
 

@@ -8,11 +8,11 @@ using Conjecture.Internal;
 
 namespace Conjecture;
 
-internal sealed class SetStrategy<T>(Strategy<T> inner, int minSize, int maxSize) : Strategy<IReadOnlySet<T>>
+internal sealed class SetStrategy<T>(Strategy<T> inner, int minSize, int maxSize) : Strategy<HashSet<T>>
 {
     private const int MaxAttemptsPerElement = 200;
 
-    internal override IReadOnlySet<T> Generate(ConjectureData data)
+    internal override HashSet<T> Generate(ConjectureData data)
     {
         var size = CollectionElements.DrawSize(data, minSize, maxSize);
         var set = new HashSet<T>(size);

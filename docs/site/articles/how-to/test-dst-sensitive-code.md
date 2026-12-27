@@ -32,7 +32,7 @@ public class LocalTimeTests
 
 This test fails, because `local` no longer says which of the two hours in autumn it was. Keep the `DateTimeOffset`, or the UTC time together with the zone.
 
-`onlyDst: true` picks only zones that have daylight saving time. Without a zone, `NearDstTransition()` uses a random one of these for each value. The changes are between 2020 and 2030, so a seed gives the same values every year.
+`onlyDst: true` picks only zones that have daylight saving time. Without a zone, `NearDstTransition()` uses a random one of these for each value. The changes are between 2020 and 2030, so a seed gives the same values every year. For other years, give `Strategy.DateTimeOffsets(min, max)` limits.
 
 ## Generate zone IDs
 
