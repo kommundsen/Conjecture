@@ -58,7 +58,7 @@ public class FormatterE2ETests
             exampleCount: result.ExampleCount,
             shrinkCount: result.ShrinkCount);
 
-        Assert.Contains($"Shrunk {result.ShrinkCount} times from original", msg);
+        Assert.Contains($"(shrunk {result.ShrinkCount} times)", msg);
     }
 
     [Fact]

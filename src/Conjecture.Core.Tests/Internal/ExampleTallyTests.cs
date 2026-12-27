@@ -64,6 +64,22 @@ public class ExampleTallyTests
         Assert.Contains("  age: 18 to 20", lines);
     }
 
+    [Theory]
+    [InlineData(new[] { "abcdefgh", "abcdef", "abcdefg" }, "6 to 8 characters")]
+    [InlineData(new[] { "abcdefgh", "ijklmnop" }, "8 characters")]
+    [InlineData(new[] { "a", "b" }, "1 character 100%")]
+    [InlineData(new[] { "", "" }, "empty 100%")]
+    public void Describe_SizesOfOneKind_NamesTheRange(string[] values, string expected)
+    {
+        ArgumentTally tally = new("text");
+        foreach (var value in values)
+        {
+            tally.Add(ValueKind.Of(value));
+        }
+
+        Assert.Equal(expected, tally.Describe());
+    }
+
     [Fact]
     public async Task PassingRun_LogsWhatTheTestGot_NotWhatItLeft()
     {
@@ -84,7 +100,7 @@ public class ExampleTallyTests
 
         Assert.Contains(lines, static line => line.StartsWith("Tested 100 examples, and rejected ", StringComparison.Ordinal));
         Assert.Contains("  not zero: 100%", lines);
-        Assert.Contains("  zero: 0%", lines);
+        Assert.Contains("  zero: never", lines);
     }
 
     [Fact]

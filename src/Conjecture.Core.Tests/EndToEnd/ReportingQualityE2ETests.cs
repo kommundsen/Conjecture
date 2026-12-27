@@ -8,77 +8,10 @@ namespace Conjecture.Core.Tests.EndToEnd;
 
 /// <summary>
 /// End-to-end tests verifying the full reporting pipeline as experienced by users:
-/// both "Falsifying example" (original) and "Minimal counterexample" (shrunk) sections,
 /// registered formatters for strings and collections, trimmed stack traces, and seed reproducibility.
 /// </summary>
 public class ReportingQualityE2ETests
 {
-    // ── "Falsifying example" + "Minimal counterexample" sections ─────────────
-
-    [Fact]
-    public async Task FailingProperty_WithShrinks_MessageContainsBothFalsifyingAndMinimalSections()
-    {
-        var strategy = Strategy.Integers<int>(0, 1000);
-        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 1UL, SaveExamples = false };
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var x = strategy.Generate(data);
-            if (x > 5) { throw new Exception("too large"); }
-        });
-
-        Assert.False(result.Passed);
-        Assert.True(result.ShrinkCount > 0, $"Expected shrinks, got ShrinkCount={result.ShrinkCount}");
-        Assert.NotNull(result.OriginalCounterexample);
-
-        var shrunkReplay = ConjectureData.ForRecord(result.Counterexample!);
-        var shrunkValue = strategy.Generate(shrunkReplay);
-
-        var originalReplay = ConjectureData.ForRecord(result.OriginalCounterexample!);
-        var originalValue = strategy.Generate(originalReplay);
-
-        (string, object)[] originalParams = [("x", (object)originalValue)];
-        (string, object)[] shrunkParams = [("x", (object)shrunkValue)];
-
-        var message = CounterexampleFormatter.Format(
-            originalParams,
-            shrunkParams,
-            result.Seed!.Value,
-            result.ExampleCount,
-            result.ShrinkCount);
-
-        Assert.Contains("Falsifying example", message);
-        Assert.Contains("Minimal counterexample", message);
-    }
-
-    [Fact]
-    public async Task FailingProperty_ZeroShrinks_MessageContainsOnlyFalsifyingSection()
-    {
-        // Min == value forces no shrinking possible.
-        ConjectureSettings settings = new() { MaxExamples = 10, Seed = 2UL, SaveExamples = false };
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var v = data.NextInteger(42, 42);
-            if (v == 42) { throw new Exception("always fails"); }
-        });
-
-        Assert.False(result.Passed);
-
-        (string, object)[] shrunkParams = [("v", (object)42UL)];
-        var originalParams = shrunkParams;
-
-        var message = CounterexampleFormatter.Format(
-            originalParams,
-            shrunkParams,
-            result.Seed!.Value,
-            result.ExampleCount,
-            result.ShrinkCount);
-
-        Assert.Contains("Falsifying example", message);
-        Assert.DoesNotContain("Minimal counterexample", message);
-    }
-
     // ── Formatters: string in quotes, list in brackets ─────────────────────
 
     [Fact]

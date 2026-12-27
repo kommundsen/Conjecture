@@ -69,26 +69,21 @@ public class MyTests
 A passing run:
 
 ```text
-[info] Generation complete: valid=100, unsatisfied=0, elapsed=42ms
 [info] Tested 100 examples.
   xs: empty 10%, 1 item 11%, 2 to 5 items 24%, more 55%
 ```
 
-See [How to see what a property tested](see-what-was-tested.md) for the second part.
+See [How to see what a property tested](see-what-was-tested.md) for what it says.
 
-A failing run includes shrink events:
+A failing run:
 
 ```text
-[info] Generation complete: valid=23, unsatisfied=0, elapsed=18ms
-[info] Shrinking started: 47 nodes
-[info] Shrinking complete: 12 nodes, 31 steps, elapsed=8ms
 [error] Property test failed after 23 example(s), seed=0xDEADBEEF
 ```
 
 A targeted run adds targeting events:
 
 ```text
-[info] Generation complete: valid=50, unsatisfied=0, elapsed=22ms
 [info] Tested 50 examples.
   xs: empty 8%, 1 item 14%, 2 to 5 items 20%, more 58%
 [info] Targeting started: labels=list_length
@@ -124,9 +119,9 @@ All events are generated at compile time via `[LoggerMessage]` — no boxing, no
 
 | EventId | Level | Message template |
 |---|---|---|
-| 1 | Information | `Generation complete: valid={Valid}, unsatisfied={Unsatisfied}, elapsed={DurationMs}ms` |
-| 2 | Information | `Shrinking started: {NodeCount} nodes` |
-| 3 | Information | `Shrinking complete: {NodeCount} nodes, {ShrinkCount} steps, elapsed={DurationMs}ms` |
+| 1 | Debug | `Generation complete: valid={Valid}, unsatisfied={Unsatisfied}, elapsed={DurationMs}ms` |
+| 2 | Debug | `Shrinking started: {NodeCount} nodes` |
+| 3 | Debug | `Shrinking complete: {NodeCount} nodes, {ShrinkCount} steps, elapsed={DurationMs}ms` |
 | 4 | Information | `Targeting started: labels={Labels}` |
 | 5 | Information | `Targeting complete: labels={Labels}, best={BestScores}` |
 | 6 | Information | `Replaying {BufferCount} stored example(s) from database` |
@@ -139,7 +134,7 @@ All events are generated at compile time via `[LoggerMessage]` — no boxing, no
 | 13 | Information | `{Tested}`, the summary of what was tested |
 | 14 | Warning | `{Uncertainty}`, for a label that may be too rare |
 
-Debug events (10–12) are suppressed by default. Enable them by setting `LogLevel.Debug` on your logger.
+The test output leaves out the Debug events. To see them, pass your own logger to `Property.ForAll` and set its level to `LogLevel.Debug`.
 
 > [!NOTE]
 > `IsEnabled` guards are unconditional: when debug logging is disabled, the method body is skipped entirely with zero overhead.

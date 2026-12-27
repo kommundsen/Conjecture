@@ -187,13 +187,13 @@ The message lists the smallest sequence of commands that still fails, with the s
 
 ```text
 Falsifying example found after 12 examples (shrunk 7 times)
-...
-Minimal counterexample:
 run = 2 steps
   [0] Push(0) → state=StackState { Items = [0], ModelCount = 1 }
  ✗[1] Pop → state=StackState { Items = [], ModelCount = 1 }
 Reproduce with: [PropertyTest(Seed = 0x499602D2)]
 System.InvalidOperationException: ModelCount 1 != Items.Count 0
+Before shrinking:
+...
 ```
 
 `✗` marks the command after which the invariant failed, or the command that threw. A failure in the test body itself has no `✗`, because all commands succeeded.

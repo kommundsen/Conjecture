@@ -59,13 +59,6 @@ For text that is *not* in a format, pass its pattern to `NotMatching`:
 Strategy<string> notEmail = Strategy.NotMatching(KnownRegex.Email);
 ```
 
----|---|---|
-| `Strategy.EmailAddressStrings()` | RFC-5322 simplified address | `Strategy.NotMatching(KnownRegex.Email)` |
-| `Strategy.UrlStrings()` | HTTP/HTTPS URL | `Strategy.NotMatching(KnownRegex.Url)` |
-| `Strategy.GuidStrings()` | UUID v4 hyphenated lowercase | `Strategy.NotMatching(KnownRegex.Guid)` |
-| `Strategy.DateStrings()` | ISO 8601 date (`YYYY-MM-DD`) | `Strategy.NotMatching(KnownRegex.Date)` |
-| `Strategy.CreditCardStrings()` | 13–19 digit Luhn-valid number | `Strategy.NotMatching(KnownRegex.CreditCard)` |
-
 The underlying patterns are exposed on `KnownRegex` as compiled `Regex` instances:
 
 ```csharp

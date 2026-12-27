@@ -7,15 +7,15 @@ namespace Conjecture.Internal;
 
 internal static partial class Log
 {
-    [LoggerMessage(EventId = 1, Level = LogLevel.Information,
+    [LoggerMessage(EventId = 1, Level = LogLevel.Debug,
         Message = "Generation complete: valid={Valid}, unsatisfied={Unsatisfied}, elapsed={DurationMs}ms")]
     internal static partial void GenerationCompleted(ILogger logger, int valid, int unsatisfied, double durationMs);
 
-    [LoggerMessage(EventId = 2, Level = LogLevel.Information,
+    [LoggerMessage(EventId = 2, Level = LogLevel.Debug,
         Message = "Shrinking started: {NodeCount} nodes")]
     internal static partial void ShrinkingStarted(ILogger logger, int nodeCount);
 
-    [LoggerMessage(EventId = 3, Level = LogLevel.Information,
+    [LoggerMessage(EventId = 3, Level = LogLevel.Debug,
         Message = "Shrinking complete: {NodeCount} nodes, {ShrinkCount} steps, elapsed={DurationMs}ms")]
     internal static partial void ShrinkingCompleted(ILogger logger, int nodeCount, int shrinkCount, double durationMs);
 

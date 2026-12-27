@@ -13,8 +13,9 @@ namespace Conjecture.Internal;
 /// <summary>What kind of value an argument is, such as an empty list or a large number.</summary>
 /// <param name="Order">Where the kind comes in a list of kinds.</param>
 /// <param name="Name">What to call it.</param>
-/// <param name="Number">The value itself, if it is a finite number.</param>
-internal readonly record struct ValueKind(int Order, string Name, double? Number = null)
+/// <param name="Number">The value itself if it is a finite number, or its size.</param>
+/// <param name="Unit">What a size counts, such as <c>items</c>.</param>
+internal readonly record struct ValueKind(int Order, string Name, double? Number = null, string? Unit = null)
 {
     private static readonly ConcurrentDictionary<Type, PropertyInfo?> CountProperties = new();
 
@@ -49,8 +50,8 @@ internal readonly record struct ValueKind(int Order, string Name, double? Number
         {
             0 => new(1, "empty"),
             1 => new(2, $"1 {unit}"),
-            <= 5 => new(3, $"2 to 5 {unit}s"),
-            _ => new(4, "more"),
+            <= 5 => new(3, $"2 to 5 {unit}s", size, $"{unit}s"),
+            _ => new(4, "more", size, $"{unit}s"),
         };
     }
 

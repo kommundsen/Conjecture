@@ -33,7 +33,7 @@ public class LoggingEndToEndTests
 
         await TestRunner.Run(settings, _ => { });
 
-        Assert.Contains(logger.Entries, e => e.Level == LogLevel.Information && e.EventId.Id == 1);
+        Assert.Contains(logger.Entries, e => e.Level == LogLevel.Debug && e.EventId.Id == 1);
     }
 
     [Fact]
@@ -45,8 +45,8 @@ public class LoggingEndToEndTests
         await TestRunner.Run(settings, _ => throw new InvalidOperationException("always fails"));
 
         Assert.Contains(logger.Entries, e => e.Level == LogLevel.Error && e.EventId.Id == 9);
-        Assert.Contains(logger.Entries, e => e.Level == LogLevel.Information && e.EventId.Id == 2);
-        Assert.Contains(logger.Entries, e => e.Level == LogLevel.Information && e.EventId.Id == 3);
+        Assert.Contains(logger.Entries, e => e.Level == LogLevel.Debug && e.EventId.Id == 2);
+        Assert.Contains(logger.Entries, e => e.Level == LogLevel.Debug && e.EventId.Id == 3);
     }
 
     [Fact]

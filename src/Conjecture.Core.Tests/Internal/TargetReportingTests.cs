@@ -54,7 +54,7 @@ public class TargetReportingTests
     {
         Dictionary<string, double> scores = new() { ["size"] = 3.14159 };
 
-        var result = CounterexampleFormatter.Format(Params, Params, seed: 0UL, exampleCount: 5, shrinkCount: 1, targetingScores: scores);
+        var result = CounterexampleFormatter.Format(Params, seed: 0UL, exampleCount: 5, shrinkCount: 1, targetingScores: scores);
 
         Assert.Contains("Target scores:", result);
         Assert.Contains("size = 3.1416", result);

@@ -77,7 +77,7 @@ public sealed class NUnitReportingTests
         Assert.That(result.ShrinkCount, Is.GreaterThan(0), "Expected shrinking to occur; initial value should not already be minimal.");
         var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.That(message, Does.Contain("Falsifying example"));
-        Assert.That(message, Does.Contain("Minimal counterexample"));
+        Assert.That(message, Does.Contain("Before shrinking"));
     }
 
     [Test]

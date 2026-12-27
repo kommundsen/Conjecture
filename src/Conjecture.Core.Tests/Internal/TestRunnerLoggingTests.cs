@@ -33,7 +33,7 @@ public class TestRunnerLoggingTests
 
         await TestRunner.Run(settings, _ => { });
 
-        Assert.Contains(logger.Entries, e => e.Level == LogLevel.Information && e.EventId.Id == 1);
+        Assert.Contains(logger.Entries, e => e.Level == LogLevel.Debug && e.EventId.Id == 1);
     }
 
     [Fact]

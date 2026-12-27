@@ -77,7 +77,7 @@ public sealed class MSTestReportingTests
         Assert.IsTrue(result.ShrinkCount > 0, "Expected shrinking to occur; initial value should not already be minimal.");
         var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.IsTrue(message.Contains("Falsifying example"), $"Expected 'Falsifying example' in: {message}");
-        Assert.IsTrue(message.Contains("Minimal counterexample"), $"Expected 'Minimal counterexample' in: {message}");
+        Assert.IsTrue(message.Contains("Before shrinking"), $"Expected 'Before shrinking' in: {message}");
     }
 
     [TestMethod]

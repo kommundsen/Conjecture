@@ -15,11 +15,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Changed
 
 - `Property.ForAllParallel` shrinks a race in fewer attempts
+- Failure messages start with the smallest failing example. The one that failed first comes last
+- The test output no longer says how long generating and shrinking took. These log events now have the level Debug
+- The summary shows a rare label as a count, such as `3 of 1000 examples`, and one that never came up as `never`
+- The summary shows the lengths of strings and collections that are all long, such as `password: 8 to 20 characters`. It said `more 100%`
+- With xUnit, a failure shows its message once, and its stack trace leaves out Conjecture and reflection
+- With xUnit, a property is named like a fact, with its class: `Shop.Tests.OrderTests.Total_is_positive`
+- `ExportReproduction` writes a whole file with a test class and one test attribute
 
 ### Fixed
 
 - `Property.Maximize` and `Property.Minimize` do nothing for a `[Sample]`. The test failed
 - `ExportReproduction` writes a file when a strategy or the invariant of a state machine throws. It has the values, the steps and the exception as comments
+- `ExportReproduction` writes records, collections and other objects as C# that compiles. It wrote the text that `ToString` gives
+- With xUnit on Microsoft.Testing.Platform, `dotnet test --output Detailed` shows the output of a property, with what it tested
+- With xUnit, `[Trait]` and `Timeout` work on a property. Both did nothing
 - `Strategy.FromBytes` never returned for some types when the buffer was too short
 
 ---

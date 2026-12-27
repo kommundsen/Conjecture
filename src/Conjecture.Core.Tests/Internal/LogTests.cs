@@ -38,35 +38,35 @@ public class LogTests
     }
 
     [Fact]
-    public void GenerationCompleted_EmitsAtInformation_EventId1()
+    public void GenerationCompleted_EmitsAtDebug_EventId1()
     {
         CollectingLogger logger = new();
         Log.GenerationCompleted(logger, valid: 100, unsatisfied: 23, durationMs: 142.0);
         Assert.Single(logger.Entries);
         (var level, var eventId, var _) = logger.Entries[0];
-        Assert.Equal(LogLevel.Information, level);
+        Assert.Equal(LogLevel.Debug, level);
         Assert.Equal(1, eventId.Id);
     }
 
     [Fact]
-    public void ShrinkingStarted_EmitsAtInformation_EventId2()
+    public void ShrinkingStarted_EmitsAtDebug_EventId2()
     {
         CollectingLogger logger = new();
         Log.ShrinkingStarted(logger, nodeCount: 47);
         Assert.Single(logger.Entries);
         (var level, var eventId, var _) = logger.Entries[0];
-        Assert.Equal(LogLevel.Information, level);
+        Assert.Equal(LogLevel.Debug, level);
         Assert.Equal(2, eventId.Id);
     }
 
     [Fact]
-    public void ShrinkingCompleted_EmitsAtInformation_EventId3()
+    public void ShrinkingCompleted_EmitsAtDebug_EventId3()
     {
         CollectingLogger logger = new();
         Log.ShrinkingCompleted(logger, nodeCount: 12, shrinkCount: 31, durationMs: 18.0);
         Assert.Single(logger.Entries);
         (var level, var eventId, var _) = logger.Entries[0];
-        Assert.Equal(LogLevel.Information, level);
+        Assert.Equal(LogLevel.Debug, level);
         Assert.Equal(3, eventId.Id);
     }
 
