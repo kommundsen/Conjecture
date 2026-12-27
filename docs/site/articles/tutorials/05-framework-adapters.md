@@ -103,11 +103,16 @@ All adapters also support:
 
 | | xUnit v3 | NUnit | MSTest |
 |---|---|---|---|
-| Instance of the test class | One for all examples | One for all examples | A new one for each example |
-| Setup and cleanup | Once (constructor, `IAsyncLifetime`, `IDisposable`) | Once (`[SetUp]`, `[TearDown]`) | For each example (`[TestInitialize]`, `[TestCleanup]`) |
+| Instance of the test class | A new one for each example | One for all tests in the class | A new one for each example |
+| Setup and cleanup, for each example | Constructor, `IAsyncLifetime`, `IDisposable` | `[SetUp]`, `[TearDown]` | `[TestInitialize]`, `[TestCleanup]` |
+| Setup and cleanup, once for the class | `IClassFixture<T>` | `[OneTimeSetUp]`, `[OneTimeTearDown]` | `[ClassInitialize]`, `[ClassCleanup]` |
 | Skip the whole test | `Assert.Skip` | `Assert.Ignore` | `Assert.Inconclusive` |
 
-With xUnit v3 and NUnit, a field that one example changes keeps its value in the next. Create what an example changes inside the test method. MSTest always makes a new instance when it calls a test method, so expensive setup belongs in `[ClassInitialize]` there.
+Every example starts from the same setup, so what one example changes doesn't affect the next. A property runs 100 examples by default, and more when it shrinks a failure, so put slow setup, such as starting a database, in the setup for the class. The deadline of an example includes its setup and cleanup.
+
+NUnit only makes one instance of the class, so reset its fields in `[SetUp]`, or add `[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]` to get a new instance for each example.
+
+When the cleanup fails, the example fails. When the setup fails with xUnit v3 or NUnit, the whole test fails without a counterexample. MSTest reports it as a failing example.
 
 To skip only the current example, use `Property.Assume`. In NUnit, `Assume.That` does the same.
 

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Reflection;
+
 using Conjecture;
 using Conjecture.Internal;
 
@@ -65,6 +67,72 @@ public sealed class PropertyTestLifecycleTests
 
         [PropertyTest(MaxExamples = 5, Seed = 1)]
         public void Passes(int x) { }
+    }
+
+    internal sealed class RecordsAttribute : BeforeAfterTestAttribute
+    {
+        public override void Before(MethodInfo methodUnderTest, IXunitTest test)
+        {
+            Events.Add("before");
+        }
+
+        public override void After(MethodInfo methodUnderTest, IXunitTest test)
+        {
+            Events.Add("after");
+        }
+    }
+
+    internal sealed class Ordered : IDisposable
+    {
+        private static readonly AsyncLocal<string> Local = new();
+
+        public Ordered()
+        {
+            Local.Value = "set";
+            Events.Add("constructor");
+        }
+
+        [Records]
+        [PropertyTest(MaxExamples = 1, Seed = 1)]
+        public void Passes(int x)
+        {
+            Events.Add($"test of {TestContext.Current.TestClassInstance!.GetType().Name} sees {Local.Value}");
+        }
+
+        public void Dispose()
+        {
+            Events.Add("dispose");
+        }
+    }
+
+    internal sealed class BrokenSetup
+    {
+        public BrokenSetup()
+        {
+            throw new InvalidOperationException("no database");
+        }
+
+        [PropertyTest(Seed = 1)]
+        public void NeverRuns(int x) { }
+    }
+
+    internal sealed class BrokenCleanup : IDisposable
+    {
+        private int number;
+
+        [PropertyTest(Seed = 1, SaveExamples = false)]
+        public void UsesNumber(int x)
+        {
+            number = x;
+        }
+
+        public void Dispose()
+        {
+            if (number >= 100)
+            {
+                throw new InvalidOperationException($"{number} was left behind");
+            }
+        }
     }
 
     internal sealed class Skips
@@ -168,14 +236,14 @@ public sealed class PropertyTestLifecycleTests
 #pragma warning restore xUnit1000, IDE0060
 
     [Fact]
-    public async Task PassingProperty_RunsSetupAndCleanupOnce()
+    public async Task PassingProperty_RunsSetupAndCleanupForEachExample()
     {
         Events.Clear();
 
         var messages = await Run<Lifecycle>(nameof(Lifecycle.Passes));
 
         Assert.Single(messages.OfType<ITestPassed>());
-        Assert.Equal(["constructor", "initialize", "dispose after 5 examples"], Events);
+        Assert.Equal(Enumerable.Repeat<string[]>(["constructor", "initialize", "dispose after 1 examples"], 5).SelectMany(static e => e), Events);
     }
 
     [Fact]
@@ -240,7 +308,36 @@ public sealed class PropertyTestLifecycleTests
 
         await Run<OnlyDisposable>(nameof(OnlyDisposable.Passes));
 
-        Assert.Equal(["synchronous dispose"], Events);
+        Assert.Equal(Enumerable.Repeat("synchronous dispose", 5), Events);
+    }
+
+    [Fact]
+    public async Task Example_RunsAroundTheTestInTheOrderOfAFact()
+    {
+        Events.Clear();
+
+        var messages = await Run<Ordered>(nameof(Ordered.Passes));
+
+        Assert.Single(messages.OfType<ITestPassed>());
+        Assert.Equal(["constructor", "before", "test of Ordered sees set", "after", "dispose"], Events);
+    }
+
+    [Fact]
+    public async Task FailingConstructor_IsNoCounterexample()
+    {
+        var messages = await Run<BrokenSetup>(nameof(BrokenSetup.NeverRuns));
+
+        Assert.Equal("no database", Assert.Single(Assert.Single(messages.OfType<ITestFailed>()).Messages));
+    }
+
+    [Fact]
+    public async Task FailingCleanup_FailsTheExample()
+    {
+        var messages = await Run<BrokenCleanup>(nameof(BrokenCleanup.UsesNumber));
+
+        var message = Assert.Single(messages.OfType<ITestFailed>()).Messages[0];
+        Assert.Contains("x = 100", message);
+        Assert.Contains("100 was left behind", message);
     }
 
     [Theory]

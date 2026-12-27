@@ -19,13 +19,17 @@ namespace Conjecture.Internal;
 internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOverrides overrides, string sourceFile)
     : DelegatingTestCommand(innerCommand)
 {
+    private readonly bool isAsync = TestCaseHelper.IsAsyncReturnType(innerCommand.Test.Method!.ReturnType.Type);
+    private bool usedFirstObject;
+    private TestResult? setUpResult;
 
     [RequiresDynamicCode("Property test execution uses MakeGenericMethod for typed strategy dispatch.")]
     [RequiresUnreferencedCode("Property test execution accesses parameter type metadata that may be trimmed.")]
     public override TestResult Execute(TestExecutionContext context)
     {
         var methodInfo = context.CurrentTest.Method!.MethodInfo;
-        var testInstance = context.TestObject;
+        usedFirstObject = false;
+        setUpResult = null;
         var methodParams = methodInfo.GetParameters();
 
         var logger = TestOutputLogger.FromWriteLine(msg => TestContext.Out.WriteLine(msg));
@@ -43,7 +47,7 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
                 try
                 {
                     using var scope = CurrentExample.StartExplicit();
-                    RunTask(RunExample(methodInfo, testInstance, () => arguments));
+                    RunTask(RunExample(NextTestObject(context), () => arguments));
                     explicitCount++;
                 }
                 catch (Exception ex) when (ex is not TestStoppedException)
@@ -64,7 +68,7 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
             ExampleDatabase db = new(exampleFolder, settings.Logger);
             var runTask = TestRunner.RunAsync(settings, async data =>
             {
-                await RunExample(methodInfo, testInstance, () => SharedParameterStrategyResolver.Resolve(methodParams, data));
+                await RunExample(NextTestObject(context), () => SharedParameterStrategyResolver.Resolve(methodParams, data));
             }, db, testId, (nodes, seed) => TestCaseHelper.DescribeExample(nodes, seed, methodParams));
 
             // NUnit constraint: DelegatingTestCommand.Execute() has no async override.
@@ -83,11 +87,15 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
             }
             else
             {
-                ReproFileBuilder.Export(result, settings, testInstance?.GetType() ?? methodInfo.DeclaringType!, methodInfo, TestFramework.NUnit);
+                ReproFileBuilder.Export(result, settings, context.TestObject?.GetType() ?? methodInfo.DeclaringType!, methodInfo, TestFramework.NUnit);
                 context.CurrentResult.SetResult(
                     ResultState.Failure,
                     TestCaseHelper.BuildFailureMessage(result, methodParams));
             }
+        }
+        catch (TestStoppedException) when (setUpResult is not null)
+        {
+            context.CurrentResult.SetResult(setUpResult.ResultState, setUpResult.Message, setUpResult.StackTrace);
         }
         catch (TestStoppedException stopped)
         {
@@ -102,36 +110,82 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
     }
 
     /// <summary>
-    /// Generates the arguments of one example and runs it. The arguments can have assertions too, such as the invariant of a state machine.
-    /// <c>Assert.Pass</c> ends the example, <c>Assume.That</c> and <c>Assert.Inconclusive</c> reject it like
-    /// <see cref="Property.Assume"/>, and <c>Assert.Ignore</c> ends the whole test.
+    /// Generates the arguments of one example and runs it with the setup and the cleanup. The arguments can have assertions too, such
+    /// as the invariant of a state machine. <c>Assert.Pass</c> ends the example, <c>Assume.That</c> and <c>Assert.Inconclusive</c>
+    /// reject it like <see cref="Property.Assume"/>, and <c>Assert.Ignore</c> ends the whole test. So does a setup that fails, because
+    /// no example is to blame for that.
     /// </summary>
-    [RequiresUnreferencedCode("Awaits ValueTask<T> results via reflection; not trim-safe.")]
-    private static async Task RunExample(MethodInfo method, object? instance, Func<object?[]> getArguments)
+    private async Task RunExample(object? testInstance, Func<object?[]> getArguments)
     {
         // NUnit adds up the failed assertions of a test. Keep those of other examples out of this one's message.
-        var testOutput = TestExecutionContext.CurrentContext.CurrentResult.OutWriter;
         using TestExecutionContext.IsolatedContext isolated = new();
-        var exampleResult = TestExecutionContext.CurrentContext.CurrentResult;
+        var context = TestExecutionContext.CurrentContext;
+        ExampleRun run = new(getArguments());
+        ExampleCommand.Current.Value = run;
+        context.TestObject = testInstance;
+
+        // NUnit's commands block, which would keep the deadline from stopping an async test.
+        var result = isAsync ? await Task.Run(() => RunWithSetUp(context, run)) : RunWithSetUp(context, run);
+        if (run.Failure is { } failure)
+        {
+            switch (failure.SourceException)
+            {
+                case InconclusiveException ex:
+                    throw new UnsatisfiedAssumptionException(ex.Message);
+                case IgnoreException ex:
+                    throw new TestStoppedException(ex);
+                default:
+                    failure.Throw();
+                    break;
+            }
+        }
+
+        if (!run.Started)
+        {
+            setUpResult = result;
+            throw new TestStoppedException(new InvalidOperationException(result.Message));
+        }
+
+        if (result.ResultState.Status == TestStatus.Failed)
+        {
+            throw new AssertionException(result.Message);
+        }
+    }
+
+    private TestResult RunWithSetUp(TestExecutionContext context, ExampleRun run)
+    {
         try
         {
-            await TestCaseHelper.InvokeAsync(method, instance, getArguments());
+            return innerCommand.Execute(context);
         }
-        catch (SuccessException)
+        catch (Exception) when (run.Failure is not null)
         {
+            // Without a setup or cleanup, nothing in NUnit catches what the test throws.
+            return context.CurrentResult;
         }
-        catch (InconclusiveException ex)
+    }
+
+    /// <summary>
+    /// The test object for the next example. With <c>FixtureLifeCycle(LifeCycle.InstancePerTestCase)</c>, each example has its own, and
+    /// NUnit already made the first one.
+    /// </summary>
+    private object? NextTestObject(TestExecutionContext context)
+    {
+        if (!usedFirstObject)
         {
-            throw new UnsatisfiedAssumptionException(ex.Message);
+            usedFirstObject = true;
+            return context.TestObject;
         }
-        catch (IgnoreException ex)
+
+        for (var test = context.CurrentTest.Parent; test is not null; test = test.Parent)
         {
-            throw new TestStoppedException(ex);
+            if (test is TestFixture { TypeInfo: { IsStaticClass: false } type } fixture)
+            {
+                return ReferenceEquals(fixture.Fixture, context.TestObject) ? context.TestObject : type.Construct(fixture.Arguments);
+            }
         }
-        finally
-        {
-            testOutput.Write(exampleResult.Output);
-        }
+
+        return context.TestObject;
     }
 
     // NUnit constraint: Execute() is sync-only; no async alternative exists.

@@ -61,7 +61,8 @@ public class ReproExportIntegrationTests
             context.CurrentTest = test;
             context.CurrentResult = test.MakeTestResult();
             context.TestObject = new Fixture();
-            ((ICommandWrapper)attribute).Wrap(new EmptyTestCommand(test)).Execute(context);
+            var wrapper = (ICommandWrapper)attribute;
+            wrapper.Wrap(wrapper.Wrap(new EmptyTestCommand(test))).Execute(context);
 
             return File.ReadAllText(Directory.GetFiles(folder, "*.cs").Single());
         }

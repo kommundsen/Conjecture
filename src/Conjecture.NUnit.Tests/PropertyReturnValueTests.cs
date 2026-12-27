@@ -52,14 +52,14 @@ public class PropertyReturnValueTests
         MethodWrapper method = new(typeof(Fixture), methodName);
         var test = ((ITestBuilder)attribute).BuildFrom(method, null).Single();
         Assert.That(test.RunState, Is.EqualTo(RunState.Runnable), () => $"{test.Properties.Get(PropertyNames.SkipReason)}");
-        TestExecutionContext context = new()
-        {
-            CurrentTest = test,
-            CurrentResult = test.MakeTestResult(),
-            TestObject = new Fixture(),
-        };
+        using TestExecutionContext.IsolatedContext isolated = new();
+        var context = TestExecutionContext.CurrentContext;
+        context.CurrentTest = test;
+        context.CurrentResult = test.MakeTestResult();
+        context.TestObject = new Fixture();
 
-        var result = ((ICommandWrapper)attribute).Wrap(new EmptyTestCommand(test)).Execute(context);
+        var wrapper = (ICommandWrapper)attribute;
+        var result = wrapper.Wrap(wrapper.Wrap(new EmptyTestCommand(test))).Execute(context);
 
         return result.ResultState == ResultState.Success ? null : result.Message;
     }

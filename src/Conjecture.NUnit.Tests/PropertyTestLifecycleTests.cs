@@ -1,0 +1,226 @@
+// Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
+// See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
+
+using NUnit.Framework;
+using NUnit.Framework.Api;
+using NUnit.Framework.Interfaces;
+using NUnit.Framework.Internal;
+
+#pragma warning disable IDE0060 // Properties must have a parameter.
+
+namespace Conjecture.NUnit.Tests;
+
+/// <summary>Runs properties through NUnit itself, and looks at when it runs the setup and the cleanup.</summary>
+[TestFixture]
+[NonParallelizable]
+public class PropertyTestLifecycleTests
+{
+    private static readonly List<string> Events = [];
+
+    [SetUp]
+    public void ClearEvents()
+    {
+        Events.Clear();
+    }
+
+    [Test]
+    public void SetUpAndTearDown_RunForEachExample()
+    {
+        var result = Run(typeof(WithSetUp), nameof(WithSetUp.Passes));
+
+        Assert.That(result.ResultState, Is.EqualTo(ResultState.Success), result.Message);
+        Assert.That(Events, Is.EqualTo(Enumerable.Repeat<string[]>(["set up", "test 1", "tear down"], 6).SelectMany(static e => e)));
+    }
+
+    [Test]
+    public void InstancePerTestCase_MakesAnInstanceForEachExample()
+    {
+        var result = Run(typeof(WithInstances), nameof(WithInstances.Passes));
+
+        Assert.That(result.ResultState, Is.EqualTo(ResultState.Success), result.Message);
+        Assert.That(Events, Is.EqualTo(Enumerable.Repeat<string[]>(["constructor", "test 1", "dispose"], 5).SelectMany(static e => e)));
+    }
+
+    [Test]
+    public void FailingProperty_ShowsTheSmallestExample()
+    {
+        var result = Run(typeof(WithSetUp), nameof(WithSetUp.Fails));
+
+        Assert.That(result.ResultState, Is.EqualTo(ResultState.Failure));
+        Assert.That(result.Message, Does.Contain("x = 100").And.Contain("But was:  100").And.Not.Contain("Multiple failures"));
+        Assert.That(Events[^1], Is.EqualTo("tear down"));
+    }
+
+    [Test]
+    public void FailingSetUp_IsNoCounterexample()
+    {
+        var result = Run(typeof(WithBrokenSetUp), nameof(WithBrokenSetUp.NeverRuns));
+
+        Assert.That(result.ResultState.Status, Is.EqualTo(TestStatus.Failed));
+        Assert.That(result.ResultState.Site, Is.EqualTo(FailureSite.SetUp));
+        Assert.That(result.Message, Does.Contain("no database").And.Not.Contain("example"));
+    }
+
+    [Test]
+    public void IgnoreInSetUp_SkipsTheTest()
+    {
+        var result = Run(typeof(WithIgnoringSetUp), nameof(WithIgnoringSetUp.NeverRuns));
+
+        Assert.That(result.ResultState.Status, Is.EqualTo(TestStatus.Skipped));
+        Assert.That(result.Message, Does.Contain("not here"));
+    }
+
+    [Test]
+    public void FailingTearDown_FailsTheExample()
+    {
+        var result = Run(typeof(WithBrokenTearDown), nameof(WithBrokenTearDown.UsesNumber));
+
+        Assert.That(result.ResultState.Status, Is.EqualTo(TestStatus.Failed));
+        Assert.That(result.Message, Does.Contain("x = 100").And.Contain("100 was left behind"));
+    }
+
+    [Test]
+    public void Deadline_StopsAnAsyncExample()
+    {
+        var result = Run(typeof(WithSetUp), nameof(WithSetUp.Hangs));
+
+        Assert.That(result.Message, Does.Contain("deadline of 100 ms"));
+        Assert.That(result.Duration, Is.LessThan(10));
+    }
+
+    [Test]
+    public void Output_IsShownOnce()
+    {
+        var result = Run(typeof(WithSetUp), nameof(WithSetUp.Writes));
+
+        Assert.That(result.Output.Split("from the example").Length - 1, Is.EqualTo(1));
+    }
+
+    private static ITestResult Run(Type fixture, string method)
+    {
+        NUnitTestAssemblyRunner runner = new(new DefaultTestAssemblyBuilder());
+        runner.Load(fixture.Assembly, new Dictionary<string, object> { ["NumberOfTestWorkers"] = 0 });
+        var result = runner.Run(TestListener.NULL, TestFilter.FromXml($"<filter><test>{fixture.FullName}.{method}</test></filter>"));
+        while (result.HasChildren)
+        {
+            result = result.Children.Single();
+        }
+
+        return result;
+    }
+
+    // Explicit, so that only the tests above run them.
+    [Explicit]
+    public class WithSetUp
+    {
+        private int examples;
+
+        [SetUp]
+        public void SetUp()
+        {
+            examples = 0;
+            Events.Add("set up");
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Events.Add("tear down");
+        }
+
+        [PropertyTest(MaxExamples = 5, Seed = 1)]
+        [Example(1)]
+        public void Passes(int x)
+        {
+            Events.Add($"test {++examples}");
+        }
+
+        [PropertyTest(Seed = 1, SaveExamples = false)]
+        public void Fails(int x)
+        {
+            Assert.That(x, Is.LessThan(100));
+        }
+
+        [PropertyTest(Seed = 1, SaveExamples = false, DeadlineMilliseconds = 100)]
+        public async Task Hangs(int x)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(30));
+        }
+
+        [PropertyTest(MaxExamples = 1, Seed = 1)]
+        public void Writes(int x)
+        {
+            TestContext.Out.WriteLine("from the example");
+        }
+    }
+
+    [Explicit]
+    [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
+    public sealed class WithInstances : IDisposable
+    {
+        private int examples;
+
+        public WithInstances()
+        {
+            Events.Add("constructor");
+        }
+
+        [PropertyTest(MaxExamples = 5, Seed = 1)]
+        public void Passes(int x)
+        {
+            Events.Add($"test {++examples}");
+        }
+
+        public void Dispose()
+        {
+            Events.Add("dispose");
+        }
+    }
+
+    [Explicit]
+    public class WithBrokenSetUp
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            throw new InvalidOperationException("no database");
+        }
+
+        [PropertyTest(Seed = 1)]
+        public void NeverRuns(int x) { }
+    }
+
+    [Explicit]
+    public class WithIgnoringSetUp
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            Assert.Ignore("not here");
+        }
+
+        [PropertyTest(Seed = 1)]
+        public void NeverRuns(int x) { }
+    }
+
+    [Explicit]
+    public class WithBrokenTearDown
+    {
+        private int number;
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (number >= 100)
+            {
+                throw new InvalidOperationException($"{number} was left behind");
+            }
+        }
+
+        [PropertyTest(Seed = 1, SaveExamples = false)]
+        public void UsesNumber(int x)
+        {
+            number = x;
+        }
+    }
+}
