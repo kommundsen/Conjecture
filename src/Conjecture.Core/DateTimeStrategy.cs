@@ -12,6 +12,11 @@ internal sealed class DateTimeStrategy(DateTime min, DateTime max) : TickRangeSt
         return new(ticks, min.Kind);
     }
 
+    protected override long ToTicks(DateTime value)
+    {
+        return value.Ticks;
+    }
+
     protected override long? ChooseEdgeCase(IRandom random, long min, long max)
     {
         return TimeEdgeCases.Moment(random, min, max);

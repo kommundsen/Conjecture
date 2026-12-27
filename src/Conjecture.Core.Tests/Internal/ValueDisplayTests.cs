@@ -2,6 +2,7 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Collections.Immutable;
+using System.Globalization;
 
 using Conjecture.Internal;
 
@@ -89,6 +90,28 @@ public sealed class ValueDisplayTests
         plain.Next = plain;
 
         Assert.Contains("Plain { … }", ValueDisplay.Format(plain));
+    }
+
+    [Fact]
+    public void Format_NumbersAndTimes_AreCompleteAndTheSameInEveryCulture()
+    {
+        var before = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("nb-NO");
+        try
+        {
+            DateTime moment = new(2024, 2, 29, 12, 30, 0, DateTimeKind.Utc);
+
+            Assert.Equal("1.50", ValueDisplay.Format(1.50m));
+            Assert.Equal("0.5", ValueDisplay.Format((Half)0.5));
+            Assert.Equal("2024-02-29T12:30:00.0000001Z", ValueDisplay.Format(moment.AddTicks(1)));
+            Assert.Equal("2024-02-29T12:30:00+00:00", ValueDisplay.Format(new DateTimeOffset(moment)));
+            Assert.Equal("2024-02-29", ValueDisplay.Format(DateOnly.FromDateTime(moment)));
+            Assert.Equal("12:30:00", ValueDisplay.Format(TimeOnly.FromDateTime(moment)));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
     }
 
     [Fact]

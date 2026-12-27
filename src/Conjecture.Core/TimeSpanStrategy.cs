@@ -13,6 +13,13 @@ internal sealed class TimeSpanStrategy : TickRangeStrategy<TimeSpan>
 
     protected override TimeSpan FromTicks(long ticks) => TimeSpan.FromTicks(ticks);
 
+    protected override long ToTicks(TimeSpan value)
+    {
+        return value.Ticks;
+    }
+
+    protected override NumberKind Kind => NumberKind.Fraction;
+
     protected override long? ChooseEdgeCase(IRandom random, long min, long max)
     {
         return TimeEdgeCases.Duration(random, min, max);

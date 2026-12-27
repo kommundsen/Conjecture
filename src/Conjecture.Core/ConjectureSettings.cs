@@ -70,6 +70,9 @@ public record ConjectureSettings
     /// <summary>Logger for structured test-run output. Defaults to <see cref="NullLogger.Instance"/>.</summary>
     public ILogger Logger { get; init; } = NullLogger.Instance;
 
+    /// <summary>Whether to say in the failure message which other values fail. Runs a failing test up to a few hundred more times, for at most 2 seconds. Defaults to <see langword="true"/>.</summary>
+    public bool ExplainFailures { get; init; } = true;
+
     /// <summary>Whether to export a reproduction file on test failure. Defaults to <see langword="false"/>.</summary>
     public bool ExportReproduction { get; init; } = false;
 
@@ -78,6 +81,9 @@ public record ConjectureSettings
 
     /// <summary>How long to look for a smaller failing example before reporting the smallest one so far.</summary>
     internal TimeSpan ShrinkTimeLimit { get; init; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>How long to look for other values that fail.</summary>
+    internal TimeSpan ExplainTimeLimit { get; init; } = TimeSpan.FromSeconds(2);
 
     /// <summary>Set by test framework adapters to populate the <c>test.name</c> tag on trace spans.</summary>
     internal string? TestName { get; init; }

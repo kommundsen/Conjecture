@@ -62,6 +62,13 @@ public sealed class PropertyTestAttribute(
         set => Overrides.TargetingProportion = value;
     }
 
+    /// <summary>Whether to say in the failure message which other values fail. Runs a failing test up to a few hundred more times, for at most 2 seconds. Defaults to <see langword="true"/>.</summary>
+    public bool ExplainFailures
+    {
+        get => Overrides.ExplainFailures ?? true;
+        set => Overrides.ExplainFailures = value;
+    }
+
     /// <summary>Whether to export a reproduction file on test failure. Defaults to <see langword="false"/>.</summary>
     public bool ExportReproduction
     {

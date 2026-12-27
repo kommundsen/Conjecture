@@ -47,6 +47,7 @@ Run with `dotnet test`. Conjecture generates random lists, runs the property 100
 
 - **Automatic test generation** — generates random inputs from type-aware strategies
 - **Intelligent shrinking** — finds the smallest failing input via byte-stream minimization
+- **Explained failures** — says which other values fail, such as `count = 1001  // fails from 1001 up`
 - **LINQ composition** — build complex strategies with `Select`, `Where`, `SelectMany`
 - **Test frameworks** — xUnit v3, NUnit and MSTest
 - **Source generators** — derive strategies for your types with `[GenerateStrategy]`

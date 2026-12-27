@@ -47,6 +47,7 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 - **IR** — intermediate representation; the recorded sequence of choices made during one example. _Avoid:_ buffer, choice sequence, draw log, trace, history.
 - **IRNode** — atomic IR entry (`Integer`, `Boolean`, `Bytes`, `Float32`, `Float64`, `StringLength`, `StringChar`, `CommandStart`). _Avoid:_ choice, draw, decision, op, instruction.
 - **Shrink** — reduce a failing IR to a simpler counterexample that still fails. _Avoid:_ minimize, reduce, simplify, narrow, contract.
+- **Remark** — text after an argument of the smallest counterexample that says which other values fail. _Avoid:_ hint, comment, note.
 - **Shrink pass** — one reduction strategy applied during shrinking (e.g. `ZeroBlocksPass`, `DeleteBlocksPass`, `LexMinimizePass`). _Avoid:_ rule, transform, step, reducer.
   _Note:_ pass class names use `Minimize`/`Reduce` for historical reasons; conversation and public terminology stays **shrink**.
 
@@ -66,6 +67,7 @@ Names that are `internal` to `Conjecture.Core`. Use only when discussing impleme
 
 - **ConjectureData** — per-example runtime state: PRNG, recorded IR, observations, status. _Avoid:_ context, state, run, recorder.
 - **ShrinkState** — shrinker's per-attempt working state (current IR + shrink count). _Avoid:_ context, state.
+- **Experiment** — replay of the smallest counterexample with some arguments changed, to find its **Remarks**. _Avoid:_ trial, probe.
 - **TestRunner** — orchestrator that drives Phases over a Property. _Avoid:_ engine, executor, driver.
 
 ## Relationships

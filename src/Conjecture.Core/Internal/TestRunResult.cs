@@ -19,7 +19,10 @@ internal sealed class TestRunResult
     internal bool ShrinkingStopped { get; }
     internal IReadOnlyDictionary<string, double>? TargetingScores { get; }
 
-    private TestRunResult(bool passed, IReadOnlyList<IRNode>? counterexample, IReadOnlyList<IRNode>? originalCounterexample, ulong? seed, int exampleCount, int shrinkCount, Exception? failure, bool shrinkingStopped, IReadOnlyDictionary<string, double>? targetingScores = null)
+    /// <summary>Which other values fail. <see langword="null"/> when that is turned off or not known.</summary>
+    internal Explanation? Explanation { get; }
+
+    private TestRunResult(bool passed, IReadOnlyList<IRNode>? counterexample, IReadOnlyList<IRNode>? originalCounterexample, ulong? seed, int exampleCount, int shrinkCount, Exception? failure, bool shrinkingStopped, IReadOnlyDictionary<string, double>? targetingScores = null, Explanation? explanation = null)
     {
         Passed = passed;
         Counterexample = counterexample;
@@ -30,12 +33,13 @@ internal sealed class TestRunResult
         Failure = failure;
         ShrinkingStopped = shrinkingStopped;
         TargetingScores = targetingScores;
+        Explanation = explanation;
     }
 
     internal static TestRunResult Pass(ulong seed, int exampleCount, IReadOnlyDictionary<string, double>? targetingScores = null) =>
         new(true, null, null, seed, exampleCount, 0, null, false, targetingScores);
-    internal static TestRunResult Fail(IReadOnlyList<IRNode> counterexample, IReadOnlyList<IRNode> originalCounterexample, ulong? seed, int exampleCount, int shrinkCount, Exception? failure = null, bool shrinkingStopped = false) =>
-        new(false, counterexample, originalCounterexample, seed, exampleCount, shrinkCount, failure, shrinkingStopped);
+    internal static TestRunResult Fail(IReadOnlyList<IRNode> counterexample, IReadOnlyList<IRNode> originalCounterexample, ulong? seed, int exampleCount, int shrinkCount, Exception? failure = null, bool shrinkingStopped = false, Explanation? explanation = null) =>
+        new(false, counterexample, originalCounterexample, seed, exampleCount, shrinkCount, failure, shrinkingStopped, explanation: explanation);
     internal static TestRunResult WithExtraExamples(TestRunResult result, int extraCount) =>
-        new(result.Passed, result.Counterexample, result.OriginalCounterexample, result.Seed, result.ExampleCount + extraCount, result.ShrinkCount, result.Failure, result.ShrinkingStopped, result.TargetingScores);
+        new(result.Passed, result.Counterexample, result.OriginalCounterexample, result.Seed, result.ExampleCount + extraCount, result.ShrinkCount, result.Failure, result.ShrinkingStopped, result.TargetingScores, result.Explanation);
 }

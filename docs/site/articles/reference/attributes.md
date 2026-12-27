@@ -39,6 +39,7 @@ public async Task<bool> Api_returns_200(int id)
 | `DeadlineMilliseconds` | `int` | `0` | `0` = no deadline; otherwise per-example timeout in ms |
 | `UseTargeting` | `bool` | `true` | Enable hill-climbing phase |
 | `TargetingProportion` | `double` | `0.5` | Fraction of examples spent on targeting |
+| `ExplainFailures` | `bool` | `true` | Say in the failure message which other values fail |
 | `ExportReproduction` | `bool` | `false` | Write shrunk counterexample to file on failure |
 | `ReproductionPath` | `string` | `".conjecture/repros/"` | Output directory for repro files |
 

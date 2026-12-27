@@ -18,7 +18,7 @@ internal static class TestRunner
         Status Status, IReadOnlyDictionary<string, double> Observations, Exception? Failure, bool TimedOut = false);
 
     private readonly record struct ShrinkResult(
-        IReadOnlyList<IRNode> Nodes, int ShrinkCount, Exception Failure, bool Stopped);
+        IReadOnlyList<IRNode> Nodes, int ShrinkCount, Exception Failure, bool Stopped, Explanation? Explanation);
 
     internal static Task<TestRunResult> Run(
         ConjectureSettings settings,
@@ -348,7 +348,7 @@ internal static class TestRunner
 
     private static TestRunResult Fail(ShrinkResult shrunk, IReadOnlyList<IRNode> original, ulong? seed, int exampleCount)
     {
-        return TestRunResult.Fail(shrunk.Nodes, original, seed, exampleCount, shrunk.ShrinkCount, shrunk.Failure, shrunk.Stopped);
+        return TestRunResult.Fail(shrunk.Nodes, original, seed, exampleCount, shrunk.ShrinkCount, shrunk.Failure, shrunk.Stopped, shrunk.Explanation);
     }
 
     /// <summary>Waits for <paramref name="example"/>, and returns <see langword="false"/> if it takes longer than <paramref name="limit"/>.</summary>
@@ -383,7 +383,26 @@ internal static class TestRunner
 
         ShrinkState state = new(nodes, TryExample, settings.ShrinkTimeLimit);
         var finished = await Shrinker.ShrinkAsync(state, settings.Logger);
-        return new(state.Nodes, state.ShrinkCount, smallestFailure, Stopped: !finished);
+        var explanation = finished && settings.ExplainFailures
+            ? await FailureExplainer.ExplainAsync(state.Nodes, RunExperiment, settings.ExplainTimeLimit)
+            : null;
+        return new(state.Nodes, state.ShrinkCount, smallestFailure, Stopped: !finished, explanation);
+
+        async ValueTask<Effect> RunExperiment(ConjectureData data, TimeSpan timeLeft)
+        {
+            try
+            {
+                var replay = await ReplayAsync(data, test, settings.Deadline < timeLeft ? settings.Deadline : timeLeft);
+                return replay.TimedOut ? Effect.Unknown
+                    : replay.Failure is not null ? await IsSameFailure(replay.Failure) ? Effect.SameFailure : Effect.OtherFailure
+                    : replay.Status == Status.Valid ? Effect.Passes
+                    : Effect.Unknown;
+            }
+            catch (TestStoppedException)
+            {
+                return Effect.Unknown;
+            }
+        }
 
         async ValueTask<ShrinkAttempt> TryExample(IReadOnlyList<IRNode> candidate)
         {

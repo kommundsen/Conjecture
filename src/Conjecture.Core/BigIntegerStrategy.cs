@@ -42,6 +42,11 @@ internal sealed class BigIntegerStrategy : Strategy<BigInteger>
             return min;
         }
 
+        return data.Experiment is { } experiment ? experiment.DrawNumber(data, NumberLine.BigIntegers, min, max, Draw) : Draw(data);
+    }
+
+    private BigInteger Draw(ConjectureData data)
+    {
         // The number is what shrinks. 0 is the value closest to zero.
         var number = DrawNumber(data, ChooseNumber(data.EdgeCaseRandom));
         return HasZeroInside ? AroundZero(number)

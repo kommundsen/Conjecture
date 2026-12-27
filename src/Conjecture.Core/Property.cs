@@ -180,7 +180,15 @@ public static class Property
         ArgumentNullException.ThrowIfNull(strategy);
 
         var result = await RunExamples(
-            data => assertion(strategy.Generate(data)), settings, cancellationToken);
+            data =>
+            {
+                data.StartArgument();
+                var value = strategy.Generate(data);
+                data.EndArgument(value);
+                return assertion(value);
+            },
+            settings,
+            cancellationToken);
 
         if (!result.Passed)
         {
@@ -215,7 +223,8 @@ public static class Property
             result.ExampleCount,
             result.ShrinkCount,
             result.TargetingScores,
-            hasAttribute: false));
+            hasAttribute: false,
+            result.Explanation));
         CounterexampleFormatter.AppendFailure(message, result);
         return message.ToString();
     }

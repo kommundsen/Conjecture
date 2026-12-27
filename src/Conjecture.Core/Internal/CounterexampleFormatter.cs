@@ -8,6 +8,8 @@ namespace Conjecture.Internal;
 
 internal static class CounterexampleFormatter
 {
+    private const int MaxRemarkColumn = 40;
+
     internal static string Format(IEnumerable<(string name, object value)> parameters, ulong? seed)
     {
         StringBuilder sb = new();
@@ -20,15 +22,12 @@ internal static class CounterexampleFormatter
         return sb.ToString();
     }
 
-    internal static string Format(IEnumerable<(string name, object value)> parameters, ulong? seed, int exampleCount, int shrinkCount, IReadOnlyDictionary<string, double>? targetingScores = null, bool hasAttribute = true)
+    internal static string Format(IEnumerable<(string name, object value)> parameters, ulong? seed, int exampleCount, int shrinkCount, IReadOnlyDictionary<string, double>? targetingScores = null, bool hasAttribute = true, Explanation? explanation = null)
     {
         StringBuilder sb = new();
         sb.AppendLine($"Falsifying example found after {exampleCount} examples");
         sb.AppendLine($"Shrunk {shrinkCount} times from original");
-        foreach ((var name, var value) in parameters)
-        {
-            sb.AppendLine($"{name} = {ValueDisplay.Format(value)}");
-        }
+        AppendParameters(sb, parameters, explanation);
 
         AppendTargetScores(sb, targetingScores);
         AppendReproduceLine(sb, seed, hasAttribute);
@@ -41,22 +40,17 @@ internal static class CounterexampleFormatter
         ulong? seed,
         int exampleCount,
         int shrinkCount,
-        IReadOnlyDictionary<string, double>? targetingScores = null)
+        IReadOnlyDictionary<string, double>? targetingScores = null,
+        Explanation? explanation = null)
     {
         StringBuilder sb = new();
         sb.AppendLine($"Falsifying example found after {exampleCount} examples (shrunk {shrinkCount} times)");
-        foreach ((var name, var value) in originalParameters)
-        {
-            sb.AppendLine($"{name} = {ValueDisplay.Format(value)}");
-        }
+        AppendParameters(sb, originalParameters, shrinkCount == 0 ? explanation : null);
 
         if (shrinkCount > 0)
         {
             sb.AppendLine("Minimal counterexample:");
-            foreach ((var name, var value) in shrunkParameters)
-            {
-                sb.AppendLine($"{name} = {ValueDisplay.Format(value)}");
-            }
+            AppendParameters(sb, shrunkParameters, explanation);
         }
 
         AppendTargetScores(sb, targetingScores);
@@ -75,6 +69,26 @@ internal static class CounterexampleFormatter
 
         sb.Append(failure.Message);
         return sb.ToString();
+    }
+
+    private static void AppendParameters(StringBuilder sb, IEnumerable<(string name, object value)> parameters, Explanation? explanation)
+    {
+        var lines = parameters.Select(static p => $"{p.name} = {ValueDisplay.Format(p.value)}").ToList();
+
+        // One long value must not push the other remarks off the screen.
+        var width = lines.Where((line, i) => line.Length <= MaxRemarkColumn && explanation?.Remarks.ContainsKey(i) == true)
+            .Select(static line => line.Length)
+            .DefaultIfEmpty()
+            .Max();
+        for (var i = 0; i < lines.Count; i++)
+        {
+            sb.AppendLine(explanation?.Remarks.GetValueOrDefault(i) is { } remark ? $"{lines[i].PadRight(width)}  // {remark}" : lines[i]);
+        }
+
+        if (explanation?.Summary is { } summary)
+        {
+            sb.AppendLine(summary);
+        }
     }
 
     private static void AppendTargetScores(StringBuilder sb, IReadOnlyDictionary<string, double>? scores)

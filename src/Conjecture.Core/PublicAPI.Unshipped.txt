@@ -1,1 +1,5 @@
 #nullable enable
+Conjecture.ConjectureSettings.ExplainFailures.get -> bool
+Conjecture.ConjectureSettings.ExplainFailures.init -> void
+Conjecture.ConjectureSettingsAttribute.ExplainFailures.get -> bool
+Conjecture.ConjectureSettingsAttribute.ExplainFailures.init -> void

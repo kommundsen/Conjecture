@@ -22,6 +22,11 @@ internal sealed class DecimalRangeStrategy(decimal min, decimal max) : Strategy<
             return min;
         }
 
+        return data.Experiment is { } experiment ? experiment.DrawNumber(data, NumberLine.Decimals, min, max, Draw) : Draw(data);
+    }
+
+    private decimal Draw(ConjectureData data)
+    {
         var hasBothSides = min < start && max > start;
         var goesDown = hasBothSides ? data.NextInteger(0UL, 1UL) == 1UL : max <= start;
         var end = goesDown ? min : max;

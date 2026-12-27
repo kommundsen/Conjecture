@@ -60,6 +60,39 @@ Your test runs once for each candidate, so the number of candidates decides how 
 
 Shrinking ends when no pass finds a smaller example, or after one minute. The message says so if the time ran out, because a smaller example may then exist. An example that takes longer than the deadline is skipped, so one that hangs doesn't hold up the rest.
 
+## Which other values fail
+
+The smallest example shows one value for each argument, but not whether that value matters. So after shrinking, Conjecture changes one argument at a time, runs the test again, and adds a remark:
+
+```text
+Minimal counterexample:
+name = ""     // every value tried fails
+count = 1001  // fails from 1001 up
+```
+
+Here the bug has nothing to do with the name, and the code goes wrong above 1000.
+
+| Remark | Meaning |
+|---|---|
+| `every value tried fails` | 50 random values all failed, so the argument probably doesn't matter |
+| `every value tried fails, except 5` | Often a test that needs two arguments to be different |
+| `fails from 13 to 19` | The limits, found by bisection. The values next to them pass |
+| `fails above 1000` | 1000 passes, and the value right after it fails. For numbers with fractions, dates and times |
+| `-1 and 1 pass` | Only this value fails, as far as Conjecture can tell |
+| `fails with 3 or more items` | The size of a list or string decides |
+| `fails like this from 13 to 19` | A value outside of the limits fails as well, but in another way |
+
+An argument without a remark has no simple pattern, such as a test that only fails for odd numbers. Limits are for integers, floating-point numbers, `decimal`, dates, times and durations, when the strategy's value reaches the test unchanged. A nullable number or a number changed by `Select` gets no limits.
+
+**A remark is a hint, not a proof.** It describes the values that Conjecture tried, with all other arguments as they are in the example. A single value that passes among millions is easily missed.
+
+This takes about 25 to 200 more runs of the failing test, and ends after 2 seconds. A test that passes doesn't run more often. Set `ExplainFailures = false` to turn it off, for example when each run is expensive:
+
+```csharp
+[PropertyTest(ExplainFailures = false)]
+public bool My_property(int value) => ...;
+```
+
 ## One bug at a time
 
 A smaller example may fail because of another bug. Conjecture only keeps an example that fails in the same way as the first one: with the same type of exception, thrown from the same place in your code. For an assertion, that is the line with the assertion.

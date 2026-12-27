@@ -22,6 +22,8 @@ internal sealed class SettingsOverrides
 
     internal double? TargetingProportion { get; set; }
 
+    internal bool? ExplainFailures { get; set; }
+
     internal bool? ExportReproduction { get; set; }
 
     internal string? ReproductionPath { get; set; }
@@ -38,6 +40,7 @@ internal sealed class SettingsOverrides
             MaxUnsatisfiedRatio = MaxUnsatisfiedRatio ?? baseline.MaxUnsatisfiedRatio,
             UseTargeting = UseTargeting ?? baseline.UseTargeting,
             TargetingProportion = TargetingProportion ?? baseline.TargetingProportion,
+            ExplainFailures = ExplainFailures ?? baseline.ExplainFailures,
             ExportReproduction = ExportReproduction ?? baseline.ExportReproduction,
             ReproductionPath = ReproductionPath ?? baseline.ReproductionPath,
         };

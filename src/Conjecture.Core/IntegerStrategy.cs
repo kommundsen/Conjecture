@@ -14,7 +14,10 @@ internal sealed class IntegerStrategy<T> : Strategy<T> where T : IBinaryInteger<
 {
     private static readonly UInt128 Mask = UInt128.MaxValue >> (128 - (T.Zero.GetByteCount() * 8));
 
+    private static readonly NumberLine<T> Line = NumberLine.Integers<T>();
+
     private readonly T min;
+    private readonly T max;
     private readonly UInt128 range;
 
     // How far the range reaches below and above zero. Both are zero when it doesn't have zero inside.
@@ -25,6 +28,7 @@ internal sealed class IntegerStrategy<T> : Strategy<T> where T : IBinaryInteger<
     internal IntegerStrategy(T min, T max)
     {
         this.min = min;
+        this.max = max;
         range = ToUnsigned(max - min);
         if (T.IsNegative(min) && T.IsPositive(max))
         {
@@ -44,6 +48,11 @@ internal sealed class IntegerStrategy<T> : Strategy<T> where T : IBinaryInteger<
             return min;
         }
 
+        return data.Experiment is { } experiment ? experiment.DrawNumber(data, Line, min, max, Draw) : Draw(data);
+    }
+
+    private T Draw(ConjectureData data)
+    {
         // The number is what shrinks. 0 is the simplest value: zero if it is inside the range, and the minimum otherwise.
         var number = DrawNumber(data, EdgeCases.Number(data.EdgeCaseRandom, range, edges));
         return below > 0 ? AroundZero(number) : min + T.CreateTruncating(number);
