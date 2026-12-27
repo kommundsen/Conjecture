@@ -3,3 +3,5 @@ Conjecture.ConjectureSettings.ExplainFailures.get -> bool
 Conjecture.ConjectureSettings.ExplainFailures.init -> void
 Conjecture.ConjectureSettingsAttribute.ExplainFailures.get -> bool
 Conjecture.ConjectureSettingsAttribute.ExplainFailures.init -> void
+static Conjecture.Property.ForAllParallel<TSystem, TCommand>(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<TSystem>!>! create, Conjecture.Strategy<TCommand>! commands, System.Func<TSystem, TCommand, System.Threading.CancellationToken, System.Threading.Tasks.Task<object?>!>! run, int maxSteps = 10, Conjecture.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Conjecture.Property.ForAllParallel<TSystem, TCommand>(System.Func<TSystem>! create, Conjecture.Strategy<TCommand>! commands, System.Func<TSystem, TCommand, object?>! run, int maxSteps = 10, Conjecture.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

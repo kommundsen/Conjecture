@@ -54,7 +54,7 @@ using Conjecture;
 [assembly: ConjectureSettings(MaxExamples = 500, SaveExamples = false)]
 ```
 
-A value on `[PropertyTest]` always wins, even when it equals the default. `Property.ForAll` doesn't use the assembly settings: pass a `ConjectureSettings` instead.
+A value on `[PropertyTest]` always wins, even when it equals the default. `Property.ForAll` and `Property.ForAllParallel` use the assembly settings too, unless you pass a `ConjectureSettings`.
 
 ## Programmatic settings
 

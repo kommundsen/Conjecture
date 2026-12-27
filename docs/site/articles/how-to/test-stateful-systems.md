@@ -179,6 +179,8 @@ public Task Cart_CountMatchesTheModel()
 
 `InitialState` runs once per example, so reset the system there. When a command or the invariant fails, the message lists the smallest sequence of commands that still fails.
 
+To find races between concurrent calls to the service, see [How to find race conditions](find-race-conditions.md).
+
 ## Read the failure output
 
 When an invariant violation is found and shrunk to a minimal sequence, the counterexample shows the exact execution:

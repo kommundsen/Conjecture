@@ -8,6 +8,7 @@ namespace Conjecture.Internal;
 
 internal static class CounterexampleFormatter
 {
+    internal const string ShrinkingStopped = "Shrinking was stopped because it took too long. A smaller example may exist.";
     private const int MaxRemarkColumn = 40;
 
     internal static string Format(IEnumerable<(string name, object value)> parameters, ulong? seed)
@@ -122,7 +123,7 @@ internal static class CounterexampleFormatter
     {
         if (result.ShrinkingStopped)
         {
-            sb.AppendLine().Append("Shrinking was stopped because it took too long. A smaller example may exist.");
+            sb.AppendLine().Append(ShrinkingStopped);
         }
 
         if (result.Failure is { } failure)

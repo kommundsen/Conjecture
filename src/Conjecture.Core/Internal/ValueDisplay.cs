@@ -203,7 +203,7 @@ internal static class ValueDisplay
     }
 
     [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "Without the interface, a set is only shown with other brackets.")]
-    private static bool IsSet(Type type)
+    internal static bool IsSet(Type type)
     {
         return type.GetInterfaces().Any(static i => i.IsGenericType
             && (i.GetGenericTypeDefinition() == typeof(ISet<>) || i.GetGenericTypeDefinition() == typeof(IReadOnlySet<>)));
