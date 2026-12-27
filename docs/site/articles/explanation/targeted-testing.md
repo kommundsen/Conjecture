@@ -14,7 +14,7 @@ Targeted testing in Conjecture runs in two phases within the same test run:
 
 **Generation phase** — the engine generates `(1 − TargetingProportion) × MaxExamples` random examples. For each example, it records the score you report alongside the byte buffer that produced it. The highest-scoring buffer per label is retained.
 
-**Hill-climbing phase** — for each label, the engine takes the best buffer from the generation phase and mutates it. It tries incrementing, decrementing, and binary-searching each integer-like byte in the buffer toward better scores. Random perturbations help escape local maxima.
+**Hill-climbing phase** — for each label, the engine takes the best buffer from the generation phase and mutates it. It moves one drawn number at a time, up or down, in steps that double as long as the score improves and then get smaller again. When no single number helps any more, it tries random changes, to escape local maxima.
 
 The two phases together use at most `MaxExamples` test cases. The default split is 50/50.
 

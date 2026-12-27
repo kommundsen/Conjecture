@@ -9,8 +9,28 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Conjecture.Internal;
 
-internal static class HillClimber
+/// <summary>
+/// Looks for an example with a higher score, by changing one drawn number at a time.
+/// </summary>
+internal sealed class HillClimber(
+    IReadOnlyList<IRNode> nodes,
+    double score,
+    string label,
+    Func<IReadOnlyList<IRNode>, Task<(Status, IReadOnlyDictionary<string, double>)>> evaluate,
+    IRandom? rng = null,
+    ILogger? logger = null)
 {
+    // About three digits.
+    private const double FloatPrecision = 1.0 / 1024;
+
+    private readonly ILogger log = logger ?? NullLogger.Instance;
+
+    /// <summary>The best example so far.</summary>
+    internal IReadOnlyList<IRNode> Nodes { get; private set; } = nodes;
+
+    /// <summary>The score of <see cref="Nodes"/>.</summary>
+    internal double Score { get; private set; } = score;
+
     internal static async Task<(IReadOnlyList<IRNode> Nodes, double Score)> Climb(
         IReadOnlyList<IRNode> nodes,
         double currentScore,
@@ -20,86 +40,125 @@ internal static class HillClimber
         IRandom? rng = null,
         ILogger? logger = null)
     {
-        var log = logger ?? NullLogger.Instance;
-        var bestNodes = nodes.ToList();
-        var bestScore = currentScore;
-        var remaining = budget;
-
-        while (remaining > 0)
+        HillClimber climber = new(nodes, currentScore, label, evaluate, rng, logger);
+        await using var attempts = climber.Climb().GetAsyncEnumerator();
+        for (var i = 0; i < budget && await attempts.MoveNextAsync(); i++)
         {
-            var greedyImproved = false;
+        }
 
-            for (var i = 0; i < bestNodes.Count && remaining > 0; i++)
+        return (climber.Nodes, climber.Score);
+    }
+
+    /// <summary>
+    /// Tries one candidate for each element, which says if the score improved. The caller stops when it has seen enough.
+    /// Ends by itself only when nothing is left to try.
+    /// </summary>
+    internal async IAsyncEnumerable<bool> Climb()
+    {
+        if (!Nodes.Any(static node => node.IsIntegerLike))
+        {
+            yield break;
+        }
+
+        while (true)
+        {
+            var before = Score;
+            for (var i = 0; i < Nodes.Count; i++)
             {
-                var node = bestNodes[i];
-                if (!node.IsIntegerLike)
+                if (!Nodes[i].IsIntegerLike)
                 {
                     continue;
                 }
 
-                foreach (var candidateValue in CandidateValues(node))
+                var start = Score;
+                await foreach (var improved in Move(i, up: true))
                 {
-                    if (remaining <= 0)
-                    {
-                        break;
-                    }
+                    yield return improved;
+                }
 
-                    remaining--;
-                    var candidate = Mutate(bestNodes, i, candidateValue);
-                    var (status, obs) = await evaluate(candidate);
-
-                    if (status == Status.Valid
-                        && obs.TryGetValue(label, out var score)
-                        && score > bestScore)
+                if (Score == start)
+                {
+                    await foreach (var improved in Move(i, up: false))
                     {
-                        bestNodes = candidate;
-                        bestScore = score;
-                        greedyImproved = true;
-                        Log.TargetingStepImproved(log, label, score);
-                        break;
+                        yield return improved;
                     }
                 }
             }
 
-            if (greedyImproved)
+            if (Score > before)
             {
                 continue;
             }
 
-            // Greedy stalled — try random perturbation if rng provided.
+            // No small change helps, so try random ones.
             if (rng is null)
             {
-                break;
+                yield break;
             }
 
-            var perturbImproved = false;
-            while (remaining > 0 && !perturbImproved)
+            while (Score <= before)
             {
-                remaining--;
-                var perturbed = Perturb(bestNodes, rng);
-                var (status, obs) = await evaluate(perturbed);
-
-                if (status == Status.Valid
-                    && obs.TryGetValue(label, out var score)
-                    && score > bestScore)
-                {
-                    bestNodes = perturbed;
-                    bestScore = score;
-                    perturbImproved = true;
-                    Log.TargetingStepImproved(log, label, score);
-                }
-            }
-
-            if (!perturbImproved)
-            {
-                break;
+                yield return await Improves(Perturb(Nodes, rng));
             }
         }
-
-        return (bestNodes, bestScore);
     }
 
-    private static List<IRNode> Perturb(List<IRNode> nodes, IRandom rng)
+    /// <summary>Moves one number in one direction. The steps double until one doesn't help, and then get smaller again.</summary>
+    private async IAsyncEnumerable<bool> Move(int index, bool up)
+    {
+        var (step, smallest) = FirstStep(Nodes[index]);
+        var grows = true;
+        while (step >= smallest && MoveBy(Nodes[index], step, up) is { } moved)
+        {
+            var improved = await Improves(Replace(Nodes, index, moved));
+            yield return improved;
+
+            grows &= improved;
+            step = grows ? step * 2 : step / 2;
+        }
+    }
+
+    private static (double Step, double Smallest) FirstStep(IRNode node)
+    {
+        if (!FloatNode.Is(node))
+        {
+            return (1, 1);
+        }
+
+        // Large enough to change a number of this size, also when the score loses some digits.
+        var step = Math.Max(1, Math.Abs(FloatNode.Read(node)) * FloatPrecision);
+        return (step, step * FloatPrecision);
+    }
+
+    /// <summary>Returns <see langword="null"/> when the number can't go further in this direction.</summary>
+    private static IRNode? MoveBy(IRNode node, double step, bool up)
+    {
+        if (FloatNode.Is(node))
+        {
+            var number = FloatNode.Read(node) + (up ? step : -step);
+            return double.IsFinite(number) ? FloatNode.Write(node, number) : null;
+        }
+
+        var room = up ? node.Max - node.Value : node.Value - node.Min;
+        var distance = step < room ? (ulong)step : room;
+        return distance == 0 ? null : node.WithValue(up ? node.Value + distance : node.Value - distance);
+    }
+
+    private async Task<bool> Improves(IReadOnlyList<IRNode> candidate)
+    {
+        var (status, observations) = await evaluate(candidate);
+        if (status != Status.Valid || !observations.TryGetValue(label, out var score) || score <= Score)
+        {
+            return false;
+        }
+
+        Nodes = candidate;
+        Score = score;
+        Log.TargetingStepImproved(log, label, score);
+        return true;
+    }
+
+    private static List<IRNode> Perturb(IReadOnlyList<IRNode> nodes, IRandom rng)
     {
         var integerLikeIndices = new List<int>();
         for (var i = 0; i < nodes.Count; i++)
@@ -134,35 +193,10 @@ internal static class HillClimber
         return range == ulong.MaxValue ? rng.NextUInt64() : min + rng.NextUInt64() % (range + 1);
     }
 
-    private static IEnumerable<ulong> CandidateValues(IRNode node)
-    {
-        if (node.Value < node.Max)
-        {
-            yield return node.Value + 1;
-        }
-
-        if (node.Value > node.Min)
-        {
-            yield return node.Value - 1;
-        }
-
-        if (node.Value < node.Max)
-        {
-            var mid = node.Value + (node.Max - node.Value) / 2;
-            yield return mid == node.Value ? node.Max : mid;
-        }
-
-        if (node.Value > node.Min)
-        {
-            var mid = node.Min + (node.Value - node.Min) / 2;
-            yield return mid == node.Value ? node.Min : mid;
-        }
-    }
-
-    private static List<IRNode> Mutate(List<IRNode> nodes, int index, ulong newValue)
+    private static List<IRNode> Replace(IReadOnlyList<IRNode> nodes, int index, IRNode node)
     {
         var result = nodes.ToList();
-        result[index] = nodes[index].WithValue(newValue);
+        result[index] = node;
         return result;
     }
 }

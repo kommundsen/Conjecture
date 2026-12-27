@@ -239,7 +239,7 @@ internal static class TestRunner
                 Log.Tested(logger, tally.Describe(unsatisfied));
             }
 
-            // Targeting phase: round-robin HillClimber across labels, one step per label per cycle.
+            // Targeting phase: the labels take turns, one example each.
             if (settings.UseTargeting && bestPerLabel.Count > 0)
             {
                 var targetingActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest.Targeting");
@@ -251,8 +251,6 @@ internal static class TestRunner
                     var labels = bestPerLabel.Keys.ToList();
                     var targetingLabels = string.Join(", ", labels);
                     Log.TargetingStarted(logger, targetingLabels);
-                    var currentNodes = bestPerLabel.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.Nodes);
-                    var currentScores = bestPerLabel.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.Score);
                     IReadOnlyList<IRNode>? failingNodes = null;
                     Exception? failure = null;
 
@@ -268,23 +266,19 @@ internal static class TestRunner
                         return (replay.Status, replay.Observations);
                     }
 
-                    var labelIdx = 0;
-                    while (budgetRemaining > 0 && failingNodes is null)
+                    var climbers = labels.ToDictionary(label => label, label =>
+                        new HillClimber(bestPerLabel[label].Nodes, bestPerLabel[label].Score, label, EvalForClimb, perturbRng, logger));
+                    Queue<IAsyncEnumerator<bool>> turns = new(climbers.Values.Select(static climber => climber.Climb().GetAsyncEnumerator()));
+                    while (budgetRemaining > 0 && failingNodes is null && turns.TryDequeue(out var turn))
                     {
-                        var label = labels[labelIdx++ % labels.Count];
-
-                        // budget: 2 so the greedy pass can try both value+1 and value-1 per step,
-                        // enabling both maximization and minimization (via negated scores) to make
-                        // progress with a single label visit.
-                        var stepBudget = Math.Min(2, budgetRemaining);
-                        (var newNodes, var newScore) = await HillClimber.Climb(
-                            currentNodes[label], currentScores[label], label, EvalForClimb, stepBudget, perturbRng, logger);
-
-                        currentNodes[label] = newNodes;
-                        currentScores[label] = newScore;
-                        budgetRemaining -= stepBudget;
+                        if (await turn.MoveNextAsync())
+                        {
+                            budgetRemaining--;
+                            turns.Enqueue(turn);
+                        }
                     }
 
+                    var currentScores = climbers.ToDictionary(static pair => pair.Key, static pair => pair.Value.Score);
                     var targetingBestScores = string.Join(", ", currentScores.Select(kvp => $"{kvp.Key}:{kvp.Value}"));
                     Log.TargetingCompleted(logger, targetingLabels, targetingBestScores);
                     foreach (var kvp in currentScores)

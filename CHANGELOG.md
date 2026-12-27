@@ -23,6 +23,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Fixed
 
 - With MSTest, the output of a test has Conjecture's messages. They got lost
+- `Property.Maximize` and `Property.Minimize` steer every number of a test. With two or more, usually only the first one moved, by 1 at a time
 
 ---
 
