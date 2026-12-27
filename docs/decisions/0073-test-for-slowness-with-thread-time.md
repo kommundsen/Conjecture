@@ -18,13 +18,17 @@ A prototype compared the lowest of five times on the clock for a size and for an
 - **Rather miss a slow method than fail a good one.** The lowest time of the large input counts, against the middle time of the small ones. Above the limit, it is measured up to 12 times, and one time below is enough to pass.
 - **Try larger inputs when the result is close to the limit.** Work that is done once for each item hides a slow part in small inputs. Between 0.3 below the limit and the limit, the size doubles until it is clear, or until one run takes 125 ms. (Added after 0.39.0, which found such a method in 1 of 12 tries. Now it is 12 of 12.)
 - **Only the last five rounds of the small inputs count,** and the rounds go on while they get faster, because .NET optimizes code while it runs.
+- **An input four times as large confirms a result when each item took less than 2 µs.** Items that are spread out in memory took about 15 times longer in a large input, because it doesn't fit in the cache of the processor. That stops at some size, and a slow method goes on. The power from the one to the other must be 0.3 above the limit. (Added after 0.39.1.)
+- **Two overloads for trees and other inputs.** `ForAllSizes(items, create, run)` makes the input from the arrays, so the search for slow ones works for it too: sorted numbers give a deep search tree. `ForAllSizes(create, run)` gets a size, for when the test knows which shape is slow. It takes no settings, because nothing in it is random. The time of `create` doesn't count, but above 20 ms the size stops growing. (Added after 0.39.1.)
+- **The method runs on a thread with a stack of 512 MB.** A method that calls itself for each level of a deep tree would overflow a normal one, and that ends the test run. (Added after 0.39.1.)
 - **Exponential time is found on the way up:** two steps in a row above a power of 5, measured twice.
 
 ## Consequences
 
 - While 8 or 15 other threads kept 4 cores busy, 0 of 61 tests of harmless methods failed (17 of them with the final settings), each with about 10 kinds of input. Every quadratic method was found. This was on Linux.
 - After the change for larger inputs, 0 of 189 tests of harmless methods failed: 44 on an idle machine, 129 while the full test suite ran, and 16 with 8 other busy threads.
-- A test takes 0.6 to 4 seconds, and usually 4 to 11 with those 8 threads. After 10 seconds, no more kinds of input are tried.
+- With trees and graphs, 0 of 376 tests of harmless methods failed, 104 of them with 8 other busy threads. Before the larger input confirmed a result, 3 of 192 did, all of them with one kind of tree. When the method was fast, the power up to that larger input was at most 1.7, and when it was slow, about 2.
+- A test takes 0.4 to 7 seconds, and up to 11 with those 8 threads. After 10 seconds, no more kinds of input are tried.
 - Linear and n log n can't be told apart.
 - Waiting and other threads don't count, so asynchronous code can't be tested. An async lambda is refused.
 - .NET can't stop a method that never ends. The steps are chosen so that a run should take at most about eight times as long as the one before.
@@ -33,5 +37,5 @@ A prototype compared the lowest of five times on the clock for a size and for an
 ## Alternatives Considered
 
 - **Count allocated bytes or comparisons.** Exact, but most quadratic code does neither.
-- **Let the test make an input of a given size,** as `size => MakeTree(size)`. It fits every type, but the test must already know which input is slow. An overload can add it later.
+- **Only let the test make an input of a given size,** as `size => MakeTree(size)`. It fits every type, but the test must already know which input is slow. So it is only one of the overloads.
 - **A number for the limit,** such as `maxPower: 1.5`. It becomes part of the compiled test, and nobody can guess a good one.

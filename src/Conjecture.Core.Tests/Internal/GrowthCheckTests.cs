@@ -92,14 +92,19 @@ public class GrowthCheckTests
     {
         Regex regex = new("^(a+)+$", RegexOptions.Compiled);
         var characters = Strategy.ElementOf(['a', 'b', '!']);
-        GrowthCheck<char> check = new(characters, text => sink += regex.IsMatch(new(text)) ? 1 : 0, Quadratic, seed: 1);
+        GrowthCheck<char> check = new(characters, MeterOf<char>(text => sink += regex.IsMatch(new(text)) ? 1 : 0, Quadratic), seed: 1);
 
         Assert.True(check.FindTooFast()?.IsExplosive);
     }
 
-    private static GrowthResult<int>? Find(Action<int[]> method, double limit)
+    private static GrowthResult<int[]>? Find(Action<int[]> method, double limit)
     {
-        return new GrowthCheck<int>(Strategy.Integers<int>(), method, limit, seed: 1).FindTooFast();
+        return new GrowthCheck<int>(Strategy.Integers<int>(), MeterOf(method, limit), seed: 1).FindTooFast();
+    }
+
+    private static GrowthMeter<T[]> MeterOf<T>(Action<T[]> method, double limit)
+    {
+        return new((size, items) => GrowthRun.Prepare<T[]>(size, () => [.. items], method, static () => null), limit);
     }
 
     private static void CountUnique(int[] items)

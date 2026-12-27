@@ -466,7 +466,7 @@ The assertion can also return a `bool`, a `Task` or a `Task<bool>`. Always `awai
 
 For races between threads, `Property.ForAllParallel` runs commands at the same time. See [How to find race conditions](../how-to/find-race-conditions.md).
 
-For code that gets slow with large inputs, `Property.ForAllSizes` measures how the time grows. See [How to test code for slowness](../how-to/test-for-slowness.md).
+For code that gets slow with large inputs, `Property.ForAllSizes` measures how the time grows. The inputs can be arrays, text, trees or anything else that the test can make. See [How to test code for slowness](../how-to/test-for-slowness.md).
 
 ## LINQ combinators
 

@@ -1,0 +1,234 @@
+// Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
+// See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
+
+namespace Conjecture.Internal;
+
+/// <summary>A kind of input that can have any size, such as sorted items.</summary>
+/// <param name="Description">What the message of a failure says. <see langword="null"/> when the test makes the input itself.</param>
+/// <param name="Create">Makes the input for a number of items.</param>
+internal sealed record InputShape<TInput>(string? Description, Func<int, TInput> Create);
+
+/// <summary>How the time grows for one kind of input.</summary>
+/// <param name="Shape">The kind of input.</param>
+/// <param name="Power">1 when twice the items take twice as long, 2 when they take four times as long.</param>
+/// <param name="IsExplosive">Whether a few more items already multiply the time.</param>
+/// <param name="Points">Sizes, and the time in nanoseconds of each.</param>
+internal sealed record GrowthResult<TInput>(InputShape<TInput> Shape, double Power, bool IsExplosive, IReadOnlyList<(int Size, double Nanoseconds)> Points)
+{
+    /// <summary>A few items of the largest input, in their order, when the description doesn't name them.</summary>
+    internal string? Sample { get; init; }
+}
+
+/// <summary>Measures how the time of a method grows with its input.</summary>
+/// <param name="prepare">Makes what one run needs, which doesn't count, and returns the run. Gets the number of items and the input.</param>
+/// <param name="limit">The highest power that is fine.</param>
+internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, double limit)
+{
+    internal const int SmallestSize = 12;
+    private const int MostItems = 65_536;
+
+    /// <summary>The large input is compared with this many small ones that have as many items together.</summary>
+    private const int MostParts = 64;
+    private const int FewestItemsInPart = 16;
+
+    private const int FewestRounds = 3;
+    private const int MostRounds = 12;
+
+    /// <summary>How many of the last rounds count for the small inputs. Earlier ones can be slower, because .NET optimizes code while it runs.</summary>
+    private const int RecentRounds = 5;
+
+    /// <summary>
+    /// How close to the limit a power must be to try larger inputs. Work that is done once for each item hides a slow part in
+    /// small ones.
+    /// </summary>
+    private const double Suspicious = 0.3;
+
+    /// <summary>Nobody writes a polynomial like this on purpose, so the time is exponential.</summary>
+    private const double ExplosivePower = 5;
+
+    /// <summary>Nanoseconds for one item. Reading it from slow memory takes less, unless it has many parts.</summary>
+    private const double SlowestMemory = 2_000;
+
+    private const int ConfirmingFactor = 4;
+    private const int ConfirmingRuns = 3;
+    private const int RunsBeforeConfirming = 5;
+
+    private const double LongEnough = 20_000_000;
+    private const double LongEnoughToStop = 125_000_000;
+    private const double LongestComparison = 1_500_000_000;
+    private const double Noticeable = 10_000;
+
+    internal GrowthResult<TInput>? MeasureTooFast(InputShape<TInput> shape, CancellationToken cancellationToken)
+    {
+        var result = Measure(shape, cancellationToken);
+        return result.IsExplosive ? result
+            : result.Power > limit ? Confirm(result, cancellationToken)
+            : null;
+    }
+
+    /// <summary>
+    /// A large input that is spread out in memory takes longer for each item, because it doesn't fit in the cache of the processor.
+    /// That stops at some size, while a slow method goes on. Returns <see langword="null"/> when a larger input shows that it stopped.
+    /// </summary>
+    private GrowthResult<TInput>? Confirm(GrowthResult<TInput> result, CancellationToken cancellationToken)
+    {
+        var (size, time) = result.Points[^1];
+        if (time / size > SlowestMemory)
+        {
+            return result;
+        }
+
+        // Measured again, because .NET may not have optimized the code yet the last time.
+        cancellationToken.ThrowIfCancellationRequested();
+        time = Math.Min(time, LowestTime(result.Shape.Create(size), size, RunsBeforeConfirming));
+        var larger = size * ConfirmingFactor;
+        var input = result.Shape.Create(larger);
+        var largerTime = double.MaxValue;
+        for (var i = 0; i < ConfirmingRuns; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            largerTime = Math.Min(largerTime, LowestTime(input, larger, 1));
+            if (Math.Log(largerTime / time) / Math.Log(ConfirmingFactor) < limit + Suspicious)
+            {
+                return null;
+            }
+        }
+
+        return result with { Points = [.. result.Points, (larger, largerTime)] };
+    }
+
+    /// <summary>The runtime compiles a method again after 30 calls, in the background, which would make later runs faster.</summary>
+    internal void WarmUp(int size, TInput input)
+    {
+        for (var round = 0; round < 3; round++)
+        {
+            for (var i = 0; i < 40; i++)
+            {
+                prepare(size, input)();
+            }
+
+            // The runtime waits until no new code has started for 100 ms.
+            Thread.Sleep(110);
+        }
+    }
+
+    private GrowthResult<TInput> Measure(InputShape<TInput> shape, CancellationToken cancellationToken)
+    {
+        List<(int Size, double Nanoseconds)> points = [];
+        var size = SmallestSize;
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var (time, preparation) = LowestTimes([(size, shape.Create(size))], 3);
+            points.Add((size, time));
+            if (points.Count > 2 && points[^1].Nanoseconds > Noticeable && IsExplosiveAt(points, points.Count - 1) && IsExplosiveAt(points, points.Count - 2))
+            {
+                // Measured again, because one slow moment must not fail a test.
+                var again = points.TakeLast(3).Select(p => (p.Size, LowestTime(shape.Create(p.Size), p.Size, 5))).ToList();
+                if (IsExplosiveAt(again, 1) && IsExplosiveAt(again, 2))
+                {
+                    return new(shape, double.PositiveInfinity, true, again);
+                }
+            }
+
+            // An input that takes long to make stops at a smaller size, because each run needs a new one.
+            if (time > LongEnough || preparation > LongEnough || size == MostItems)
+            {
+                break;
+            }
+
+            size = Math.Min(MostItems, size + NextStep(points));
+        }
+
+        var result = PowerAt(shape, size, cancellationToken);
+        while (result.Power > limit - Suspicious && result.Power <= limit && size < MostItems
+            && result.Time < LongEnoughToStop && result.Preparation < LongEnough)
+        {
+            size = Math.Min(MostItems, size * 2);
+            result = PowerAt(shape, size, cancellationToken);
+            points.Add((size, result.Time));
+        }
+
+        return new(shape, result.Power, false, points);
+    }
+
+    /// <summary>Goes up in steps that make a run take at most about eight times as long, because a run can't be stopped.</summary>
+    private static int NextStep(List<(int Size, double Nanoseconds)> points)
+    {
+        var last = points[^1];
+        if (last.Size < 40 || points.Count < 2)
+        {
+            return 2;
+        }
+
+        var rate = Math.Log(last.Nanoseconds / points[^2].Nanoseconds) / (last.Size - points[^2].Size);
+        return rate <= 0 ? last.Size : (int)Math.Clamp(Math.Log(8) / rate, 1, last.Size);
+    }
+
+    private static bool IsExplosiveAt(IReadOnlyList<(int Size, double Nanoseconds)> points, int index)
+    {
+        var small = points[index - 1];
+        var large = points[index];
+        return Math.Log(large.Nanoseconds / small.Nanoseconds) / Math.Log((double)large.Size / small.Size) > ExplosivePower;
+    }
+
+    /// <summary>
+    /// Compares a large input with small ones that have as many items together. Both take about equally long when the time is
+    /// linear, so a busy machine slows both down. The lowest time of the large one counts, and the middle one of the small ones:
+    /// that can hide a slow method now and then, but it doesn't fail a good one.
+    /// </summary>
+    private (double Power, double Time, double Preparation) PowerAt(InputShape<TInput> shape, int size, CancellationToken cancellationToken)
+    {
+        var parts = Math.Clamp(size / FewestItemsInPart, 2, MostParts);
+        (int, TInput)[] large = [(size, shape.Create(size))];
+        (int, TInput)[] small = [.. Enumerable.Range(0, parts).Select(_ => (size / parts, shape.Create(size / parts)))];
+        List<double> smallTimes = [];
+        var total = 0.0;
+        var largeTime = double.MaxValue;
+        var largePreparation = double.MaxValue;
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var (time, preparation) = TimesOf(large);
+            smallTimes.Add(TimesOf(small).Run);
+            total += time + smallTimes[^1];
+            largeTime = Math.Min(largeTime, time);
+            largePreparation = Math.Min(largePreparation, preparation);
+            double[] recent = [.. smallTimes.TakeLast(RecentRounds).Order()];
+            var middle = recent[recent.Length / 2];
+            var power = 1 + (Math.Log(largeTime / middle) / Math.Log(parts));
+
+            // A slow method can still look fast while the small inputs get faster.
+            var isSettled = smallTimes[^1] > middle * 0.9;
+            var isEnough = (power <= limit && isSettled) || (total > LongestComparison && smallTimes.Count >= RecentRounds);
+            if (smallTimes.Count == MostRounds || (smallTimes.Count >= FewestRounds && isEnough))
+            {
+                return (power, largeTime, largePreparation);
+            }
+        }
+    }
+
+    internal double LowestTime(TInput input, int size, int runs)
+    {
+        return LowestTimes([(size, input)], runs).Run;
+    }
+
+    private (double Run, double Preparation) LowestTimes((int Size, TInput Input)[] inputs, int runs)
+    {
+        List<(double Run, double Preparation)> times = [.. Enumerable.Range(0, runs).Select(_ => TimesOf(inputs))];
+        return (times.Min(t => t.Run), times.Min(t => t.Preparation));
+    }
+
+    private (double Run, double Preparation) TimesOf((int Size, TInput Input)[] inputs)
+    {
+        var started = ThreadClock.Nanoseconds;
+        Action[] runs = [.. inputs.Select(input => prepare(input.Size, input.Input))];
+        var prepared = ThreadClock.Nanoseconds;
+        foreach (var run in runs)
+        {
+            run();
+        }
+
+        return (Math.Max(1, ThreadClock.Nanoseconds - prepared), prepared - started);
+    }
+}

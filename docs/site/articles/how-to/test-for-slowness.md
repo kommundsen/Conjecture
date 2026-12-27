@@ -1,6 +1,6 @@
 # How to test code for slowness
 
-`Property.ForAllSizes` runs a method with larger and larger arrays, and fails when the time grows too fast. It finds a loop inside a loop, which is quick with the ten items of a normal test and slow with a hundred thousand.
+`Property.ForAllSizes` runs a method with larger and larger inputs, and fails when the time grows too fast. It finds a loop inside a loop, which is quick with the ten items of a normal test and slow with a hundred thousand.
 
 ## Write the test
 
@@ -44,7 +44,7 @@ public class NumbersTests
 - **`Growth.Linear`** is the default: twice as many items may take about twice as long. Sorting passes too.
 - **`Growth.Quadratic`** allows four times as long.
 
-A test takes about a second, and up to four for slow methods. Conjecture tries random, sorted, reversed and equal items. It also searches for small inputs that are slow, and repeats a part of them.
+A test usually takes 1 to 7 seconds, and more on a busy machine. After 10 seconds, it tries no more kinds of input. Conjecture tries random, sorted, reversed and equal items. It also searches for small inputs that are slow, and repeats a part of them.
 
 ## Read the failure
 
@@ -73,10 +73,82 @@ await Property.ForAllSizes(Strategy.Chars(), characters => Parser.Parse(new stri
 
 When the code under test has a regular expression, Conjecture tries the characters in its pattern more often. To test only a regular expression, [`Strategy.ReDoSStrings`](audit-regex-for-redos.md) is more thorough.
 
+## Test a method that takes a tree
+
+Some code is only slow for some shapes of a tree. This search tree doesn't keep itself balanced, and `ToText` copies the text of a node again for each node above it. That is fast, until the tree is deep:
+
+```csharp
+public class SearchTree(int value)
+{
+    private SearchTree? left;
+    private SearchTree? right;
+
+    public static SearchTree From(int[] numbers)
+    {
+        var root = new SearchTree(numbers[0]);
+        foreach (var number in numbers)
+        {
+            root.Add(number);
+        }
+
+        return root;
+    }
+
+    public void Add(int number)
+    {
+        if (number < value)
+        {
+            if (left is null) left = new(number); else left.Add(number);
+        }
+        else if (number > value)
+        {
+            if (right is null) right = new(number); else right.Add(number);
+        }
+    }
+
+    public string ToText() => $"({left?.ToText()} {value} {right?.ToText()})";
+}
+```
+
+Give a strategy for one item, a function that makes the tree from an array of items, and the method. Only the time of the method counts:
+
+```csharp
+await Property.ForAllSizes(
+    Strategy.Integers<int>(),
+    numbers => SearchTree.From(numbers),
+    tree => tree.ToText());
+```
+
+Conjecture finds that sorted numbers make it slow, because they give a deep tree:
+
+```text
+The time grows too fast: about quadratic, but Growth.Linear is allowed.
+     28 items   0.004 ms
+    118 items   0.039 ms
+    856 items   0.823 ms
+  5,005 items  35.331 ms
+Twice as many items take about 3.2 times as long.
+Input: sorted items, such as -2147483648, -1553158459, -424124987, -14, 7, 383318867, 1579605322, 2147483647
+Reproduce with: new ConjectureSettings { Seed = 0x2A }
+```
+
+This works for every input that can be made from items. For a graph, an item can be a pair of numbers that says which two nodes to connect.
+
+### Make the input yourself
+
+When you know which shape can be slow, or when there are no items to make it from, give a function that makes the input for a size:
+
+```csharp
+await Property.ForAllSizes(size => MakeDeepTree(size), tree => tree.ToText());
+```
+
+- **The size is the number of parts,** such as the nodes of a tree. Don't use it as the depth of a full tree: each level would double the work, and the test would call that exponential.
+- **Only this kind of input is tested.** For another one, such as a balanced tree, write another test.
+
 ## Know the limits
 
 - **A pass doesn't prove that no input is slow.** A rare one can be missed.
-- **Only arrays and text.** Trees and other objects can't be made larger.
+- **Making the input should be fast too.** Its time doesn't count, but when it takes long, the sizes stay small, and a slow method can be missed.
 - **Only work on the test's own thread counts.** Waiting, `async` code, databases and `Parallel` can't be tested.
 - **Read a LINQ query to its end.** `numbers => numbers.Where(IsValid)` does no work. Add `.ToList()`.
 - **Code that is always slow passes.** The test only looks at how the time grows.
