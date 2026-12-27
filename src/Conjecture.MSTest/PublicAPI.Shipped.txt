@@ -12,9 +12,9 @@ Conjecture.PropertyTestAttribute.UseTargeting.set -> void
 Conjecture.PropertyTestAttribute.TargetingProportion.get -> double
 Conjecture.PropertyTestAttribute.TargetingProportion.set -> void
 override Conjecture.PropertyTestAttribute.ExecuteAsync(Microsoft.VisualStudio.TestTools.UnitTesting.ITestMethod! testMethod) -> System.Threading.Tasks.Task<Microsoft.VisualStudio.TestTools.UnitTesting.TestResult![]!>!
-Conjecture.PropertyTestAttribute.UseDatabase.get -> bool
-Conjecture.PropertyTestAttribute.UseDatabase.set -> void
 Conjecture.PropertyTestAttribute.ExportReproduction.get -> bool
 Conjecture.PropertyTestAttribute.ExportReproduction.set -> void
 Conjecture.PropertyTestAttribute.ReproductionPath.get -> string!
 Conjecture.PropertyTestAttribute.ReproductionPath.set -> void
+Conjecture.PropertyTestAttribute.SaveExamples.get -> bool
+Conjecture.PropertyTestAttribute.SaveExamples.set -> void

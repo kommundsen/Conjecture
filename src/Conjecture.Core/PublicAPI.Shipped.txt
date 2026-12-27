@@ -23,16 +23,12 @@ Conjecture.ConjectureSettings.Deadline.get -> System.TimeSpan?
 Conjecture.ConjectureSettings.Deadline.init -> void
 Conjecture.ConjectureSettings.MaxUnsatisfiedRatio.get -> int
 Conjecture.ConjectureSettings.MaxUnsatisfiedRatio.init -> void
-Conjecture.ConjectureSettings.DatabasePath.get -> string!
-Conjecture.ConjectureSettings.DatabasePath.init -> void
 Conjecture.ConjectureSettingsAttribute
 Conjecture.ConjectureSettingsAttribute.ConjectureSettingsAttribute() -> void
 Conjecture.ConjectureSettingsAttribute.MaxExamples.get -> int
 Conjecture.ConjectureSettingsAttribute.MaxExamples.init -> void
 Conjecture.ConjectureSettingsAttribute.MaxUnsatisfiedRatio.get -> int
 Conjecture.ConjectureSettingsAttribute.MaxUnsatisfiedRatio.init -> void
-Conjecture.ConjectureSettingsAttribute.DatabasePath.get -> string!
-Conjecture.ConjectureSettingsAttribute.DatabasePath.init -> void
 Conjecture.ConjectureSettingsAttribute.UseTargeting.get -> bool
 Conjecture.ConjectureSettingsAttribute.UseTargeting.init -> void
 Conjecture.ConjectureSettingsAttribute.TargetingProportion.get -> double
@@ -59,7 +55,6 @@ Conjecture.ExecutedStep<TState>.State.init -> void
 Conjecture.ExecutedStep<TState>.CommandLabel.get -> string!
 Conjecture.ExecutedStep<TState>.CommandLabel.init -> void
 Conjecture.StateMachineRun<TState>
-Conjecture.StateMachineRun<TState>.StateMachineRun(System.Collections.Generic.IReadOnlyList<Conjecture.ExecutedStep<TState>>! steps, TState initialState, int? failureStepIndex) -> void
 Conjecture.StateMachineRun<TState>.Steps.get -> System.Collections.Generic.IReadOnlyList<Conjecture.ExecutedStep<TState>>!
 Conjecture.StateMachineRun<TState>.FailureStepIndex.get -> int?
 Conjecture.StateMachineRun<TState>.FinalState.get -> TState
@@ -85,7 +80,6 @@ Conjecture.FromMethodAttribute.MethodName.get -> string!
 Conjecture.IGenerationContext
 Conjecture.IGenerationContext.Assume(bool condition) -> void
 Conjecture.IGenerationContext.Generate<T>(Conjecture.Strategy<T>! strategy) -> T
-Conjecture.IGenerationContext.Target(double observation, string! label = "default") -> void
 Conjecture.IPAddressKind.Both = Conjecture.IPAddressKind.IPv4 | Conjecture.IPAddressKind.IPv6 -> Conjecture.IPAddressKind
 static Conjecture.Strategy.Compose<T>(System.Func<Conjecture.IGenerationContext!, T>! body) -> Conjecture.Strategy<T>!
 Conjecture.Strategy
@@ -185,10 +179,6 @@ Conjecture.StrategyRegexAttribute.Pattern.get -> string!
 Conjecture.StrategyMaxDepthAttribute
 Conjecture.StrategyMaxDepthAttribute.StrategyMaxDepthAttribute(int maxDepth) -> void
 Conjecture.StrategyMaxDepthAttribute.MaxDepth.get -> int
-Conjecture.ConjectureSettings.UseDatabase.get -> bool
-Conjecture.ConjectureSettings.UseDatabase.init -> void
-Conjecture.ConjectureSettingsAttribute.UseDatabase.get -> bool
-Conjecture.ConjectureSettingsAttribute.UseDatabase.init -> void
 Conjecture.ConjectureSettings.ExportReproduction.get -> bool
 Conjecture.ConjectureSettings.ExportReproduction.init -> void
 Conjecture.ConjectureSettings.ReproductionPath.get -> string!
@@ -218,7 +208,6 @@ Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Str
 Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Strategy<T>!).ShrinkTrace(ulong seed, System.Func<T, bool>! failingProperty) -> Conjecture.Interactive.ShrinkTraceResult<T>!
 Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Strategy<T>!).Histogram(System.Func<T, double>! selector, int sampleSize = 1000, int bucketCount = 20, ulong? seed = null) -> string!
 Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Strategy<T>!).Histogram(int sampleSize = 1000, int bucketCount = 20, ulong? seed = null) -> string!
-Conjecture.Interactive.ShrinkTraceResult<T>.ShrinkTraceResult(System.Collections.Generic.IReadOnlyList<Conjecture.Interactive.ShrinkStep<T>>! steps, string! text) -> void
 Conjecture.Interactive.ShrinkTraceResult<T>.Text.get -> string!
 Conjecture.Interactive.TextHistogram
 static Conjecture.Interactive.TextHistogram.Render(System.Collections.Generic.IReadOnlyList<double>! values, int bucketCount = 20) -> string!
@@ -336,3 +325,13 @@ Conjecture.StrategyReferenceExtensions
 Conjecture.StrategyReferenceExtensions.extension<T>(Conjecture.Strategy<T!>!)
 Conjecture.StrategyReferenceExtensions.extension<T>(Conjecture.Strategy<T!>!).OrNull() -> Conjecture.Strategy<T?>!
 static Conjecture.Strategy.StateMachineRuns<TState, TCommand>(Conjecture.IStateMachine<TState, TCommand>! machine, int maxSteps = 50) -> Conjecture.Strategy<Conjecture.StateMachineRun<TState>!>!
+Conjecture.ConjectureSettings.ExamplesPath.get -> string?
+Conjecture.ConjectureSettings.ExamplesPath.init -> void
+Conjecture.ConjectureSettingsAttribute.ExamplesPath.get -> string?
+Conjecture.ConjectureSettingsAttribute.ExamplesPath.init -> void
+Conjecture.IGenerationContext.Maximize(double observation, string! label = "default") -> void
+Conjecture.IGenerationContext.Minimize(double observation, string! label = "default") -> void
+Conjecture.ConjectureSettings.SaveExamples.get -> bool
+Conjecture.ConjectureSettings.SaveExamples.init -> void
+Conjecture.ConjectureSettingsAttribute.SaveExamples.get -> bool
+Conjecture.ConjectureSettingsAttribute.SaveExamples.init -> void

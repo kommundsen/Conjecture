@@ -1,5 +1,1 @@
 #nullable enable
-*REMOVED*Conjecture.PropertyTestAttribute.UseDatabase.get -> bool
-*REMOVED*Conjecture.PropertyTestAttribute.UseDatabase.set -> void
-Conjecture.PropertyTestAttribute.SaveExamples.get -> bool
-Conjecture.PropertyTestAttribute.SaveExamples.set -> void
