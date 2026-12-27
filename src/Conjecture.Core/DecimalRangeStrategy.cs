@@ -13,6 +13,8 @@ internal sealed class DecimalRangeStrategy(decimal min, decimal max) : Strategy<
 {
     private const int MaxScale = 28;
 
+    private readonly record struct Constant(bool GoesDown, int Scale, ulong Count);
+
     private readonly decimal start = Math.Clamp(0m, min, max);
 
     internal override decimal Generate(ConjectureData data)
@@ -27,8 +29,9 @@ internal sealed class DecimalRangeStrategy(decimal min, decimal max) : Strategy<
 
     private decimal Draw(ConjectureData data)
     {
+        var hasConstant = data.TryChooseConstant(this, static (strategy, constants) => strategy.FindConstants(constants), out var constant);
         var hasBothSides = min < start && max > start;
-        var goesDown = hasBothSides ? data.NextInteger(0UL, 1UL) == 1UL : max <= start;
+        var goesDown = hasBothSides ? data.NextInteger(0UL, 1UL, hasConstant ? constant.GoesDown ? 1UL : 0UL : null) == 1UL : max <= start;
         var end = goesDown ? min : max;
         var maxScale = MaxScaleTo(end);
         if (maxScale is null)
@@ -38,13 +41,27 @@ internal sealed class DecimalRangeStrategy(decimal min, decimal max) : Strategy<
             return Math.Clamp((start * (1 - part)) + (end * part), min, max);
         }
 
-        var scale = (int)data.NextInteger(0UL, (ulong)maxScale.Value);
+        var scale = (int)data.NextInteger(0UL, (ulong)maxScale.Value, hasConstant ? (ulong)constant.Scale : null);
         var step = new decimal(1, 0, 0, goesDown, (byte)scale);
 
         // One step too many reaches a limit that is between two steps.
         var steps = (ulong)Math.Ceiling(decimal.Abs(end - start) * PowerOfTen(scale));
-        var count = data.NextInteger(0UL, steps, (ulong?)EdgeCases.Number(data.EdgeCaseRandom, steps, [0, 1, steps - 1, steps]));
+        var chosen = hasConstant ? constant.Count : (ulong?)EdgeCases.Number(data.EdgeCaseRandom, steps, [0, 1, steps - 1, steps]);
+        var count = data.NextInteger(0UL, steps, chosen);
         return count == steps ? end : start + (count * step);
+    }
+
+    private IEnumerable<Constant<Constant>> FindConstants(CodeConstants constants)
+    {
+        foreach ((var value, var depth) in constants.DecimalsAndIntegers)
+        {
+            var goesDown = value < start;
+            var scale = Math.Max(value.Scale, start.Scale);
+            if (value >= min && value <= max && MaxScaleTo(goesDown ? min : max) >= scale)
+            {
+                yield return new(new(goesDown, scale, (ulong)(decimal.Abs(value - start) * PowerOfTen(scale))), CodeConstants.IdOf(value), depth);
+            }
+        }
     }
 
     private int? MaxScaleTo(decimal end)

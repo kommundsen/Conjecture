@@ -23,11 +23,26 @@ internal abstract class TickRangeStrategy<T>(long minTicks, long maxTicks) : Str
     private T Draw(ConjectureData data)
     {
         var rangeMinus1 = unchecked((ulong)(maxTicks - minTicks));
-        var edge = data.EdgeCaseRandom is { } random ? ChooseEdgeCase(random, minTicks, maxTicks) : null;
+        var edge = data.TryChooseConstant(this, static (strategy, constants) => strategy.FindConstants(constants), out var constant) ? constant
+            : data.EdgeCaseRandom is { } random ? ChooseEdgeCase(random, minTicks, maxTicks)
+            : null;
         var chosen = edge >= minTicks && edge <= maxTicks ? unchecked((ulong)(edge.Value - minTicks)) : (ulong?)null;
         var raw = data.NextInteger(0UL, rangeMinus1, chosen);
         return FromTicks(minTicks + (long)raw);
     }
+
+    /// <summary>The values in the code and the ones next to them.</summary>
+    private IEnumerable<Constant<long>> FindConstants(CodeConstants constants)
+    {
+        return
+            from constant in GetConstants(constants)
+            from near in new[] { constant.Key - 1, constant.Key, constant.Key + 1 }
+            where near >= minTicks && near <= maxTicks
+            select new Constant<long>(near, (ulong)near, constant.Value);
+    }
+
+    /// <summary>The constants of this type, in the same unit as the limits.</summary>
+    protected abstract IEnumerable<KeyValuePair<long, int>> GetConstants(CodeConstants constants);
 
     protected abstract T FromTicks(long ticks);
 

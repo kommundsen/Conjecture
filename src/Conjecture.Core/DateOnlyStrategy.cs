@@ -26,4 +26,9 @@ internal sealed class DateOnlyStrategy(DateOnly min, DateOnly max) : TickRangeSt
     {
         return TimeEdgeCases.Day(random, min * TimeSpan.TicksPerDay, max * TimeSpan.TicksPerDay) / TimeSpan.TicksPerDay;
     }
+
+    protected override IEnumerable<KeyValuePair<long, int>> GetConstants(CodeConstants constants)
+    {
+        return constants.Moments.Select(c => KeyValuePair.Create(c.Key / TimeSpan.TicksPerDay, c.Value));
+    }
 }

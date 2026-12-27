@@ -54,8 +54,35 @@ internal sealed class IntegerStrategy<T> : Strategy<T> where T : IBinaryInteger<
     private T Draw(ConjectureData data)
     {
         // The number is what shrinks. 0 is the simplest value: zero if it is inside the range, and the minimum otherwise.
-        var number = DrawNumber(data, EdgeCases.Number(data.EdgeCaseRandom, range, edges));
+        var chosen = range >= EdgeCases.SmallRange && data.TryChooseConstant(this, static (strategy, constants) => strategy.FindConstants(constants), out var constant)
+            ? constant
+            : EdgeCases.Number(data.EdgeCaseRandom, range, edges);
+        var number = DrawNumber(data, chosen);
         return below > 0 ? AroundZero(number) : min + T.CreateTruncating(number);
+    }
+
+    /// <summary>The numbers in the code and the ones next to them, since many bugs are off by one.</summary>
+    private IEnumerable<Constant<UInt128>> FindConstants(CodeConstants constants)
+    {
+        foreach ((var constant, var depth) in constants.Integers)
+        {
+            // A large unsigned number is negative in compiled code.
+            Int128 number = constant < 0 && !T.IsNegative(T.Zero - T.One) ? (Int128)(ToUnsigned(T.CreateTruncating(constant)) & ulong.MaxValue) : constant;
+            for (var near = number - 1; near <= number + 1; near++)
+            {
+                if (near >= Int128.CreateSaturating(min) && near <= Int128.CreateSaturating(max))
+                {
+                    yield return new(NumberOf(T.CreateChecked(near)), (ulong)(near & ulong.MaxValue), depth);
+                }
+            }
+        }
+    }
+
+    private UInt128 NumberOf(T value)
+    {
+        return below == 0 ? ToUnsigned(value - min)
+            : T.IsNegative(value) ? NumberOf(ToUnsigned(T.Zero - value), negative: true)
+            : NumberOf(ToUnsigned(value), negative: false);
     }
 
     private UInt128 DrawNumber(ConjectureData data, UInt128? chosen)

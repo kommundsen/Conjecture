@@ -68,6 +68,13 @@ public sealed class PropertyTestAttribute([CallerFilePath] string sourceFile = "
         set => Overrides.ExplainFailures = value;
     }
 
+    /// <summary>Whether to try the constants in the code that a test calls, such as 4096 for <c>if (size == 4096)</c>. Defaults to <see langword="true"/>.</summary>
+    public bool UseCodeConstants
+    {
+        get => Overrides.UseCodeConstants ?? true;
+        set => Overrides.UseCodeConstants = value;
+    }
+
     /// <summary>Whether to export a reproduction file on test failure. Defaults to <see langword="false"/>.</summary>
     public bool ExportReproduction
     {

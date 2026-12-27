@@ -26,7 +26,7 @@ internal static class FailureOrigin
         "AwesomeAssertions",
     ];
 
-    private static readonly string[] ConjectureAssemblies =
+    internal static readonly string[] ConjectureAssemblies =
     [
         "Conjecture.Core",
         "Conjecture.Xunit.V3",

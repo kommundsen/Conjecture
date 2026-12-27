@@ -18,6 +18,37 @@ About half of the values come from chance alone. The others are values that ofte
 
 They stay within the limits you give, and shrink like any other value. A range of 16 or fewer steps has no edge cases, because chance covers it.
 
+## Constants from your code
+
+Chance almost never finds the one number that this code gets wrong:
+
+```csharp
+public static int PagesFor(int bytes) => bytes == 4096 ? 0 : (bytes + 4095) / 4096;
+```
+
+So before a test runs, Conjecture reads the compiled code that it calls, and tries the constants there as inputs. About one in eight values is one of them:
+
+| Strategy | Constants |
+|---|---|
+| Integers | Numbers, also those in a `switch`, and their neighbors |
+| `Doubles`, `Floats`, `Halves`, `Decimals` | Numbers |
+| `Strings` | Texts that fit the length and the allowed characters |
+| `Chars`, `Runes` | Characters |
+| `DateTimes`, `DateTimeOffsets`, `DateOnlyValues`, `TimeOnlyValues`, `TimeSpans` | Values made from constants, such as `new DateTime(2024, 2, 29)` or `TimeSpan.FromMinutes(45)`, and their neighbors |
+
+Half of them come from the methods that the test calls first, a quarter from the methods that those call, and so on.
+
+- **Only the projects of your solution count,** not NuGet packages or .NET. Calls through an interface lead to every implementation in the projects that the test uses.
+- **Constants in the test itself don't count,** and neither do texts for exceptions and interpolated strings.
+- **Not found:** values from configuration files, calls through reflection, characters outside of the Basic Multilingual Plane in a text, and `DateTimeOffset` constants. Two constants that are needed at the same time are still rarely found.
+
+A seed can give other examples after a constant in your code changes, or after a call to other code is added. [Saved examples](../explanation/example-database.md) don't depend on it. To turn it off:
+
+```csharp
+[PropertyTest(UseCodeConstants = false)]
+public bool My_property(int value) => ...;
+```
+
 ## Numeric strategies
 
 ### `Strategy.Integers<T>()`

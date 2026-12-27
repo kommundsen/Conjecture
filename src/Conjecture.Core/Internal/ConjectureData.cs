@@ -5,6 +5,7 @@
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
 using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Conjecture.Internal;
 
@@ -21,6 +22,7 @@ internal sealed class ConjectureData
     private bool frozen;
     private int repeatCursor;
     private int repeatEnd;
+    private readonly CodeConstants? constants;
 
     internal Status Status { get; private set; } = Status.Valid;
     internal IReadOnlyList<IRNode> IRNodes => nodes;
@@ -40,8 +42,9 @@ internal sealed class ConjectureData
     /// <summary>The change to try, when a failing example runs again to explain it.</summary>
     internal Experiment? Experiment { get; }
 
-    private ConjectureData(IRandom rng)
+    private ConjectureData(IRandom rng, CodeConstants? constants = null)
     {
+        this.constants = constants;
         choosesEdgeCases = rng is not BufferRandom;
         this.rng = rng;
         this.nodes = [];
@@ -54,15 +57,16 @@ internal sealed class ConjectureData
         this.nodes = new(nodes.Count);
     }
 
-    private ConjectureData(IReadOnlyList<IRNode> nodes, Experiment experiment, IRandom rng)
+    private ConjectureData(IReadOnlyList<IRNode> nodes, Experiment experiment, IRandom rng, CodeConstants? constants)
         : this(nodes)
     {
+        this.constants = constants;
         Experiment = experiment;
         this.rng = rng;
         choosesEdgeCases = true;
     }
 
-    internal static ConjectureData ForGeneration(IRandom rng) => new(rng);
+    internal static ConjectureData ForGeneration(IRandom rng, CodeConstants? constants = null) => new(rng, constants);
     internal static ConjectureData ForRecord(IReadOnlyList<IRNode> nodes) => new(nodes);
 
     /// <summary>
@@ -72,9 +76,26 @@ internal sealed class ConjectureData
     internal static ConjectureData ForShrinking(IReadOnlyList<IRNode> nodes) => new(nodes, isShrinking: true);
 
     /// <summary>A replay in which <paramref name="experiment"/> draws some arguments again, with <paramref name="rng"/>.</summary>
-    internal static ConjectureData ForExperiment(IReadOnlyList<IRNode> nodes, Experiment experiment, IRandom rng) => new(nodes, experiment, rng);
+    internal static ConjectureData ForExperiment(IReadOnlyList<IRNode> nodes, Experiment experiment, IRandom rng, CodeConstants? constants = null)
+    {
+        return new(nodes, experiment, rng, constants);
+    }
 
     internal static ConjectureData FromBuffer(byte[] buffer) => new(new BufferRandom(buffer));
+
+    /// <summary>
+    /// Chooses a constant from the code under test for some of the values. A strategy asks for one before it asks for an edge case.
+    /// </summary>
+    /// <param name="strategy">The strategy that asks.</param>
+    /// <param name="find">Finds the constants that the strategy can make.</param>
+    /// <param name="chosen">The constant, if there is one.</param>
+    internal bool TryChooseConstant<TStrategy, T>(
+        TStrategy strategy, Func<TStrategy, CodeConstants, IEnumerable<Constant<T>>> find, [MaybeNullWhen(false)] out T chosen)
+        where TStrategy : class
+    {
+        chosen = default;
+        return constants is not null && EdgeCaseRandom is { } random && constants.TryChoose(random, strategy, find, out chosen);
+    }
 
     /// <summary>
     /// Makes the next draws repeat the values that were drawn from <paramref name="start"/> up to <paramref name="end"/>.

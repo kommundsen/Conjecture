@@ -21,4 +21,9 @@ internal sealed class DateTimeStrategy(DateTime min, DateTime max) : TickRangeSt
     {
         return TimeEdgeCases.Moment(random, min, max);
     }
+
+    protected override IEnumerable<KeyValuePair<long, int>> GetConstants(CodeConstants constants)
+    {
+        return constants.Moments;
+    }
 }

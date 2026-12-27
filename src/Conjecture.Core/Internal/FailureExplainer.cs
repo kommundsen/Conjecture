@@ -39,14 +39,16 @@ internal sealed class FailureExplainer
     private readonly IReadOnlyList<IRNode> nodes;
     private readonly Func<ConjectureData, TimeSpan, ValueTask<Effect>> run;
     private readonly TimeSpan timeLimit;
+    private readonly CodeConstants? constants;
     private readonly long started = Stopwatch.GetTimestamp();
     private readonly SplittableRandom random;
     private readonly Dictionary<int, string> remarks = [];
     private readonly HashSet<int> free = [];
     private IReadOnlyList<DrawnArgument> arguments = [];
 
-    private FailureExplainer(IReadOnlyList<IRNode> nodes, Func<ConjectureData, TimeSpan, ValueTask<Effect>> run, TimeSpan timeLimit)
+    private FailureExplainer(IReadOnlyList<IRNode> nodes, Func<ConjectureData, TimeSpan, ValueTask<Effect>> run, TimeSpan timeLimit, CodeConstants? constants)
     {
+        this.constants = constants;
         this.nodes = nodes;
         this.run = run;
         this.timeLimit = timeLimit;
@@ -70,10 +72,11 @@ internal sealed class FailureExplainer
     /// <param name="nodes">The smallest failing example.</param>
     /// <param name="run">Runs the test for at most the given time.</param>
     /// <param name="timeLimit">When to stop. An argument that isn't finished by then gets no remark.</param>
+    /// <param name="constants">The constants in the code under test, which can be the exceptions.</param>
     internal static async Task<Explanation> ExplainAsync(
-        IReadOnlyList<IRNode> nodes, Func<ConjectureData, TimeSpan, ValueTask<Effect>> run, TimeSpan timeLimit)
+        IReadOnlyList<IRNode> nodes, Func<ConjectureData, TimeSpan, ValueTask<Effect>> run, TimeSpan timeLimit, CodeConstants? constants = null)
     {
-        FailureExplainer explainer = new(nodes, run, timeLimit);
+        FailureExplainer explainer = new(nodes, run, timeLimit, constants);
         string? summary = null;
         try
         {
@@ -392,7 +395,7 @@ internal sealed class FailureExplainer
         }
 
         Experiment experiment = new(arguments, redrawn, position);
-        var effect = await run(ConjectureData.ForExperiment(candidate ?? nodes, experiment, random.Split()), timeLeft);
+        var effect = await run(ConjectureData.ForExperiment(candidate ?? nodes, experiment, random.Split(), constants), timeLeft);
         return (effect, experiment.Arguments);
     }
 }

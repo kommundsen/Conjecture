@@ -22,4 +22,9 @@ internal sealed class DateTimeOffsetStrategy : TickRangeStrategy<DateTimeOffset>
     {
         return TimeEdgeCases.Moment(random, min, max);
     }
+
+    protected override IEnumerable<KeyValuePair<long, int>> GetConstants(CodeConstants constants)
+    {
+        return constants.Moments;
+    }
 }

@@ -61,7 +61,7 @@ public static class Property
         {
             assertion(value);
             return Task.CompletedTask;
-        }, settings ?? DefaultsFor(assertion), cancellationToken);
+        }, SettingsFor(assertion, settings), cancellationToken);
     }
 
     /// <summary>Checks that <paramref name="assertion"/> returns <see langword="true"/> for generated values.</summary>
@@ -85,7 +85,7 @@ public static class Property
         {
             TestCaseHelper.ThrowIfFalse(assertion(value));
             return Task.CompletedTask;
-        }, settings ?? DefaultsFor(assertion), cancellationToken);
+        }, SettingsFor(assertion, settings), cancellationToken);
     }
 
     /// <summary>Checks that <paramref name="assertion"/> completes for generated values.</summary>
@@ -113,7 +113,7 @@ public static class Property
             {
                 TestCaseHelper.ThrowIfFalse(await result);
             }
-        }, settings ?? DefaultsFor(assertion), cancellationToken);
+        }, SettingsFor(assertion, settings), cancellationToken);
     }
 
     /// <summary>Checks that <paramref name="assertion"/> returns <see langword="true"/> for generated values.</summary>
@@ -133,7 +133,7 @@ public static class Property
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(assertion);
-        return Run(strategy, async value => TestCaseHelper.ThrowIfFalse(await assertion(value)), settings ?? DefaultsFor(assertion), cancellationToken);
+        return Run(strategy, async value => TestCaseHelper.ThrowIfFalse(await assertion(value)), SettingsFor(assertion, settings), cancellationToken);
     }
 
     /// <summary>
@@ -159,7 +159,7 @@ public static class Property
         ArgumentOutOfRangeException.ThrowIfNegative(maxSteps);
 
         AsyncStateMachineRunner<TState, TCommand> runner = new(machine, maxSteps, cancellationToken);
-        var result = await RunExamples(runner.Run, settings ?? SettingsResolver.Resolve(machine.GetType().Assembly), cancellationToken);
+        var result = await RunExamples(runner.Run, (settings ?? SettingsResolver.Resolve(machine.GetType().Assembly)) with { Test = machine.GetType() }, cancellationToken);
         if (!result.Passed)
         {
             throw new PropertyFailedException(runner.FormatFailure(result), result.Failure);
@@ -204,7 +204,7 @@ public static class Property
     {
         ArgumentNullException.ThrowIfNull(create);
         ArgumentNullException.ThrowIfNull(run);
-        return RunParallel(create, commands, run, maxSteps, settings ?? DefaultsFor(run), cancellationToken);
+        return RunParallel(create, commands, run, maxSteps, SettingsFor(run, settings), cancellationToken);
     }
 
     /// <summary>
@@ -244,7 +244,7 @@ public static class Property
             commands,
             (system, command) => run(system, command, cancellationToken),
             maxSteps,
-            settings ?? DefaultsFor(run),
+            SettingsFor(run, settings),
             cancellationToken);
     }
 
@@ -279,9 +279,9 @@ public static class Property
         }
     }
 
-    private static ConjectureSettings DefaultsFor(Delegate assertion)
+    private static ConjectureSettings SettingsFor(Delegate assertion, ConjectureSettings? settings)
     {
-        return SettingsResolver.Resolve(assertion.Method.Module.Assembly);
+        return (settings ?? SettingsResolver.Resolve(assertion.Method.Module.Assembly)) with { Test = assertion.Method };
     }
 
     private static async Task Run<T>(
