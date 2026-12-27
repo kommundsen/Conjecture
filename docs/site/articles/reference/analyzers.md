@@ -253,6 +253,16 @@ These fire when `[GenerateStrategy]` is applied to an abstract class (hierarchy 
 > [!NOTE]
 > The generator only detects subtypes in the same compilation. Subtypes defined in external assemblies are silently excluded — CON205 does not fire for them. See [Understanding sealed hierarchy strategies](../explanation/sealed-hierarchy-strategies.md#the-same-compilation-constraint) for details.
 
+## xUnit1051 on `Property` methods
+
+xUnit v3 warns with xUnit1051 when a call in a test doesn't pass a cancellation token. Conjecture turns that off for calls to the methods of `Property`, where the token is optional. Pass one to a property that runs for long, so that it stops when the test run is cancelled:
+
+```csharp
+await Property.ForAll(strategy, assertion, cancellationToken: TestContext.Current.CancellationToken);
+```
+
+Calls inside the property still get the warning.
+
 ## Suppressing diagnostics
 
 Per-location:

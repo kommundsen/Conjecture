@@ -22,30 +22,44 @@ internal sealed class StateMachineStrategy<TState, TCommand>(IStateMachine<TStat
 
     internal override StateMachineRun<TState> Generate(ConjectureData data)
     {
-        var state = machine.InitialState();
+        var initialState = machine.InitialState();
+        var state = initialState;
         var length = (int)data.NextInteger(0, (ulong)maxSteps);
-        List<TCommand> generated = new(length);
+        var formatter = FormatterRegistry.Get<TCommand>();
+        List<ExecutedStep<TState>> steps = new(length);
+        var starts = data.StartCollection(length);
+        string? unfinished = null;
 
-        for (var i = 0; i < length; i++)
+        try
         {
-            Strategy<TCommand>[] commands = [.. machine.Commands(state)];
-            if (commands.Length == 0)
+            for (var i = 0; i < length; i++)
             {
-                break;
+                Strategy<TCommand>[] commands = [.. machine.Commands(state)];
+                if (commands.Length == 0)
+                {
+                    break;
+                }
+
+                data.InsertCommandStart();
+                var command = new OneOfStrategy<TCommand>(commands).Generate(data);
+                data.EndElement(starts, i);
+                unfinished = formatter?.Format(command) ?? ValueDisplay.Format(command);
+                state = machine.RunCommand(state, command);
+                steps.Add(new(state, unfinished));
+                unfinished = null;
+                machine.Invariant(state);
             }
-
-            data.InsertCommandStart();
-            var command = new OneOfStrategy<TCommand>(commands).Generate(data);
-            generated.Add(command);
-            state = machine.RunCommand(state, command);
         }
-
-        (var run, var invariantException) = StateMachineRunner.Execute(machine, generated);
-        if (!run.Passed)
+        catch (Exception ex) when (ex is not UnsatisfiedAssumptionException && data.Status != Status.Overrun)
         {
-            var message = StateMachineRunner.FormatSteps(run.Steps, run.FailureStepIndex);
-            throw new Exception(message, invariantException);
+            FailedValue.Add(ex, () => StateMachineFormatter<TState>.FormatFailure(steps, unfinished));
+            throw;
         }
-        return run;
+        finally
+        {
+            data.EndCollection(starts, steps.Count + (unfinished is null ? 0 : 1));
+        }
+
+        return new(steps, initialState, failureStepIndex: null);
     }
 }

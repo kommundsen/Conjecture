@@ -1,107 +1,51 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture;
-
 namespace Conjecture.Core.Tests.StateMachine;
 
 public class StateMachineFormatterTests
 {
-    private static StateMachineRun<int> MakeRun(int? failAt, params string[] labels)
+    private static List<ExecutedStep<int>> Steps(params string[] labels)
     {
-        var steps = labels
-            .Select((label, i) => new ExecutedStep<int>(i + 1, label))
-            .ToList();
-        return new StateMachineRun<int>(steps, 0, failAt);
+        return [.. labels.Select(static (label, i) => new ExecutedStep<int>(i + 1, label))];
+    }
+
+    private static string Lines(params string[] lines)
+    {
+        return string.Join(Environment.NewLine, lines);
     }
 
     [Fact]
-    public void Format_PassingRun_ReturnsNeutralPlaceholder()
+    public void Format_PassedRun_ListsTheStepsWithTheirStates()
     {
-        StateMachineFormatter<int> formatter = new();
-        var run = MakeRun(null);
+        StateMachineRun<int> run = new(Steps("Push(1)", "Push(2)"), 0, failureStepIndex: null);
 
-        var result = formatter.Format(run);
-
-        Assert.False(string.IsNullOrEmpty(result));
-        // Passing runs don't have a failure annotation.
-        Assert.DoesNotContain("fails here", result);
+        Assert.Equal(
+            Lines("2 steps", "  [0] Push(1) → state=1", "  [1] Push(2) → state=2"),
+            new StateMachineFormatter<int>().Format(run));
     }
 
     [Fact]
-    public void Format_FailingRun_StartsWithInitialStateDeclaration()
+    public void Format_NoSteps_SaysSo()
     {
-        StateMachineFormatter<int> formatter = new();
-        var run = MakeRun(0, "Push(1)");
+        StateMachineRun<int> run = new([], 0, failureStepIndex: null);
 
-        var result = formatter.Format(run);
-
-        Assert.Contains("state = InitialState();", result);
+        Assert.Equal("no steps", new StateMachineFormatter<int>().Format(run));
     }
 
     [Fact]
-    public void Format_FailingRun_ContainsRunCommandForEachStep()
+    public void FormatFailure_InvariantFailed_MarksTheLastStep()
     {
-        StateMachineFormatter<int> formatter = new();
-        var run = MakeRun(1, "Push(1)", "Push(2)");
-
-        var result = formatter.Format(run);
-
-        Assert.Contains("RunCommand(state, Push(1));", result);
-        Assert.Contains("RunCommand(state, Push(2));", result);
+        Assert.Equal(
+            Lines("2 steps", "  [0] Push(1) → state=1", " ✗[1] Push(2) → state=2"),
+            StateMachineFormatter<int>.FormatFailure(Steps("Push(1)", "Push(2)"), unfinished: null));
     }
 
     [Fact]
-    public void Format_FailingRun_InvariantAnnotationAtFailureStep()
+    public void FormatFailure_CommandFailed_MarksItWithoutAState()
     {
-        StateMachineFormatter<int> formatter = new();
-        var run = MakeRun(1, "Push(1)", "Push(2)");
-
-        var result = formatter.Format(run);
-
-        // After the failing step (index 1), there should be an invariant annotation.
-        Assert.Contains("Invariant(state); // ← fails here", result);
-    }
-
-    [Fact]
-    public void Format_FailingRun_InvariantAnnotationAfterFailingStep()
-    {
-        StateMachineFormatter<int> formatter = new();
-        // Fails at step index 0 (first step), so invariant annotation is after Push(1)
-        var run = MakeRun(0, "Push(1)", "Push(2)");
-
-        var result = formatter.Format(run);
-
-        var lines = result.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        // Find the line with fails here
-        var failLine = Array.FindIndex(lines, l => l.Contains("fails here"));
-        var pushLine = Array.FindIndex(lines, l => l.Contains("RunCommand(state, Push(1))"));
-        // Invariant annotation comes after the failing step's RunCommand
-        Assert.True(failLine > pushLine, "Invariant annotation must appear after the failing RunCommand.");
-        // Step 2 (Push(2)) must NOT appear — commands after failure are not in the run
-        Assert.DoesNotContain("Push(2)", result);
-    }
-
-    [Fact]
-    public void Format_EmptyPassingRun_ReturnsPlaceholder()
-    {
-        StateMachineFormatter<int> formatter = new();
-        var run = MakeRun(null);
-
-        var result = formatter.Format(run);
-
-        Assert.False(string.IsNullOrEmpty(result));
-    }
-
-    [Fact]
-    public void Formatter_IsRegisteredWithFormatterRegistry_AfterConstruction()
-    {
-        // Creating the formatter and registering it should make FormatterRegistry.Get<> return it.
-        StateMachineFormatter<int> formatter = new();
-        FormatterRegistry.Register(formatter);
-
-        var registered = FormatterRegistry.Get<StateMachineRun<int>>();
-
-        Assert.NotNull(registered);
+        Assert.Equal(
+            Lines("2 steps", "  [0] Push(1) → state=1", " ✗[1] Pop"),
+            StateMachineFormatter<int>.FormatFailure(Steps("Push(1)"), unfinished: "Pop"));
     }
 }

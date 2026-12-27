@@ -43,7 +43,7 @@ public sealed class StateMachineReportingTests
     }
 
     [Test]
-    public void StatefulProperty_FormatterOutput_ContainsStepSequenceAndFailsHereAnnotation()
+    public void StatefulProperty_FormatterOutput_ListsTheStepsAndMarksTheOneThatFailed()
     {
         _ = new StateMachineStrategy<int, string>(new AlwaysFailReportingMachine(), maxSteps: 50);
 
@@ -52,8 +52,7 @@ public sealed class StateMachineReportingTests
         var formatter = FormatterRegistry.Get<StateMachineRun<int>>();
         Assert.That(formatter, Is.Not.Null);
         var formatted = formatter!.Format(run);
-        Assert.That(formatted, Does.Contain("state = InitialState();"));
-        Assert.That(formatted, Does.Contain("// \u2190 fails here"));
+        Assert.That(formatted, Does.Contain("✗[0] cmd → state=1"));
     }
 
     [Test]

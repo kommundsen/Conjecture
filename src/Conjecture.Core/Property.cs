@@ -329,9 +329,8 @@ public static class Property
 
     private static string FormatFailure<T>(TestRunResult result, Strategy<T> strategy)
     {
-        var value = strategy.Generate(ConjectureData.ForRecord(result.Counterexample!));
         StringBuilder message = new(CounterexampleFormatter.Format(
-            [(strategy.Label ?? "value", (object)value!)],
+            FailedValue.Replay(result.Counterexample!, [(strategy.Label ?? "value", data => strategy.Generate(data))]),
             result.Seed,
             result.ExampleCount,
             result.ShrinkCount,

@@ -183,26 +183,29 @@ To find races between concurrent calls to the service, see [How to find race con
 
 ## Read the failure output
 
-When an invariant violation is found and shrunk to a minimal sequence, the counterexample shows the exact execution:
+The message lists the smallest sequence of commands that still fails, with the state after each one:
 
 ```text
-Falsified after 12 examples (7 shrinks, seed: 1234567890).
-Counterexample:
-  run =
-    state = InitialState();
-    RunCommand(state, Push(0));
-    RunCommand(state, Pop);
-    Invariant(state); // ← fails here
+Falsifying example found after 12 examples (shrunk 7 times)
+...
+Minimal counterexample:
+run = 2 steps
+  [0] Push(0) → state=StackState { Items = [0], ModelCount = 1 }
+ ✗[1] Pop → state=StackState { Items = [], ModelCount = 1 }
+Reproduce with: [PropertyTest(Seed = 0x499602D2)]
+System.InvalidOperationException: ModelCount 1 != Items.Count 0
 ```
 
-Each line is one step. The `// ← fails here` marker identifies the command whose post-state violated the invariant.
+`✗` marks the command after which the invariant failed, or the command that threw. A failure in the test body itself has no `✗`, because all commands succeeded.
+
+States are easier to read when the type overrides `ToString`.
 
 ## Reproduce a specific sequence
 
 Every failure is tied to a seed, shown in the failure message. Pin it to replay deterministically:
 
 ```csharp
-[PropertyTest(Seed = 1234567890UL)]
+[PropertyTest(Seed = 0x499602D2)]
 public void Stack_InvariantHoldsForAllCommandSequences(
     [From<StackMachineProvider>] StateMachineRun<StackState> run)
 {
