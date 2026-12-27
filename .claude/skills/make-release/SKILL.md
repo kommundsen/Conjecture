@@ -107,7 +107,7 @@ After the user commits:
 
 ### 9. Output the tag commands
 
-Once the PR is merged, print the commands to tag and trigger the release workflow:
+Once the PR is merged, wait until all checks on `main` pass. `slowness (macos-latest)` runs only there, not on pull requests. If GitHub cancelled it because no Mac was free, run it again. Then print the commands to tag and trigger the release workflow:
 
 ```bash
 git checkout main
