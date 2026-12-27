@@ -137,6 +137,25 @@ public sealed class PropertyTestLifecycleTests
             Property.Label("never", false, atLeast: 0.1);
         }
 
+        [PropertyTest(Seed = 1)]
+        [Sample(1)]
+        public void SampleFails(int x)
+        {
+            throw new InvalidOperationException("outer", new InvalidOperationException("cause"));
+        }
+
+        [PropertyTest(MaxExamples = 5, Seed = 1)]
+        [Trait("speed", "fast")]
+        public void HasTrait(int x)
+        {
+        }
+
+        [PropertyTest(Seed = 1, SaveExamples = false, Timeout = 50)]
+        public async Task TakesTooLong(int x)
+        {
+            await Task.Delay(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+        }
+
         [PropertyTest(MaxExamples = 5, Seed = 1)]
         public void HasTestContext(int x)
         {
@@ -165,8 +184,50 @@ public sealed class PropertyTestLifecycleTests
 
         var failed = Assert.Single(messages.OfType<ITestFailed>());
         Assert.Contains("Falsifying example", failed.Messages[0]);
-        Assert.Contains("always", failed.Messages[1]);
         Assert.StartsWith("dispose", Events[^1]);
+    }
+
+    [Fact]
+    public async Task FailingProperty_ShowsTheFailureOnceWithoutInternalStackFrames()
+    {
+        var messages = await Run<Lifecycle>(nameof(Lifecycle.Fails));
+
+        var failed = Assert.Single(messages.OfType<ITestFailed>());
+        Assert.Contains("always", Assert.Single(failed.Messages));
+        var frames = Assert.Single(failed.StackTraces)!.Split(Environment.NewLine);
+        Assert.All(frames, static frame => Assert.DoesNotContain("Conjecture.Internal.", frame));
+        Assert.Contains($"{nameof(Lifecycle)}.{nameof(Lifecycle.Fails)}(", frames[^1]);
+    }
+
+    [Fact]
+    public async Task FailingSample_ShowsTheInnerExceptionOfTheFailure()
+    {
+        var messages = await Run<Context>(nameof(Context.SampleFails));
+
+        var failed = Assert.Single(messages.OfType<ITestFailed>());
+        Assert.Contains("System.InvalidOperationException: outer", failed.Messages[0]);
+        Assert.Equal(["cause"], failed.Messages[1..]);
+    }
+
+    [Fact]
+    public async Task Property_IsReportedLikeAFact()
+    {
+        var messages = await Run<Context>(nameof(Context.HasTrait));
+
+        var starting = Assert.Single(messages.OfType<ITestCaseStarting>());
+        Assert.Equal(nameof(Context.HasTrait), starting.TestMethodName);
+        Assert.EndsWith("PropertyTestLifecycleTests.cs", starting.SourceFilePath);
+        Assert.Equal(["fast"], starting.Traits["speed"]);
+        Assert.Single(messages.OfType<ITestCaseFinished>());
+        Assert.EndsWith($"{nameof(Context)}.{nameof(Context.HasTrait)}", Assert.Single(messages.OfType<ITestStarting>()).TestDisplayName);
+    }
+
+    [Fact]
+    public async Task Timeout_StopsTheProperty()
+    {
+        var messages = await Run<Context>(nameof(Context.TakesTooLong));
+
+        Assert.Equal(FailureCause.Timeout, Assert.Single(messages.OfType<ITestFailed>()).Cause);
     }
 
     [Fact]

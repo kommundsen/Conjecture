@@ -21,12 +21,30 @@ internal static class TestCaseRunner
         var methodInfo = fixture.GetMethod(methodName)!;
         XunitTestMethod method = new(testClass, methodInfo, []);
         var cases = await new PropertyTestCaseDiscoverer()
-            .Discover(null!, method, methodInfo.GetCustomAttribute<PropertyTestAttribute>()!);
+            .Discover(new DefaultOptions(), method, methodInfo.GetCustomAttribute<PropertyTestAttribute>()!);
         using CancellationTokenSource cancellation = new();
         await using var scheduler = ExecutionScheduler.CreateUnlimited();
         await using FixtureMappingManager fixtures = new("Test Method");
 
         return await ((PropertyTestCase)cases.Single()).Run(
             ExplicitOption.Off, bus, [], ExceptionAggregator.Create(), cancellation, ParallelMode.Collections, scheduler, fixtures);
+    }
+
+    private sealed class DefaultOptions : ITestFrameworkDiscoveryOptions
+    {
+        public TValue? GetValue<TValue>(string name)
+        {
+            return default;
+        }
+
+        public void SetValue<TValue>(string name, TValue value)
+        {
+            throw new NotSupportedException();
+        }
+
+        public string ToJson()
+        {
+            throw new NotSupportedException();
+        }
     }
 }

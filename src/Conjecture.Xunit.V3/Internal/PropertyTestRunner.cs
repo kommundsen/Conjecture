@@ -95,7 +95,7 @@ internal sealed class PropertyTestRunner : XunitTestRunnerBase<XunitTestRunnerCo
             }
             catch (Exception ex) when (context.GetSkipReason(ex) is null)
             {
-                throw new Exception(TestCaseHelper.BuildSampleFailureMessage(sa, methodParams, ex), ex);
+                throw new PropertyFailedException(TestCaseHelper.BuildSampleFailureMessage(sa, methodParams, ex), ex);
             }
         }
 
@@ -122,8 +122,7 @@ internal sealed class PropertyTestRunner : XunitTestRunnerBase<XunitTestRunnerCo
         {
             ReproFileBuilder.Export(result, settings, context.Test.TestMethod.TestClass.Class, methodInfo, TestFramework.Xunit);
 
-            // xUnit shows the stack trace of the inner exception.
-            throw new Exception(TestCaseHelper.BuildFailureMessage(result, methodParams, withStackTrace: false), result.Failure);
+            throw new PropertyFailedException(TestCaseHelper.BuildFailureMessage(result, methodParams, withStackTrace: false), result.Failure!);
         }
     }
 }

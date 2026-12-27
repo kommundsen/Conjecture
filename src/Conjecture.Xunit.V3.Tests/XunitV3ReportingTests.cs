@@ -64,9 +64,9 @@ public sealed class XunitV3ReportingTests : IDisposable
         Assert.Contains("Falsifying example", message);
     }
 
-    // 2. Failure message with shrinks shows both "Falsifying example" and "Minimal counterexample"
+    // 2. Failure message with shrinks shows both "Falsifying example" and "Before shrinking"
     [Fact]
-    public async Task BuildFailureMessage_WhenShrunk_ContainsMinimalCounterexampleSection()
+    public async Task BuildFailureMessage_WhenShrunk_ContainsTheFirstExampleToo()
     {
         // Seed 42: Strategy.Integers<int>() draws large ints; x > 5 ensures the initial failure
         // is some large value that shrinks to 6 — extremely unlikely to already be minimal.
@@ -83,7 +83,7 @@ public sealed class XunitV3ReportingTests : IDisposable
         Assert.True(result.ShrinkCount > 0, "Expected shrinking to occur; initial failing value should not be minimal.");
         var message = TestCaseHelper.BuildFailureMessage(result, parameters);
         Assert.Contains("Falsifying example", message);
-        Assert.Contains("Minimal counterexample", message);
+        Assert.Contains("Before shrinking", message);
     }
 
     // 3. Database stores counterexample buffer when a run fails
