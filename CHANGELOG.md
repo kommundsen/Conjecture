@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Added
 
 - Tests try the constants in the code that they call, such as 4096 for `if (size == 4096)`, or `"REFUND"`. Conjecture reads them from the compiled projects of your solution. `UseCodeConstants = false` turns it off
+- More examples in the [playground](https://kommundsen.github.io/Conjecture/playground/), for state machines, custom strategies, regular expressions, targeting and `Property.ForAllParallel`. It also supports `[Sample]` and `[Fact]`
 
 ### Changed
 

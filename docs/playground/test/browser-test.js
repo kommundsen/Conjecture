@@ -58,19 +58,41 @@ async function run(page, code) {
 
 const tests = {
     async 'finds the bugs in the examples and shrinks them'() {
+        const smallest = {
+            'Run-length encoding loses data': /text = "(.)[^\1]\1"/,
+            'Numbers and their edge cases': /✓ Addition_is_commutative[^]*low = 1\b.*\nhigh = 2147483647\b[^]*numbers = \[1000\]/,
+            'Your own types': /order = Order \{ Customer = ""/,
+            'Splitting a bill': /totalCents = 1\b.*\npeople = 2\b/,
+            'Dates and months': /day = 202\d-\d\d-(29|30|31)/,
+            'JSON that loses data': /name = "".*\nx = (0\b.*\ny = -?1\b|-?1\b.*\ny = 0\b)/,
+            'Text that matches a pattern': /(first|second) = "\d\d\.\d"/,
+            'Values from your own strategy': /first = Meeting \{ Start = 1, End = 2 \}\nsecond = Meeting \{ Start = 0, End = 3 \}/,
+            'Nested values': /Left = Number \{ Value = 0 \}, Right = /,
+            'A sequence of commands': /(Enqueue \{ Item = 0 \}[^]*){3}Count is 0 instead of 3/,
+            'Steering the search': /frequency = (3699[89]|3700[0-2])\b/,
+        };
         const page = await open('/');
-        assert.match(await run(page), /✗ Decoding_undoes_encoding[^]*Minimal counterexample:/);
-        await page.selectOption('#example', { index: 1 });
-        const numbers = await run(page);
-        assert.match(numbers, /✓ Addition_is_commutative/);
-        assert.match(numbers, /Minimal counterexample:\nlow = 1\b.*\nhigh = 2147483647\b/);
-        assert.match(numbers, /Minimal counterexample:\nnumbers = \[1000\]/);
+        const titles = await page.locator('#example option').allTextContents();
+        assert.deepEqual(titles, Object.keys(smallest));
+        for (const title of titles) {
+            await page.selectOption('#example', title);
+            const result = await run(page);
+            assert.match(result, /^✗/m, title);
+            assert.match(result, smallest[title], title);
+        }
+    },
+    async 'steps through the shrinking'() {
+        const page = await open('/');
+        await run(page, 'public class T { [PropertyTest] public bool Small(List<int> numbers) => numbers.Sum(n => (long)n) < 1000; }');
 
         // The last step is the smallest example, not one of the values tried to explain the failure.
-        await page.locator('.shrink input').last().press('End');
-        assert.equal(await page.locator('.step').last().innerText(), 'numbers = [1000]');
-        await page.selectOption('#example', { index: 2 });
-        assert.match(await run(page), /✗ Total_is_never_negative[^]*order = Order \{ Customer = ""/);
+        await page.locator('.shrink input').press('End');
+        assert.equal(await page.innerText('.step'), 'numbers = [1000]');
+    },
+    async 'tries the values in [Sample] first'() {
+        const page = await open('/');
+        const code = 'public class T { [PropertyTest] [Sample(42)] public bool Other(int n) => n != 42; }';
+        assert.match(await run(page, code), /Explicit example failed:\n\s*n = 42/);
     },
     async 'shows compiler errors'() {
         const page = await open('/');
@@ -90,6 +112,8 @@ const tests = {
         assert.match(await run(page), /✗ No_update_is_lost/);
         const code = await page.inputValue('#code');
         assert.match(await run(page, code.replace('count++;', 'Interlocked.Increment(ref count);')), /✓ No_update_is_lost/);
+        await page.selectOption('#example', 'Random commands on two threads');
+        assert.match(await run(page), /✗ Stock_is_thread_safe[^]*Two threads ran these commands/);
     },
 };
 

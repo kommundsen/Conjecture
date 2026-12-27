@@ -23,7 +23,7 @@ npm test
 ## How it works
 
 - `PlaygroundCompiler` compiles the code with Roslyn and Conjecture's source generators. It reads the metadata of the assemblies that .NET has already loaded, so there are no reference assemblies to download.
-- `PropertyRunner` runs the methods with `[PropertyTest]` through the same internals as the packages for test frameworks. The attribute here is a small copy with only `MaxExamples`, `Seed` and `ExplainFailures`.
+- `PropertyRunner` runs the methods with `[PropertyTest]` through the same internals as the packages for test frameworks. The attribute here is a small copy with only `MaxExamples`, `Seed` and `ExplainFailures`. It also runs methods with `[Fact]`, once each, for `Property.ForAll` and `Property.ForAllParallel`.
 - `worker.js` runs .NET in a web worker. A slow property doesn't freeze the page, and "Stop" ends the worker and starts another.
 - `PlaygroundLibrary` in the project file lists the assemblies that code in the editor can use. Each one adds to the download.
 
@@ -34,7 +34,7 @@ Chromium on a Linux container, with a local server that compresses with gzip and
 | | |
 |---|---|
 | Download, compressed with gzip | 7.1 MB in 63 files |
-| Download, not compressed | 19.6 MB |
+| Download, not compressed (GitHub Pages does compress it) | 19.6 MB |
 | The same without the C# compiler, trimmed to one fixed property | 1.3 MB |
 | Until the first run, local server | 1.5 s |
 | Until the first run, 20 Mbit/s | 4 s |
@@ -49,4 +49,3 @@ Threads are experimental in .NET 10, with open bugs such as [dotnet/runtime#1299
 ## Not checked yet
 
 - Firefox, Safari and phones.
-- Whether GitHub Pages compresses `.wasm` files, which decides between 7 and 20 MB.
