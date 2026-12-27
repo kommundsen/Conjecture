@@ -2,6 +2,7 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
@@ -18,6 +19,7 @@ internal sealed class MatchingStrategy(
     private readonly bool ignoreCase = (regexOptions & RegexOptions.IgnoreCase) != 0;
     private readonly bool singleline = (regexOptions & RegexOptions.Singleline) != 0;
     private readonly bool hasLookaround = ContainsLookaround(root);
+    private readonly ConcurrentDictionary<CharClass, IReadOnlyList<CharRange>> allowedCharacters = new();
 
     private static bool ContainsLookaround(RegexNode node)
     {
@@ -322,15 +324,7 @@ internal sealed class MatchingStrategy(
         StringBuilder sb,
         List<CharRange> forbidden)
     {
-        var allowed = cc.Negated
-            ? CharRangeHelpers.ComplementRanges(cc.Ranges, '\u0000', '\uFFFF')
-            : (IReadOnlyList<CharRange>)cc.Ranges;
-
-        if (ignoreCase)
-        {
-            allowed = ExpandCaseInsensitive(allowed);
-        }
-
+        var allowed = AllowedCharacters(cc);
         var filtered = LookaroundStrategy.ExcludeForbidden(allowed, forbidden);
         if (filtered.Count == 0)
         {
@@ -357,24 +351,17 @@ internal sealed class MatchingStrategy(
 
     private void GenerateCharClass(IGenerationContext ctx, CharClass cc, StringBuilder sb)
     {
-        var ranges = cc.Ranges;
+        sb.Append(CharRangeHelpers.SampleFromRanges(AllowedCharacters(cc), ctx));
+    }
 
-        if (ignoreCase)
+    private IReadOnlyList<CharRange> AllowedCharacters(CharClass characters)
+    {
+        // With all of Unicode there can be hundreds of ranges, too many to work out for every character.
+        return allowedCharacters.GetOrAdd(characters, cc =>
         {
-            ranges = ExpandCaseInsensitive(ranges);
-        }
-
-        if (cc.Negated)
-        {
-            var complement = CharRangeHelpers.ComplementRanges(ranges, '\u0000', '\uFFFF');
-            var ch = CharRangeHelpers.SampleFromRanges(complement, ctx);
-            sb.Append(ch);
-        }
-        else
-        {
-            var ch = CharRangeHelpers.SampleFromRanges(ranges, ctx);
-            sb.Append(ch);
-        }
+            var ranges = ignoreCase ? ExpandCaseInsensitive(cc.Ranges) : cc.Ranges;
+            return cc.Negated ? CharRangeHelpers.ComplementRanges(ranges, '\u0000', '\uFFFF') : ranges;
+        });
     }
 
     private static IReadOnlyList<CharRange> ExpandCaseInsensitive(IReadOnlyList<CharRange> ranges)
@@ -397,12 +384,12 @@ internal sealed class MatchingStrategy(
                     expanded.Add(new CharRange(char.ToLower(lo), char.ToLower(lo)));
                 }
             }
-            else if (char.IsLower(lo) && char.IsLower(hi))
+            else if (char.IsAsciiLetterLower(lo) && char.IsAsciiLetterLower(hi))
             {
                 // Contiguous lowercase range → add the paired uppercase range.
                 expanded.Add(new CharRange(char.ToUpper(lo), char.ToUpper(hi)));
             }
-            else if (char.IsUpper(lo) && char.IsUpper(hi))
+            else if (char.IsAsciiLetterUpper(lo) && char.IsAsciiLetterUpper(hi))
             {
                 // Contiguous uppercase range → add the paired lowercase range.
                 expanded.Add(new CharRange(char.ToLower(lo), char.ToLower(hi)));

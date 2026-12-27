@@ -31,7 +31,7 @@ public static partial class Strategy
     public static Strategy<string> Matching(Regex regex, RegexStrategyOptions? options = null)
     {
         var effectiveOptions = options ?? new();
-        var root = RegexParser.Parse(regex.ToString(), regex.Options);
+        var root = RegexParser.Parse(regex.ToString(), regex.Options, effectiveOptions.UnicodeCoverage);
         return new MatchingStrategy(root, regex, regex.Options, effectiveOptions);
     }
 

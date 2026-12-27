@@ -88,4 +88,21 @@ public class BlockSwappingPassTests
 
         Assert.False(progress);
     }
+
+    [Fact]
+    public async Task TryReduce_ManyNodes_SortsThemInOneCall()
+    {
+        var calls = 0;
+        IRNode[] nodes = [.. Enumerable.Range(0, 200).Select(static i => IRNode.ForInteger((ulong)(i * 7 % 200), 0, 200))];
+        var state = MakeState(nodes, _ =>
+        {
+            calls++;
+            return Status.Interesting;
+        });
+
+        Assert.True(await new BlockSwappingPass().TryReduce(state));
+
+        Assert.Equal(Enumerable.Range(0, 200).Select(static i => (ulong)i), state.Nodes.Select(static n => n.Value));
+        Assert.Equal(1, calls);
+    }
 }

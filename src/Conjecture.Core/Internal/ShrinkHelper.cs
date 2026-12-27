@@ -37,15 +37,18 @@ internal static class ShrinkHelper
 
     /// <summary>
     /// Whether an example is simpler than another: it has fewer nodes, or as many and the first one that differs is simpler.
+    /// A string counts by its length, or it would fill up with characters that take two chars.
     /// </summary>
     internal static bool IsSimpler(IReadOnlyList<IRNode> nodes, IReadOnlyList<IRNode> other)
     {
-        if (nodes.Count != other.Count)
+        var size = Size(nodes);
+        var otherSize = Size(other);
+        if (size != otherSize)
         {
-            return nodes.Count < other.Count;
+            return size < otherSize;
         }
 
-        for (var i = 0; i < nodes.Count; i++)
+        for (var i = 0; i < Math.Min(nodes.Count, other.Count); i++)
         {
             var order = (FloatNode.Digits(nodes[i]), nodes[i].Value).CompareTo((FloatNode.Digits(other[i]), other[i].Value));
             if (order != 0)
@@ -55,6 +58,22 @@ internal static class ShrinkHelper
         }
 
         return false;
+    }
+
+    private static ulong Size(IReadOnlyList<IRNode> nodes)
+    {
+        var size = 0UL;
+        for (var i = 0; i < nodes.Count; i++)
+        {
+            size += nodes[i].Kind switch
+            {
+                IRNodeKind.StringLength => 1 + nodes[i].Value,
+                IRNodeKind.StringChar => 0,
+                _ => 1,
+            };
+        }
+
+        return size;
     }
 
     /// <summary>

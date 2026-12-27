@@ -19,18 +19,47 @@ internal sealed class StringStrategy : Strategy<string>
     private readonly ulong minLength;
     private readonly ulong maxLength;
 
+    private const int FirstAscii = ' ';
+    private const int LastAscii = '~';
+
+    // Letters that take more bytes, sort elsewhere, or change their length or shape with the case. The common ones come
+    // first, because shrinking prefers those.
+    private const string OtherLetters = "éåæøüßñçłÉÅÆØİıσςΣжЖאعअ中あ한";
+    private const string WideCharacters = "😀👍🎉🚀𠮷";
+
+    private static readonly int[] OtherCharacters = [.. (OtherLetters + WideCharacters).EnumerateRunes().Select(static rune => rune.Value)];
+
     // The characters to choose from. Those up to `lastNarrow` take one char, the others two.
     private readonly ulong first;
     private readonly ulong last;
     private readonly ulong? lastNarrow;
     private readonly Func<ulong, int> toCharacter;
+    private readonly Func<char, ulong?> toNumber;
     private readonly ulong[] special;
     private readonly ulong[] whiteSpace;
 
-    // Whether the numbers stand for codepoints, and not for places in an alphabet.
-    private readonly bool usesCodepoints;
+    // The last of the ASCII characters, when others follow that half of the strings do without.
+    private readonly ulong? lastPlain;
 
-    internal StringStrategy(int minLength = 0, int maxLength = 20, int minCodepoint = 32, int maxCodepoint = 126)
+    /// <summary>Uses printable ASCII, and in half of the strings also some other letters and emoji.</summary>
+    internal StringStrategy(int minLength = 0, int maxLength = 20)
+        : this(
+            minLength,
+            maxLength,
+            FirstAscii,
+            LastAscii + (ulong)OtherCharacters.Length,
+            LastAscii + (ulong)OtherLetters.Length,
+            static number => number <= LastAscii ? (int)number : OtherCharacters[(int)number - LastAscii - 1],
+            static character => character is >= (char)FirstAscii and <= (char)LastAscii ? character
+                : OtherLetters.IndexOf(character) is var index and >= 0 ? (ulong)(LastAscii + 1 + index)
+                : null,
+            CharacterEdgeCases.Between(FirstAscii, LastAscii),
+            CharacterEdgeCases.WhiteSpaceBetween(FirstAscii, LastAscii))
+    {
+        lastPlain = LastAscii;
+    }
+
+    internal StringStrategy(int minLength, int maxLength, int minCodepoint, int maxCodepoint)
         : this(
             minLength,
             maxLength,
@@ -38,10 +67,10 @@ internal sealed class StringStrategy : Strategy<string>
             Codepoints.ToNumber(maxCodepoint + 1) - 1,
             minCodepoint <= char.MaxValue ? Codepoints.ToNumber(Math.Min(maxCodepoint, char.MaxValue) + 1) - 1 : null,
             Codepoints.FromNumber,
+            static character => char.IsSurrogate(character) ? null : Codepoints.ToNumber(character),
             CharacterEdgeCases.Between(minCodepoint, maxCodepoint),
             CharacterEdgeCases.WhiteSpaceBetween(minCodepoint, maxCodepoint))
     {
-        usesCodepoints = true;
         if (first > last)
         {
             throw new ArgumentException("The range has only surrogates, which are not characters.", nameof(minCodepoint));
@@ -61,12 +90,13 @@ internal sealed class StringStrategy : Strategy<string>
             (ulong)alphabet.Characters.Length - 1,
             alphabet.NarrowCount > 0 ? (ulong)alphabet.NarrowCount - 1 : null,
             index => alphabet.Characters[(int)index],
+            static _ => null,
             [],
             [.. Enumerable.Range(0, alphabet.Characters.Length).Where(i => CharacterEdgeCases.IsWhiteSpace(alphabet.Characters[i]))])
     {
     }
 
-    private StringStrategy(int minLength, int maxLength, ulong first, ulong last, ulong? lastNarrow, Func<ulong, int> toCharacter, int[] special, int[] whiteSpace)
+    private StringStrategy(int minLength, int maxLength, ulong first, ulong last, ulong? lastNarrow, Func<ulong, int> toCharacter, Func<char, ulong?> toNumber, int[] special, int[] whiteSpace)
     {
         this.minLength = (ulong)minLength;
         this.maxLength = (ulong)maxLength;
@@ -74,6 +104,7 @@ internal sealed class StringStrategy : Strategy<string>
         this.last = last;
         this.lastNarrow = lastNarrow;
         this.toCharacter = toCharacter;
+        this.toNumber = toNumber;
         this.special = [.. special.Select(Codepoints.ToNumber)];
         this.whiteSpace = [.. whiteSpace.Select(Codepoints.ToNumber)];
 
@@ -86,6 +117,7 @@ internal sealed class StringStrategy : Strategy<string>
     private enum Content
     {
         Mixed,
+        Plain,
         WhiteSpace,
         OneCharacter,
     }
@@ -98,7 +130,7 @@ internal sealed class StringStrategy : Strategy<string>
         var minCount = (minLength + size - 1) / size;
         var maxCount = maxLength / size;
         var chosenCount = EdgeCases.Size(data.EdgeCaseRandom, maxCount - minCount) + minCount;
-        var constant = usesCodepoints && !isWide && data.TryChooseConstant(this, static (strategy, constants) => strategy.FindConstants(constants), out var found) ? found : null;
+        var constant = !isWide && data.TryChooseConstant(this, static (strategy, constants) => strategy.FindConstants(constants), out var found) ? found : null;
         var chars = new char[(int)(data.NextStringLength(minCount, maxCount, (ulong?)constant?.Length ?? chosenCount) * size)];
 
         var content = ChooseContent(data.EdgeCaseRandom);
@@ -108,7 +140,7 @@ internal sealed class StringStrategy : Strategy<string>
         {
             var limit = i + 1 < chars.Length ? last : maxLast;
             var chosen = constant is not null && i < constant.Length
-                ? Codepoints.ToNumber(constant[i])
+                ? toNumber(constant[i])
                 : ChooseCharacter(data.EdgeCaseRandom, content, previous);
             var number = data.NextStringChar(first, limit, chosen >= first && chosen <= limit ? chosen : null);
             for (var end = i + Write(number, chars.AsSpan(i)); i < end; i++)
@@ -134,7 +166,7 @@ internal sealed class StringStrategy : Strategy<string>
 
         bool IsAllowed(char character)
         {
-            return !char.IsSurrogate(character) && Codepoints.ToNumber(character) >= first && Codepoints.ToNumber(character) <= lastNarrow;
+            return toNumber(character) is { } number && number >= first && number <= lastNarrow;
         }
     }
 
@@ -144,6 +176,7 @@ internal sealed class StringStrategy : Strategy<string>
         {
             0 when whiteSpace.Length > 0 => Content.WhiteSpace,
             1 or 2 => Content.OneCharacter,
+            >= 16 when lastPlain is not null => Content.Plain,
             _ => Content.Mixed,
         };
     }
@@ -153,7 +186,8 @@ internal sealed class StringStrategy : Strategy<string>
         return random is null ? null
             : content == Content.WhiteSpace ? whiteSpace[random.Below(whiteSpace.Length)]
             : previous is not null && (content == Content.OneCharacter || random.Below(16) == 0) ? previous
-            : CharacterEdgeCases.Choose(random, first, last, special);
+            : CharacterEdgeCases.Choose(random, first, last, special)
+                ?? (content == Content.Plain ? first + PrngAdapter.NextUInt64(random, lastPlain!.Value - first) : null);
     }
 
     private int Write(ulong number, Span<char> destination)

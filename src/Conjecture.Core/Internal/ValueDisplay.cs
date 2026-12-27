@@ -62,7 +62,7 @@ internal static class ValueDisplay
 
         if (value is char c)
         {
-            return $"'{c}'";
+            return $"'{TextEscaper.Escape(c.ToString(), '\'')}'";
         }
 
         if (FormatNumberOrTime(value) is { } text)

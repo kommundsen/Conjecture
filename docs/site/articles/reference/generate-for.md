@@ -127,7 +127,7 @@ These work as a `[PropertyTest]` parameter, in `Strategy.For<T>()`, and as a mem
 | `Half`, `float` | `Strategy.Halves()`, `Strategy.Floats()` |
 | `double` | `Strategy.Doubles()` |
 | `decimal` | `Strategy.Decimals()` |
-| `string` | `Strategy.Strings()` (length 0–20, printable ASCII) |
+| `string` | `Strategy.Strings()` (length 0–20, mostly ASCII) |
 | `char` | `Strategy.Chars()` |
 | `Guid` | `Strategy.Guids()` |
 | `DateTime` | `Strategy.DateTimes()` |

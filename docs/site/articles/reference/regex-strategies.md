@@ -92,7 +92,7 @@ public sealed class RegexStrategyOptions
 | Value | Behaviour |
 |---|---|
 | `Ascii` (default) | Category escapes draw from their ASCII subset. `\p{L}` → ASCII letters; `\d` → `0`–`9`. Keeps generated strings short, human-readable, and fast-shrinking. |
-| `Full` | Category escapes draw from the full Unicode BMP. Use when the property genuinely depends on non-ASCII codepoints (e.g. testing a Unicode normalisation pipeline). |
+| `Full` | Category escapes, `\d`, `\w` and `\s` draw from the full Unicode BMP, also inside `[...]`. Use when the property genuinely depends on non-ASCII codepoints (e.g. testing a Unicode normalisation pipeline). |
 
 ```csharp
 // Default: ASCII only

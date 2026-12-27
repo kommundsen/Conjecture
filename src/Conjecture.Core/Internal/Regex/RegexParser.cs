@@ -9,24 +9,14 @@ namespace Conjecture.Internal;
 
 internal static class RegexParser
 {
-    internal static RegexNode Parse(string pattern, RegexOptions options)
+    internal static RegexNode Parse(string pattern, RegexOptions options, UnicodeCoverage coverage = UnicodeCoverage.Ascii)
     {
-        _ = options;
-        Parser parser = new(pattern);
+        Parser parser = new(pattern, new(options, coverage));
         return parser.ParseAlternation();
     }
 
-    private sealed class Parser(string pattern)
+    private sealed class Parser(string pattern, EscapeRanges escapes)
     {
-        private static readonly IReadOnlyList<CharRange> WordRanges =
-            [new('a', 'z'), new('A', 'Z'), new('0', '9'), new('_', '_')];
-
-        private static readonly IReadOnlyList<CharRange> SpaceRanges =
-            [new(' ', ' '), new('\t', '\t'), new('\n', '\n'), new('\r', '\r'), new('\f', '\f')];
-
-        private static readonly IReadOnlyList<CharRange> DigitRanges =
-            [new('0', '9')];
-
         private readonly string pat = pattern;
         private int pos = 0;
         private int captureCounter = 0;
@@ -293,13 +283,14 @@ internal static class RegexParser
                 {
                     pos++;
                     var escaped = Consume();
-                    var shorthandRanges = GetShorthandRanges(escaped);
-                    if (shorthandRanges is not null)
+                    if (EscapeRanges.IsShorthand(escaped))
                     {
-                        foreach (var r in shorthandRanges)
-                        {
-                            ranges.Add(r);
-                        }
+                        ranges.AddRange(negated ? escapes.All(escaped) : escapes.Sampled(escaped));
+                    }
+                    else if (escaped is 'p' or 'P')
+                    {
+                        var category = ParseCategory();
+                        ranges.AddRange(negated ? escapes.All(escaped, category) : escapes.Sampled(escaped, category));
                     }
                     else
                     {
@@ -357,49 +348,14 @@ internal static class RegexParser
                 return new Anchor(AnchorKind.NonWordBoundary);
             }
 
-            if (ch == 'd')
+            if (EscapeRanges.IsShorthand(ch))
             {
-                return new CharClass(DigitRanges, false);
-            }
-
-            if (ch == 'D')
-            {
-                return new CharClass(DigitRanges, true);
-            }
-
-            if (ch == 'w')
-            {
-                return new CharClass(WordRanges, false);
-            }
-
-            if (ch == 'W')
-            {
-                return new CharClass(WordRanges, true);
-            }
-
-            if (ch == 's')
-            {
-                return new CharClass(SpaceRanges, false);
-            }
-
-            if (ch == 'S')
-            {
-                return new CharClass(SpaceRanges, true);
+                return new CharClass(escapes.Sampled(ch), false);
             }
 
             if (ch == 'p' || ch == 'P')
             {
-                var negated = ch == 'P';
-                pos++;
-                var start = pos;
-                while (!AtEnd && Current != '}')
-                {
-                    pos++;
-                }
-
-                var category = pat[start..pos];
-                pos++;
-                return new UnicodeCategory(category, negated);
+                return new UnicodeCategory(ParseCategory(), ch == 'P');
             }
 
             if (ch == 'k')
@@ -418,6 +374,12 @@ internal static class RegexParser
             return new Literal(UnescapeChar(ch));
         }
 
+        private string ParseCategory()
+        {
+            pos++;
+            return ParseGroupName('}');
+        }
+
         private static char UnescapeChar(char ch)
         {
             return ch switch
@@ -428,11 +390,6 @@ internal static class RegexParser
                 'f' => '\f',
                 _ => ch,
             };
-        }
-
-        private static IReadOnlyList<CharRange>? GetShorthandRanges(char ch)
-        {
-            return ch == 'd' ? DigitRanges : ch == 'w' ? WordRanges : ch == 's' ? SpaceRanges : null;
         }
     }
 }

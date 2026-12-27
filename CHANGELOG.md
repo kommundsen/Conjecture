@@ -14,6 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Changed
 
+- `Strategy.Strings()` and `string` parameters have some letters of other languages and emoji in half of the strings, because ASCII hides bugs. Tests that passed can fail now, and seeds give other examples. `Strategy.Strings(maxCodepoint: 126)` gives ASCII only
 - `Property.ForAllParallel` shrinks a race in fewer attempts
 - Failure messages start with the smallest failing example. The one that failed first comes last
 - The test output no longer says how long generating and shrinking took. These log events now have the level Debug
@@ -22,6 +23,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - With xUnit, a failure shows its message once, and its stack trace leaves out Conjecture and reflection
 - With xUnit, a property is named like a fact, with its class: `Shop.Tests.OrderTests.Total_is_positive`
 - `ExportReproduction` writes a whole file with a test class and one test attribute
+- Failure messages show characters that can't be seen as escapes, such as `\0`, `\u200B` and half of a surrogate pair
 
 ### Fixed
 
@@ -31,6 +33,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - With xUnit on Microsoft.Testing.Platform, `dotnet test --output Detailed` shows the output of a property, with what it tested
 - With xUnit, `[Trait]` and `Timeout` work on a property. Both did nothing
 - `Strategy.FromBytes` never returned for some types when the buffer was too short
+- Long Unicode strings shrink in about a second. They often took the whole minute, and ended with emoji that had nothing to do with the failure
+- `UnicodeCoverage.Full` works for `\d`, `\w` and `\s`. They only gave ASCII
+- `Strategy.Matching` gave strings that don't match for `\D`, `\W`, `\S` and `[^\w]`, and for `\p{L}` inside `[...]`
 
 ---
 

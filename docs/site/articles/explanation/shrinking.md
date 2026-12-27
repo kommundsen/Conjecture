@@ -40,12 +40,13 @@ After finding a failing buffer, Conjecture runs shrink passes in three groups. W
 | **First group** | |
 | DeleteElements | Removes elements from lists, strings, sets and dictionaries, and steps from stateful test sequences: all at once, then half, down to single ones |
 | ZeroBlocks | Sets values to their minimum, also starting with all at once |
+| SplitWideCharacters | Replaces emoji and other characters that take two `char`s with two simple ones |
 | CommandSequence | Removes the last steps of stateful test sequences |
 | **Second group** | |
 | FloatSimplification | Looks for floating-point numbers with fewer decimals, closer to zero |
 | IntegerReduction | Finds the smallest number that still fails, by bisection |
 | EqualValues | Lowers equal values together, for bugs that need two of them |
-| BlockSwapping | Swaps neighbors to get the smaller one first |
+| BlockSwapping | Sorts neighbors to get the smaller ones first, many at once and then in pairs |
 | **Third group** | |
 | IntervalDeletion, DeleteBlocks | Remove any 8, 4, 2 or 1 values in a row |
 | Redistribution | Moves as much as possible from one number to the next, for bugs that depend on a sum |

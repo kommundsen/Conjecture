@@ -1,0 +1,75 @@
+// Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
+// See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
+
+using System.Text;
+
+namespace Conjecture.Core.Tests.Strategies;
+
+public sealed class DefaultStringTests
+{
+    private static readonly ConjectureSettings Settings = new() { Seed = 1, SaveExamples = false, ExplainFailures = false };
+
+    [Fact]
+    public void Strings_Default_MixesAsciiWithLettersAndEmoji()
+    {
+        var samples = Strategy.Strings(minLength: 1).WithSeed(1).Sample(400);
+
+        Assert.InRange(samples.Count(static s => s.All(char.IsAscii)), 200, 340);
+        Assert.Contains(samples, static s => s.Any(static c => !char.IsAscii(c) && char.IsLetter(c)));
+        Assert.Contains(samples, static s => s.EnumerateRunes().Any(static r => Rune.GetUnicodeCategory(r) == System.Globalization.UnicodeCategory.OtherSymbol));
+        Assert.All(samples, static s => Assert.All(s.EnumerateRunes(), static r => Assert.True(
+            r != Rune.ReplacementChar && (r.Value is >= 32 and <= 126 || Rune.IsLetter(r) || r.Value > 0xFFFF))));
+        Assert.All(samples, static s => Assert.InRange(s.Length, 1, 20));
+    }
+
+    [Theory]
+    [InlineData(null, 126)]
+    [InlineData(32, null)]
+    [InlineData(32, 126)]
+    public void Strings_WithACodepoint_StaysInTheRange(int? min, int? max)
+    {
+        var samples = Strategy.Strings(minCodepoint: min, maxCodepoint: max).WithSeed(1).Sample(300);
+
+        Assert.All(samples, static s => Assert.All(s, static c => Assert.InRange(c, ' ', '~')));
+    }
+
+    [Fact]
+    public async Task Strings_Default_ShrinkToAsciiWhenThatFailsToo()
+    {
+        Assert.Contains("value = \"     \"", await Fail(Strategy.Strings(), static s => s.Length < 5));
+    }
+
+    [Fact]
+    public async Task Strings_Default_ShrinkToTheSimplestLetter()
+    {
+        Assert.Contains("value = \"é\"", await Fail(Strategy.Strings(), static s => s.All(char.IsAscii)));
+    }
+
+    [Theory]
+    [InlineData(300, 0x0)]
+    [InlineData(301, 0x10000)]
+    public async Task Strings_LongUnicode_ShrinkInFewRuns(int length, int needed)
+    {
+        var runs = 0;
+        var last = "";
+        var strategy = Strategy.Strings(0, 400, minCodepoint: 0, maxCodepoint: 0x10FFFF);
+
+        await Fail(strategy, s =>
+        {
+            runs++;
+            var fails = s.Length >= length && s.EnumerateRunes().Any(r => r.Value >= needed);
+            last = fails ? s : last;
+            return !fails;
+        });
+
+        Assert.Equal(length, last.Length);
+        Assert.Equal(needed == 0 ? 0 : 1, last.EnumerateRunes().Count(static r => r.Value > 0));
+        Assert.InRange(runs, 1, 5_000);
+    }
+
+    private static async Task<string> Fail(Strategy<string> strategy, Func<string, bool> property)
+    {
+        var failure = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(strategy, property, Settings, TestContext.Current.CancellationToken));
+        return failure.Message;
+    }
+}

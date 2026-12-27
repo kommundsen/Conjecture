@@ -110,9 +110,11 @@ public static partial class Strategy
     /// <summary>
     /// Returns a strategy that generates random strings. The lengths limit <see cref="string.Length"/>, so a character above U+FFFF,
     /// such as an emoji, counts twice. Surrogates in the range are skipped, so the strings are always valid.
+    /// By default they have printable ASCII, and half of them also some letters of other languages and emoji. For ASCII only, set
+    /// <paramref name="maxCodepoint"/> to 126. With one of the codepoints, the other one is 32 or 126.
     /// When <paramref name="alphabet"/> is provided it takes precedence and <paramref name="minCodepoint"/>/<paramref name="maxCodepoint"/> are ignored.
     /// </summary>
-    public static Strategy<string> Strings(int minLength = 0, int maxLength = 20, int minCodepoint = 32, int maxCodepoint = 126, string? alphabet = null)
+    public static Strategy<string> Strings(int minLength = 0, int maxLength = 20, int? minCodepoint = null, int? maxCodepoint = null, string? alphabet = null)
     {
         ThrowIfInvalidSize(minLength, maxLength);
         if (alphabet is not null)
@@ -120,10 +122,17 @@ public static partial class Strategy
             return new StringStrategy(alphabet, minLength, maxLength);
         }
 
-        ArgumentOutOfRangeException.ThrowIfNegative(minCodepoint);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(maxCodepoint, 0x10FFFF);
-        ThrowIfWrongOrder(minCodepoint, maxCodepoint);
-        return new StringStrategy(minLength, maxLength, minCodepoint, maxCodepoint);
+        if (minCodepoint is null && maxCodepoint is null)
+        {
+            return new StringStrategy(minLength, maxLength);
+        }
+
+        var first = minCodepoint ?? 32;
+        var last = maxCodepoint ?? 126;
+        ArgumentOutOfRangeException.ThrowIfNegative(first, nameof(minCodepoint));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(last, 0x10FFFF, nameof(maxCodepoint));
+        ThrowIfWrongOrder(first, last, nameof(minCodepoint), nameof(maxCodepoint));
+        return new StringStrategy(minLength, maxLength, first, last);
     }
 
     /// <summary>Returns a strategy that produces <see cref="ValueTuple{T1,T2}"/> tuples from two component strategies.</summary>

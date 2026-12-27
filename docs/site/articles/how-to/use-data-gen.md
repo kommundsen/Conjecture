@@ -76,7 +76,7 @@ await File.WriteAllLinesAsync("seed-data.jsonl", lines);
 
 ## Generate full-Unicode text
 
-ASCII-only fixtures hide bugs that surface only with surrogate pairs, supplementary planes, or emoji. `Strategy.Runes()` covers every Unicode scalar (U+0000..U+10FFFF, surrogates excluded). Build strings from runes when you need true full-Unicode coverage:
+ASCII-only fixtures hide bugs that surface only with surrogate pairs, supplementary planes, or emoji. `Strategy.Runes()` covers every Unicode scalar (U+0000..U+10FFFF, surrogates excluded). `Strategy.Strings()` has only a few letters and emoji outside ASCII. Build strings from runes when you need true full-Unicode coverage:
 
 ```csharp
 using System.Text;
