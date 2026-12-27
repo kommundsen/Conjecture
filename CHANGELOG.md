@@ -8,6 +8,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Fixed
+
+- `[GenerateStrategy]` works on records and classes without parameters, such as `record ReadCount : StockCommand`. They gave CON200, or generated code that didn't compile (#785)
+- `[GenerateStrategy]` works on an abstract type in the global namespace. The generated code didn't compile (#785)
+
 ---
 
 ## [0.34.0] — 2026-12-27

@@ -88,7 +88,9 @@ internal static class HierarchyTypeModelExtractor
             return (null, diagnostics.ToImmutable());
         }
 
-        var baseNamespace = baseSymbol.ContainingNamespace.ToDisplayString();
+        var baseNamespace = baseSymbol.ContainingNamespace.IsGlobalNamespace
+            ? string.Empty
+            : baseSymbol.ContainingNamespace.ToDisplayString();
         var baseTypeName = baseSymbol.Name;
 
         HierarchyTypeModel model = new(

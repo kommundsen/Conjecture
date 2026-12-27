@@ -224,7 +224,7 @@ The `[GenerateStrategy]` source generator reports its own set of diagnostics:
 
 | ID | Severity | Description |
 |---|---|---|
-| CON200 | Error | No accessible constructor found on `[GenerateStrategy]` type |
+| CON200 | Error | No accessible constructor found on `[GenerateStrategy]` type, or its only properties have a `set` accessor and would keep their default values |
 | CON201 | Error | `[GenerateStrategy]` type is not `partial` |
 | CON202 | Warning | Constructor parameter type has no strategy, so none is generated for this type either |
 
