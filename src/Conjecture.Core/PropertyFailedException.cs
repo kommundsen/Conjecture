@@ -7,7 +7,7 @@ namespace Conjecture;
 
 /// <summary>
 /// Thrown when an example fails, by <see cref="Property"/> and by <c>[PropertyTest]</c> with xUnit. The message shows the smallest
-/// one. The inner exception of <see cref="Property"/>'s is the failure of that example.
+/// one. The inner exception of <see cref="Property"/>'s is the failure of that example, and the message doesn't repeat it.
 /// </summary>
 public sealed class PropertyFailedException : Exception
 {

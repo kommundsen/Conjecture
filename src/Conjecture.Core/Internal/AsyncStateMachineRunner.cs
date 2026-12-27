@@ -70,7 +70,7 @@ internal sealed class AsyncStateMachineRunner<TState, TCommand>(
         message.AppendLine($"State machine failed after {Amount.Of(result.ExampleCount, "example")} (shrunk {Amount.Of(result.ShrinkCount, "time")})");
         AppendSteps(message, steps, steps.Count - 1);
         CounterexampleFormatter.AppendReproduceLine(message, result.Seed, hasAttribute: false);
-        CounterexampleFormatter.AppendFailure(message, result);
+        CounterexampleFormatter.AppendShrinkingStopped(message, result);
         return message.ToString();
     }
 

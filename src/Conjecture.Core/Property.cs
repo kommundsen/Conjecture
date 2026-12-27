@@ -515,7 +515,7 @@ public static class Property
             result.TargetingScores,
             hasAttribute: false,
             result.Explanation));
-        CounterexampleFormatter.AppendFailure(message, result);
+        CounterexampleFormatter.AppendShrinkingStopped(message, result);
         return message.ToString();
     }
 }

@@ -69,7 +69,7 @@ internal sealed class ParallelRunner<TSystem, TCommand>(
         if (result.Failure is not RaceFoundException race)
         {
             CounterexampleFormatter.AppendReproduceLine(message, result.Seed, hasAttribute: false);
-            CounterexampleFormatter.AppendFailure(message, result);
+            CounterexampleFormatter.AppendShrinkingStopped(message, result);
             return message.ToString();
         }
 

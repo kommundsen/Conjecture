@@ -93,14 +93,19 @@ internal static class CounterexampleFormatter
     /// <summary>Adds what the smallest failing example threw, and whether shrinking ran out of time.</summary>
     internal static void AppendFailure(StringBuilder sb, TestRunResult result)
     {
-        if (result.ShrinkingStopped)
-        {
-            sb.AppendLine().Append(ShrinkingStopped);
-        }
-
+        AppendShrinkingStopped(sb, result);
         if (result.Failure is { } failure)
         {
             AppendException(sb.AppendLine(), failure);
+        }
+    }
+
+    /// <summary>Enough for a message with the failure as its inner exception, because test frameworks show that one too.</summary>
+    internal static void AppendShrinkingStopped(StringBuilder sb, TestRunResult result)
+    {
+        if (result.ShrinkingStopped)
+        {
+            sb.AppendLine().Append(ShrinkingStopped);
         }
     }
 

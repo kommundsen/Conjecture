@@ -27,6 +27,28 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task ItemThatIsSlowWhenRepeated_IsShown()
+    {
+        var characters = Strategy.Integers<int>(' ', '~').Select(c => (char)c);
+
+        var exception = await Assert.ThrowsAsync<PropertyFailedException>(
+            () => Property.ForAllSizes(characters, CountSpaces, settings: new() { Seed = 1 }));
+
+        output.WriteLine(exception.Message);
+        Assert.Contains("Input: ' ' repeated", exception.Message);
+    }
+
+    [Fact]
+    public async Task OrderThatIsSlow_IsShownWithASample()
+    {
+        var exception = await Assert.ThrowsAsync<PropertyFailedException>(
+            () => Property.ForAllSizes(Strategy.Integers<int>(1, int.MaxValue), CompareWithSmaller, settings: new() { Seed = 1 }));
+
+        output.WriteLine(exception.Message);
+        Assert.Matches(@"Input: sorted items, such as \d+(, \d+){7}\r?\n", exception.Message);
+    }
+
+    [Fact]
     public async Task QuadraticMethod_PassesWhenAllowed()
     {
         await Property.ForAllSizes(Numbers, RemoveDuplicates, Growth.Quadratic);
@@ -52,7 +74,7 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
 
         output.WriteLine(exception.Message);
         Assert.IsType<FormatException>(exception.InnerException);
-        Assert.Contains("System.FormatException: No.", exception.Message);
+        Assert.Contains("threw an exception with 12 items", exception.Message);
     }
 
     [Fact]
@@ -69,6 +91,36 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
     {
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => Property.ForAllSizes(Numbers, _ => { }, cancellationToken: new(canceled: true)));
+    }
+
+    /// <summary>Looks at the rest of a row of spaces again for each space in it.</summary>
+    private static void CountSpaces(char[] text)
+    {
+        var steps = 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            for (var j = i; j < text.Length && text[j] == ' '; j++)
+            {
+                steps++;
+            }
+        }
+
+        GC.KeepAlive(steps);
+    }
+
+    /// <summary>Goes back over all smaller numbers right before each one.</summary>
+    private static void CompareWithSmaller(int[] numbers)
+    {
+        var steps = 0;
+        for (var i = 0; i < numbers.Length; i++)
+        {
+            for (var j = i - 1; j >= 0 && numbers[j] < numbers[i]; j--)
+            {
+                steps++;
+            }
+        }
+
+        GC.KeepAlive(steps);
     }
 
     private static void RemoveDuplicates(int[] numbers)

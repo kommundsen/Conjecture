@@ -27,19 +27,17 @@ internal static class GrowthReport
         sb.AppendLine(result.IsExplosive
             ? "A few more items multiply the time."
             : string.Create(CultureInfo.InvariantCulture, $"Twice as many items take about {Math.Pow(2, result.Power):0.0} times as long."));
-        sb.AppendLine($"Input: {result.Shape.Description}");
+        sb.AppendLine($"Input: {result.Shape.Description}{(result.Sample is { } sample ? $", such as {sample}" : "")}");
         CounterexampleFormatter.AppendReproduceLine(sb, seed, hasAttribute: false);
         return sb.ToString();
     }
 
     internal static string FormatException(RunFailedException exception, ulong seed)
     {
-        var failure = exception.InnerException!;
         StringBuilder sb = new();
         sb.AppendLine($"The method threw an exception with {Amount.Of(exception.Size, "item")}, so its time can't be measured:");
         sb.AppendLine(exception.Input);
         CounterexampleFormatter.AppendReproduceLine(sb, seed, hasAttribute: false);
-        sb.AppendLine().Append(failure.GetType().FullName).Append(": ").Append(failure.Message);
         return sb.ToString();
     }
 

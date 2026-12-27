@@ -177,11 +177,11 @@ public class StateMachineFailureMessageTests
     [MemberData(nameof(Seeds))]
     public async Task ForAll_InvariantFails_ShowsTheShortestStepsAndTheSeed(ulong seed)
     {
-        var message = await FailAsync(() => Property.ForAll(InvariantFails(), static _ => { }, new() { Seed = seed }));
+        var failure = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(InvariantFails(), static _ => { }, new() { Seed = seed }));
 
-        Assert.Contains($"value = 3 steps{Environment.NewLine}{SmallestSteps}", message);
-        Assert.Contains($"Seed = 0x{seed:X}", message);
-        Assert.EndsWith("System.InvalidOperationException: lost", message);
+        Assert.Contains($"value = 3 steps{Environment.NewLine}{SmallestSteps}", failure.Message);
+        Assert.Contains($"Seed = 0x{seed:X}", failure.Message);
+        Assert.Equal("lost", failure.InnerException?.Message);
     }
 
     [Theory]
@@ -242,12 +242,12 @@ public class StateMachineFailureMessageTests
     [Fact]
     public async Task ForAll_StrategyThrows_ShowsTheSeedAndTheException()
     {
-        var message = await FailAsync(() => Property.ForAll(
+        var failure = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(
             Strategy.Integers<int>(0, 9).Select(static x => x > 4 ? throw new FormatException("too large") : x), static _ => { }, new() { Seed = 1 }));
 
-        Assert.Contains("value = <FormatException>", message);
-        Assert.Contains("Seed = 0x1", message);
-        Assert.EndsWith("System.FormatException: too large", message);
+        Assert.Contains("value = <FormatException>", failure.Message);
+        Assert.Contains("Seed = 0x1", failure.Message);
+        Assert.Equal("too large", Assert.IsType<FormatException>(failure.InnerException).Message);
     }
 
     [Fact]
