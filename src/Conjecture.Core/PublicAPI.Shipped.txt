@@ -33,7 +33,6 @@ Conjecture.ConjectureSettingsAttribute.UseTargeting.get -> bool
 Conjecture.ConjectureSettingsAttribute.UseTargeting.init -> void
 Conjecture.ConjectureSettingsAttribute.TargetingProportion.get -> double
 Conjecture.ConjectureSettingsAttribute.TargetingProportion.init -> void
-Conjecture.ConjectureSettingsAttribute.Apply(Conjecture.ConjectureSettings! baseline) -> Conjecture.ConjectureSettings!
 Conjecture.IStrategyProvider
 Conjecture.IStrategyProvider<T>
 Conjecture.IStrategyProvider<T>.Create() -> Conjecture.Strategy<T>!
@@ -56,9 +55,7 @@ Conjecture.ExecutedStep<TState>.CommandLabel.get -> string!
 Conjecture.ExecutedStep<TState>.CommandLabel.init -> void
 Conjecture.StateMachineRun<TState>
 Conjecture.StateMachineRun<TState>.Steps.get -> System.Collections.Generic.IReadOnlyList<Conjecture.ExecutedStep<TState>>!
-Conjecture.StateMachineRun<TState>.FailureStepIndex.get -> int?
 Conjecture.StateMachineRun<TState>.FinalState.get -> TState
-Conjecture.StateMachineRun<TState>.Passed.get -> bool
 static Conjecture.Property.Maximize(double observation, string! label = "default") -> void
 static Conjecture.Property.Minimize(double observation, string! label = "default") -> void
 Conjecture.ConjectureSettings.UseTargeting.get -> bool
@@ -71,7 +68,6 @@ Conjecture.ConjectureObservability
 static Conjecture.ConjectureObservability.ActivitySource.get -> System.Diagnostics.ActivitySource!
 static Conjecture.ConjectureObservability.Meter.get -> System.Diagnostics.Metrics.Meter!
 Conjecture.ForConfiguration<T>
-Conjecture.ForConfiguration<T>.ForConfiguration() -> void
 Conjecture.ForConfiguration<T>.Override<TProp>(System.Linq.Expressions.Expression<System.Func<T, TProp>!>! selector, Conjecture.Strategy<TProp>! strategy) -> Conjecture.ForConfiguration<T>!
 Conjecture.ForConfiguration<T>.TryGet<TProp>(string! propertyName) -> Conjecture.Strategy<TProp>?
 Conjecture.FromMethodAttribute
@@ -95,7 +91,7 @@ static Conjecture.Strategy.Doubles() -> Conjecture.Strategy<double>!
 static Conjecture.Strategy.Doubles(double min, double max) -> Conjecture.Strategy<double>!
 static Conjecture.Strategy.Floats() -> Conjecture.Strategy<float>!
 static Conjecture.Strategy.Floats(float min, float max) -> Conjecture.Strategy<float>!
-static Conjecture.Strategy.Strings(int minLength = 0, int maxLength = 20, int? minCodepoint = null, int? maxCodepoint = null, string? alphabet = null) -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.Strings(int minLength = 0, int maxLength = 20, int? minCodePoint = null, int? maxCodePoint = null, string? alphabet = null) -> Conjecture.Strategy<string!>!
 static Conjecture.Strategy.Tuples<T1, T2>(Conjecture.Strategy<T1>! first, Conjecture.Strategy<T2>! second) -> Conjecture.Strategy<(T1, T2)>!
 static Conjecture.Strategy.Tuples<T1, T2, T3>(Conjecture.Strategy<T1>! first, Conjecture.Strategy<T2>! second, Conjecture.Strategy<T3>! third) -> Conjecture.Strategy<(T1, T2, T3)>!
 static Conjecture.Strategy.Tuples<T1, T2, T3, T4>(Conjecture.Strategy<T1>! first, Conjecture.Strategy<T2>! second, Conjecture.Strategy<T3>! third, Conjecture.Strategy<T4>! fourth) -> Conjecture.Strategy<(T1, T2, T3, T4)>!
@@ -111,7 +107,6 @@ static Conjecture.Strategy.DateOnlyValues() -> Conjecture.Strategy<System.DateOn
 static Conjecture.Strategy.DateOnlyValues(System.DateOnly min, System.DateOnly max) -> Conjecture.Strategy<System.DateOnly>!
 static Conjecture.Strategy.DateTimeOffsets() -> Conjecture.Strategy<System.DateTimeOffset>!
 static Conjecture.Strategy.DateTimeOffsets(System.DateTimeOffset min, System.DateTimeOffset max) -> Conjecture.Strategy<System.DateTimeOffset>!
-static Conjecture.Strategy.FromBytes<T>(System.ReadOnlySpan<byte> buffer) -> Conjecture.Strategy<T>!
 static Conjecture.Strategy.TimeOnlyValues() -> Conjecture.Strategy<System.TimeOnly>!
 static Conjecture.Strategy.TimeOnlyValues(System.TimeOnly min, System.TimeOnly max) -> Conjecture.Strategy<System.TimeOnly>!
 static Conjecture.Strategy.TimeSpans() -> Conjecture.Strategy<System.TimeSpan>!
@@ -204,8 +199,6 @@ Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Str
 Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Strategy<T>!).Histogram(System.Func<T, double>! selector, int sampleSize = 1000, int bucketCount = 20, ulong? seed = null) -> string!
 Conjecture.Interactive.StrategyExtensionsInteractive.extension<T>(Conjecture.Strategy<T>!).Histogram(int sampleSize = 1000, int bucketCount = 20, ulong? seed = null) -> string!
 Conjecture.Interactive.ShrinkTraceResult<T>.Text.get -> string!
-Conjecture.Interactive.TextHistogram
-static Conjecture.Interactive.TextHistogram.Render(System.Collections.Generic.IReadOnlyList<double>! values, int bucketCount = 20) -> string!
 static Conjecture.Strategy.Decimals(decimal min, decimal max, int scale) -> Conjecture.Strategy<decimal>!
 static Conjecture.Strategy.RoundingModes() -> Conjecture.Strategy<System.MidpointRounding>!
 Conjecture.ConjectureSettingsAttribute.DeadlineMilliseconds.get -> int
@@ -291,8 +284,8 @@ Conjecture.TimeOnlyExtensions.extension(Conjecture.Strategy<System.TimeOnly>!)
 Conjecture.TimeOnlyExtensions.extension(Conjecture.Strategy<System.TimeOnly>!).NearMidnight() -> Conjecture.Strategy<System.TimeOnly>!
 Conjecture.TimeOnlyExtensions.extension(Conjecture.Strategy<System.TimeOnly>!).NearNoon() -> Conjecture.Strategy<System.TimeOnly>!
 Conjecture.TimeOnlyExtensions.extension(Conjecture.Strategy<System.TimeOnly>!).NearEndOfDay() -> Conjecture.Strategy<System.TimeOnly>!
-static Conjecture.Strategy.TimeZones(bool preferDst = false) -> Conjecture.Strategy<System.TimeZoneInfo!>!
-static Conjecture.Strategy.IanaTimeZoneIds(bool preferDst = false) -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.TimeZones(bool onlyDst = false) -> Conjecture.Strategy<System.TimeZoneInfo!>!
+static Conjecture.Strategy.IanaTimeZoneIds(bool onlyDst = false) -> Conjecture.Strategy<string!>!
 static Conjecture.Strategy.WindowsTimeZoneIds() -> Conjecture.Strategy<string!>!
 static Conjecture.Strategy.Clocks<TClock>(System.Func<System.DateTimeOffset, TClock>! create) -> Conjecture.Strategy<TClock>!
 static Conjecture.Strategy.SkewedClocks<TClock>(int count, System.TimeSpan maxSkew, System.Func<System.DateTimeOffset, TClock>! create) -> Conjecture.Strategy<TClock[]!>!
@@ -331,7 +324,6 @@ Conjecture.ConjectureSettings.SaveExamples.init -> void
 Conjecture.ConjectureSettingsAttribute.SaveExamples.get -> bool
 Conjecture.ConjectureSettingsAttribute.SaveExamples.init -> void
 Conjecture.ConjectureSettings.ConjectureSettings() -> void
-Conjecture.ConjectureSettings.ConjectureSettings(Conjecture.ConjectureSettings! original) -> void
 Conjecture.ExecutedStep<TState>.Deconstruct(out TState State, out string! CommandLabel) -> void
 Conjecture.ExecutedStep<TState>.Equals(Conjecture.ExecutedStep<TState> other) -> bool
 Conjecture.Interactive.ShrinkStep<T>.Deconstruct(out T Value) -> void
@@ -405,10 +397,6 @@ static Conjecture.StrategySamplingExtensions.WithSeed<T>(this Conjecture.Strateg
 static Conjecture.TimeOnlyExtensions.NearEndOfDay(this Conjecture.Strategy<System.TimeOnly>! s) -> Conjecture.Strategy<System.TimeOnly>!
 static Conjecture.TimeOnlyExtensions.NearMidnight(this Conjecture.Strategy<System.TimeOnly>! s) -> Conjecture.Strategy<System.TimeOnly>!
 static Conjecture.TimeOnlyExtensions.NearNoon(this Conjecture.Strategy<System.TimeOnly>! s) -> Conjecture.Strategy<System.TimeOnly>!
-virtual Conjecture.ConjectureSettings.<Clone>$() -> Conjecture.ConjectureSettings!
-virtual Conjecture.ConjectureSettings.EqualityContract.get -> System.Type!
-virtual Conjecture.ConjectureSettings.Equals(Conjecture.ConjectureSettings? other) -> bool
-virtual Conjecture.ConjectureSettings.PrintMembers(System.Text.StringBuilder! builder) -> bool
 ~override Conjecture.ExecutedStep<TState>.Equals(object obj) -> bool
 ~override Conjecture.ExecutedStep<TState>.ToString() -> string
 ~override Conjecture.Interactive.ShrinkStep<T>.Equals(object obj) -> bool
@@ -438,3 +426,5 @@ Conjecture.StrategyRegexAttribute.UnicodeCoverage.get -> Conjecture.UnicodeCover
 Conjecture.StrategyRegexAttribute.UnicodeCoverage.init -> void
 override Conjecture.PropertyFailedException.StackTrace.get -> string?
 static Conjecture.Generated.StrategyRegistry.InRange<T>(object! min, object! max) -> Conjecture.Strategy<T>!
+Conjecture.ConjectureSettings.<Clone>$() -> Conjecture.ConjectureSettings!
+Conjecture.ConjectureSettings.Equals(Conjecture.ConjectureSettings? other) -> bool

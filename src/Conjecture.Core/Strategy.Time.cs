@@ -14,17 +14,17 @@ public static partial class Strategy
     /// Returns a strategy that picks a time zone, shrinking toward UTC. The zones are the same on every machine,
     /// so a seed gives the same zone everywhere. They include zones with unusual offsets.
     /// </summary>
-    /// <param name="preferDst">When <see langword="true"/>, only zones with daylight saving time.</param>
-    public static Strategy<TimeZoneInfo> TimeZones(bool preferDst = false)
+    /// <param name="onlyDst">When <see langword="true"/>, only zones with daylight saving time.</param>
+    public static Strategy<TimeZoneInfo> TimeZones(bool onlyDst = false)
     {
-        return ElementOf(preferDst ? TimeZoneData.DstZones : TimeZoneData.Zones);
+        return ElementOf(onlyDst ? TimeZoneData.DstZones : TimeZoneData.Zones);
     }
 
     /// <summary>Returns a strategy that picks an IANA time zone ID, such as <c>Europe/Paris</c>, from the zones in <see cref="TimeZones"/>.</summary>
-    /// <param name="preferDst">When <see langword="true"/>, only zones with daylight saving time.</param>
-    public static Strategy<string> IanaTimeZoneIds(bool preferDst = false)
+    /// <param name="onlyDst">When <see langword="true"/>, only zones with daylight saving time.</param>
+    public static Strategy<string> IanaTimeZoneIds(bool onlyDst = false)
     {
-        return ElementOf(preferDst ? TimeZoneData.DstIanaIds : TimeZoneData.IanaIds);
+        return ElementOf(onlyDst ? TimeZoneData.DstIanaIds : TimeZoneData.IanaIds);
     }
 
     /// <summary>Returns a strategy that picks a Windows time zone ID, such as <c>Romance Standard Time</c>.</summary>

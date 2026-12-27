@@ -312,16 +312,6 @@ For the string-shaped counterpart (e.g. `"1.2.3"`), see [`Strategy.VersionString
 
 See [Network strategies reference](network-strategies.md) for `IPAddresses`, `IPEndPoints`, `HostNameStrings`, `Uris`, `EmailAddresses`, `EmailAddressStrings`, and the `IPAddressKind` enum.
 
-## Byte buffer strategies
-
-### `Strategy.FromBytes<T>(ReadOnlySpan<byte> buffer)`
-
-```csharp
-Strategy<T> Strategy.FromBytes<T>(ReadOnlySpan<byte> buffer)
-```
-
-Replays a value of type `T` from a fixed byte buffer using the default strategy for `T`. The buffer is the same format stored by the example database. Useful for deterministic replay and round-trip testing.
-
 ## Collection strategies
 
 ### `Strategy.Arrays<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)`

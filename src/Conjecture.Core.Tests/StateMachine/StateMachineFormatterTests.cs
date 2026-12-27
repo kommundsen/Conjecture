@@ -18,7 +18,7 @@ public class StateMachineFormatterTests
     [Fact]
     public void Format_PassedRun_ListsTheStepsWithTheirStates()
     {
-        StateMachineRun<int> run = new(Steps("Push(1)", "Push(2)"), 0, failureStepIndex: null);
+        StateMachineRun<int> run = new(Steps("Push(1)", "Push(2)"), 0);
 
         Assert.Equal(
             Lines("2 steps", "  [0] Push(1) → state=1", "  [1] Push(2) → state=2"),
@@ -28,7 +28,7 @@ public class StateMachineFormatterTests
     [Fact]
     public void Format_NoSteps_SaysSo()
     {
-        StateMachineRun<int> run = new([], 0, failureStepIndex: null);
+        StateMachineRun<int> run = new([], 0);
 
         Assert.Equal("no steps", new StateMachineFormatter<int>().Format(run));
     }

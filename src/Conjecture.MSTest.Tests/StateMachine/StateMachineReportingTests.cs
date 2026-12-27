@@ -43,16 +43,16 @@ public sealed class StateMachineReportingTests
     }
 
     [TestMethod]
-    public void StatefulProperty_FormatterOutput_ListsTheStepsAndMarksTheOneThatFailed()
+    public void StatefulProperty_FormatterOutput_ListsTheSteps()
     {
         _ = new StateMachineStrategy<int, string>(new AlwaysFailReportingMachine(), maxSteps: 50);
 
         List<ExecutedStep<int>> steps = [new ExecutedStep<int>(1, "cmd")];
-        StateMachineRun<int> run = new(steps, 0, 0);
+        StateMachineRun<int> run = new(steps, 0);
         var formatter = FormatterRegistry.Get<StateMachineRun<int>>();
         Assert.IsNotNull(formatter);
         var formatted = formatter!.Format(run);
-        Assert.IsTrue(formatted.Contains("✗[0] cmd → state=1"), $"Expected the failed step in: {formatted}");
+        Assert.IsTrue(formatted.Contains("[0] cmd → state=1"), $"Expected the failed step in: {formatted}");
     }
 
     [TestMethod]

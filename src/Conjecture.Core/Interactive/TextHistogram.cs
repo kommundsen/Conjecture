@@ -9,7 +9,7 @@ using System.Text;
 namespace Conjecture.Interactive;
 
 /// <summary>Renders a histogram of numeric values as a text bar chart.</summary>
-public static class TextHistogram
+internal static class TextHistogram
 {
     private const int MaxBarWidth = 30;
 

@@ -70,7 +70,7 @@ public class StringCharsetTests
     public void Strings_MinMaxCodepoint_RespectsRange()
     {
         // Latin Extended-A range: U+0100–U+017F
-        var strategy = Strategy.Strings(minCodepoint: 0x0100, maxCodepoint: 0x017F, minLength: 5, maxLength: 10);
+        var strategy = Strategy.Strings(minCodePoint: 0x0100, maxCodePoint: 0x017F, minLength: 5, maxLength: 10);
         var data = MakeData();
 
         for (var i = 0; i < 100; i++)
@@ -86,7 +86,7 @@ public class StringCharsetTests
     [Fact]
     public void Strings_MinMaxCodepoint_LengthBoundsRespected()
     {
-        var strategy = Strategy.Strings(minCodepoint: 65, maxCodepoint: 90, minLength: 3, maxLength: 7);
+        var strategy = Strategy.Strings(minCodePoint: 65, maxCodePoint: 90, minLength: 3, maxLength: 7);
         var data = MakeData();
 
         for (var i = 0; i < 100; i++)
@@ -100,7 +100,7 @@ public class StringCharsetTests
     public void Strings_UnicodeRange_CanProduceHighCodepointChars()
     {
         // Greek letters: U+0391–U+03C9
-        var strategy = Strategy.Strings(minCodepoint: 0x0391, maxCodepoint: 0x03C9, minLength: 1, maxLength: 5);
+        var strategy = Strategy.Strings(minCodePoint: 0x0391, maxCodePoint: 0x03C9, minLength: 1, maxLength: 5);
         var data = MakeData();
 
         var sawHighCodepoint = false;

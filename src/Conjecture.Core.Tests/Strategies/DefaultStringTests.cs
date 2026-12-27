@@ -28,7 +28,7 @@ public sealed class DefaultStringTests
     [InlineData(32, 126)]
     public void Strings_WithACodepoint_StaysInTheRange(int? min, int? max)
     {
-        var samples = Strategy.Strings(minCodepoint: min, maxCodepoint: max).WithSeed(1).Sample(300);
+        var samples = Strategy.Strings(minCodePoint: min, maxCodePoint: max).WithSeed(1).Sample(300);
 
         Assert.All(samples, static s => Assert.All(s, static c => Assert.InRange(c, ' ', '~')));
     }
@@ -36,8 +36,8 @@ public sealed class DefaultStringTests
     [Fact]
     public void Strings_OnlyAMinimumAboveAscii_GoesOnToTheEndOfUnicode()
     {
-        Assert.All(Strategy.Strings(2, 8, minCodepoint: 0x1F600).WithSeed(1).Sample(100), static s => Assert.All(s.EnumerateRunes(), static r => Assert.True(r.Value >= 0x1F600)));
-        Assert.All(Strategy.Strings(maxCodepoint: 9).WithSeed(1).Sample(100), static s => Assert.All(s, static c => Assert.InRange(c, '\0', '\t')));
+        Assert.All(Strategy.Strings(2, 8, minCodePoint: 0x1F600).WithSeed(1).Sample(100), static s => Assert.All(s.EnumerateRunes(), static r => Assert.True(r.Value >= 0x1F600)));
+        Assert.All(Strategy.Strings(maxCodePoint: 9).WithSeed(1).Sample(100), static s => Assert.All(s, static c => Assert.InRange(c, '\0', '\t')));
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public sealed class DefaultStringTests
     {
         var runs = 0;
         var last = "";
-        var strategy = Strategy.Strings(0, 400, minCodepoint: 0, maxCodepoint: 0x10FFFF);
+        var strategy = Strategy.Strings(0, 400, minCodePoint: 0, maxCodePoint: 0x10FFFF);
 
         await Fail(strategy, s =>
         {

@@ -30,15 +30,15 @@ public sealed class StringStrategyUnicodeTests
     [InlineData(0xD000, 0xE100, 1, 7)]
     [InlineData(0xD900, 0xE100, 1, 7)]
     [InlineData(0xD000, 0xD900, 1, 7)]
-    public void Strings_AnyRange_GivesValidStringsInTheLimits(int minCodepoint, int maxCodepoint, int minLength, int maxLength)
+    public void Strings_AnyRange_GivesValidStringsInTheLimits(int minCodePoint, int maxCodePoint, int minLength, int maxLength)
     {
-        var texts = Generate(Strategy.Strings(minLength, maxLength, minCodepoint, maxCodepoint));
+        var texts = Generate(Strategy.Strings(minLength, maxLength, minCodePoint, maxCodePoint));
 
         Assert.All(texts, text =>
         {
             Assert.True(IsValid(text));
             Assert.InRange(text.Length, minLength, maxLength);
-            Assert.All(text.EnumerateRunes(), rune => Assert.InRange(rune.Value, minCodepoint, maxCodepoint));
+            Assert.All(text.EnumerateRunes(), rune => Assert.InRange(rune.Value, minCodePoint, maxCodePoint));
         });
         Assert.Contains(texts, static text => text.Length > 0);
     }
@@ -46,7 +46,7 @@ public sealed class StringStrategyUnicodeTests
     [Fact]
     public void Strings_FullRange_GivesCharactersAboveAndBelowTheSurrogates()
     {
-        var runes = Generate(Strategy.Strings(minCodepoint: 0xD700, maxCodepoint: 0xE0FF)).SelectMany(static s => s.EnumerateRunes()).ToList();
+        var runes = Generate(Strategy.Strings(minCodePoint: 0xD700, maxCodePoint: 0xE0FF)).SelectMany(static s => s.EnumerateRunes()).ToList();
 
         Assert.Contains(runes, static rune => rune.Value == 0xD7FF);
         Assert.Contains(runes, static rune => rune.Value == 0xE000);
@@ -69,7 +69,7 @@ public sealed class StringStrategyUnicodeTests
     [Fact]
     public void Strings_OnlySurrogates_Throws()
     {
-        Assert.Throws<ArgumentException>(static () => Strategy.Strings(minCodepoint: 0xD800, maxCodepoint: 0xDFFF));
+        Assert.Throws<ArgumentException>(static () => Strategy.Strings(minCodePoint: 0xD800, maxCodePoint: 0xDFFF));
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed class StringStrategyUnicodeTests
     [Fact]
     public async Task Strings_FailsOnWideCharacter_ShrinksToOne()
     {
-        var strategy = Strategy.Strings(maxCodepoint: 0x1F64F);
+        var strategy = Strategy.Strings(maxCodePoint: 0x1F64F);
         var result = await TestRunner.Run(
             new() { Seed = 1UL, SaveExamples = false },
             data => Assert.DoesNotContain(strategy.Generate(data).EnumerateRunes(), static rune => rune.Value > char.MaxValue));

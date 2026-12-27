@@ -68,13 +68,13 @@ public static class DateTimeOffsetExtensions
 
         /// <summary>
         /// Returns a strategy that generates values within ±1 hour of a DST transition in <paramref name="zone"/>,
-        /// between 2020 and 2030. Without a zone, each value uses one from <c>Strategy.TimeZones(preferDst: true)</c>.
+        /// between 2020 and 2030. Without a zone, each value uses one from <c>Strategy.TimeZones(onlyDst: true)</c>.
         /// </summary>
         public Strategy<DateTimeOffset> NearDstTransition(TimeZoneInfo? zone = null)
         {
             return Strategy.Compose<DateTimeOffset>(ctx =>
             {
-                var resolvedZone = zone ?? ctx.Generate(Strategy.TimeZones(preferDst: true));
+                var resolvedZone = zone ?? ctx.Generate(Strategy.TimeZones(onlyDst: true));
                 var transitions = ZoneTransitions.Of(resolvedZone);
 
                 if (transitions.Length == 0)

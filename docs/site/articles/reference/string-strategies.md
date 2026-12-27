@@ -8,8 +8,8 @@ The strategies for strings on `Strategy`. For strings that match a pattern, see 
 Strategy<string> Strategy.Strings(
     int minLength = 0,
     int maxLength = 20,
-    int? minCodepoint = null,
-    int? maxCodepoint = null,
+    int? minCodePoint = null,
+    int? maxCodePoint = null,
     string? alphabet = null)
 ```
 
@@ -19,8 +19,8 @@ Generates strings with length in `[minLength, maxLength]`.
 |---|---|---|
 | `minLength` | `0` | Smallest `string.Length`. Must be ≥ 0 and ≤ `maxLength`. |
 | `maxLength` | `20` | Largest `string.Length`. |
-| `minCodepoint` | `null` | Minimum Unicode code point. When only `maxCodepoint` is given, it is 32 (space), or 0 if the maximum is lower. |
-| `maxCodepoint` | `null` | Maximum Unicode code point. When only `minCodepoint` is given, it is 126 (`~`), or 0x10FFFF if the minimum is higher. |
+| `minCodePoint` | `null` | Minimum Unicode code point. When only `maxCodePoint` is given, it is 32 (space), or 0 if the maximum is lower. |
+| `maxCodePoint` | `null` | Maximum Unicode code point. When only `minCodePoint` is given, it is 126 (`~`), or 0x10FFFF if the minimum is higher. |
 | `alphabet` | `null` | If provided, characters are drawn from this string instead of the codepoint range. |
 
 Without a code point or an alphabet, about half of the strings are printable ASCII, and the others also have letters of other languages and emoji, such as `é`, `ß`, `Ж`, `中` and `😀`. They shrink to ASCII when the failure doesn't need the others.
@@ -33,13 +33,13 @@ Strategy.Strings()
 Strategy.Strings(minLength: 1, maxLength: 50)
 
 // Printable ASCII only
-Strategy.Strings(maxCodepoint: 126)
+Strategy.Strings(maxCodePoint: 126)
 
 // Letters only
 Strategy.Strings(alphabet: "abcdefghijklmnopqrstuvwxyz")
 
 // Unicode range
-Strategy.Strings(minCodepoint: 0, maxCodepoint: 0x10FFFF)
+Strategy.Strings(minCodePoint: 0, maxCodePoint: 0x10FFFF)
 ```
 
 The lengths count `char`s, like `string.Length`. A character above U+FFFF, such as an emoji, takes two, so it counts twice. The strings are always valid: a character is never cut in half, and surrogates in the range are skipped.

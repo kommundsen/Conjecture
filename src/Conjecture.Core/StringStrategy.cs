@@ -59,21 +59,21 @@ internal sealed class StringStrategy : Strategy<string>
         lastPlain = LastAscii;
     }
 
-    internal StringStrategy(int minLength, int maxLength, int minCodepoint, int maxCodepoint)
+    internal StringStrategy(int minLength, int maxLength, int minCodePoint, int maxCodePoint)
         : this(
             minLength,
             maxLength,
-            Codepoints.ToNumber(minCodepoint),
-            Codepoints.ToNumber(maxCodepoint + 1) - 1,
-            minCodepoint <= char.MaxValue ? Codepoints.ToNumber(Math.Min(maxCodepoint, char.MaxValue) + 1) - 1 : null,
+            Codepoints.ToNumber(minCodePoint),
+            Codepoints.ToNumber(maxCodePoint + 1) - 1,
+            minCodePoint <= char.MaxValue ? Codepoints.ToNumber(Math.Min(maxCodePoint, char.MaxValue) + 1) - 1 : null,
             Codepoints.FromNumber,
             static character => char.IsSurrogate(character) ? null : Codepoints.ToNumber(character),
-            CharacterEdgeCases.Between(minCodepoint, maxCodepoint),
-            CharacterEdgeCases.WhiteSpaceBetween(minCodepoint, maxCodepoint))
+            CharacterEdgeCases.Between(minCodePoint, maxCodePoint),
+            CharacterEdgeCases.WhiteSpaceBetween(minCodePoint, maxCodePoint))
     {
         if (first > last)
         {
-            throw new ArgumentException("The range has only surrogates, which are not characters.", nameof(minCodepoint));
+            throw new ArgumentException("The range has only surrogates, which are not characters.", nameof(minCodePoint));
         }
     }
 

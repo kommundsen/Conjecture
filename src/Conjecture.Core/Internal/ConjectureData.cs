@@ -15,7 +15,6 @@ internal sealed class ConjectureData
     private int cursor;
     private readonly List<IRNode> nodes;
     private readonly Dictionary<string, double> observations = [];
-    private readonly bool choosesEdgeCases;
     private readonly bool isShrinking;
     private readonly List<CollectionSpan> collections = [];
     private bool frozen;
@@ -42,7 +41,7 @@ internal sealed class ConjectureData
     internal bool IsReplay => replayNodes is not null && Experiment is not { IsRedrawing: true };
 
     /// <summary>Where strategies choose edge cases with. <see langword="null"/> when the values are already decided.</summary>
-    internal IRandom? EdgeCaseRandom => choosesEdgeCases && !IsReplay && repeatCursor >= repeatEnd ? rng : null;
+    internal IRandom? EdgeCaseRandom => !IsReplay && repeatCursor >= repeatEnd ? rng : null;
 
     /// <summary>The source of all values. <see langword="null"/> in a replay.</summary>
     internal IRandom? Random => IsReplay ? null : rng;
@@ -57,7 +56,6 @@ internal sealed class ConjectureData
     {
         this.notesArguments = notesArguments;
         this.constants = constants;
-        choosesEdgeCases = rng is not BufferRandom;
         this.rng = rng;
         this.nodes = [];
     }
@@ -75,7 +73,6 @@ internal sealed class ConjectureData
         this.constants = constants;
         Experiment = experiment;
         this.rng = rng;
-        choosesEdgeCases = true;
     }
 
     internal static ConjectureData ForGeneration(IRandom rng, CodeConstants? constants = null, bool notesArguments = false)
@@ -99,8 +96,6 @@ internal sealed class ConjectureData
     {
         return new(nodes, experiment, rng, constants);
     }
-
-    internal static ConjectureData FromBuffer(byte[] buffer) => new(new BufferRandom(buffer));
 
     /// <summary>
     /// Chooses a constant from the code under test for some of the values. A strategy asks for one before it asks for an edge case.

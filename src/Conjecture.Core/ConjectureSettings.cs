@@ -14,7 +14,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Conjecture;
 
 /// <summary>Immutable configuration settings for a Conjecture property test.</summary>
-public record ConjectureSettings
+public sealed record ConjectureSettings
 {
     /// <summary>Maximum number of examples to generate. Must be greater than 0. Defaults to 100.</summary>
     public int MaxExamples

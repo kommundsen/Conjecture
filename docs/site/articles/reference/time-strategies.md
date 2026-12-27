@@ -6,20 +6,20 @@ Strategies for time zones, clocks, recurring events and values near time boundar
 
 ## TimeZoneInfo strategies
 
-### `Strategy.TimeZones(bool preferDst = false)`
+### `Strategy.TimeZones(bool onlyDst = false)`
 
 ```csharp
-Strategy<TimeZoneInfo> Strategy.TimeZones(bool preferDst = false)
+Strategy<TimeZoneInfo> Strategy.TimeZones(bool onlyDst = false)
 ```
 
-Picks from about 20 zones that exist on Windows, Linux and macOS, so a seed gives the same zone everywhere. They include zones with unusual offsets. With `preferDst: true`, picks only zones with daylight saving time. Shrinks toward UTC.
+Picks from about 20 zones that exist on Windows, Linux and macOS, so a seed gives the same zone everywhere. They include zones with unusual offsets. With `onlyDst: true`, picks only zones with daylight saving time. Shrinks toward UTC.
 
 To try every zone on the machine, use `Strategy.ElementOf(TimeZoneInfo.GetSystemTimeZones())`.
 
-### `Strategy.IanaTimeZoneIds(bool preferDst = false)`
+### `Strategy.IanaTimeZoneIds(bool onlyDst = false)`
 
 ```csharp
-Strategy<string> Strategy.IanaTimeZoneIds(bool preferDst = false)
+Strategy<string> Strategy.IanaTimeZoneIds(bool onlyDst = false)
 ```
 
 Picks the IANA ID of one of the same zones, such as `Europe/Paris`.
@@ -147,7 +147,7 @@ Chain after `Strategy.DateTimeOffsets()`.
 Strategy<DateTimeOffset> NearDstTransition(TimeZoneInfo? zone = null)
 ```
 
-Values within ±1 hour of a DST transition in `zone`. The transitions are between 2020 and 2030, so a seed gives the same values every year. Without a zone, each value uses one from `Strategy.TimeZones(preferDst: true)`. Falls back to `.NearEpoch()` if no transitions are found.
+Values within ±1 hour of a DST transition in `zone`. The transitions are between 2020 and 2030, so a seed gives the same values every year. Without a zone, each value uses one from `Strategy.TimeZones(onlyDst: true)`. Falls back to `.NearEpoch()` if no transitions are found.
 
 ### `.WithPrecision(TimeSpan precision)`
 

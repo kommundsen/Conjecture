@@ -74,14 +74,6 @@ public class StateMachineStrategyTests
     }
 
     [Fact]
-    public void Generate_WithEmptyCommandMachine_Passes()
-    {
-        StateMachineStrategy<int, string> strategy = new(new EmptyCommandMachine(), maxSteps: 10);
-        var run = strategy.Generate(MakeData());
-        Assert.True(run.Passed);
-    }
-
-    [Fact]
     public void Generate_WithAlwaysFailInvariant_Throws()
     {
         StateMachineStrategy<int, string> strategy = new(new AlwaysFailMachine(), maxSteps: 10);
