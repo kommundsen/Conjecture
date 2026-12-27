@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Conjecture.Playground</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Keep the messages of exceptions -->
+    <UseSystemResourceKeys>false</UseSystemResourceKeys>
+    <!-- Code from the editor is only known at run time, so the trimmer can't check it.
+         PlaygroundLibrary below lists what that code can use. -->
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+    <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+
+  <!-- Threads are experimental in .NET 10, and need a cross-origin isolated page: see README.md -->
+  <PropertyGroup Condition="'$(WasmEnableThreads)' == 'true'">
+    <DefineConstants>$(DefineConstants);THREADS</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Conjecture.Core\Conjecture.Core.csproj" />
+    <ProjectReference Include="..\..\src\Conjecture.Generators\Conjecture.Generators.csproj" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+  </ItemGroup>
+
+  <!-- The assemblies that code in the editor can use. They are kept whole, and the compiler reads them. -->
+  <ItemGroup>
+    <PlaygroundLibrary Include="Conjecture.Core" />
+    <PlaygroundLibrary Include="Conjecture.Playground" />
+    <PlaygroundLibrary Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PlaygroundLibrary Include="System.Collections" />
+    <PlaygroundLibrary Include="System.Collections.Concurrent" />
+    <PlaygroundLibrary Include="System.Collections.Immutable" />
+    <PlaygroundLibrary Include="System.Console" />
+    <PlaygroundLibrary Include="System.Linq" />
+    <PlaygroundLibrary Include="System.Memory" />
+    <PlaygroundLibrary Include="System.Net.Primitives" />
+    <PlaygroundLibrary Include="System.Private.CoreLib" />
+    <PlaygroundLibrary Include="System.Private.Uri" />
+    <PlaygroundLibrary Include="System.Runtime" />
+    <PlaygroundLibrary Include="System.Runtime.Numerics" />
+    <PlaygroundLibrary Include="System.Text.Json" />
+    <PlaygroundLibrary Include="System.Text.RegularExpressions" />
+    <PlaygroundLibrary Include="System.Threading" />
+    <TrimmerRootAssembly Include="@(PlaygroundLibrary)" />
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>PlaygroundLibraries</_Parameter1>
+      <_Parameter2>@(PlaygroundLibrary)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,214 @@
+import { startEngine } from './engine.js';
+import { examples, threadExamples } from './examples.js';
+
+const threads = document.documentElement.hasAttribute('data-threads');
+const savedCode = threads ? 'conjecture-playground-threads' : 'conjecture-playground';
+const [code, picker, run, stop, status, results] =
+    ['code', 'example', 'run', 'stop', 'status', 'results'].map(id => document.getElementById(id));
+
+let engine;
+let runNumber = 0;
+
+function showProgress(loaded, total) {
+    status.textContent = `Loading .NET: ${loaded} of ${total} files`;
+}
+
+// Without threads, .NET runs in a worker. "Stop" ends the worker and starts a new one.
+function startWorker() {
+    const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+    const calls = new Map();
+    let nextId = 0;
+    const ready = new Promise((resolve, reject) => {
+        worker.onerror = event => reject(new Error(event.message || 'The worker could not start.'));
+        worker.onmessage = ({ data }) => {
+            if (data.progress) {
+                showProgress(...data.progress);
+            } else if (data.ready) {
+                resolve();
+            } else if (data.failed) {
+                reject(new Error(data.failed));
+            } else {
+                const { resolve: done, reject: fail } = calls.get(data.id);
+                calls.delete(data.id);
+                data.error ? fail(new Error(data.error)) : done(data.result);
+            }
+        };
+    });
+    const call = (method, argument) => new Promise((resolve, reject) => {
+        calls.set(++nextId, { resolve, reject });
+        worker.postMessage({ id: nextId, method, argument });
+    });
+    return {
+        ready,
+        compile: source => call('compile', source),
+        runProperty: index => call('runProperty', index),
+        stop: () => {
+            worker.terminate();
+            start();
+        },
+    };
+}
+
+// With threads, .NET has to start on the page's own thread, and moves its work to workers itself.
+function startThreads() {
+    const started = startEngine(new URL('./threads/_framework/', import.meta.url), showProgress);
+    return {
+        ready: started,
+        compile: async source => (await started).compile(source),
+        runProperty: async index => (await started).runProperty(index),
+        stop: () => location.reload(),
+    };
+}
+
+async function start() {
+    run.disabled = true;
+    stop.disabled = true;
+    const begin = performance.now();
+    const current = engine = threads ? startThreads() : startWorker();
+    try {
+        await current.ready;
+
+        // The first compilation is the slowest, so do one before the reader asks.
+        status.textContent = 'Warming up the C# compiler';
+        await current.compile('public static class Warmup { [PropertyTest] public static bool Holds(int n) => n == n; }');
+        await current.runProperty(0);
+        status.textContent = `Ready in ${seconds(performance.now() - begin)}`;
+        run.disabled = false;
+    } catch (error) {
+        status.textContent = `Couldn't start: ${error.message}`;
+    }
+}
+
+function seconds(milliseconds) {
+    return milliseconds < 1000 ? `${Math.round(milliseconds)} ms` : `${(milliseconds / 1000).toFixed(1)} s`;
+}
+
+function element(tag, className, text) {
+    const node = document.createElement(tag);
+    node.className = className;
+    node.textContent = text ?? '';
+    return node;
+}
+
+function showErrors(errors) {
+    for (const { line, column, id, message } of errors) {
+        const button = element('button', 'error', `Line ${line}: ${message} (${id})`);
+        button.onclick = () => {
+            const position = code.value.split('\n').slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0) + column - 1;
+            code.focus();
+            code.setSelectionRange(position, position);
+        };
+        results.append(button);
+    }
+}
+
+function showProperty({ name, passed, exampleCount, failingExamples, message, output, milliseconds }) {
+    const card = element('section', passed ? 'property passed' : 'property failed');
+    const summary = passed ? `passed ${exampleCount} examples` : 'failed';
+    card.append(element('h2', '', `${passed ? '✓' : '✗'} ${name}`), element('p', 'summary', `${summary}, ${seconds(milliseconds)}`));
+    if (failingExamples.length > 1) {
+        card.append(shrinkSteps(failingExamples));
+    }
+    if (message) {
+        card.append(element('pre', 'message', message.trim()));
+    }
+    if (output) {
+        const details = element('details', '');
+        details.append(element('summary', '', 'Console output'), element('pre', '', output));
+        card.append(details);
+    }
+    results.append(card);
+}
+
+function shrinkSteps(steps) {
+    const box = element('div', 'shrink');
+    const label = element('label', '');
+    const text = element('span', '');
+    const slider = element('input', '');
+    const example = element('pre', 'step');
+    Object.assign(slider, { type: 'range', min: 0, max: steps.length - 1, value: 0 });
+    const show = () => {
+        const step = Number(slider.value);
+        text.textContent = step === 0 ? 'First failure' : `Shrinking, step ${step} of ${steps.length - 1}`;
+        example.textContent = steps[step];
+    };
+    slider.oninput = show;
+    label.append(text, slider);
+    box.append(label, example);
+    show();
+
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const pause = Math.max(40, Math.min(300, 2500 / steps.length));
+        const timer = setInterval(() => {
+            slider.value = Number(slider.value) + 1;
+            show();
+            if (Number(slider.value) >= steps.length - 1) {
+                clearInterval(timer);
+            }
+        }, pause);
+        slider.onpointerdown = slider.onkeydown = () => clearInterval(timer);
+    } else {
+        slider.value = steps.length - 1;
+        show();
+    }
+    return box;
+}
+
+run.onclick = async () => {
+    const current = engine;
+    const number = ++runNumber;
+    const stopped = () => current !== engine || number !== runNumber;
+    results.replaceChildren();
+    run.disabled = true;
+    stop.disabled = false;
+    try {
+        status.textContent = 'Compiling';
+        const begin = performance.now();
+        const { errors, properties } = await current.compile(code.value);
+        const compiled = performance.now();
+        showErrors(errors);
+        for (const [index, name] of properties.entries()) {
+            status.textContent = `Running ${name}`;
+            const result = await current.runProperty(index);
+            if (stopped()) {
+                return;
+            }
+            showProperty(result);
+        }
+        status.textContent = errors.length > 0 ? 'The code has errors'
+            : properties.length === 0 ? 'No methods with [PropertyTest] found'
+            : `Compiled in ${seconds(compiled - begin)}, ran in ${seconds(performance.now() - compiled)}`;
+    } catch (error) {
+        status.textContent = `The run failed: ${error.message}`;
+    }
+    run.disabled = false;
+    stop.disabled = true;
+};
+
+stop.onclick = () => {
+    results.replaceChildren();
+    engine.stop();
+};
+
+code.onkeydown = event => {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        run.click();
+    } else if (event.key === 'Enter') {
+        event.preventDefault();
+        const line = code.value.slice(0, code.selectionStart).split('\n').at(-1);
+        const indent = line.match(/^ */)[0] + (line.trimEnd().endsWith('{') ? '    ' : '');
+        document.execCommand('insertText', false, `\n${indent}`);
+    }
+};
+code.oninput = () => sessionStorage.setItem(savedCode, code.value);
+
+const available = threads ? threadExamples : examples;
+picker.append(...available.map(({ title }) => new Option(title)));
+picker.onchange = () => {
+    code.value = available[picker.selectedIndex].code;
+    sessionStorage.removeItem(savedCode);
+    results.replaceChildren();
+};
+code.value = sessionStorage.getItem(savedCode) ?? available[0].code;
+start();
