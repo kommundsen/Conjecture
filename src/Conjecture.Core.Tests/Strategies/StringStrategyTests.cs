@@ -18,19 +18,6 @@ public class StringStrategyTests
     }
 
     [Fact]
-    public void Strings_DefaultCharset_IsPrintableAscii()
-    {
-        var strategy = Strategy.Strings();
-        Assert.All(strategy.WithSeed(42UL).Sample(200), s =>
-        {
-            foreach (var c in s)
-            {
-                Assert.InRange((int)c, 32, 126);
-            }
-        });
-    }
-
-    [Fact]
     public void Strings_DeterministicWithSeed()
     {
         var strategy = Strategy.Strings();

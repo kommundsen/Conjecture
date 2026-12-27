@@ -8,8 +8,8 @@ All string generation factory methods on `Generate`.
 Strategy<string> Strategy.Strings(
     int minLength = 0,
     int maxLength = 20,
-    int minCodepoint = 32,
-    int maxCodepoint = 126,
+    int? minCodepoint = null,
+    int? maxCodepoint = null,
     string? alphabet = null)
 ```
 
@@ -19,16 +19,21 @@ Generates strings with length in `[minLength, maxLength]`.
 |---|---|---|
 | `minLength` | `0` | Smallest `string.Length`. Must be ≥ 0 and ≤ `maxLength`. |
 | `maxLength` | `20` | Largest `string.Length`. |
-| `minCodepoint` | `32` | Minimum Unicode code point (default: space). |
-| `maxCodepoint` | `126` | Maximum Unicode code point (default: `~`). Default range is printable ASCII. |
+| `minCodepoint` | `null` | Minimum Unicode code point. When only `maxCodepoint` is given, it is 32 (space). |
+| `maxCodepoint` | `null` | Maximum Unicode code point. When only `minCodepoint` is given, it is 126 (`~`). |
 | `alphabet` | `null` | If provided, characters are drawn from this string instead of the codepoint range. |
 
+Without a code point or an alphabet, half of the strings are printable ASCII, and the other half also have some letters of other languages and emoji, such as `é`, `ß`, `Ж`, `中` and `😀`. They shrink to ASCII when the failure doesn't need the others.
+
 ```csharp
-// Printable ASCII, 0–20 chars (default)
+// 0–20 chars (default)
 Strategy.Strings()
 
-// 1–50 chars, printable ASCII
+// 1–50 chars
 Strategy.Strings(minLength: 1, maxLength: 50)
+
+// Printable ASCII only
+Strategy.Strings(maxCodepoint: 126)
 
 // Letters only
 Strategy.Strings(alphabet: "abcdefghijklmnopqrstuvwxyz")

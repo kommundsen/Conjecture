@@ -23,14 +23,14 @@ internal sealed class StringAwarePass : IShrinkPass
                 return true;
             }
         }
+
+        var progress = false;
         for (var i = 0; i < state.Nodes.Count; i++)
         {
-            if (state.Nodes[i].Kind == IRNodeKind.StringChar && await TryShrinkChar(state, i))
-            {
-                return true;
-            }
+            progress |= state.Nodes[i].Kind == IRNodeKind.StringChar && await TryShrinkChar(state, i);
         }
-        return false;
+
+        return progress;
     }
 
     private static async ValueTask<bool> TryReduceLength(ShrinkState state, int lenIndex)

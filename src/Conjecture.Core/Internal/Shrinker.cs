@@ -16,7 +16,7 @@ internal static class Shrinker
     // The ones that remove the most for a call come first.
     private static readonly IShrinkPass[][] PassTiers =
     [
-        [new DeleteElementsPass(), new ZeroBlocksPass()],
+        [new DeleteElementsPass(), new ZeroBlocksPass(), new SplitWideCharactersPass()],
         [new FloatSimplificationPass(), new IntegerReductionPass(), new EqualValuesPass(), new BlockSwappingPass()],
         [
             new IntervalDeletionPass(), new DeleteBlocksPass(), new RedistributionPass(), new LexMinimizePass(),

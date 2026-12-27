@@ -19,7 +19,7 @@ internal sealed class NotMatchingStrategy : Strategy<string>
     {
         this.regex = regex;
         var effectiveOptions = options ?? new();
-        var root = RegexParser.Parse(pattern, regex.Options);
+        var root = RegexParser.Parse(pattern, regex.Options, effectiveOptions.UnicodeCoverage);
         matchingStrategy = new MatchingStrategy(root, regex, regex.Options, effectiveOptions);
     }
 

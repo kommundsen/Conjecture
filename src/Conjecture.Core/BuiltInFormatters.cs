@@ -2,7 +2,6 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Globalization;
-using System.Text;
 
 using Conjecture.Internal;
 
@@ -46,24 +45,7 @@ internal static class BuiltInFormatters
 
     private sealed class StringFormatter : IValueFormatter<string>
     {
-        public string Format(string value)
-        {
-            var sb = new StringBuilder("\"");
-            foreach (var c in value)
-            {
-                switch (c)
-                {
-                    case '"': sb.Append("\\\""); break;
-                    case '\\': sb.Append("\\\\"); break;
-                    case '\n': sb.Append("\\n"); break;
-                    case '\r': sb.Append("\\r"); break;
-                    case '\t': sb.Append("\\t"); break;
-                    default: sb.Append(c); break;
-                }
-            }
-            sb.Append('"');
-            return sb.ToString();
-        }
+        public string Format(string value) => $"\"{TextEscaper.Escape(value, '"')}\"";
     }
 
     private sealed class ByteArrayFormatter : IValueFormatter<byte[]>
