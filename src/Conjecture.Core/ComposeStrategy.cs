@@ -21,8 +21,15 @@ internal sealed class GenerationContext(ConjectureData data) : IGenerationContex
         }
     }
 
-    public void Target(double observation, string label = "default") =>
+    public void Maximize(double observation, string label = "default")
+    {
         data.RecordObservation(label, observation);
+    }
+
+    public void Minimize(double observation, string label = "default")
+    {
+        Maximize(-observation, label);
+    }
 }
 
 internal sealed class ComposeStrategy<T>(Func<IGenerationContext, T> factory) : Strategy<T>

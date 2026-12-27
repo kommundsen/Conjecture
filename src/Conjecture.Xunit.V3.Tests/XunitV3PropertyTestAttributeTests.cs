@@ -27,7 +27,7 @@ public class XunitV3PropertyTestAttributeTests
     public void PropertyTestAttribute_DefaultDatabase_IsTrue()
     {
         PropertyTestAttribute attr = new();
-        Assert.True(attr.UseDatabase);
+        Assert.True(attr.SaveExamples);
     }
 
     [Fact]

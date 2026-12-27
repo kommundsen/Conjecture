@@ -13,19 +13,25 @@ namespace Conjecture;
 /// steps, the final state, and information about any invariant violation that occurred.
 /// </summary>
 /// <typeparam name="TState">The type representing the system's state.</typeparam>
-public sealed class StateMachineRun<TState>(
-    IReadOnlyList<ExecutedStep<TState>> steps,
-    TState initialState,
-    int? failureStepIndex)
+public sealed class StateMachineRun<TState>
 {
+    private readonly TState initialState;
+
+    internal StateMachineRun(IReadOnlyList<ExecutedStep<TState>> steps, TState initialState, int? failureStepIndex)
+    {
+        Steps = steps;
+        this.initialState = initialState;
+        FailureStepIndex = failureStepIndex;
+    }
+
     /// <summary>Gets the sequence of executed steps in the order they were applied.</summary>
-    public IReadOnlyList<ExecutedStep<TState>> Steps { get; } = steps;
+    public IReadOnlyList<ExecutedStep<TState>> Steps { get; }
 
     /// <summary>
     /// Gets the 0-based index of the step at which an invariant violation was detected,
     /// or <see langword="null"/> if the run completed without a violation.
     /// </summary>
-    public int? FailureStepIndex { get; } = failureStepIndex;
+    public int? FailureStepIndex { get; }
 
     /// <summary>
     /// Gets the state after the last executed step, or the initial state when no steps were executed.

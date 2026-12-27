@@ -69,7 +69,7 @@ Each example is a small text file next to its test, such as `StackTests.Push_the
 You decide whether CI knows the examples:
 - **Commit the files** — CI then replays failures that are still open
 - **Ignore them** — add `*.conjecture.txt` to `.gitignore`
-- **Save none** — `[assembly: ConjectureSettings(UseDatabase = false)]`
+- **Save none** — `[assembly: ConjectureSettings(SaveExamples = false)]`
 
 ## Assembly-Level Settings
 

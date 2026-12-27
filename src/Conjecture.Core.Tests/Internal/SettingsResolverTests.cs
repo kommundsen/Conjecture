@@ -39,8 +39,8 @@ public class SettingsResolverTests
         {
             MaxExamples = 7,
             Seed = 42,
-            UseDatabase = false,
-            DatabasePath = "db/",
+            SaveExamples = false,
+            ExamplesPath = "db/",
             DeadlineMilliseconds = 250,
             MaxUnsatisfiedRatio = 11,
             UseTargeting = false,
@@ -53,8 +53,8 @@ public class SettingsResolverTests
         {
             MaxExamples = 7,
             Seed = 42,
-            UseDatabase = false,
-            DatabasePath = "db/",
+            SaveExamples = false,
+            ExamplesPath = "db/",
             Deadline = TimeSpan.FromMilliseconds(250),
             MaxUnsatisfiedRatio = 11,
             UseTargeting = false,
@@ -83,11 +83,11 @@ public class SettingsResolverTests
         {
             MaxExamples = 7,
             Seed = 42,
-            UseDatabase = false,
+            SaveExamples = false,
             DeadlineMilliseconds = 250,
         };
 
-        var result = Resolve(assemblyLevel, new() { MaxExamples = 100, Seed = 0, UseDatabase = true, DeadlineMilliseconds = 0 });
+        var result = Resolve(assemblyLevel, new() { MaxExamples = 100, Seed = 0, SaveExamples = true, DeadlineMilliseconds = 0 });
 
         Assert.Equal(new ConjectureSettings { Seed = 0 }, result);
     }

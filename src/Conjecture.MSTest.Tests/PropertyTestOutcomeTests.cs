@@ -70,7 +70,7 @@ public class PropertyTestOutcomeTests
     private static async Task<TestResult> Run(
         Func<int, Exception?> test, UnitTestOutcome failure = UnitTestOutcome.Failed, string method = nameof(WithoutSample))
     {
-        PropertyTestAttribute attribute = new() { Seed = 1UL, UseDatabase = false };
+        PropertyTestAttribute attribute = new() { Seed = 1UL, SaveExamples = false };
         var results = await attribute.ExecuteAsync(new FakeTestMethod(method, x =>
             test(x) is { } ex
                 ? new TestResult { Outcome = failure, TestFailureException = ex }

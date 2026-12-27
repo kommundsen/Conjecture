@@ -62,7 +62,7 @@ public class InfrastructureSelfTests
     [PropertyTest]
     public async Task ReportingAccuracy_ShrinkCount_MatchesActualShrinkIterations()
     {
-        ConjectureSettings settings = new() { Seed = 42ul, MaxExamples = 20, UseDatabase = false };
+        ConjectureSettings settings = new() { Seed = 42ul, MaxExamples = 20, SaveExamples = false };
 
         static void Predicate(ConjectureData data)
         {

@@ -14,7 +14,7 @@ public sealed class TestRunnerFailureTests
 {
     private static ConjectureSettings Settings()
     {
-        return new() { MaxExamples = 500, Seed = 1UL, UseDatabase = false };
+        return new() { MaxExamples = 500, Seed = 1UL, SaveExamples = false };
     }
 
     [Fact]

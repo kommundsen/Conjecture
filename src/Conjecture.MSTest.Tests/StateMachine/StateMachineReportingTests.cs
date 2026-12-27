@@ -60,7 +60,7 @@ public sealed class StateMachineReportingTests
     public async Task StatefulProperty_FailureMessage_ContainsSeedReproductionLine()
     {
         var result = await TestRunner.Run(
-            new ConjectureSettings { MaxExamples = 1, Seed = 0xCAFEUL, UseDatabase = false },
+            new ConjectureSettings { MaxExamples = 1, Seed = 0xCAFEUL, SaveExamples = false },
             data => _ = Strategy.StateMachineRuns(new AlwaysFailReportingMachine(), maxSteps: 3).Generate(data));
 
         Assert.IsFalse(result.Passed);
@@ -74,7 +74,7 @@ public sealed class StateMachineReportingTests
     public async Task StatefulProperty_ShrinkCount_IsReportedInResult()
     {
         var result = await TestRunner.Run(
-            new ConjectureSettings { MaxExamples = 50, Seed = 1UL, UseDatabase = false },
+            new ConjectureSettings { MaxExamples = 50, Seed = 1UL, SaveExamples = false },
             data => _ = Strategy.StateMachineRuns(new FailsAtThreeReportingMachine(), maxSteps: 20).Generate(data));
 
         Assert.IsFalse(result.Passed);

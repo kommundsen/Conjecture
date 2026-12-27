@@ -38,10 +38,10 @@ public sealed class PropertyTestAttribute(
     }
 
     /// <summary>Whether to use the example database. Defaults to <see langword="true"/>.</summary>
-    public bool UseDatabase
+    public bool SaveExamples
     {
-        get => Overrides.UseDatabase ?? true;
-        set => Overrides.UseDatabase = value;
+        get => Overrides.SaveExamples ?? true;
+        set => Overrides.SaveExamples = value;
     }
 
     /// <summary>Deadline for each example in milliseconds. 0 means no deadline.</summary>
@@ -100,7 +100,7 @@ public sealed class PropertyTestAttribute(
         var logger = TestOutputLogger.FromWriteLine(Console.WriteLine);
         var settings = SettingsResolver.Resolve(methodInfo, Overrides, logger);
 
-        var (exampleFolder, testId) = ExampleLocator.Locate(methodInfo, DeclaringFilePath, settings.DatabasePath);
+        var (exampleFolder, testId) = ExampleLocator.Locate(methodInfo, DeclaringFilePath, settings.ExamplesPath);
 
         var explicitCount = 0;
         Exception? explicitFailure = null;

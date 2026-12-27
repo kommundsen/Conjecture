@@ -89,7 +89,7 @@ public sealed class PropertyTestLifecycleTests
             Assert.SkipWhen(x == 1, "not here");
         }
 
-        [PropertyTest(Seed = 1, UseDatabase = false)]
+        [PropertyTest(Seed = 1, SaveExamples = false)]
         public void OnSmallerExample([FromMethod(nameof(Numbers))] int x)
         {
             Assert.SkipWhen(x == 0, "zero");

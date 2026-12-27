@@ -28,7 +28,7 @@ public class NUnitPropertyTestAttributeTests
     public void PropertyTestAttribute_DefaultDatabase_IsTrue()
     {
         PropertyTestAttribute attr = new();
-        Assert.That(attr.UseDatabase, Is.True);
+        Assert.That(attr.SaveExamples, Is.True);
     }
 
     [Test]

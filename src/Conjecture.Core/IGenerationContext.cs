@@ -15,8 +15,13 @@ public interface IGenerationContext
     /// <summary>Rejects the current example if <paramref name="condition"/> is false.</summary>
     void Assume(bool condition);
 
-    /// <summary>Records a numeric observation to guide targeted generation.</summary>
+    /// <summary>Records a number that later examples try to make larger.</summary>
     /// <param name="observation">The value to maximize. Must be finite (not NaN or Infinity).</param>
-    /// <param name="label">Identifies this observation label. Multiple labels are targeted independently.</param>
-    void Target(double observation, string label = "default");
+    /// <param name="label">Tells several observations in one test apart. Each label is maximized on its own.</param>
+    void Maximize(double observation, string label = "default");
+
+    /// <summary>Records a number that later examples try to make smaller.</summary>
+    /// <param name="observation">The value to minimize. Must be finite (not NaN or Infinity).</param>
+    /// <param name="label">Tells several observations in one test apart. Each label is minimized on its own.</param>
+    void Minimize(double observation, string label = "default");
 }

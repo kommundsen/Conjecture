@@ -18,7 +18,7 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 ### Generation
 
 - **Strategy** — value-producing abstraction. `Strategy<T>` is the generic type; the non-generic `Strategy` static class exposes built-in factories (`Strategy.Integers`, `Strategy.Strings`, …). _Avoid:_ generator, generate, arbitrary, producer, gen, arb, factory.
-- **IGenerationContext** — imperative draw API used inside `Compose` (`Generate<T>()`, `Assume()`, `Target()`). _Avoid:_ IGeneratorContext, context, ctx, source, sink.
+- **IGenerationContext** — imperative draw API used inside `Compose` (`Generate<T>()`, `Assume()`, `Maximize()`, `Minimize()`). _Avoid:_ IGeneratorContext, context, ctx, source, sink.
 - **Compose** — strategy built by drawing from other strategies imperatively via `IGenerationContext`. _Avoid:_ build, combine, monad, bind.
   _Note (`*Builder` rule):_ A `*Builder` type is permitted **only** when it accumulates state across chained calls and produces the strategy via a terminal `Build()`. Single-op DTO factories that return `Strategy<T>` directly do **not** use the `*Builder` suffix.
 - **IStrategyProvider\<T\>** — source-generated strategy adapter emitted from `[GenerateStrategy]`. _Avoid:_ factory, registration, adapter.
@@ -38,8 +38,8 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 
 ### Search & Targeting
 
-- **Target** — directs search using a numeric **observation** (`Property.Maximize` / `Property.Minimize`). _Avoid:_ optimize, score, fitness.
-- **Observation** — labelled `double` recorded by `Property.Maximize`, `Property.Minimize` or `IGenerationContext.Target` during an example. _Avoid:_ metric, signal, sample, measurement.
+- **Target** — directs search using a numeric **observation** (`Maximize` / `Minimize`). _Avoid:_ optimize, score, fitness.
+- **Observation** — labelled `double` recorded by `Maximize` or `Minimize` on `Property` or `IGenerationContext` during an example. _Avoid:_ metric, signal, sample, measurement.
 - **Targeting** — phase that hill-climbs observations across labels round-robin. _Avoid:_ optimization, search, tuning.
 
 ### IR & Shrinking

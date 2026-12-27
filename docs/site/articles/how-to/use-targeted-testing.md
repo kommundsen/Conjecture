@@ -67,18 +67,18 @@ The targeting budget is divided evenly across all labels observed during the gen
 
 ## Use targeting inside `Strategy.Compose`
 
-If you build strategies from `Strategy.Compose`, record observations via `ctx.Target`:
+If you build strategies from `Strategy.Compose`, record observations with `ctx.Maximize` or `ctx.Minimize`:
 
 ```csharp
 Strategy<List<int>> longListStrategy = Strategy.Compose(ctx =>
 {
     List<int> xs = ctx.Generate(Strategy.Lists(Strategy.Integers<int>(), 0, 1000));
-    ctx.Target(xs.Count, "size");
+    ctx.Maximize(xs.Count, "size");
     return xs;
 });
 ```
 
-`ctx.Target` is equivalent to `Property.Maximize` — both write to the same observation store for the current test case.
+They do the same as `Property.Maximize` and `Property.Minimize`.
 
 ## Adjust targeting settings
 

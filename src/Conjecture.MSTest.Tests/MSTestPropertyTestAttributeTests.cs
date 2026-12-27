@@ -34,7 +34,7 @@ public class MSTestPropertyTestAttributeTests
     public void PropertyTestAttribute_DefaultDatabase_IsTrue()
     {
         PropertyTestAttribute attr = new();
-        Assert.IsTrue(attr.UseDatabase);
+        Assert.IsTrue(attr.SaveExamples);
     }
 
     [TestMethod]
@@ -61,8 +61,8 @@ public class MSTestPropertyTestAttributeTests
     [TestMethod]
     public void PropertyTestAttribute_Database_CanBeSetFalse()
     {
-        PropertyTestAttribute attr = new() { UseDatabase = false };
-        Assert.IsFalse(attr.UseDatabase);
+        PropertyTestAttribute attr = new() { SaveExamples = false };
+        Assert.IsFalse(attr.SaveExamples);
     }
 
     [TestMethod]

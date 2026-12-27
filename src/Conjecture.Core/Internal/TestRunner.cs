@@ -56,7 +56,7 @@ internal static class TestRunner
         ExampleDatabase db,
         string testId)
     {
-        var useDb = settings.UseDatabase && settings.Seed is null;
+        var useDb = settings.SaveExamples && settings.Seed is null;
 
         if (useDb)
         {

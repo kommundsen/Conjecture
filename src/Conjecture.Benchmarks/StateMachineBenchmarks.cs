@@ -79,7 +79,7 @@ public class StateMachineBenchmarks
         passingStrategy = Strategy.StateMachineRuns(new CounterMachineNoFail(), maxSteps: 50);
         failingShortStrategy = Strategy.StateMachineRuns(new CounterMachineFailsAt3(), maxSteps: 10);
         failingLongStrategy = Strategy.StateMachineRuns(new CounterMachineFailsAt20(), maxSteps: 50);
-        shrinkSettings = new ConjectureSettings { Seed = 42UL, MaxExamples = 100, UseDatabase = false };
+        shrinkSettings = new ConjectureSettings { Seed = 42UL, MaxExamples = 100, SaveExamples = false };
     }
 
     /// <summary>Throughput of generating 50-step sequences for a no-failure machine.</summary>

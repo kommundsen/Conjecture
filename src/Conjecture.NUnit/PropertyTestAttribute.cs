@@ -34,10 +34,10 @@ public sealed class PropertyTestAttribute([CallerFilePath] string sourceFile = "
     }
 
     /// <summary>Whether to use the example database. Defaults to <see langword="true"/>.</summary>
-    public bool UseDatabase
+    public bool SaveExamples
     {
-        get => Overrides.UseDatabase ?? true;
-        set => Overrides.UseDatabase = value;
+        get => Overrides.SaveExamples ?? true;
+        set => Overrides.SaveExamples = value;
     }
 
     /// <summary>Deadline for each example in milliseconds. 0 means no deadline.</summary>

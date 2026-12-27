@@ -9,12 +9,12 @@ namespace Conjecture.Core.Tests.Strategies;
 public class ComposeTargetTests
 {
     [Fact]
-    public async Task Compose_Target_RecordsObservation()
+    public async Task Compose_Maximize_RecordsObservation()
     {
         var strategy = Strategy.Compose(ctx =>
         {
             var n = ctx.Generate(Strategy.Integers<int>(0, 100));
-            ctx.Target(n, "size");
+            ctx.Maximize(n, "size");
             return n;
         });
 
@@ -30,12 +30,32 @@ public class ComposeTargetTests
     }
 
     [Fact]
-    public async Task Compose_Target_DefaultLabel()
+    public async Task Compose_Minimize_RecordsNegatedObservation()
+    {
+        var strategy = Strategy.Compose(ctx =>
+        {
+            var n = ctx.Generate(Strategy.Integers<int>(1, 100));
+            ctx.Minimize(n, "size");
+            return n;
+        });
+
+        ConjectureSettings settings = new() { MaxExamples = 1, Seed = 1UL };
+        var result = await TestRunner.Run(settings, data =>
+        {
+            var value = strategy.Generate(data);
+            Assert.Equal(-(double)value, data.Observations["size"]);
+        });
+
+        Assert.True(result.Passed);
+    }
+
+    [Fact]
+    public async Task Compose_Maximize_DefaultLabel()
     {
         var strategy = Strategy.Compose(ctx =>
         {
             var n = ctx.Generate(Strategy.Integers<int>(0, 100));
-            ctx.Target(n);
+            ctx.Maximize(n);
             return n;
         });
 
@@ -50,11 +70,11 @@ public class ComposeTargetTests
     }
 
     [Fact]
-    public async Task Compose_Target_NaN_Throws()
+    public async Task Compose_Maximize_NaN_Throws()
     {
         var strategy = Strategy.Compose(ctx =>
         {
-            Assert.Throws<ArgumentException>(() => ctx.Target(double.NaN));
+            Assert.Throws<ArgumentException>(() => ctx.Maximize(double.NaN));
             return 0;
         });
 

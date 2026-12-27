@@ -39,7 +39,7 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
     [Fact]
     public async Task Fail_SavesCounterexampleToDatabase()
     {
-        ConjectureSettings settings = new() { MaxExamples = 20, UseDatabase = true };
+        ConjectureSettings settings = new() { MaxExamples = 20, SaveExamples = true };
         var testId = "e2e-roundtrip-fail-saves";
 
         ExampleDatabase db = new(tempDir);
@@ -51,7 +51,7 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
     [Fact]
     public async Task Fail_ThenRerun_ReplaysStoredBuffer()
     {
-        ConjectureSettings settings = new() { MaxExamples = 20, UseDatabase = true };
+        ConjectureSettings settings = new() { MaxExamples = 20, SaveExamples = true };
         var testId = "e2e-roundtrip-replay";
 
         ExampleDatabase db = new(tempDir);
@@ -77,7 +77,7 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
     [Fact]
     public async Task Fail_ThenFix_RemovesStoredBuffer()
     {
-        ConjectureSettings settings = new() { MaxExamples = 20, UseDatabase = true };
+        ConjectureSettings settings = new() { MaxExamples = 20, SaveExamples = true };
         var testId = "e2e-roundtrip-fix-cleans";
 
         ExampleDatabase db = new(tempDir);
@@ -98,7 +98,7 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
     public async Task FailureMessage_IncludesSeed_ForReproduction()
     {
         var strategy = Strategy.Integers<int>(0, 100);
-        ConjectureSettings settings = new() { MaxExamples = 50, UseDatabase = true };
+        ConjectureSettings settings = new() { MaxExamples = 50, SaveExamples = true };
         var testId = "e2e-seed-in-message";
 
         ExampleDatabase db = new(tempDir);
@@ -126,7 +126,7 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
         var parameters = GetType()
             .GetMethod(nameof(SmallNumber), BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
-        ConjectureSettings settings = new() { MaxExamples = 50, UseDatabase = true };
+        ConjectureSettings settings = new() { MaxExamples = 50, SaveExamples = true };
         ExampleDatabase db = new(tempDir);
 
         var first = await RunSmallNumber();
@@ -163,7 +163,7 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
         var strategy = Strategy.Integers<int>(0, 100);
 
         // First run: no seed, find a failing example
-        ConjectureSettings settings1 = new() { MaxExamples = 50, UseDatabase = false };
+        ConjectureSettings settings1 = new() { MaxExamples = 50, SaveExamples = false };
         ExampleDatabase db = new(tempDir);
         var first = await TestRunner.Run(settings1, data =>
         {
@@ -179,7 +179,7 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
         {
             MaxExamples = 50,
             Seed = first.Seed!.Value,
-            UseDatabase = false
+            SaveExamples = false
         };
         var second = await TestRunner.Run(settings2, data =>
         {

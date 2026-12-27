@@ -74,7 +74,7 @@ public class PropertyTestOutcomeTests
 
     private static TestResult Run(string methodName)
     {
-        PropertyTestAttribute attribute = new() { Seed = 1UL, UseDatabase = false };
+        PropertyTestAttribute attribute = new() { Seed = 1UL, SaveExamples = false };
         var test = ((ITestBuilder)attribute).BuildFrom(new MethodWrapper(typeof(Fixture), methodName), null).Single();
         using TestExecutionContext.IsolatedContext isolated = new();
         var context = TestExecutionContext.CurrentContext;

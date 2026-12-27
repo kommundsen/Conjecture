@@ -18,13 +18,13 @@ public sealed class AssemblySettingsTests
     [TestMethod]
     public async Task ValueNotSetOnTest_UsesAssemblySettings()
     {
-        Assert.AreEqual(101, await CountExamplesAsync(new() { UseDatabase = false, UseTargeting = false }));
+        Assert.AreEqual(101, await CountExamplesAsync(new() { SaveExamples = false, UseTargeting = false }));
     }
 
     [TestMethod]
     public async Task ValueSetOnTest_WinsOverAssemblySettings()
     {
-        Assert.AreEqual(100, await CountExamplesAsync(new() { MaxExamples = 100, UseDatabase = false, UseTargeting = false }));
+        Assert.AreEqual(100, await CountExamplesAsync(new() { MaxExamples = 100, SaveExamples = false, UseTargeting = false }));
     }
 
     private static async Task<int> CountExamplesAsync(PropertyTestAttribute attribute)

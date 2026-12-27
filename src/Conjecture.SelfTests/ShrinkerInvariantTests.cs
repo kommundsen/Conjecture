@@ -33,7 +33,7 @@ public class ShrinkerInvariantTests
     [PropertyTest]
     public async Task Idempotent_ReshrinkingFullyShrunkResult_MakesNoProgress()
     {
-        ConjectureSettings settings = new() { Seed = 42ul, MaxExamples = 20, UseDatabase = false };
+        ConjectureSettings settings = new() { Seed = 42ul, MaxExamples = 20, SaveExamples = false };
 
         var result = await TestRunner.Run(settings, FailIfOver10);
 
@@ -49,7 +49,7 @@ public class ShrinkerInvariantTests
     [PropertyTest]
     public async Task PreservesFailure_ShrunkCounterexample_StillInteresting()
     {
-        ConjectureSettings settings = new() { Seed = 1ul, MaxExamples = 20, UseDatabase = false };
+        ConjectureSettings settings = new() { Seed = 1ul, MaxExamples = 20, SaveExamples = false };
 
         var result = await TestRunner.Run(settings, FailIfOver5);
 
@@ -60,7 +60,7 @@ public class ShrinkerInvariantTests
     [PropertyTest]
     public async Task Reduces_ShrunkCounterexample_IsLexicographicallyLeqOriginal()
     {
-        ConjectureSettings settings = new() { Seed = 99ul, MaxExamples = 20, UseDatabase = false };
+        ConjectureSettings settings = new() { Seed = 99ul, MaxExamples = 20, SaveExamples = false };
 
         var result = await TestRunner.Run(settings, data =>
         {
@@ -80,7 +80,7 @@ public class ShrinkerInvariantTests
     [PropertyTest]
     public async Task BoundsRespected_ShrunkNodes_AllWithinStrategyBounds()
     {
-        ConjectureSettings settings = new() { Seed = 7ul, MaxExamples = 20, UseDatabase = false };
+        ConjectureSettings settings = new() { Seed = 7ul, MaxExamples = 20, SaveExamples = false };
 
         var result = await TestRunner.Run(settings, data =>
         {

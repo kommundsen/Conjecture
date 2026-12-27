@@ -71,7 +71,7 @@ public class ExampleLocatorTests
     [Theory]
     [InlineData("db", "db")]
     [InlineData(null, ".conjecture/examples/")]
-    public void Locate_DatabasePathOrNoSourceFile_IsAFolderPerClassInTheProjectFolder(string? databasePath, string expected)
+    public void Locate_ExamplesPathOrNoSourceFile_IsAFolderPerClassInTheProjectFolder(string? databasePath, string expected)
     {
         var (folder, testId) = Locate(
             typeof(ExampleLocatorTests),
@@ -84,7 +84,7 @@ public class ExampleLocatorTests
     }
 
     [Fact]
-    public void Locate_AbsoluteDatabasePath_KeepsIt()
+    public void Locate_AbsoluteExamplesPath_KeepsIt()
     {
         var path = Path.GetTempPath();
 

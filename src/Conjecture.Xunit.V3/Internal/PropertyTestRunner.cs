@@ -73,7 +73,7 @@ internal sealed class PropertyTestRunner : XunitTestRunnerBase<XunitTestRunnerCo
         var attribute = methodInfo.GetCustomAttribute<PropertyTestAttribute>()!;
         var settings = SettingsResolver.Resolve(methodInfo, attribute.Overrides, logger);
 
-        var (exampleFolder, testId) = ExampleLocator.Locate(methodInfo, attribute.SourceFilePath, settings.DatabasePath);
+        var (exampleFolder, testId) = ExampleLocator.Locate(methodInfo, attribute.SourceFilePath, settings.ExamplesPath);
 
         var methodParams = methodInfo.GetParameters();
 

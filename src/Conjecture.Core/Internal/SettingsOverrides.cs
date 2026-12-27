@@ -10,9 +10,9 @@ internal sealed class SettingsOverrides
 
     internal ulong? Seed { get; set; }
 
-    internal bool? UseDatabase { get; set; }
+    internal bool? SaveExamples { get; set; }
 
-    internal string? DatabasePath { get; set; }
+    internal string? ExamplesPath { get; set; }
 
     internal int? DeadlineMilliseconds { get; set; }
 
@@ -32,8 +32,8 @@ internal sealed class SettingsOverrides
         {
             MaxExamples = MaxExamples ?? baseline.MaxExamples,
             Seed = Seed ?? baseline.Seed,
-            UseDatabase = UseDatabase ?? baseline.UseDatabase,
-            DatabasePath = DatabasePath ?? baseline.DatabasePath,
+            SaveExamples = SaveExamples ?? baseline.SaveExamples,
+            ExamplesPath = ExamplesPath ?? baseline.ExamplesPath,
             Deadline = DeadlineMilliseconds is { } deadlineMs ? ToDeadline(deadlineMs) : baseline.Deadline,
             MaxUnsatisfiedRatio = MaxUnsatisfiedRatio ?? baseline.MaxUnsatisfiedRatio,
             UseTargeting = UseTargeting ?? baseline.UseTargeting,

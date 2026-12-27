@@ -45,10 +45,10 @@ For the file explorer of VS Code, add this to `.vscode/settings.json`:
 
 ## Keep the examples in one folder
 
-Set `DatabasePath` for the assembly. A relative path starts at the project folder:
+Set `ExamplesPath` for the assembly. A relative path starts at the project folder:
 
 ```csharp
-[assembly: ConjectureSettings(DatabasePath = ".conjecture/examples/")]
+[assembly: ConjectureSettings(ExamplesPath = ".conjecture/examples/")]
 ```
 
 The folder then has a folder for each test class. Conjecture also uses `.conjecture/examples/` when it can't find the source file, for example because the tests run on another machine than the build.
@@ -58,17 +58,17 @@ The folder then has a folder for each test class. Conjecture also uses `.conject
 For the whole assembly:
 
 ```csharp
-[assembly: ConjectureSettings(UseDatabase = false)]
+[assembly: ConjectureSettings(SaveExamples = false)]
 ```
 
 For one test:
 
 ```csharp
-[PropertyTest(UseDatabase = false)]
+[PropertyTest(SaveExamples = false)]
 public bool Stateless_test(int value) => ...;
 ```
 
 ## See also
 
-- [Reference: Settings](../reference/settings.md) — `UseDatabase`, `DatabasePath`
+- [Reference: Settings](../reference/settings.md) — `SaveExamples`, `ExamplesPath`
 - [How to reproduce a failure](reproduce-a-failure.md)

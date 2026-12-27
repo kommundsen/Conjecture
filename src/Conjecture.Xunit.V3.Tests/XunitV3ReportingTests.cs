@@ -90,7 +90,7 @@ public sealed class XunitV3ReportingTests : IDisposable
     [Fact]
     public async Task Database_FailingRun_BufferSavedToDatabase()
     {
-        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, SaveExamples = true };
         var testId = nameof(Database_FailingRun_BufferSavedToDatabase);
 
         await TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);
@@ -102,7 +102,7 @@ public sealed class XunitV3ReportingTests : IDisposable
     [Fact]
     public async Task Database_SecondRun_ReplaysStoredBuffer()
     {
-        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, SaveExamples = true };
         var testId = nameof(Database_SecondRun_ReplaysStoredBuffer);
         var replayInvoked = false;
 

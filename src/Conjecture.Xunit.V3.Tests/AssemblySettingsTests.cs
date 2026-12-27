@@ -116,13 +116,13 @@ public class AssemblySettingsTests
     {
         internal static AsyncLocal<List<int>> Examples { get; } = new();
 
-        [PropertyTest(UseDatabase = false, UseTargeting = false)]
+        [PropertyTest(SaveExamples = false, UseTargeting = false)]
         public void NotSet(int x)
         {
             Examples.Value!.Add(x);
         }
 
-        [PropertyTest(MaxExamples = 100, UseDatabase = false, UseTargeting = false)]
+        [PropertyTest(MaxExamples = 100, SaveExamples = false, UseTargeting = false)]
         public void SetToDefault(int x)
         {
             Examples.Value!.Add(x);

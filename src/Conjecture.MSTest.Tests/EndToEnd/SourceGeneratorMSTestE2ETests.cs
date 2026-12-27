@@ -65,7 +65,7 @@ public class SourceGeneratorMSTestE2ETests
         // Use MsSourceCoord (byte fields, range [0,255]) so RedistributionPass stays
         // O(max 255 iterations) rather than O(2 billion) for full int range.
         Strategy<MsSourceCoord> strategy = new MsSourceCoordStrategyProvider().Create();
-        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL, UseDatabase = false };
+        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL, SaveExamples = false };
 
         var result = await TestRunner.Run(settings, data =>
         {
@@ -83,7 +83,7 @@ public class SourceGeneratorMSTestE2ETests
     public async Task GeneratedGenerateStrategy_FailureMessage_ContainsParamNameAndSeed()
     {
         // byte fields avoid the O(2^32) RedistributionPass issue with full int range.
-        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 3UL, UseDatabase = false };
+        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 3UL, SaveExamples = false };
         var parameters = Params(nameof(MsSourceCoordMethod));
 
         var result = await TestRunner.Run(settings, data =>

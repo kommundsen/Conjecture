@@ -14,7 +14,7 @@ public class ShrinkingSpeedE2ETests
         for (var seed = 1UL; seed <= 5; seed++)
         {
             var calls = 0;
-            ConjectureSettings settings = new() { MaxExamples = 2000, Seed = seed, UseDatabase = false };
+            ConjectureSettings settings = new() { MaxExamples = 2000, Seed = seed, SaveExamples = false };
             var result = await TestRunner.Run(settings, data =>
             {
                 calls++;

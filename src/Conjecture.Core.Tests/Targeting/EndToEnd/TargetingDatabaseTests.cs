@@ -39,7 +39,7 @@ public sealed class TargetingDatabaseTests : IDisposable
         ConjectureSettings settings = new()
         {
             MaxExamples = 90,
-            UseDatabase = true,
+            SaveExamples = true,
             UseTargeting = true,
             TargetingProportion = 0.9,
         };
@@ -66,7 +66,7 @@ public sealed class TargetingDatabaseTests : IDisposable
         ConjectureSettings settings = new()
         {
             MaxExamples = 90,
-            UseDatabase = true,
+            SaveExamples = true,
             UseTargeting = true,
             TargetingProportion = 0.9,
         };
@@ -109,12 +109,12 @@ public sealed class TargetingDatabaseTests : IDisposable
     [Fact]
     public async Task TargetingFailure_SeedReproduction_RefindsFailure()
     {
-        // UseDatabase=false so the Seed property is not nullified by db logic.
+        // SaveExamples=false so the Seed property is not nullified by db logic.
         // Same seed must produce the same targeting path and re-find the failure.
         ConjectureSettings firstSettings = new()
         {
             MaxExamples = 200,
-            UseDatabase = false,
+            SaveExamples = false,
             UseTargeting = true,
             TargetingProportion = 0.5,
         };
@@ -136,7 +136,7 @@ public sealed class TargetingDatabaseTests : IDisposable
         {
             MaxExamples = firstSettings.MaxExamples,
             Seed = first.Seed,
-            UseDatabase = false,
+            SaveExamples = false,
             UseTargeting = firstSettings.UseTargeting,
             TargetingProportion = firstSettings.TargetingProportion,
         };
