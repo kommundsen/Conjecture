@@ -410,3 +410,21 @@ static Conjecture.TimeOnlyExtensions.NearEndOfDay(this Conjecture.Strategy<Syste
 static Conjecture.TimeOnlyExtensions.NearMidnight(this Conjecture.Strategy<System.TimeOnly>! source) -> Conjecture.Strategy<System.TimeOnly>!
 static Conjecture.TimeOnlyExtensions.NearNoon(this Conjecture.Strategy<System.TimeOnly>! source) -> Conjecture.Strategy<System.TimeOnly>!
 Conjecture.ForConfiguration<T>.Override<TProperty, TValue>(System.Linq.Expressions.Expression<System.Func<T, TProperty>!>! selector, Conjecture.Strategy<TValue>! strategy) -> Conjecture.ForConfiguration<T>!
+Conjecture.StringCharacters
+Conjecture.StringCharacters.Printable = 1 -> Conjecture.StringCharacters
+Conjecture.StringCharacters.PrintableAscii = 2 -> Conjecture.StringCharacters
+Conjecture.StringCharacters.Text = 0 -> Conjecture.StringCharacters
+Conjecture.StringCharacters.WithControl = 3 -> Conjecture.StringCharacters
+static Conjecture.Strategy.Strings(Conjecture.StringCharacters characters, int minLength = 0, int maxLength = 20) -> Conjecture.Strategy<string!>!
+Conjecture.ExampleAttribute.ExampleAttribute(string?[]? argument) -> void
+static Conjecture.Generated.StrategyRegistry.InValidRange<T>(object! min, object! max) -> Conjecture.Strategy<T>!
+static Conjecture.Property.ForAll<T>(Conjecture.Strategy<T>! strategy, System.Func<T, System.Threading.Tasks.ValueTask<bool>>! assertion, Conjecture.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Conjecture.Property.ForAll<T>(Conjecture.Strategy<T>! strategy, System.Func<T, System.Threading.Tasks.ValueTask>! assertion, Conjecture.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Conjecture.Strategy.Strings(string! alphabet, int minLength = 0, int maxLength = 20) -> Conjecture.Strategy<string!>!
+Conjecture.ExamplesFromMethodAttribute
+Conjecture.ExamplesFromMethodAttribute.ExamplesFromMethodAttribute(string! methodName) -> void
+Conjecture.ExamplesFromMethodAttribute.MethodName.get -> string!
+Conjecture.Growth
+Conjecture.Growth.Linear = 0 -> Conjecture.Growth
+Conjecture.Growth.Quadratic = 1 -> Conjecture.Growth
+static Conjecture.Property.ForAllSizes<T>(Conjecture.Strategy<T>! items, System.Action<T[]!>! run, Conjecture.Growth limit = Conjecture.Growth.Linear, Conjecture.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
