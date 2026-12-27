@@ -54,4 +54,12 @@ internal static partial class Log
     [LoggerMessage(EventId = 12, Level = LogLevel.Debug,
         Message = "Targeting step: label={Label} improved to score={NewScore}")]
     internal static partial void TargetingStepImproved(ILogger logger, string label, double newScore);
+
+    [LoggerMessage(EventId = 13, Level = LogLevel.Information,
+        Message = "{Tested}")]
+    internal static partial void Tested(ILogger logger, string tested);
+
+    [LoggerMessage(EventId = 14, Level = LogLevel.Warning,
+        Message = "{Uncertainty}")]
+    internal static partial void LabelUncertain(ILogger logger, string uncertainty);
 }

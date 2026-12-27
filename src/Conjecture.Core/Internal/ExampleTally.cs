@@ -1,0 +1,161 @@
+// Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
+// See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
+
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+
+namespace Conjecture.Internal;
+
+/// <summary>How many examples have a label, and the lowest share that is enough.</summary>
+internal readonly record struct LabelCount(int Count, double AtLeast);
+
+/// <summary>Counts what kinds of examples a test got, and decides whether a label is too rare.</summary>
+/// <param name="extraTime">How long to run more examples for, unless the first ones took longer.</param>
+internal sealed class ExampleTally(TimeSpan extraTime)
+{
+    /// <summary>
+    /// No more examples are added after this many. A share is then known to about a fifth of the wanted one, when that is 10%.
+    /// </summary>
+    internal const int MostExamples = 12_800;
+
+    private const int MostLabels = 20;
+
+    // A wrong answer is less likely than one in 10^9.
+    private static readonly double Certain = Math.Log(1e9);
+
+    private readonly Dictionary<string, LabelCount> labels = [];
+    private readonly List<ArgumentTally> arguments = [];
+    private readonly long started = Stopwatch.GetTimestamp();
+    private TimeSpan? stopAfter;
+    private int nextCheck;
+
+    internal int ExampleCount { get; private set; }
+
+    internal void Add(ConjectureData data)
+    {
+        ExampleCount++;
+        foreach ((var name, var label) in data.Labels)
+        {
+            var known = labels.GetValueOrDefault(name);
+            labels[name] = new(known.Count + (label.Applies ? 1 : 0), Math.Max(known.AtLeast, label.AtLeast));
+        }
+
+        for (var i = 0; i < data.ArgumentKinds.Count; i++)
+        {
+            (var name, var kind) = data.ArgumentKinds[i];
+            if (arguments.Count == i)
+            {
+                arguments.Add(new(name));
+            }
+
+            arguments[i].Add(kind);
+        }
+    }
+
+    /// <summary>
+    /// Whether more examples are needed to tell if a label is too rare. A share that is only a bit too low can be chance, so
+    /// it is looked at again each time the number of examples has doubled.
+    /// </summary>
+    internal bool NeedsMore()
+    {
+        var elapsed = Stopwatch.GetElapsedTime(started);
+        var isOver = ExampleCount >= MostExamples || elapsed > stopAfter;
+        if (!isOver && ExampleCount < nextCheck)
+        {
+            return true;
+        }
+
+        if (isOver || !labels.Values.Any(IsBelow) || labels.Values.Any(IsTooRare))
+        {
+            return false;
+        }
+
+        stopAfter ??= elapsed + (elapsed > extraTime ? elapsed : extraTime);
+        nextCheck = Math.Min(ExampleCount * 2, MostExamples);
+        return true;
+    }
+
+    /// <summary>Describes the first label that is too rare, or returns <see langword="null"/>.</summary>
+    internal string? DescribeTooRare()
+    {
+        return DescribeFirst(IsTooRare) is { } text ? $"{text} Change the strategy so that it comes up more often." : null;
+    }
+
+    /// <summary>Describes the first label that may be too rare, or returns <see langword="null"/>.</summary>
+    internal string? DescribeUncertain()
+    {
+        return DescribeFirst(label => IsBelow(label) && !IsTooRare(label)) is { } text
+            ? $"{text} That can be chance, so the test doesn't fail. A larger MaxExamples gives a clearer answer."
+            : null;
+    }
+
+    internal string Describe(int rejected)
+    {
+        StringBuilder text = new();
+        text.Append(CultureInfo.InvariantCulture, $"Tested {ExampleCount} example{(ExampleCount == 1 ? "" : "s")}");
+        text.Append(rejected > 0 ? string.Create(CultureInfo.InvariantCulture, $", and rejected {rejected} more.") : ".");
+        foreach (var argument in arguments)
+        {
+            if (argument.Describe() is { } kinds)
+            {
+                text.AppendLine().Append(CultureInfo.InvariantCulture, $"  {argument.Name}: {kinds}");
+            }
+        }
+
+        foreach ((var name, (var count, _)) in labels.Take(MostLabels))
+        {
+            text.AppendLine().Append(CultureInfo.InvariantCulture, $"  {name}: {Percent(count, ExampleCount)}");
+        }
+
+        if (labels.Count > MostLabels)
+        {
+            text.AppendLine().Append(CultureInfo.InvariantCulture, $"  and {labels.Count - MostLabels} more labels");
+        }
+
+        return text.ToString();
+    }
+
+    internal static string Percent(int count, int total)
+    {
+        var percent = 100.0 * count / total;
+        return count == 0 ? "0%"
+            : percent < 1 ? "under 1%"
+            : count < total && percent > 99 ? "over 99%"
+            : string.Create(CultureInfo.InvariantCulture, $"{percent:0}%");
+    }
+
+    private string? DescribeFirst(Func<LabelCount, bool> matches)
+    {
+        foreach ((var name, var label) in labels)
+        {
+            if (matches(label))
+            {
+                return string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"Only {100.0 * label.Count / ExampleCount:0.##}% of {ExampleCount} examples had the label \"{name}\", but the test asks for at least {label.AtLeast * 100:0.##}%.");
+            }
+        }
+
+        return null;
+    }
+
+    private bool IsBelow(LabelCount label)
+    {
+        return label.Count < label.AtLeast * ExampleCount;
+    }
+
+    /// <summary>Whether a label that comes up often enough would almost never have a count this low (the Chernoff bound).</summary>
+    private bool IsTooRare(LabelCount label)
+    {
+        if (!IsBelow(label))
+        {
+            return false;
+        }
+
+        var share = (double)label.Count / ExampleCount;
+        var with = share == 0 ? 0 : share * Math.Log(share / label.AtLeast);
+        var without = (1 - share) * Math.Log((1 - share) / (1 - label.AtLeast));
+        return ExampleCount * (with + without) > Certain;
+    }
+}

@@ -31,6 +31,7 @@ No hand-written test cases. Conjecture generates random lists, runs the property
 
 - **Automatic test generation** — generates random inputs from type-aware strategies
 - **Intelligent shrinking** — finds the smallest failing input via byte-stream minimization
+- **Shows what was tested** — a passing test says what kinds of values it got, and `Property.Label` can require a share of them
 - **LINQ composition** — build complex strategies with `Select`, `Where`, `SelectMany`
 - **Test frameworks** — xUnit v3, NUnit and MSTest
 - **Source generators** — derive strategies for your types with `[GenerateStrategy]`

@@ -30,7 +30,7 @@ internal static class SharedParameterStrategyResolver
                 || TryGenerateFromMethod(parameters[i], data, out value);
             var strategy = found ? null : Limited.GetOrAdd(parameters[i], FromLimits) ?? TypeStrategies.For(parameters[i].ParameterType);
             args[i] = (strategy is null ? value : strategy.GenerateBoxed(data))!;
-            data.EndArgument(args[i]);
+            data.EndArgument(parameters[i].Name!, args[i]);
         }
         return args;
     }

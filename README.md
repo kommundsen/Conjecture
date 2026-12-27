@@ -49,6 +49,7 @@ Run with `dotnet test`. Conjecture generates random lists, runs the property 100
 - **Intelligent shrinking** — finds the smallest failing input via byte-stream minimization
 - **Explained failures** — says which other values fail, such as `count = 1001  // fails from 1001 up`
 - **Constants from your code** — tries the numbers, texts and dates that the code under test compares with, such as `4096` for `if (size == 4096)`
+- **Shows what was tested** — a passing test says what kinds of values it got, and `Property.Label` can require a share of them
 - **LINQ composition** — build complex strategies with `Select`, `Where`, `SelectMany`
 - **Test frameworks** — xUnit v3, NUnit and MSTest
 - **Source generators** — derive strategies for your types with `[GenerateStrategy]`

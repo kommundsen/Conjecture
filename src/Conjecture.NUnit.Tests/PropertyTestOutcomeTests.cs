@@ -52,6 +52,24 @@ public class PropertyTestOutcomeTests
     }
 
     [Test]
+    public void Output_SaysWhatWasTested()
+    {
+        var result = Run(nameof(Fixture.HasLabel));
+
+        Assert.That(result.ResultState, Is.EqualTo(ResultState.Success));
+        Assert.That(result.Output, Does.Contain("Tested 101 examples.").And.Contain("  x: below -1000 ").And.Contain("  positive: "));
+    }
+
+    [Test]
+    public void RareLabel_FailsTheTest()
+    {
+        var result = Run(nameof(Fixture.HasRareLabel));
+
+        Assert.That(result.ResultState.Status, Is.EqualTo(TestStatus.Failed));
+        Assert.That(result.Message, Does.Contain("had the label \"never\", but the test asks for at least 10%"));
+    }
+
+    [Test]
     public void AssertPass_PassesTheExample()
     {
         Assert.That(Run(nameof(Fixture.CallsPass)).ResultState, Is.EqualTo(ResultState.Success));
@@ -95,6 +113,17 @@ public class PropertyTestOutcomeTests
         public void Writes(int x)
         {
             TestContext.Out.WriteLine($"from the example {x}");
+        }
+
+        [Sample(1)]
+        public void HasLabel(int x)
+        {
+            Property.Label("positive", x > 0);
+        }
+
+        public void HasRareLabel(int x)
+        {
+            Property.Label("never", false, atLeast: 0.1);
         }
 
         public void CallsPass(int x)

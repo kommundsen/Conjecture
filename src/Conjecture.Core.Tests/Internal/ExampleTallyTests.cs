@@ -1,0 +1,267 @@
+// Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
+// See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
+
+using System.Numerics;
+
+using Conjecture.Internal;
+
+using Microsoft.Extensions.Logging;
+
+namespace Conjecture.Core.Tests.Internal;
+
+public class ExampleTallyTests
+{
+    public static TheoryData<object?, string> Kinds { get; } = new()
+    {
+        { null, "null" },
+        { true, "true" },
+        { DayOfWeek.Friday, "Friday" },
+        { "", "empty" },
+        { "a", "1 character" },
+        { "abc", "2 to 5 characters" },
+        { "abcdef", "more" },
+        { new List<int> { 1 }, "1 item" },
+        { new HashSet<int> { 1, 2 }, "2 to 5 items" },
+        { new Dictionary<int, int>(), "empty" },
+        { -1001, "below -1000" },
+        { (sbyte)-1, "-1000 to -1" },
+        { 0UL, "0" },
+        { 1000L, "1 to 1000" },
+        { new BigInteger(1001), "above 1000" },
+        { Int128.MinValue, "below -1000" },
+        { -0.5, "-1000 to 0" },
+        { -0.0, "0" },
+        { 0.5m, "0 to 1000" },
+        { float.NaN, "NaN or infinite" },
+        { double.NegativeInfinity, "NaN or infinite" },
+        { Guid.Empty, "other" },
+        { new BrokenCollection(), "other" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public void ValueKind_NamesTheKind(object? value, string expected)
+    {
+        Assert.Equal(expected, ValueKind.Of(value).Name);
+    }
+
+    [Fact]
+    public async Task PassingRun_LogsTheKindsOfEachArgument()
+    {
+        var lines = await LinesOf(static (List<int> items, bool flag, Guid id) => { });
+
+        Assert.Contains("Tested 100 examples.", lines);
+        Assert.Contains(lines, static line => line.StartsWith("  items: empty ", StringComparison.Ordinal) && line.Contains("%, more "));
+        Assert.Contains(lines, static line => line.StartsWith("  flag: false ", StringComparison.Ordinal) && line.Contains("%, true "));
+        Assert.DoesNotContain(lines, static line => line.Contains("id:"));
+    }
+
+    [Fact]
+    public async Task PassingRun_LogsTheRangeOfNumbersOfOneKind()
+    {
+        var lines = await LinesOf(static ([StrategyRange(18, 20)] int age) => { });
+
+        Assert.Contains("  age: 18 to 20", lines);
+    }
+
+    [Fact]
+    public async Task PassingRun_LogsWhatTheTestGot_NotWhatItLeft()
+    {
+        var lines = await LinesOf(static (List<int> items) => items.Clear());
+
+        Assert.DoesNotContain(lines, static line => line.Contains("empty 100%"));
+    }
+
+    [Fact]
+    public async Task PassingRun_LogsLabelsAndRejections()
+    {
+        var lines = await LinesOf(static (int x) =>
+        {
+            Property.Assume(x != 0);
+            Property.Label("not zero", x != 0);
+            Property.Label("zero", x == 0);
+        });
+
+        Assert.Contains(lines, static line => line.StartsWith("Tested 100 examples, and rejected ", StringComparison.Ordinal));
+        Assert.Contains("  not zero: 100%", lines);
+        Assert.Contains("  zero: 0%", lines);
+    }
+
+    [Fact]
+    public async Task ForAll_LogsTheValue()
+    {
+        List<string> lines = [];
+        await Property.ForAll(Strategy.Booleans(), static _ => { }, new() { Logger = LoggerTo(lines) });
+
+        Assert.Contains(lines, static line => line.StartsWith("  value: false ", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ManyKinds_ShowsTheMostCommonOnes()
+    {
+        var lines = await LinesOf(static (ConsoleColor color) => { });
+
+        var line = Assert.Single(lines, static line => line.StartsWith("  color: ", StringComparison.Ordinal));
+        Assert.Equal(9, line.Split(", ").Length);
+        Assert.Contains(", others ", line);
+    }
+
+    [Fact]
+    public async Task RareLabel_FailsWithTheShare()
+    {
+        var failure = await Assert.ThrowsAsync<ConjectureException>(static () => CountExamples(static _ => false));
+
+        Assert.Equal(
+            "Only 0% of 200 examples had the label \"rare\", but the test asks for at least 10%. Change the strategy so that it comes up more often.",
+            failure.Message);
+    }
+
+    [Fact]
+    public async Task CommonLabel_RunsNoExtraExamples()
+    {
+        Assert.Equal(100, await CountExamples(static random => random.Below(100) < 40));
+    }
+
+    [Fact]
+    public async Task LabelWithTheWantedShare_PassesForEverySeed()
+    {
+        var most = 0;
+        for (var seed = 1UL; seed <= 100; seed++)
+        {
+            most = Math.Max(most, await CountExamples(static random => random.Below(100) < 10, seed));
+        }
+
+        Assert.InRange(most, 200, ExampleTally.MostExamples);
+    }
+
+    [Fact]
+    public async Task LabelWithHalfTheWantedShare_FailsForAlmostEverySeed()
+    {
+        var failures = 0;
+        for (var seed = 1UL; seed <= 100; seed++)
+        {
+            try
+            {
+                await CountExamples(static random => random.Below(100) < 5, seed);
+            }
+            catch (ConjectureException)
+            {
+                failures++;
+            }
+        }
+
+        Assert.InRange(failures, 90, 100);
+    }
+
+    [Fact]
+    public async Task OutOfTime_WarnsInsteadOfFailing()
+    {
+        List<string> lines = [];
+        ConjectureSettings settings = new() { MaxExamples = 20, Seed = 1, LabelTimeLimit = TimeSpan.Zero, Logger = LoggerTo(lines) };
+
+        await TestRunner.Run(settings, static _ =>
+        {
+            Thread.Sleep(2);
+            Property.Label("rare", false, atLeast: 0.1);
+        });
+
+        Assert.Contains(lines, static line => line.StartsWith("Only 0% of ", StringComparison.Ordinal) && line.Contains("can be chance"));
+    }
+
+    [Fact]
+    public async Task FailingExample_WinsOverRareLabel()
+    {
+        var count = 0;
+        var result = await TestRunner.Run(new() { Seed = 1 }, _ =>
+        {
+            Property.Label("rare", false, atLeast: 0.1);
+            if (++count > 150)
+            {
+                throw new InvalidOperationException("Found with the extra examples.");
+            }
+        });
+
+        Assert.Equal("Found with the extra examples.", result.Failure?.Message);
+    }
+
+    [Fact]
+    public async Task WithTargeting_ACommonLabelKeepsTheBudget()
+    {
+        var count = 0;
+        await TestRunner.Run(new() { Seed = 1 }, data =>
+        {
+            count++;
+            Property.Maximize(data.NextInteger(0, 100));
+            Property.Label("always", true, atLeast: 0.9);
+        });
+
+        Assert.InRange(count, 50, 100);
+    }
+
+    [Fact]
+    public async Task LabelAskedTwice_CountsAnExampleOnce()
+    {
+        List<string> lines = [];
+        await TestRunner.Run(new() { Seed = 1, Logger = LoggerTo(lines) }, static _ =>
+        {
+            Property.Label("twice", true);
+            Property.Label("twice", false);
+        });
+
+        Assert.Contains("  twice: 100%", lines);
+    }
+
+    [Theory]
+    [InlineData(-0.1)]
+    [InlineData(10)]
+    [InlineData(double.NaN)]
+    public void ImpossibleShare_Throws(double atLeast)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => Property.Label("label", true, atLeast));
+    }
+
+    [Fact]
+    public void OutsideOfAPropertyTest_DoesNothing()
+    {
+        Property.Label("label", false, atLeast: 0.5);
+    }
+
+    private static async Task<int> CountExamples(Func<SplittableRandom, bool> applies, ulong seed = 1)
+    {
+        SplittableRandom random = new(seed);
+        var result = await TestRunner.Run(
+            new() { Seed = seed }, _ => Property.Label("rare", applies(random), atLeast: 0.1));
+        return result.ExampleCount;
+    }
+
+    private static async Task<List<string>> LinesOf(Delegate test)
+    {
+        List<string> lines = [];
+        var parameters = test.Method.GetParameters();
+        var result = await TestRunner.Run(
+            new() { Seed = 1, Logger = LoggerTo(lines) },
+            data => TestCaseHelper.InvokeSync(test.Method, test.Target, SharedParameterStrategyResolver.Resolve(parameters, data)));
+        Assert.True(result.Passed);
+        return lines;
+    }
+
+    private static TestOutputLogger LoggerTo(List<string> lines)
+    {
+        return new(text => lines.AddRange(text[(text.IndexOf(']') + 2)..].Split(Environment.NewLine)), LogLevel.Information);
+    }
+
+    private sealed class BrokenCollection : IReadOnlyCollection<int>
+    {
+        public int Count => throw new InvalidOperationException();
+
+        public IEnumerator<int> GetEnumerator()
+        {
+            throw new InvalidOperationException();
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator()
+        {
+            return GetEnumerator();
+        }
+    }
+}
