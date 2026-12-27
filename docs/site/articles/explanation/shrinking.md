@@ -92,7 +92,7 @@ When a record, tuple or other object has no remark of its own, Conjecture change
 order = Order { Id = 1, Day = 2026-01-01, Quantity = 101 }  // Quantity: fails from 101 up; Id, Day: every value tried fails
 ```
 
-This works for `[GenerateStrategy]`, `Strategy.Compose`, `Strategy.Tuples` and `Zip`, also when they are nested, as in `Buyer.Age: fails from 18 up`. A part needs a property, field or tuple item that has the value exactly as the strategy gave it. A part that others depend on, such as a start before an end, gets no remark, because the others would change with it. Objects made with `from … select` get no remarks for their parts.
+This works for `[GenerateStrategy]`, `Strategy.Compose`, `Strategy.Tuples`, `Zip`, `Select` and `from … select`, also when they are nested, as in `Buyer.Age: fails from 18 up`. A part needs a property, field or tuple item that has the value exactly as the strategy gave it. A part that others depend on, such as a start before an end, gets no remark, because the others would change with it.
 
 **A remark is a hint, not a proof.** It describes the values that Conjecture tried, with all other arguments as they are in the example. A single value that passes among millions is easily missed.
 

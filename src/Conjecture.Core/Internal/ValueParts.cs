@@ -9,6 +9,19 @@ using System.Runtime.CompilerServices;
 
 namespace Conjecture.Internal;
 
+/// <summary>A part of a value.</summary>
+/// <param name="Name">The name of the property or field. An item of a tuple is always <c>Item1</c> and so on here.</param>
+/// <param name="Value">The value of the part.</param>
+/// <param name="Names">The names in the part, if it is a tuple.</param>
+internal readonly record struct ValuePart(string Name, object? Value, TupleNames? Names)
+{
+    /// <summary>The same part with the name that the code gives it, when <paramref name="names"/> has one.</summary>
+    internal ValuePart Rename(TupleNames? names)
+    {
+        return names?.Find(Name) is { } item ? this with { Name = item.Name, Names = item.Names } : this;
+    }
+}
+
 /// <summary>
 /// The parts of a value that has other values in it, such as a record or a tuple. It reads the fields behind the properties, so no
 /// code of the type runs. A property that is calculated is no part.
@@ -18,16 +31,16 @@ internal static class ValueParts
     // Objects can contain themselves.
     private const int MaxDepth = 5;
 
-    private static readonly ConcurrentDictionary<Type, (string Name, FieldInfo Field)[]> Known = new();
+    private static readonly ConcurrentDictionary<Type, (string Name, FieldInfo Field, TupleNames? Names)[]> Known = new();
 
     /// <summary>The parts of <paramref name="value"/> with their names. There are none for a type of .NET, except for a tuple.</summary>
-    internal static IReadOnlyList<(string Name, object? Value)> Of(object? value)
+    internal static IReadOnlyList<ValuePart> Of(object? value)
     {
         return value switch
         {
             null or Enum or IEnumerable or Delegate => [],
-            ITuple tuple => [.. Enumerable.Range(0, tuple.Length).Select(i => ($"Item{i + 1}", tuple[i]))],
-            _ => [.. Known.GetOrAdd(value.GetType(), Find).Select(part => (part.Name, part.Field.GetValue(value)))],
+            ITuple tuple => [.. Enumerable.Range(0, tuple.Length).Select(i => new ValuePart($"Item{i + 1}", tuple[i], null))],
+            _ => [.. Known.GetOrAdd(value.GetType(), Find).Select(part => new ValuePart(part.Name, part.Field.GetValue(value), part.Names))],
         };
     }
 
@@ -70,7 +83,7 @@ internal static class ValueParts
 
     [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "A trimmed member is only missing from the message.")]
     [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "A trimmed member is only missing from the message.")]
-    private static (string Name, FieldInfo Field)[] Find(Type type)
+    private static (string Name, FieldInfo Field, TupleNames? Names)[] Find(Type type)
     {
         if (ValueDisplay.IsFrameworkType(type))
         {
@@ -79,9 +92,9 @@ internal static class ValueParts
 
         const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly;
         var properties = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Select(static p => (p.Name, Field: p.DeclaringType!.GetField($"<{p.Name}>k__BackingField", hidden) ?? p.DeclaringType.GetField($"<{p.Name}>i__Field", hidden)))
+            .Select(static p => (p.Name, Field: p.DeclaringType!.GetField($"<{p.Name}>k__BackingField", hidden) ?? p.DeclaringType.GetField($"<{p.Name}>i__Field", hidden), Names: TupleNames.Of(p, p.PropertyType)))
             .Where(static part => part.Field is not null)
-            .Select(static part => (part.Name, part.Field!));
-        return [.. properties, .. type.GetFields(BindingFlags.Public | BindingFlags.Instance).Select(static f => (f.Name, f))];
+            .Select(static part => (part.Name, part.Field!, part.Names));
+        return [.. properties, .. type.GetFields(BindingFlags.Public | BindingFlags.Instance).Select(static f => (f.Name, f, TupleNames.Of(f, f.FieldType)))];
     }
 }

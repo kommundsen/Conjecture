@@ -76,7 +76,12 @@ internal sealed class CON117Analyzer : DiagnosticAnalyzer
             : type.ToDisplayString() is not ("System.DateOnly" or "System.TimeOnly" or "System.TimeSpan" or "System.DateTime" or "System.DateTimeOffset")
                 ? $"needs a number, date or time, and not {Show(type)}"
             : min is not string ? $"needs text for {Show(type)}, such as {(type.Name is "TimeOnly" or "TimeSpan" ? "\"09:30\"" : "\"2026-12-31\"")}"
-            : null;
+            : FindTextProblem(type, min) ?? FindTextProblem(type, max);
+    }
+
+    private static string? FindTextProblem(ITypeSymbol type, object limit)
+    {
+        return limit is string text && TextFit.IsWrong(type, text) ? $"has {Show(limit)}, which can't be made into {Show(type)}" : null;
     }
 
     private static string? FindProblem(ITypeSymbol type, object limit)

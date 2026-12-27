@@ -75,8 +75,9 @@ internal sealed class FailureExplainer
     /// <summary>What to change.</summary>
     /// <param name="Original">The argument or part in the failing example.</param>
     /// <param name="Siblings">The other arguments, or the other parts of the same value.</param>
+    /// <param name="Owner">The path of the value that has the part as a member.</param>
     /// <param name="Names">What a part can be called, because these members had its value every time so far.</param>
-    private sealed record Target(DrawnArgument Original, IReadOnlyList<DrawnArgument> Siblings, List<string>? Names = null);
+    private sealed record Target(DrawnArgument Original, IReadOnlyList<DrawnArgument> Siblings, string? Owner = null, List<string>? Names = null);
 
     /// <summary>Two values next to each other, of which only one fails.</summary>
     private readonly record struct Limit(Variation Fails, Variation Passes);
@@ -132,18 +133,19 @@ internal sealed class FailureExplainer
     private async Task<string?> DescribeParts(DrawnArgument whole)
     {
         List<(string Name, string Remark)> found = [];
-        await AddParts(whole, "");
+        await AddParts(whole, "", whole.Names);
         var decisive = found.Where(static part => part.Remark != EveryValueFails).Select(static part => $"{part.Name}: {part.Remark}");
         var others = found.Where(static part => part.Remark == EveryValueFails).Select(static part => part.Name).ToList();
         return found.Count == 0 ? null
             : string.Join("; ", others.Count == 0 ? decisive : decisive.Append($"{string.Join(", ", others)}: {EveryValueFails}"));
 
-        async Task AddParts(DrawnArgument owner, string prefix)
+        async Task AddParts(DrawnArgument owner, string prefix, TupleNames? names)
         {
-            foreach (var part in owner.Parts)
+            List<DrawnArgument> parts = [.. FindParts(owner, owner.Parts)];
+            foreach (var part in parts)
             {
                 // A part that isn't in the object under any name can't be told apart from the others in the message.
-                Target target = new(part, owner.Parts, [.. owner.Members.Where(m => Experiment.IsSame(m.Value, part.Value)).Select(static m => m.Name)]);
+                Target target = new(part, parts, owner.Path, NamesOf(owner, part));
                 if (part.End == part.Start || target.Names!.Count == 0 || partCount == MaxParts)
                 {
                     continue;
@@ -157,17 +159,32 @@ internal sealed class FailureExplainer
                     continue;
                 }
 
-                var name = prefix + target.Names[0];
+                var member = owner.Members.First(m => m.Name == target.Names[0]).Rename(names);
+                var name = prefix + member.Name;
                 if (remark is not null)
                 {
                     found.Add((name, remark));
                 }
                 else
                 {
-                    await AddParts(part, name + ".");
+                    await AddParts(part, name + ".", member.Names);
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// The parts to describe. C# puts the first values of <c>from … from … select</c> in an object of its own, which isn't in the
+    /// result. Its parts are.
+    /// </summary>
+    private static IEnumerable<DrawnArgument> FindParts(DrawnArgument owner, IReadOnlyList<DrawnArgument> parts)
+    {
+        return parts.SelectMany(part => part.Parts.Count == 0 || NamesOf(owner, part).Count > 0 ? [part] : FindParts(owner, part.Parts));
+    }
+
+    private static List<string> NamesOf(DrawnArgument owner, DrawnArgument part)
+    {
+        return [.. owner.Members.Where(m => Experiment.IsSame(m.Value, part.Value)).Select(static m => m.Name)];
     }
 
     private async Task<string?> Describe(Target target)
@@ -460,8 +477,8 @@ internal sealed class FailureExplainer
                 return null;
             }
 
-            owner = found;
             found = candidates[index];
+            owner = found.Value.Path == target.Owner ? found : owner;
             originals = originals[index].Parts;
             candidates = candidates[index].Parts;
         }

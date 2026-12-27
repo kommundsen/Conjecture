@@ -255,11 +255,75 @@ public class FailureExplainerTests
     [Fact]
     public async Task Tuple_ExplainsItsItems()
     {
-        Assert.Contains("// Item2: fails from 1001 up; Item1: every value tried fails", await FailureOf(static ((string Name, int Count) item) => item.Count <= 1000));
+        Assert.Contains("// Count: fails from 1001 up; Name: every value tried fails", await FailureOf(static ((string Name, int Count) item) => item.Count <= 1000));
         Assert.Contains("// Item2: fails from 1001 up; Item1: every value tried fails", await FailureOfAll(Strategy.Tuples(Strategy.Booleans(), Strategy.Integers<int>()), static t => t.Item2 <= 1000));
         Assert.Contains("// Item3: fails from 1001 up; Item1, Item2: every value tried fails", await FailureOfAll(
             Strategy.Tuples(Strategy.Booleans(), Strategy.Booleans(), Strategy.Integers<int>()), static t => t.Item3 <= 1000));
     }
+
+    // C# makes an object for the first values, and another one for "let".
+    [Fact]
+    public async Task FromSelect_ExplainsTheParts()
+    {
+        var one = from first in Strategy.Integers(0, 1000)
+                  select new Span(first, 5);
+        var two = from first in Strategy.Integers(0, 1000)
+                  from last in Strategy.Integers(0, 1000)
+                  select new Span(first, last);
+        var four = from id in Strategy.Integers<int>()
+                   from buyer in from name in Strategy.Strings()
+                                 from age in Strategy.Integers(0, 120)
+                                 select new Person(name, age)
+                   let isPaid = buyer.Age > 200
+                   from total in Strategy.Decimals(0m, 500m)
+                   where total != 7
+                   select new Order(id, buyer, total, isPaid);
+
+        Assert.Contains("// First: fails from 10 up", await FailureOfAll(one, static s => s.First < 10));
+        Assert.Contains("// Last: fails from 10 up; First: every value tried fails", await FailureOfAll(two, static s => s.Last < 10));
+        Assert.Contains("// Total: fails above 100; Id, Buyer: every value tried fails", await FailureOfAll(four, static order => order.Total <= 100));
+        Assert.Contains("Buyer.Age: fails from 18 up", await FailureOfAll(four, static order => order.Buyer.Age < 18));
+    }
+
+    [Fact]
+    public async Task FromSelect_ValuesThatMustDiffer_NamesTheException()
+    {
+        var strategy = from a in Strategy.Integers<int>()
+                       from b in Strategy.Integers<int>()
+                       from c in Strategy.Integers<int>()
+                       select new Triple(a, b, c);
+
+        Assert.Contains("every value tried fails, except ", await FailureOfAll(strategy, static t => t.A == t.C));
+    }
+
+    [Fact]
+    public async Task FromSelect_PartThatAnotherDependsOn_HasNoRemark()
+    {
+        var strategy = from first in Strategy.Integers(0, 100)
+                       from last in Strategy.Integers(first + 1, 101)
+                       from other in Strategy.Booleans()
+                       select new Triple(first, last, other ? 1 : 0);
+
+        var message = await FailureOfAll(strategy, static t => t.A < 10 || t.B < 50);
+
+        Assert.DoesNotContain("A: ", message);
+        Assert.Contains("// B: fails from 50 up", message);
+    }
+
+    [Fact]
+    public async Task FromSelect_ValueThatIsChangedOnTheWay_HasNoRemark()
+    {
+        var strategy = from first in Strategy.Integers(0, 1000)
+                       from last in Strategy.Integers(0, 1000)
+                       select new Span(first * 2, last);
+
+        var message = await FailureOfAll(strategy, static s => s.First < 10);
+
+        Assert.DoesNotContain("First:", message);
+        Assert.Contains("// Last: every value tried fails", message);
+    }
+
+    private sealed record Triple(int A, int B, int C);
 
     [Fact]
     public async Task ForAll_ExplainsItsValue()

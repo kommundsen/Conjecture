@@ -22,6 +22,7 @@ public sealed class CON117Tests
     [InlineData("5, 1", "int", "has a minimum of 5, but a maximum of 1")]
     [InlineData("1, 5", "DateOnly", "needs text for DateOnly, such as \"2026-12-31\"")]
     [InlineData("1, 5", "TimeSpan", "needs text for TimeSpan, such as \"09:30\"")]
+    [InlineData("\"2026-01-01\", \"2026-02-30\"", "DateOnly", "has \"2026-02-30\", which can't be made into DateOnly")]
     [InlineData("1, 5", "string", "needs a number, date or time, and not string")]
     public async Task DoesNotFit_EmitsCon117(string limits, string type, string problem)
     {

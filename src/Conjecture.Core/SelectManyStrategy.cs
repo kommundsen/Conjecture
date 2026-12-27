@@ -15,8 +15,13 @@ internal sealed class SelectManyStrategy<TSource, TCollection, TResult>(
 {
     internal override TResult Generate(ConjectureData data)
     {
-        var s = source.Generate(data);
-        var c = collectionSelector(s).Generate(data);
-        return resultSelector(s, c);
+        return data.Experiment is null ? Draw() : data.DrawObject(Draw);
+
+        TResult Draw()
+        {
+            var s = data.DrawPart(source);
+            var c = data.DrawPart(collectionSelector(s));
+            return resultSelector(s, c);
+        }
     }
 }

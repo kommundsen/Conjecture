@@ -10,5 +10,8 @@ namespace Conjecture;
 
 internal sealed class SelectStrategy<TSource, TResult>(Strategy<TSource> source, Func<TSource, TResult> selector) : Strategy<TResult>
 {
-    internal override TResult Generate(ConjectureData data) => selector(source.Generate(data));
+    internal override TResult Generate(ConjectureData data)
+    {
+        return data.Experiment is null ? selector(source.Generate(data)) : data.DrawObject(() => selector(data.DrawPart(source)));
+    }
 }

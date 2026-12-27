@@ -258,13 +258,17 @@ private static Strategy<int> Ages() => Strategy.Integers<int>(0, 120);
 public void Bad(int x, int y) { }
 
 [PropertyTest]
+[Example("2026-02-30")]  // CON116: February has no day 30
+public void Bad(DateOnly day) { }
+
+[PropertyTest]
 [ExamplesFromMethod(nameof(Ages))]  // CON116: Ages gives int, not string
 public void Bad(string age) { }
 
 private static IEnumerable<int> Ages() => [0, 120];
 ```
 
-The rule checks numbers, also when they are text. Text that isn't a date is only found when the test runs.
+The rule checks numbers, dates, times and Guids, also when they are text. Some mistakes are only found when the test runs, such as text for another type, or a time for a `DateOnly`.
 
 ### CON117: `[StrategyRange]` doesn't fit the type
 
@@ -278,6 +282,9 @@ public void Bad([StrategyRange(0, 300)] byte x) { }  // CON117: byte goes from 0
 
 [PropertyTest]
 public void Bad([StrategyRange(0.5, 1.5)] int x) { }  // CON117: int has only whole numbers
+
+[PropertyTest]
+public void Bad([StrategyRange("2026-02-01", "2026-02-30")] DateOnly x) { }  // CON117: February has no day 30
 ```
 
 Dates in the wrong order are only found when the test runs.
