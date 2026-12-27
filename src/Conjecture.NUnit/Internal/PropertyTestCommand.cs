@@ -94,7 +94,7 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
             }
             else
             {
-                ReproFileBuilder.Export(result, settings, methodInfo.DeclaringType!.Name, methodInfo, TestFramework.NUnit);
+                ReproFileBuilder.Export(result, settings, testInstance?.GetType() ?? methodInfo.DeclaringType!, methodInfo, TestFramework.NUnit);
                 context.CurrentResult.SetResult(
                     ResultState.Failure,
                     TestCaseHelper.BuildFailureMessage(result, methodParams));

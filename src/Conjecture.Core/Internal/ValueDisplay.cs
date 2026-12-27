@@ -191,13 +191,13 @@ internal static class ValueDisplay
         return !isDefault || (IsFrameworkType(type) && !typeof(IEnumerable).IsAssignableFrom(type));
     }
 
-    private static bool IsFrameworkType(Type type)
+    internal static bool IsFrameworkType(Type type)
     {
         return type.Namespace is { } ns
             && (ns == "System" || ns.StartsWith("System.", StringComparison.Ordinal) || ns.StartsWith("Microsoft.", StringComparison.Ordinal));
     }
 
-    private static bool IsAnonymous(Type type)
+    internal static bool IsAnonymous(Type type)
     {
         return type.IsDefined(typeof(CompilerGeneratedAttribute)) && type.Name.Contains("AnonymousType", StringComparison.Ordinal);
     }

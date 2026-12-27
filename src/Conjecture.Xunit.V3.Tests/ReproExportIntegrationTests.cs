@@ -36,8 +36,9 @@ public sealed class ReproExportIntegrationTests : IDisposable
         var file = await Export(nameof(Fixture.Fails));
 
         Assert.Contains("[Fact]", file);
-        Assert.Contains("    int x = 6;", file);
-        Assert.Contains("    Assert.True(new Fixture().Fails(x));", file);
+        Assert.DoesNotContain("[PropertyTest", file);
+        Assert.Contains("        int x = 6;", file);
+        Assert.Contains("        Assert.True(new Fixture().Fails(x));", file);
     }
 
     [Fact]

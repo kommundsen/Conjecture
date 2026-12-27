@@ -26,8 +26,8 @@ public sealed class ReproFileBuilderWriteTests : IDisposable
         var file = await Export(nameof(Fixture.Fails));
 
         Assert.Contains("// Seed: 0xABCD", file);
-        Assert.Contains("    int x = 6;", file);
-        Assert.Contains("    new Fixture().Fails(x);", file);
+        Assert.Contains("        int x = 6;", file);
+        Assert.Contains("        new Fixture().Fails(x);", file);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class ReproFileBuilderWriteTests : IDisposable
         var method = typeof(Fixture).GetMethod(nameof(Fixture.Fails))!;
         ConjectureSettings settings = new() { ReproductionPath = folder };
 
-        ReproFileBuilder.Export(await Run(method), settings, nameof(Fixture), method, TestFramework.Xunit);
+        ReproFileBuilder.Export(await Run(method), settings, typeof(Fixture), method, TestFramework.Xunit);
 
         Assert.Empty(Directory.GetFiles(folder));
     }
@@ -79,7 +79,7 @@ public sealed class ReproFileBuilderWriteTests : IDisposable
             Logger = new TestOutputLogger(log.Add, LogLevel.Error),
         };
 
-        ReproFileBuilder.Export(await Run(method), settings, nameof(Fixture), method, TestFramework.Xunit);
+        ReproFileBuilder.Export(await Run(method), settings, typeof(Fixture), method, TestFramework.Xunit);
 
         Assert.Contains("Failed to write the reproduction file", Assert.Single(log));
     }
@@ -92,6 +92,47 @@ public sealed class ReproFileBuilderWriteTests : IDisposable
         Assert.Contains("// Seed: none", file);
         Assert.DoesNotContain("PropertyTest(", file);
         Assert.Contains("[Fact]", file);
+    }
+
+    [Fact]
+    public void Build_Values_WritesAFileThatCompiles()
+    {
+        var method = typeof(NeedsOutput).GetMethod(nameof(NeedsOutput.Ships))!;
+        ReproContext context = new(
+            typeof(NeedsOutput), method, [new Order([DayOfWeek.Friday], 1.5m)], Seed: 1, TestFramework.MSTest, DateTimeOffset.UnixEpoch);
+
+        var file = ReproFileBuilder.Build(context);
+
+        Assert.Equal("""
+            using Conjecture.Core.Tests.Internal;
+            using Microsoft.VisualStudio.TestTools.UnitTesting;
+            using System;
+            using System.IO;
+            using System.Threading.Tasks;
+            using static Conjecture.Core.Tests.Internal.ReproFileBuilderWriteTests;
+
+            [TestClass]
+            public class NeedsOutput_Ships_19700101000000
+            {
+                [TestMethod]
+                public async Task Counterexample()
+                {
+                    Order order = new Order([DayOfWeek.Friday], 1.5m);
+                    // TODO: pass what the constructor needs
+                    await new NeedsOutput(default(TextWriter)!).Ships(order);
+                }
+            }
+
+            """.ReplaceLineEndings(), file[file.IndexOf("using ", StringComparison.Ordinal)..]);
+    }
+
+    [Fact]
+    public void Build_ValueThatCannotBeWritten_SaysSo()
+    {
+        var file = Build(new MemoryStream());
+
+        Assert.Contains("        // TODO: make this value: System.IO.MemoryStream", file);
+        Assert.Contains("        int x = default!;", file);
     }
 
     [Fact]
@@ -111,7 +152,7 @@ public sealed class ReproFileBuilderWriteTests : IDisposable
     private static string Build(object value)
     {
         return ReproFileBuilder.Build(new(
-            "MyTests", "MyProperty", false, [("x", value, typeof(int))], Seed: null, TestFramework.Xunit, DateTimeOffset.UtcNow));
+            typeof(Fixture), typeof(Fixture).GetMethod(nameof(Fixture.Fails))!, [value], Seed: null, TestFramework.Xunit, DateTimeOffset.UtcNow));
     }
 
     private static Task<TestRunResult> Run(MethodInfo method)
@@ -126,7 +167,7 @@ public sealed class ReproFileBuilderWriteTests : IDisposable
         var method = typeof(Fixture).GetMethod(methodName)!;
         ConjectureSettings settings = new() { ExportReproduction = true, ReproductionPath = folder };
 
-        ReproFileBuilder.Export(await Run(method), settings, nameof(Fixture), method, TestFramework.Xunit);
+        ReproFileBuilder.Export(await Run(method), settings, typeof(Fixture), method, TestFramework.Xunit);
 
         return await File.ReadAllTextAsync(Assert.Single(Directory.GetFiles(folder, $"Fixture_{methodName}_*.cs")));
     }
@@ -142,6 +183,8 @@ public sealed class ReproFileBuilderWriteTests : IDisposable
         {
         }
     }
+
+    internal sealed record Order(IReadOnlyList<DayOfWeek> Days, decimal Price);
 
     private sealed class Machine : IStateMachine<int, string>, IStrategyProvider<StateMachineRun<int>>
     {
@@ -172,5 +215,13 @@ public sealed class ReproFileBuilderWriteTests : IDisposable
                 throw new InvalidOperationException("too many\nin two lines");
             }
         }
+    }
+}
+
+internal sealed class NeedsOutput(TextWriter output)
+{
+    public Task Ships(ReproFileBuilderWriteTests.Order order)
+    {
+        return output.WriteAsync($"{order}");
     }
 }

@@ -46,16 +46,29 @@ artifacts/repros/
 The file contains a test that calls the property with the shrunk values. For the property above:
 
 ```csharp
-[PropertyTest(Seed = 0xDEADBEEF)]
-[Fact]
-public void Counterexample()
+// Seed: 0xDEADBEEF
+
+using MyProject.Tests;
+using System;
+using Xunit;
+
+public class MyTests_My_property_20260509143000
 {
-    int value = 1000;
-    Assert.True(new MyTests().My_property(value));
+    [Fact]
+    public void Counterexample()
+    {
+        int value = 1000;
+        Assert.True(new MyTests().My_property(value));
+    }
 }
 ```
 
-Copy the method into a test class and keep one of the two attributes: `[Fact]` to run it with these values.
+Copy the file into your test project to run it. It also writes records, collections, tuples and other objects that their constructor and public properties can make. Two things need your help, and a `TODO` comment marks them:
+
+- A value that can't be written as code. The file has `default!` in its place.
+- A test class whose constructor has parameters, such as `ITestOutputHelper`.
+
+Types that are `private` can't be used from the file.
 
 When a strategy or the invariant of a state machine throws, there are no values to call the property with. The file then has only comments: the values up to that point, the steps of the state machine, the exception, and the seed that repeats the failure.
 
