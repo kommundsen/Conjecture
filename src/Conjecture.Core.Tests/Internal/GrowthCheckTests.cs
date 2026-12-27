@@ -84,7 +84,7 @@ public class GrowthCheckTests
         var result = Find(items => QuickSort(items, 0, items.Length - 1), Linear);
 
         Assert.NotNull(result);
-        Assert.NotEqual("random items", result.Shape.Description);
+        Assert.Contains("sorted", result.Shape.Description);
     }
 
     [Fact]
@@ -130,6 +130,7 @@ public class GrowthCheckTests
         }
     }
 
+    // Keeps equal items together. The strategy repeats some numbers, which would make random items slow too.
     private static void QuickSort(int[] items, int first, int last)
     {
         if (first >= last)
@@ -137,18 +138,29 @@ public class GrowthCheckTests
             return;
         }
 
-        var middle = first;
-        for (var i = first + 1; i <= last; i++)
+        var pivot = items[first];
+        var start = first;
+        var end = last;
+        for (var i = first + 1; i <= end;)
         {
-            if (items[i] < items[first])
+            if (items[i] < pivot)
             {
-                middle++;
-                (items[middle], items[i]) = (items[i], items[middle]);
+                (items[start], items[i]) = (items[i], items[start]);
+                start++;
+                i++;
+            }
+            else if (items[i] > pivot)
+            {
+                (items[end], items[i]) = (items[i], items[end]);
+                end--;
+            }
+            else
+            {
+                i++;
             }
         }
 
-        (items[first], items[middle]) = (items[middle], items[first]);
-        QuickSort(items, first, middle - 1);
-        QuickSort(items, middle + 1, last);
+        QuickSort(items, first, start - 1);
+        QuickSort(items, end + 1, last);
     }
 }
