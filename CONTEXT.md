@@ -37,6 +37,7 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 - **Interesting** — Status meaning the property failed (the example is a counterexample candidate). _Avoid:_ failed, failing, bad, broken.
 - **Invalid** — Status meaning an `Assume` rejected the example. _Avoid:_ rejected, filtered, skipped, discarded.
 - **Overrun** — Status meaning the IR ran out during replay (mismatch between recorded and replayed draws). _Avoid:_ underflow, exhausted, truncated.
+- **Code constant** — value that the code under test compares with, tried as an input. Comes from the compiled code that a **Property** can reach. _Avoid:_ magic number, literal, dictionary.
 - **Assume** — assumption filter inside a property (`Property.Assume`); a false assumption marks the example `Invalid`. _Avoid:_ precondition, guard, require, where.
 - **Phase** — pipeline stage: `Generation` | `Targeting` | `Shrinking` | `Replay`. _Avoid:_ stage, step, mode.
 

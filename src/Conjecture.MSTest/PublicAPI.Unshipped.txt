@@ -1,1 +1,3 @@
 #nullable enable
+Conjecture.PropertyTestAttribute.UseCodeConstants.get -> bool
+Conjecture.PropertyTestAttribute.UseCodeConstants.set -> void

@@ -25,6 +25,13 @@ public sealed class PropertyTestAttribute : Attribute
         set => Overrides.Seed = value;
     }
 
+    /// <summary>Whether to try the constants in the code that a test calls.</summary>
+    public bool UseCodeConstants
+    {
+        get => Overrides.UseCodeConstants ?? true;
+        set => Overrides.UseCodeConstants = value;
+    }
+
     /// <summary>Whether to say in the failure message which other values fail.</summary>
     public bool ExplainFailures
     {

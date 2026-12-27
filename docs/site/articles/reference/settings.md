@@ -23,6 +23,7 @@ Settings are resolved in this order (most specific wins):
 | `UseTargeting` | `bool` | `true` | Enable or disable the targeted testing phase (hill climbing after generation). |
 | `TargetingProportion` | `double` | `0.5` | Fraction of `MaxExamples` reserved for targeting. Must be in `[0.0, 1.0)`. |
 | `Logger` | `ILogger` | `NullLogger.Instance` | Structured logging sink. Adapters auto-wire framework output. |
+| `UseCodeConstants` | `bool` | `true` | Try the constants in the code that a test calls. See [Constants from your code](strategies.md#constants-from-your-code). |
 | `ExplainFailures` | `bool` | `true` | Say in the failure message which other values fail. See [Which other values fail](../explanation/shrinking.md#which-other-values-fail). |
 | `ExportReproduction` | `bool` | `false` | Write the shrunk counterexample byte buffer to a file on failure. |
 | `ReproductionPath` | `string` | `".conjecture/repros/"` | Directory for exported repro files. A relative path starts at the working directory, which is the output folder with `dotnet test`. Used when `ExportReproduction = true`. |
@@ -39,6 +40,7 @@ Settings are resolved in this order (most specific wins):
 | `DeadlineMilliseconds` | `int` | `0` | `0` = no deadline |
 | `UseTargeting` | `bool` | `true` | |
 | `TargetingProportion` | `double` | `0.5` | |
+| `UseCodeConstants` | `bool` | `true` | |
 | `ExplainFailures` | `bool` | `true` | |
 | `ExportReproduction` | `bool` | `false` | |
 | `ReproductionPath` | `string` | `".conjecture/repros/"` | |

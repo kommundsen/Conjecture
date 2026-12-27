@@ -72,9 +72,19 @@ internal sealed class FloatingPointStrategy<T> : Strategy<T>
     private T Draw(ConjectureData data)
     {
         // The bits of the value are what shrinks. They grow with the size of a positive value, and 0 stands for zero.
-        var chosen = Choose(data.EdgeCaseRandom) ?? (bounded && data.Random is { } random ? Between(random) : null);
+        var chosen = data.TryChooseConstant(this, static (strategy, constants) => strategy.FindConstants(constants), out var constant)
+            ? constant
+            : Choose(data.EdgeCaseRandom) ?? (bounded && data.Random is { } random ? Between(random) : null);
         var value = Draw(data, chosen);
         return bounded ? MoveIntoLimits(value) : value;
+    }
+
+    private IEnumerable<Constant<T>> FindConstants(CodeConstants constants)
+    {
+        return constants.Doubles.Select(c => (Value: T.CreateSaturating(c.Key), Depth: c.Value))
+            .Concat(constants.Integers.Select(c => (Value: T.CreateSaturating(c.Key), Depth: c.Value)))
+            .Where(c => c.Value >= min && c.Value <= max)
+            .Select(c => new Constant<T>(c.Value, ToBits(c.Value), c.Depth));
     }
 
     private T? Choose(IRandom? random)

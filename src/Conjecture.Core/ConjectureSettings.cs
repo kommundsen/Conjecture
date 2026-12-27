@@ -4,6 +4,10 @@
 // Derived from the Python Hypothesis library.
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
+using System.Reflection;
+
+using Conjecture.Internal;
+
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -73,6 +77,9 @@ public record ConjectureSettings
     /// <summary>Whether to say in the failure message which other values fail. Runs a failing test up to a few hundred more times, for at most 2 seconds. Defaults to <see langword="true"/>.</summary>
     public bool ExplainFailures { get; init; } = true;
 
+    /// <summary>Whether to try the constants in the code that a test calls, such as 4096 for <c>if (size == 4096)</c>. Defaults to <see langword="true"/>.</summary>
+    public bool UseCodeConstants { get; init; } = true;
+
     /// <summary>Whether to export a reproduction file on test failure. Defaults to <see langword="false"/>.</summary>
     public bool ExportReproduction { get; init; } = false;
 
@@ -85,9 +92,18 @@ public record ConjectureSettings
     /// <summary>How long to look for other values that fail.</summary>
     internal TimeSpan ExplainTimeLimit { get; init; } = TimeSpan.FromSeconds(2);
 
+    /// <summary>The test method or state machine type, which leads to the code under test.</summary>
+    internal MemberInfo? Test { get; init; }
+
     /// <summary>Set by test framework adapters to populate the <c>test.name</c> tag on trace spans.</summary>
     internal string? TestName { get; init; }
 
     /// <summary>Set by test framework adapters to populate the <c>test.class.name</c> tag on trace spans.</summary>
     internal string? TestClassName { get; init; }
+
+    /// <summary>The constants to try, or <see langword="null"/> when they are turned off or the test isn't known.</summary>
+    internal CodeConstants? FindConstants()
+    {
+        return UseCodeConstants && Test is not null ? CodeConstants.For(Test) : null;
+    }
 }

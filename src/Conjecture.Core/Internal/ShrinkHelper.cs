@@ -29,13 +29,14 @@ internal static class ShrinkHelper
             upper = (BitOperations.RotateLeft(upper, 27) ^ Mix(value)) * 0x9FB21C651E98DF25UL;
             lower = (BitOperations.RotateLeft(lower, 31) ^ Mix(value + 0x165667B19E3779F9UL)) * 0xD6E8FEB86659FD93UL;
         }
+    }
 
-        static ulong Mix(ulong value)
-        {
-            value = (value ^ (value >> 30)) * 0xBF58476D1CE4E5B9UL;
-            value = (value ^ (value >> 27)) * 0x94D049BB133111EBUL;
-            return value ^ (value >> 31);
-        }
+    /// <summary>Spreads a number over all bits, so that numbers close to each other get very different results.</summary>
+    internal static ulong Mix(ulong value)
+    {
+        value = (value ^ (value >> 30)) * 0xBF58476D1CE4E5B9UL;
+        value = (value ^ (value >> 27)) * 0x94D049BB133111EBUL;
+        return value ^ (value >> 31);
     }
 
     /// <summary>

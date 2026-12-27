@@ -21,9 +21,10 @@ internal sealed class DecimalStrategy : Strategy<decimal>
             : Draw(data);
     }
 
-    private static decimal Draw(ConjectureData data)
+    private decimal Draw(ConjectureData data)
     {
-        var chosen = Choose(data.EdgeCaseRandom) is { } value ? decimal.GetBits(value) : null;
+        var special = data.TryChooseConstant(this, static (_, constants) => FindConstants(constants), out var constant) ? constant : Choose(data.EdgeCaseRandom);
+        var chosen = special is { } value ? decimal.GetBits(value) : null;
 
         // The first values shrink the most, so the digits that count the least come last.
         var isNegative = data.NextInteger(0UL, 1UL, chosen is null ? null : (ulong)(chosen[3] < 0 ? 1 : 0)) == 1UL;
@@ -32,6 +33,11 @@ internal sealed class DecimalStrategy : Strategy<decimal>
         var mid = DrawPart(data, chosen?[1]);
         var lo = DrawPart(data, chosen?[0]);
         return new(lo, mid, hi, isNegative, scale);
+    }
+
+    private static IEnumerable<Constant<decimal>> FindConstants(CodeConstants constants)
+    {
+        return constants.DecimalsAndIntegers.Select(c => new Constant<decimal>(c.Value, CodeConstants.IdOf(c.Value), c.Depth));
     }
 
     private static int DrawPart(ConjectureData data, int? chosen)

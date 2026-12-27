@@ -48,10 +48,20 @@ internal sealed class BigIntegerStrategy : Strategy<BigInteger>
     private BigInteger Draw(ConjectureData data)
     {
         // The number is what shrinks. 0 is the value closest to zero.
-        var number = DrawNumber(data, ChooseNumber(data.EdgeCaseRandom));
+        var number = DrawNumber(data, data.TryChooseConstant(this, static (strategy, constants) => strategy.FindConstants(constants), out var constant) ? constant : ChooseNumber(data.EdgeCaseRandom));
         return HasZeroInside ? AroundZero(number)
             : max.Sign < 0 ? max - number
             : min + number;
+    }
+
+    private IEnumerable<Constant<BigInteger>> FindConstants(CodeConstants constants)
+    {
+        return
+            from constant in constants.Integers
+            from near in new[] { constant.Key - BigInteger.One, constant.Key, constant.Key + BigInteger.One }
+            where near >= min && near <= max
+            let number = HasZeroInside ? NumberOf(near) : max.Sign < 0 ? max - near : near - min
+            select new Constant<BigInteger>(number, (ulong)(near & ulong.MaxValue), constant.Value);
     }
 
     private BigInteger? ChooseNumber(IRandom? random)

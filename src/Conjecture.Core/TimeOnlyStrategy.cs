@@ -22,4 +22,9 @@ internal sealed class TimeOnlyStrategy : TickRangeStrategy<TimeOnly>
     {
         return TimeEdgeCases.TimeOfDay(random, min, max);
     }
+
+    protected override IEnumerable<KeyValuePair<long, int>> GetConstants(CodeConstants constants)
+    {
+        return constants.TimesOfDay;
+    }
 }

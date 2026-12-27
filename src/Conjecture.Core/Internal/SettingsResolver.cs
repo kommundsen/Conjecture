@@ -15,7 +15,7 @@ internal static class SettingsResolver
         // For an inherited test, the assembly of the class that runs decides, not the base class's.
         var testClass = testMethod.ReflectedType ?? testMethod.DeclaringType;
         var settings = Resolve(testClass?.Assembly.GetCustomAttribute<ConjectureSettingsAttribute>(), testLevel, logger);
-        return settings with { TestName = testMethod.Name, TestClassName = testClass?.FullName };
+        return settings with { Test = testMethod, TestName = testMethod.Name, TestClassName = testClass?.FullName };
     }
 
     /// <summary>Settings for a property without a test attribute: those of the assembly attribute, or else the defaults.</summary>

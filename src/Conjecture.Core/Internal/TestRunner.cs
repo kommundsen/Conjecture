@@ -105,6 +105,7 @@ internal static class TestRunner
         var logger = settings.Logger;
         var seed = settings.Seed ?? (ulong)Random.Shared.NextInt64();
         SplittableRandom rng = new(seed);
+        var constants = settings.FindConstants();
         var valid = 0;
         var unsatisfied = 0;
         var totalAttempts = 0;
@@ -134,7 +135,7 @@ internal static class TestRunner
                 }
 
                 totalAttempts++;
-                var data = ConjectureData.ForGeneration(rng.Split());
+                var data = ConjectureData.ForGeneration(rng.Split(), constants);
                 CurrentExample.Data.Value = data;
                 exampleSw.Restart();
                 try
@@ -384,7 +385,7 @@ internal static class TestRunner
         ShrinkState state = new(nodes, TryExample, settings.ShrinkTimeLimit);
         var finished = await Shrinker.ShrinkAsync(state, settings.Logger);
         var explanation = finished && settings.ExplainFailures
-            ? await FailureExplainer.ExplainAsync(state.Nodes, RunExperiment, settings.ExplainTimeLimit)
+            ? await FailureExplainer.ExplainAsync(state.Nodes, RunExperiment, settings.ExplainTimeLimit, settings.FindConstants())
             : null;
         return new(state.Nodes, state.ShrinkCount, smallestFailure, Stopped: !finished, explanation);
 

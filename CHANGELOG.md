@@ -8,6 +8,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Added
+
+- Tests try the constants in the code that they call, such as 4096 for `if (size == 4096)`, or `"REFUND"`. Conjecture reads them from the compiled projects of your solution. `UseCodeConstants = false` turns it off
+
+### Changed
+
+- A seed gives other examples than before, and can give other examples after a constant in your code changes. Saved examples still work
+
 ---
 
 ## [0.35.0] — 2026-12-27

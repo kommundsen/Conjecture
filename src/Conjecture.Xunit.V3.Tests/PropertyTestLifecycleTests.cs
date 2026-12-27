@@ -102,6 +102,14 @@ public sealed class PropertyTestLifecycleTests
         }
     }
 
+    internal static class Pages
+    {
+        internal static int For(int bytes)
+        {
+            return bytes == 40_961 ? 0 : 1;
+        }
+    }
+
     internal sealed class Context
     {
         [PropertyTest(Seed = 1, SaveExamples = false)]
@@ -109,6 +117,12 @@ public sealed class PropertyTestLifecycleTests
 
         [PropertyTest(Seed = 1, SaveExamples = false, ExplainFailures = false)]
         public bool IsNotExplained(int x) => x < 0;
+
+        [PropertyTest(Seed = 1, SaveExamples = false)]
+        public bool TriesConstants(int x) => Pages.For(x) > 0;
+
+        [PropertyTest(Seed = 1, SaveExamples = false, UseCodeConstants = false)]
+        public bool TriesNoConstants(int x) => Pages.For(x) > 0;
 
         [PropertyTest(MaxExamples = 5, Seed = 1)]
         public void HasTestContext(int x)
@@ -181,6 +195,16 @@ public sealed class PropertyTestLifecycleTests
 
         var message = Assert.Single(messages.OfType<ITestFailed>()).Messages[0];
         Assert.Equal(isExplained, message.Contains("x = 0  // fails from 0 up"));
+    }
+
+    [Theory]
+    [InlineData(nameof(Context.TriesConstants), true)]
+    [InlineData(nameof(Context.TriesNoConstants), false)]
+    public async Task UseCodeConstants_DecidesWhetherConstantsAreTried(string method, bool isFound)
+    {
+        var messages = await Run<Context>(method);
+
+        Assert.Equal(isFound, messages.OfType<ITestFailed>().Any(failed => failed.Messages[0].Contains("x = 40961")));
     }
 
     [Fact]

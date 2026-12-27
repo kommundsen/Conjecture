@@ -13,7 +13,7 @@ namespace Conjecture.Internal;
 internal static class EdgeCases
 {
     // A small range is covered without help.
-    private const int SmallRange = 16;
+    internal const int SmallRange = 16;
 
     /// <summary>
     /// Chooses a number from 0 to <paramref name="range"/>: one of <paramref name="edges"/>, a number near a power of two,

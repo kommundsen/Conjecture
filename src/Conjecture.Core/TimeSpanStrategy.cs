@@ -24,4 +24,9 @@ internal sealed class TimeSpanStrategy : TickRangeStrategy<TimeSpan>
     {
         return TimeEdgeCases.Duration(random, min, max);
     }
+
+    protected override IEnumerable<KeyValuePair<long, int>> GetConstants(CodeConstants constants)
+    {
+        return constants.Durations;
+    }
 }
