@@ -70,6 +70,12 @@ internal sealed class RedistributionPass : IShrinkPass
         var largest = Math.Min(left.Value - left.Min, right.Max - right.Value);
         return await ShrinkHelper.Lower(left.Value, left.Value - largest, step, value =>
         {
+            // The left number can decide whether the right one is drawn at all.
+            if (index >= state.Nodes.Count - 1)
+            {
+                return ValueTask.FromResult(false);
+            }
+
             var candidate = ShrinkHelper.Replace(state.Nodes, index, left.WithValue(value));
             candidate[index + 1] = right.WithValue(right.Value + (left.Value - value));
             return state.TryUpdate(candidate);

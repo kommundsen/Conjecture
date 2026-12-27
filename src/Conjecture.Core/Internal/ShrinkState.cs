@@ -34,6 +34,9 @@ internal sealed class ShrinkState
 
     internal int ShrinkCount { get; private set; }
 
+    /// <summary>The first bug in Conjecture that a pass ran into. The smallest example so far is still good.</summary>
+    internal Exception? Error { get; set; }
+
     /// <summary>Runs the example that it starts from, to learn where its collections are.</summary>
     internal async ValueTask FindCollections()
     {

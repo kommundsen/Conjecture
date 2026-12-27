@@ -5,6 +5,7 @@
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
 using System.Diagnostics;
+using System.Runtime.ExceptionServices;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -38,6 +39,12 @@ internal static class Shrinker
     {
         ShrinkState state = new(nodes, isInteresting);
         await ShrinkAsync(state, logger);
+        if (state.Error is { } error)
+        {
+            // This result has no place for it.
+            ExceptionDispatchInfo.Throw(error);
+        }
+
         return (state.Nodes, state.ShrinkCount);
     }
 
@@ -74,7 +81,7 @@ internal static class Shrinker
             var progress = false;
             foreach (var pass in tier)
             {
-                var madeProgress = await pass.TryReduce(state);
+                var madeProgress = await RunPass(pass, state, logger);
                 progress |= madeProgress;
                 Instruments.ShrinkPassesTotal.Add(1, new KeyValuePair<string, object?>("pass_name", pass.PassName));
                 Log.ShrinkPassProgress(logger, pass.PassName, madeProgress);
@@ -87,5 +94,21 @@ internal static class Shrinker
         }
 
         return false;
+    }
+
+    /// <summary>Runs one pass. A bug in it must not hide the failing example, so then the other passes go on from what it found.</summary>
+    private static async Task<bool> RunPass(IShrinkPass pass, ShrinkState state, ILogger logger)
+    {
+        var before = state.ShrinkCount;
+        try
+        {
+            return await pass.TryReduce(state);
+        }
+        catch (Exception ex) when (ex is not ShrinkTimeLimitException)
+        {
+            state.Error ??= ex;
+            Log.ShrinkPassFailed(logger, pass.PassName, ex);
+            return state.ShrinkCount > before;
+        }
     }
 }

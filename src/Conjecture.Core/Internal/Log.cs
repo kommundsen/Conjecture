@@ -66,4 +66,12 @@ internal static partial class Log
     [LoggerMessage(EventId = 15, Level = LogLevel.Warning,
         Message = "{Hint}")]
     internal static partial void SlowSetUp(ILogger logger, string hint);
+
+    [LoggerMessage(EventId = 16, Level = LogLevel.Warning,
+        Message = "Shrink pass {PassName} failed because of a bug in Conjecture")]
+    internal static partial void ShrinkPassFailed(ILogger logger, string passName, Exception exception);
+
+    [LoggerMessage(EventId = 17, Level = LogLevel.Warning,
+        Message = "Explaining the failure failed because of a bug in Conjecture")]
+    internal static partial void ExplainingFailed(ILogger logger, Exception exception);
 }

@@ -129,4 +129,17 @@ public class RedistributionPassTests
 
         Assert.False(progress);
     }
+
+    [Fact]
+    public async Task TryReduce_LeftValueDecidesWhetherRightOneIsUsed_StopsWhenItIsGone()
+    {
+        ShrinkState state = new([Int(5), Int(3)], static candidate =>
+        {
+            IRNode[] used = candidate[0].Value == 5 ? [.. candidate] : [candidate[0]];
+            return new ValueTask<ShrinkAttempt>(new ShrinkAttempt(Status.Interesting, used, []));
+        });
+
+        Assert.True(await new RedistributionPass().TryReduce(state));
+        Assert.Single(state.Nodes);
+    }
 }
