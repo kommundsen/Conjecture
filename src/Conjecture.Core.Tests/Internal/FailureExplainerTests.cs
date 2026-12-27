@@ -323,6 +323,23 @@ public class FailureExplainerTests
         Assert.Contains("// Last: every value tried fails", message);
     }
 
+    // The strategy draws no Person and no inner tuple. The code makes them from the values.
+    [Fact]
+    public async Task FromSelect_NestedInTheResult_HasItsPath()
+    {
+        var orders = from id in Strategy.Integers<int>()
+                     from name in Strategy.Strings()
+                     from age in Strategy.Integers(0, 120)
+                     select new Order(id, new Person(name, age), 1m, false);
+        var tuples = from count in Strategy.Integers(1, 100)
+                     from start in Strategy.DateOnlyValues(new(2020, 1, 1), new(2026, 12, 31))
+                     from days in Strategy.Integers(1, 100)
+                     select (Count: count, Period: (Start: start, Days: days));
+
+        Assert.Contains("// Buyer.Age: fails from 18 up; Id, Buyer.Name: every value tried fails", await FailureOfAll(orders, static order => order.Buyer.Age < 18));
+        Assert.Contains("// Period.Days: fails from 20 up; Count, Period.Start: every value tried fails", await FailureOfAll(tuples, static t => t.Period.Days < 20));
+    }
+
     private sealed record Triple(int A, int B, int C);
 
     [Fact]

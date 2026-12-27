@@ -22,6 +22,29 @@ internal readonly record struct ValuePart(string Name, object? Value, TupleNames
     }
 }
 
+/// <summary>A part at any depth of a value, such as <c>Order.Buyer.Age</c>.</summary>
+/// <param name="Path">The names of <paramref name="Steps"/>, with dots between them.</param>
+/// <param name="Steps">The part of the value, the part of that part, and so on.</param>
+internal sealed record NestedPart(string Path, IReadOnlyList<ValuePart> Steps)
+{
+    internal object? Value => Steps[^1].Value;
+
+    /// <summary>The path with the names that the code gives the items of tuples, and the names in the part.</summary>
+    /// <param name="names">The names in the whole value.</param>
+    internal (string Path, TupleNames? Names) Rename(TupleNames? names)
+    {
+        List<string> path = [];
+        foreach (var step in Steps)
+        {
+            var renamed = step.Rename(names);
+            path.Add(renamed.Name);
+            names = renamed.Names;
+        }
+
+        return (string.Join('.', path), names);
+    }
+}
+
 /// <summary>
 /// The parts of a value that has other values in it, such as a record or a tuple. It reads the fields behind the properties, so no
 /// code of the type runs. A property that is calculated is no part.
@@ -30,6 +53,7 @@ internal static class ValueParts
 {
     // Objects can contain themselves.
     private const int MaxDepth = 5;
+    private const int MaxNamedDepth = 3;
 
     private static readonly ConcurrentDictionary<Type, (string Name, FieldInfo Field, TupleNames? Names)[]> Known = new();
 
@@ -42,6 +66,21 @@ internal static class ValueParts
             ITuple tuple => [.. Enumerable.Range(0, tuple.Length).Select(i => new ValuePart($"Item{i + 1}", tuple[i], null))],
             _ => [.. Known.GetOrAdd(value.GetType(), Find).Select(part => new ValuePart(part.Name, part.Field.GetValue(value), part.Names))],
         };
+    }
+
+    /// <summary>The parts of <paramref name="value"/> and the parts in them. Those that are not in another part come first.</summary>
+    internal static IReadOnlyList<NestedPart> AllOf(object? value)
+    {
+        List<NestedPart> all = [];
+        List<NestedPart> level = [.. Of(value).Select(static part => new NestedPart(part.Name, [part]))];
+        for (var depth = 1; level.Count > 0; depth++)
+        {
+            all.AddRange(level);
+            level = depth == MaxNamedDepth ? []
+                : [.. level.SelectMany(static outer => Of(outer.Value).Select(part => new NestedPart($"{outer.Path}.{part.Name}", [.. outer.Steps, part])))];
+        }
+
+        return all;
     }
 
     /// <summary>Whether two values have the same content, as far as that can be seen without running code of their types.</summary>

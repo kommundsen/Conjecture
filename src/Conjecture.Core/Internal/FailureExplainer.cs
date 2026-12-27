@@ -159,15 +159,15 @@ internal sealed class FailureExplainer
                     continue;
                 }
 
-                var member = owner.Members.First(m => m.Name == target.Names[0]).Rename(names);
-                var name = prefix + member.Name;
+                (var path, var inner) = owner.Members.First(m => m.Path == target.Names[0]).Rename(names);
+                var name = prefix + path;
                 if (remark is not null)
                 {
                     found.Add((name, remark));
                 }
                 else
                 {
-                    await AddParts(part, name + ".", member.Names);
+                    await AddParts(part, name + ".", inner);
                 }
             }
         }
@@ -184,7 +184,7 @@ internal sealed class FailureExplainer
 
     private static List<string> NamesOf(DrawnArgument owner, DrawnArgument part)
     {
-        return [.. owner.Members.Where(m => Experiment.IsSame(m.Value, part.Value)).Select(static m => m.Name)];
+        return [.. owner.Members.Where(m => Experiment.IsSame(m.Value, part.Value)).Select(static m => m.Path)];
     }
 
     private async Task<string?> Describe(Target target)
@@ -483,7 +483,7 @@ internal sealed class FailureExplainer
             candidates = candidates[index].Parts;
         }
 
-        target.Names?.RemoveAll(name => !owner!.Value.Members.Any(m => m.Name == name && Experiment.IsSame(m.Value, found!.Value.Value)));
+        target.Names?.RemoveAll(name => !owner!.Value.Members.Any(m => m.Path == name && Experiment.IsSame(m.Value, found!.Value.Value)));
         return found;
 
         static bool HaveSameOthers(IReadOnlyList<DrawnArgument> originals, IReadOnlyList<DrawnArgument> drawn, int changed)
