@@ -19,11 +19,11 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 public class SortTests
 {
     [PropertyTest]
-    public bool Sorting_is_idempotent(List<int> items)
+    public void Sorting_is_idempotent(List<int> items)
     {
         List<int> sorted = items.OrderBy(x => x).ToList();
         List<int> sortedTwice = sorted.OrderBy(x => x).ToList();
-        return sorted.SequenceEqual(sortedTwice);
+        CollectionAssert.AreEqual(sorted, sortedTwice);
     }
 }
 ```

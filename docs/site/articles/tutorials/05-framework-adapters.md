@@ -57,7 +57,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 public class MathTests
 {
     [PropertyTest]
-    public bool Addition_is_commutative(int a, int b) => a + b == b + a;
+    public void Addition_is_commutative(int a, int b) => Assert.AreEqual(a + b, b + a);
 
     [PropertyTest(MaxExamples = 500)]
     public void Abs_is_non_negative(int value)
@@ -70,7 +70,7 @@ public class MathTests
 
 Package: `Conjecture.MSTest`
 
-> **Note:** MSTest requires `[TestClass]` on the class. The other frameworks don't.
+> **Note:** MSTest requires `[TestClass]` on the class. The other frameworks don't. MSTest also doesn't support properties that return `bool`.
 
 ***
 

@@ -69,9 +69,9 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 public class StringUtilsTests
 {
     [PropertyTest]
-    public bool Reverse_twice_returns_original(string input)
+    public void Reverse_twice_returns_original(string input)
     {
-        return StringUtils.Reverse(StringUtils.Reverse(input)) == input;
+        Assert.AreEqual(input, StringUtils.Reverse(StringUtils.Reverse(input)));
     }
 }
 ```
@@ -82,7 +82,7 @@ That's it. The `[PropertyTest]` attribute tells Conjecture to:
 
 1. Generate 100 random `string` values
 2. Pass each to your method
-3. Assert the return value is `true`
+3. Assert the return value is `true` (MSTest only runs methods that return `void`, `Task` or `ValueTask`, so use its assertions there)
 4. If any fails, shrink to the smallest counterexample
 
 ## Running It
