@@ -15,6 +15,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - The build reports a `[StrategyRange]` that doesn't fit its type as error CON117
 - `[Example(new[] { "a", "b" })]` compiles, and gives one array
 - `Property.ForAll` takes an assertion that returns `ValueTask` or `ValueTask<bool>`, and awaits it. Before, a method that returns `ValueTask` could be passed, and **the property passed even when it failed**
+- The summary of a passing test shows what is in records, tuples and other objects, such as `order.Quantity: 1 to 1000`, and the first and last date or time
+- A failing record or tuple says which of its parts matter: `// Quantity: fails from 101 up; Id, Day: every value tried fails`
+- `Strategy.Strings(StringCharacters.WithControl)` gives strings with line breaks, tabs, `\0` and other control characters, and `StringCharacters.PrintableAscii` gives ASCII only
 
 ### Changed
 

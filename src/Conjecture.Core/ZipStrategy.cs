@@ -13,6 +13,13 @@ internal sealed class ZipStrategy<TFirst, TSecond, TResult>(
     Strategy<TSecond> second,
     Func<TFirst, TSecond, TResult> resultSelector) : Strategy<TResult>
 {
-    internal override TResult Generate(ConjectureData data) =>
-        resultSelector(first.Generate(data), second.Generate(data));
+    internal override TResult Generate(ConjectureData data)
+    {
+        return data.Experiment is null ? Draw() : data.DrawObject(Draw);
+
+        TResult Draw()
+        {
+            return resultSelector(data.DrawPart(first), data.DrawPart(second));
+        }
+    }
 }

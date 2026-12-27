@@ -41,6 +41,27 @@ public sealed class DefaultStringTests
     }
 
     [Fact]
+    public void Strings_OfCharacters_HaveOnlyThose()
+    {
+        var control = Strategy.Strings(StringCharacters.WithControl).WithSeed(1).Sample(500);
+
+        Assert.InRange(control.Count(static s => s.Any(char.IsControl)), 100, 350);
+        Assert.Contains(control, static s => s.Contains('\0'));
+        Assert.Contains(control, static s => s.Contains('\n'));
+        Assert.Contains(control, static s => s.Contains('é'));
+        Assert.DoesNotContain(Strategy.Strings(StringCharacters.Printable).WithSeed(1).Sample(500), static s => s.Any(char.IsControl));
+        Assert.All(Strategy.Strings(StringCharacters.PrintableAscii, 3, 5).WithSeed(1).Sample(100), static s => Assert.Matches("^[ -~]{3,5}$", s));
+        Assert.Throws<ArgumentOutOfRangeException>(static () => Strategy.Strings((StringCharacters)9));
+    }
+
+    [Fact]
+    public async Task Strings_WithControl_ShrinkToOneOnlyWhenItMatters()
+    {
+        Assert.Contains("value = \"\\0\"", await Fail(Strategy.Strings(StringCharacters.WithControl), static s => !s.Contains('\0')));
+        Assert.Contains("value = \"     \"", await Fail(Strategy.Strings(StringCharacters.WithControl), static s => s.Length < 5));
+    }
+
+    [Fact]
     public async Task Strings_Default_FindCodeThatCutsAnEmojiInHalf()
     {
         for (var seed = 1UL; seed <= 5; seed++)

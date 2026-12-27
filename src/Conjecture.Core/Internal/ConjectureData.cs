@@ -10,6 +10,9 @@ namespace Conjecture.Internal;
 
 internal sealed class ConjectureData
 {
+    // A record in a record in a record.
+    private const int MaxPartDepth = 3;
+
     private readonly IRandom? rng;
     private readonly IReadOnlyList<IRNode>? replayNodes;
     private int cursor;
@@ -289,10 +292,41 @@ internal sealed class ConjectureData
         if (notesArguments)
         {
             // Right away, because the test may change a collection.
-            argumentKinds.Add((name, ValueKind.Of(value)));
+            NoteKinds(name, value, 0);
         }
 
         cursor = Experiment?.EndArgument(value, nodes.Count) ?? cursor;
+    }
+
+    /// <summary>Notes the kind of a value, and of the parts of one that is no kind itself, such as <c>order.Total</c>.</summary>
+    private void NoteKinds(string name, object? value, int depth)
+    {
+        var kind = ValueKind.Of(value);
+        argumentKinds.Add((name, kind));
+        if (kind == ValueKind.Other && depth < MaxPartDepth)
+        {
+            foreach ((var partName, var part) in ValueParts.Of(value))
+            {
+                NoteKinds($"{name}.{partName}", part, depth + 1);
+            }
+        }
+    }
+
+    /// <summary>Makes a value that <see cref="DrawPart"/> draws the parts of. An experiment can then change one of them.</summary>
+    internal T DrawObject<T>(Func<T> make)
+    {
+        return Experiment is { } experiment ? experiment.DrawObject(this, make) : make();
+    }
+
+    internal T DrawPart<T>(Strategy<T> strategy)
+    {
+        return Experiment is { } experiment ? experiment.DrawPart(this, strategy.Generate) : strategy.Generate(this);
+    }
+
+    /// <summary>Goes on with the recorded node at <paramref name="node"/>.</summary>
+    internal void MoveTo(int node)
+    {
+        cursor = node;
     }
 
     internal int NodeCount => nodes.Count;

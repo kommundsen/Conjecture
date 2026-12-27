@@ -57,6 +57,63 @@ public class ExampleTallyTests
     }
 
     [Fact]
+    public void Describe_RecordAndTuple_ListsTheirParts()
+    {
+        var text = Describe(
+            new Shipment(new("Oslo", 1), new(2026, 3, 1), 5),
+            new Shipment(new("Bergen", 2), new(2026, 1, 1), 7),
+            new Shipment(null, null, 7));
+
+        Assert.Equal(
+            [
+                "Tested 3 examples.",
+                "  value.To: null 33%, other 67%",
+                "  value.Day: null 33%, 2026-01-01 to 2026-03-01 67%",
+                "  value.Weight: 5 to 7",
+                "  value.To.City: 2 to 5 characters 50%, more 50%",
+                "  value.To.Floor: 1 to 2",
+            ],
+            text.OrderBy(static line => line.Contains("To.")));
+        Assert.Contains("  value.Item2: 1 to 2", Describe((true, 1), (true, 2)));
+    }
+
+    [Fact]
+    public void Describe_Property_RunsNoCode()
+    {
+        Assert.Equal(["Tested 1 example.", "  value.Weight: 1 to 1000 100%"], Describe(new Calculated(1)));
+    }
+
+    [Fact]
+    public void Describe_Dates_ShowsTheFirstAndTheLast()
+    {
+        Assert.Contains("  value: 2026-01-01 to 2026-12-31", Describe(new DateOnly(2026, 12, 31), new DateOnly(2026, 1, 1), new DateOnly(2026, 5, 5)));
+        Assert.Contains("  value: 2026-01-01T00:00:00", Describe(new DateTime(2026, 1, 1)));
+        Assert.Contains("  value: -01:00:00 to 1.00:00:00", Describe(TimeSpan.FromDays(1), TimeSpan.FromHours(-1)));
+    }
+
+    private static string[] Describe(params object?[] values)
+    {
+        ExampleTally tally = new(TimeSpan.Zero);
+        foreach (var value in values)
+        {
+            var data = ConjectureData.ForGeneration(new SplittableRandom(1), notesArguments: true);
+            data.EndArgument("value", value);
+            tally.Add(data);
+        }
+
+        return tally.Describe(0).Split(Environment.NewLine);
+    }
+
+    private sealed record Address(string City, int Floor);
+
+    private sealed record Shipment(Address? To, DateOnly? Day, int Weight);
+
+    private sealed record Calculated(int Weight)
+    {
+        public int Broken => throw new InvalidOperationException();
+    }
+
+    [Fact]
     public async Task PassingRun_LogsTheRangeOfNumbersOfOneKind()
     {
         var lines = await LinesOf(static ([StrategyRange(18, 20)] int age) => { });

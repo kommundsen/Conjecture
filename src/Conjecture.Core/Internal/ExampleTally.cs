@@ -20,12 +20,13 @@ internal sealed class ExampleTally(TimeSpan extraTime)
     internal const int MostExamples = 12_800;
 
     private const int MostLabels = 20;
+    private const int MostArguments = 20;
 
     // A wrong answer is less likely than one in 10^9.
     private static readonly double Certain = Math.Log(1e9);
 
     private readonly Dictionary<string, LabelCount> labels = [];
-    private readonly List<ArgumentTally> arguments = [];
+    private readonly OrderedDictionary<string, ArgumentTally> arguments = [];
     private readonly long started = Stopwatch.GetTimestamp();
     private TimeSpan? stopAfter;
     private int nextCheck;
@@ -41,15 +42,15 @@ internal sealed class ExampleTally(TimeSpan extraTime)
             labels[name] = new(known.Count + (label.Applies ? 1 : 0), Math.Max(known.AtLeast, label.AtLeast));
         }
 
-        for (var i = 0; i < data.ArgumentKinds.Count; i++)
+        foreach ((var name, var kind) in data.ArgumentKinds)
         {
-            (var name, var kind) = data.ArgumentKinds[i];
-            if (arguments.Count == i)
+            if (!arguments.TryGetValue(name, out var argument))
             {
-                arguments.Add(new(name));
+                argument = new(name);
+                arguments.Add(name, argument);
             }
 
-            arguments[i].Add(kind);
+            argument.Add(kind);
         }
     }
 
@@ -95,12 +96,15 @@ internal sealed class ExampleTally(TimeSpan extraTime)
         StringBuilder text = new();
         text.Append(CultureInfo.InvariantCulture, $"Tested {Amount.Of(ExampleCount, "example")}");
         text.Append(rejected > 0 ? string.Create(CultureInfo.InvariantCulture, $", and rejected {rejected} more.") : ".");
-        foreach (var argument in arguments)
+        var described = arguments.Values.Select(static argument => (argument.Name, Kinds: argument.Describe())).Where(static a => a.Kinds is not null).ToList();
+        foreach ((var name, var kinds) in described.Take(MostArguments))
         {
-            if (argument.Describe() is { } kinds)
-            {
-                text.AppendLine().Append(CultureInfo.InvariantCulture, $"  {argument.Name}: {kinds}");
-            }
+            text.AppendLine().Append(CultureInfo.InvariantCulture, $"  {name}: {kinds}");
+        }
+
+        if (described.Count > MostArguments)
+        {
+            text.AppendLine().Append(CultureInfo.InvariantCulture, $"  and {described.Count - MostArguments} more values");
         }
 
         foreach ((var name, (var count, _)) in labels.Take(MostLabels))

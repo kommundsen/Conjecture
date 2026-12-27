@@ -27,7 +27,8 @@ internal sealed class StringStrategy : Strategy<string>
     private const string OtherLetters = "éåæøüßñçłÉÅÆØİıσςΣжЖאعअ中あ한";
     private const string WideCharacters = "😀👍🎉🚀𠮷";
 
-    private static readonly int[] OtherCharacters = [.. (OtherLetters + WideCharacters).EnumerateRunes().Select(static rune => rune.Value)];
+    // The most common ones first. The others of ASCII do the same in most code.
+    private const string ControlCharacters = "\n\t\r\0\u001B\b\f\v\a\u0001\u001A\u001F\u007F\u0085";
 
     // The characters to choose from. Those up to `lastNarrow` take one char, the others two.
     private readonly ulong first;
@@ -41,22 +42,34 @@ internal sealed class StringStrategy : Strategy<string>
     // The last of the ASCII characters, when others follow that half of the strings do without.
     private readonly ulong? lastPlain;
 
-    /// <summary>Uses printable ASCII, and in half of the strings also some other letters and emoji.</summary>
-    internal StringStrategy(int minLength = 0, int maxLength = 20)
+    /// <summary>Uses printable ASCII, and in half of the strings also some other letters and emoji, and control characters if wanted.</summary>
+    internal StringStrategy(int minLength = 0, int maxLength = 20, bool withControl = false)
+        : this(minLength, maxLength, withControl ? OtherLetters + ControlCharacters : OtherLetters)
+    {
+        lastPlain = LastAscii;
+    }
+
+    private StringStrategy(int minLength, int maxLength, string others)
+        : this(minLength, maxLength, others, [.. (others + WideCharacters).EnumerateRunes().Select(static rune => rune.Value)])
+    {
+    }
+
+    private StringStrategy(int minLength, int maxLength, string narrowOthers, int[] others)
         : this(
             minLength,
             maxLength,
             FirstAscii,
-            LastAscii + (ulong)OtherCharacters.Length,
-            LastAscii + (ulong)OtherLetters.Length,
-            static number => number <= LastAscii ? (int)number : OtherCharacters[(int)number - LastAscii - 1],
-            static character => character is >= (char)FirstAscii and <= (char)LastAscii ? character
-                : OtherLetters.IndexOf(character) is var index and >= 0 ? (ulong)(LastAscii + 1 + index)
+            LastAscii + (ulong)others.Length,
+            LastAscii + (ulong)narrowOthers.Length,
+            number => number <= LastAscii ? (int)number : others[(int)number - LastAscii - 1],
+            character => character is >= (char)FirstAscii and <= (char)LastAscii ? character
+                : narrowOthers.IndexOf(character) is var index and >= 0 ? (ulong)(LastAscii + 1 + index)
                 : null,
             CharacterEdgeCases.Between(FirstAscii, LastAscii),
-            CharacterEdgeCases.WhiteSpaceBetween(FirstAscii, LastAscii))
+
+            // By number, not by character.
+            [FirstAscii, .. Enumerable.Range(0, others.Length).Where(i => CharacterEdgeCases.IsWhiteSpace(others[i])).Select(static i => LastAscii + 1 + i)])
     {
-        lastPlain = LastAscii;
     }
 
     internal StringStrategy(int minLength, int maxLength, int minCodePoint, int maxCodePoint)

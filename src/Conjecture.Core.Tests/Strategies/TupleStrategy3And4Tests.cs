@@ -99,4 +99,11 @@ public class TupleStrategy3And4Tests
         Assert.Equal(s1, s2);
         Assert.Equal(l1, l2);
     }
+
+    [Fact]
+    public void Tuples_WithoutAStrategy_ThrowAtOnce()
+    {
+        Assert.Throws<ArgumentNullException>("third", static () => Strategy.Tuples(Strategy.Booleans(), Strategy.Booleans(), (Strategy<int>)null!));
+        Assert.Throws<ArgumentNullException>("first", static () => Strategy.Tuples((Strategy<int>)null!, Strategy.Booleans(), Strategy.Booleans(), Strategy.Booleans()));
+    }
 }

@@ -11,10 +11,15 @@ internal sealed class TupleStrategy<[DynamicallyAccessedMembers(DynamicallyAcces
 {
     internal override T Generate(ConjectureData data)
     {
+        return data.Experiment is null ? Draw(data) : data.DrawObject(() => Draw(data));
+    }
+
+    private T Draw(ConjectureData data)
+    {
         var values = new object?[parts.Length];
         for (var i = 0; i < parts.Length; i++)
         {
-            values[i] = parts[i].GenerateBoxed(data);
+            values[i] = data.Experiment is { } experiment ? experiment.DrawPart(data, parts[i].GenerateBoxed) : parts[i].GenerateBoxed(data);
         }
 
         return (T)Activator.CreateInstance(typeof(T), values)!;
