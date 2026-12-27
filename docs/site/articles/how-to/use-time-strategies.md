@@ -35,7 +35,7 @@ public class InvoiceNumberTests
 | `.NearDstTransition(zone?)` | Within an hour of a change to or from daylight saving time |
 
 > [!IMPORTANT]
-> Don't call `Sample()` in a property. It picks its own random values, which Conjecture doesn't know about: a seed doesn't repeat them, and a failure doesn't get smaller. Use a parameter, or [`Property.ForAll`](property-test-network-code.md#property-test-a-url-parser).
+> Don't call `Sample()` in a property. It picks its own random values, which Conjecture doesn't know about: a seed doesn't repeat them, and a failure doesn't get smaller. The build warns about it with [CON118](../reference/analyzers.md#con118-sample-or-stream-inside-a-property). Use a parameter, or [`Property.ForAll`](property-test-network-code.md#property-test-a-url-parser).
 
 ## Create clocks
 

@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Added
 
 - `[ExamplesFromMethod(nameof(Orders))]` runs the examples that a static method returns, so records and other types that an attribute can't hold can be examples too. For several parameters, the method returns tuples. The build reports a method that doesn't fit as error CON116
+- A build warning, [CON118](https://ommundsen.dev/Conjecture/articles/reference/analyzers.html#con118-sample-or-stream-inside-a-property), for `Sample()` and `Stream()` inside a property, a strategy or a state machine. They pick values that Conjecture doesn't know about, so a seed doesn't repeat them and a failure doesn't get smaller. A code fix turns `var x = strategy.Sample();` in a `[PropertyTest]` method into a parameter
 - With xUnit v3 and NUnit, the test output says when setup and cleanup take most of a property's time, and how to run the slow part once
 - The documentation says what an update can change from 1.0 on, and how long a seed works: [Versions and compatibility](https://ommundsen.dev/Conjecture/articles/reference/versions.html)
 - The build reports a `[StrategyRange]` that doesn't fit its type as error CON117

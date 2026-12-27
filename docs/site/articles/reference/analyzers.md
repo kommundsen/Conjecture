@@ -282,6 +282,60 @@ public void Bad([StrategyRange(0.5, 1.5)] int x) { }  // CON117: int has only wh
 
 Dates in the wrong order are only found when the test runs.
 
+### CON118: `Sample()` or `Stream()` inside a property
+
+**Severity:** Warning  
+**Target:** `Sample()` and `Stream()` on a strategy, in code that Conjecture runs for each example:
+
+- a `[PropertyTest]` method
+- a function passed to `Property.ForAll` or `Property.ForAllParallel`
+- a function that builds a strategy, such as the one passed to `Strategy.Compose` or `Select`
+- the methods of a state machine
+
+These methods pick their own random values, which Conjecture doesn't know about: a seed doesn't repeat them, and a failure doesn't get smaller.
+
+```csharp
+// Triggers CON118:
+[PropertyTest]
+public void Bad()
+{
+    var age = Strategy.Integers<int>(0, 120).Sample();  // CON118
+    Assert.True(Person.IsValidAge(age));
+}
+
+// Fix: use a parameter
+[PropertyTest]
+public void Good([FromMethod(nameof(Ages))] int age)
+{
+    Assert.True(Person.IsValidAge(age));
+}
+
+private static Strategy<int> Ages() => Strategy.Integers<int>(0, 120);
+```
+
+A code fix does this for `var x = strategy.Sample();` directly in a `[PropertyTest]` method, if the strategy doesn't use other values of the test.
+
+When a value depends on another one, build both in one strategy:
+
+```csharp
+// Triggers CON118:
+await Property.ForAll(Strategy.Integers<int>(1, 100), size =>
+{
+    var index = Strategy.Integers<int>(0, size - 1).Sample();  // CON118
+    Assert.InRange(index, 0, size - 1);
+});
+
+// Fix:
+var positions = Strategy.Compose(ctx =>
+{
+    var size = ctx.Generate(Strategy.Integers<int>(1, 100));
+    return (size, index: ctx.Generate(Strategy.Integers<int>(0, size - 1)));
+});
+await Property.ForAll(positions, position => Assert.InRange(position.index, 0, position.size - 1));
+```
+
+A strategy with a seed, such as `strategy.WithSeed(1).Sample()`, gives the same values each time and gets no warning. The analyzer doesn't look into other methods that a property calls.
+
 ## Source generator diagnostics
 
 The `[GenerateStrategy]` source generator reports its own set of diagnostics:
