@@ -18,3 +18,5 @@ Conjecture.PropertyTestAttribute.ReproductionPath.get -> string!
 Conjecture.PropertyTestAttribute.ReproductionPath.set -> void
 Conjecture.PropertyTestAttribute.SaveExamples.get -> bool
 Conjecture.PropertyTestAttribute.SaveExamples.set -> void
+Conjecture.PropertyTestAttribute.ExplainFailures.get -> bool
+Conjecture.PropertyTestAttribute.ExplainFailures.set -> void

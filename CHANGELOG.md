@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+---
+
+## [0.35.0] — 2026-12-27
+
 ### Added
 
 - A failing test says which other values fail, such as `count = 1001  // fails from 1001 up` or `name = ""  // every value tried fails`. This runs the failing test about 25 to 200 more times, for at most 2 seconds. `ExplainFailures = false` turns it off
@@ -17,6 +21,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Changed
 
 - Failure messages show dates and times in full, such as `2024-02-29T12:30:00.0000001`, and dates, times and decimals look the same in every culture
+- When the invariant of an `IStateMachine` fails, the inner exception of the failure is the one that it threw, not an `Exception` around it
 
 ### Fixed
 
@@ -27,10 +32,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - A state machine run stops at the first step that fails. The commands after it still ran, and an exception from one of those hid the first failure
 - When a strategy itself throws, the failure message shows the seed
 - Calls to `Property.ForAll` without a cancellation token no longer give xUnit warning xUnit1051
-
-### Changed
-
-- When the invariant of an `IStateMachine` fails, the inner exception of the failure is the one that it threw, not an `Exception` around it
 
 ---
 
