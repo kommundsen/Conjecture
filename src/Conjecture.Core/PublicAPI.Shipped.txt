@@ -162,13 +162,8 @@ Conjecture.StrategySamplingExtensions.extension<T>(Conjecture.SeededStrategy<T>)
 Conjecture.StrategySamplingExtensions.extension<T>(Conjecture.SeededStrategy<T>).Sample(int count) -> System.Collections.Generic.IReadOnlyList<T>!
 Conjecture.StrategySamplingExtensions.extension<T>(Conjecture.SeededStrategy<T>).Stream() -> System.Collections.Generic.IEnumerable<T>!
 Conjecture.StrategySamplingExtensions.extension<T>(Conjecture.SeededStrategy<T>).Stream(int count) -> System.Collections.Generic.IEnumerable<T>!
-Conjecture.SampleAttribute
-Conjecture.SampleAttribute.SampleAttribute(params object?[]! arguments) -> void
-Conjecture.SampleAttribute.Arguments.get -> object?[]!
 Conjecture.StrategyRangeAttribute
 Conjecture.StrategyRangeAttribute.StrategyRangeAttribute(double min, double max) -> void
-Conjecture.StrategyRangeAttribute.Max.get -> double
-Conjecture.StrategyRangeAttribute.Min.get -> double
 Conjecture.StrategyStringLengthAttribute
 Conjecture.StrategyStringLengthAttribute.StrategyStringLengthAttribute(int minLength, int maxLength) -> void
 Conjecture.StrategyStringLengthAttribute.MaxLength.get -> int
@@ -431,3 +426,15 @@ Conjecture.ConjectureSettings.UseCodeConstants.init -> void
 Conjecture.ConjectureSettingsAttribute.UseCodeConstants.get -> bool
 Conjecture.ConjectureSettingsAttribute.UseCodeConstants.init -> void
 static Conjecture.Property.Label(string! label, bool condition, double atLeast = 0) -> void
+Conjecture.ExampleAttribute
+Conjecture.ExampleAttribute.Arguments.get -> object?[]!
+Conjecture.ExampleAttribute.ExampleAttribute(params object?[]? arguments) -> void
+Conjecture.StrategyRangeAttribute.Max.get -> object!
+Conjecture.StrategyRangeAttribute.Min.get -> object!
+Conjecture.StrategyRangeAttribute.StrategyRangeAttribute(long min, long max) -> void
+Conjecture.StrategyRangeAttribute.StrategyRangeAttribute(string! min, string! max) -> void
+Conjecture.StrategyRangeAttribute.StrategyRangeAttribute(ulong min, ulong max) -> void
+Conjecture.StrategyRegexAttribute.UnicodeCoverage.get -> Conjecture.UnicodeCoverage
+Conjecture.StrategyRegexAttribute.UnicodeCoverage.init -> void
+override Conjecture.PropertyFailedException.StackTrace.get -> string?
+static Conjecture.Generated.StrategyRegistry.InRange<T>(object! min, object! max) -> Conjecture.Strategy<T>!

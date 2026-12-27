@@ -49,3 +49,12 @@ CON100 | Conjecture | Warning | Assertions are the normal style for a property
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 CON114 | Conjecture | Error | MSTest can't run this property
+
+## Release 0.38.0
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+CON115 | Conjecture | Error | Parameter has no strategy of its type
+CON116 | Conjecture | Error | [Example] doesn't fit the parameters
