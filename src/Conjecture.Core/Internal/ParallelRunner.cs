@@ -94,6 +94,7 @@ internal sealed class ParallelRunner<TSystem, TCommand>(
     {
         Example example = new();
         var length = (int)data.NextInteger(0, (ulong)maxSteps);
+        var starts = data.StartCollection(length);
         for (var i = 0; i < length; i++)
         {
             data.InsertCommandStart();
@@ -101,12 +102,14 @@ internal sealed class ParallelRunner<TSystem, TCommand>(
             // The simplest place comes first, so shrinking moves commands off the lanes when the race doesn't need them.
             var place = (int)data.NextInteger(0, ParallelThreads.LaneCount + 1);
             var command = commands.Generate(data);
+            data.EndElement(starts, i);
             var lane = place - 2;
             var isOnLane = lane >= 0 && example.Lanes[lane].Count < MaxLaneLength;
             var steps = isOnLane ? example.Lanes[lane] : place == 1 ? example.After : example.Before;
             steps.Add(new(command, isOnLane ? lane : null));
         }
 
+        data.EndCollection(starts, length);
         return example;
     }
 
