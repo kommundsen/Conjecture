@@ -343,11 +343,11 @@ public static class Property
     }
 
     /// <summary>
-    /// Checks that a method doesn't get slow too fast as its input grows. Runs it with arrays of up to about 65,000 items: random,
+    /// Checks that a method doesn't get slow too fast as its input grows. Runs it with arrays of up to about 260,000 items: random,
     /// sorted, sorted backwards and equal ones, and ones that repeat a part of a small input that was slow.
     /// </summary>
     /// <remarks>
-    /// Only the time that the processor works on this thread counts. Waiting and other threads don't, so it can't test
+    /// Only the time that the processor works on the thread of <paramref name="run"/> counts. Waiting and other threads don't, so it can't test
     /// asynchronous or parallel code. A pass doesn't prove that no input is slow.
     /// </remarks>
     /// <typeparam name="T">The type of an item.</typeparam>
@@ -376,6 +376,101 @@ public static class Property
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(items);
+        CheckSizes(run, limit);
+        return RunSizes(items, static items => items, run, limit, settings, cancellationToken);
+    }
+
+    /// <summary>
+    /// Checks that a method doesn't get slow too fast as its input grows, for an input that isn't an array, such as a tree or a graph.
+    /// Conjecture makes the arrays as the overload without <paramref name="create"/> does, so it also searches for the ones that give
+    /// a slow input.
+    /// </summary>
+    /// <remarks>
+    /// Only the time that the processor works on the thread of <paramref name="run"/> counts, and the time of <paramref name="create"/>
+    /// doesn't. A pass doesn't prove that no input is slow.
+    /// </remarks>
+    /// <typeparam name="TItem">The type of an item.</typeparam>
+    /// <typeparam name="TInput">The type of the input, such as a tree.</typeparam>
+    /// <param name="items">Strategy for one item.</param>
+    /// <param name="create">Makes the input from an array of items, with about as many parts as there are items. Called before each run.</param>
+    /// <param name="run">Runs the method. Each time, it gets a new input that it may change. A LINQ query must be read to its end here.</param>
+    /// <param name="limit">How fast the time may grow, compared with the number of items.</param>
+    /// <param name="settings">
+    /// Settings for this run. When <see langword="null"/>, <c>[assembly: ConjectureSettings]</c> of the assembly that has
+    /// <paramref name="run"/> applies, or else the defaults. Only <see cref="ConjectureSettings.Seed"/> and
+    /// <see cref="ConjectureSettings.UseCodeConstants"/> matter here.
+    /// </param>
+    /// <param name="cancellationToken">Stops the search between two runs when cancelled.</param>
+    /// <exception cref="PropertyFailedException">
+    /// Thrown when the time grows too fast, or when <paramref name="create"/> or <paramref name="run"/> throws.
+    /// </exception>
+    /// <example>
+    /// <code>
+    /// await Property.ForAllSizes(Strategy.Integers&lt;int&gt;(), numbers => SearchTree.From(numbers), tree => tree.ToText());
+    /// </code>
+    /// </example>
+    public static Task ForAllSizes<TItem, TInput>(
+        Strategy<TItem> items,
+        Func<TItem[], TInput> create,
+        Action<TInput> run,
+        Growth limit = Growth.Linear,
+        ConjectureSettings? settings = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(create);
+        CheckSizes(run, limit);
+        return RunSizes(items, create, run, limit, settings, cancellationToken);
+    }
+
+    /// <summary>
+    /// Checks that a method doesn't get slow too fast as its input grows, for an input that the test makes in a given size, such as a
+    /// deep tree. Tries sizes from 12 up to about 260,000.
+    /// </summary>
+    /// <remarks>
+    /// Only the time that the processor works on the thread of <paramref name="run"/> counts, and the time of <paramref name="create"/>
+    /// doesn't. Tests only the kind of input that <paramref name="create"/> makes. To search for the slow kinds, use the overload with
+    /// a strategy.
+    /// </remarks>
+    /// <typeparam name="TInput">The type of the input, such as a tree.</typeparam>
+    /// <param name="create">
+    /// Makes an input with about the given number of parts, such as the nodes of a tree. Called before each run. The number must not be
+    /// the depth of a full tree, because each level would double the work.
+    /// </param>
+    /// <param name="run">Runs the method. Each time, it gets a new input that it may change. A LINQ query must be read to its end here.</param>
+    /// <param name="limit">How fast the time may grow, compared with the size.</param>
+    /// <param name="cancellationToken">Stops the check between two runs when cancelled.</param>
+    /// <exception cref="PropertyFailedException">
+    /// Thrown when the time grows too fast, or when <paramref name="create"/> or <paramref name="run"/> throws.
+    /// </exception>
+    /// <example>
+    /// <code>
+    /// await Property.ForAllSizes(size => MakeDeepTree(size), tree => tree.ToText());
+    /// </code>
+    /// </example>
+    public static Task ForAllSizes<TInput>(
+        Func<int, TInput> create,
+        Action<TInput> run,
+        Growth limit = Growth.Linear,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(create);
+        CheckSizes(run, limit);
+
+        GrowthMeter<int> meter = new(
+            (size, _) => GrowthRun.Prepare(size, () => create(size), run, static () => null), GrowthReport.HighestPower(limit));
+        return RunSizes(() => FindTooFast(meter, cancellationToken), limit, seed: null, cancellationToken);
+    }
+
+    private static GrowthResult<int>? FindTooFast(GrowthMeter<int> meter, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        meter.WarmUp(GrowthMeter<int>.SmallestSize, GrowthMeter<int>.SmallestSize);
+        return meter.MeasureTooFast(new(null, static size => size), cancellationToken);
+    }
+
+    private static void CheckSizes<TInput>(Action<TInput> run, Growth limit)
+    {
         ArgumentNullException.ThrowIfNull(run);
         if (!Enum.IsDefined(limit))
         {
@@ -386,19 +481,35 @@ public static class Property
         {
             throw new ArgumentException("Must not be async, because the time of asynchronous code can't be measured.", nameof(run));
         }
-
-        settings = SettingsFor(run, settings);
-        var seed = settings.Seed ?? (ulong)Random.Shared.NextInt64();
-        return RunSizes<T>(new(items, run, GrowthReport.HighestPower(limit), seed, settings.FindConstants()), limit, seed, cancellationToken);
     }
 
-    /// <summary>Async only to report every failure through the task, as the other methods do.</summary>
-    private static async Task RunSizes<T>(GrowthCheck<T> check, Growth limit, ulong seed, CancellationToken cancellationToken)
+    private static Task RunSizes<TItem, TInput>(
+        Strategy<TItem> items,
+        Func<TItem[], TInput> create,
+        Action<TInput> run,
+        Growth limit,
+        ConjectureSettings? settings,
+        CancellationToken cancellationToken)
     {
-        await Task.CompletedTask;
+        settings = SettingsFor(run, settings);
+        var seed = settings.Seed ?? (ulong)Random.Shared.NextInt64();
+
+        // The method may change its array, so each run gets a copy.
+        GrowthMeter<TItem[]> meter = new(
+            (size, input) => GrowthRun.Prepare(size, () => create([.. input]), run, () => ValueDisplay.Format(input)),
+            GrowthReport.HighestPower(limit));
+        GrowthCheck<TItem> check = new(items, meter, seed, settings.FindConstants());
+        return RunSizes(() => check.FindTooFast(cancellationToken), limit, seed, cancellationToken);
+    }
+
+    /// <summary>Async to report every failure through the task, as the other methods do.</summary>
+    private static async Task RunSizes<TInput>(Func<GrowthResult<TInput>?> findTooFast, Growth limit, ulong? seed, CancellationToken cancellationToken)
+    {
         try
         {
-            if (check.FindTooFast(cancellationToken) is { } result)
+            GrowthResult<TInput>? result = null;
+            await LargeStack.Run(() => result = findTooFast());
+            if (result is not null)
             {
                 throw new PropertyFailedException(GrowthReport.Format(result, limit, seed), null);
             }

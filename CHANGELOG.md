@@ -8,8 +8,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Added
+
+- `Property.ForAllSizes` can test code that works on a tree, a graph or anything else that isn't an array: [How to test code for slowness](https://ommundsen.dev/Conjecture/articles/how-to/test-for-slowness.html)
+  - `ForAllSizes(items, create, run)` makes the input from arrays of items, and searches for the ones that make it slow, such as sorted numbers for a search tree
+  - `ForAllSizes(size => MakeDeepTree(size), run)` tests one kind of input that the test makes itself
+
+### Changed
+
+- `Property.ForAllSizes` runs the method on a thread with a large stack. A method that calls itself for each item no longer ends the test run with a stack overflow
+
 ### Fixed
 
+- `Property.ForAllSizes` could fail fast code when its input was spread out in memory. Large inputs like that take longer for each item, because they don't fit in the cache of the processor. An input four times as large now has to confirm such a result
 - A failing test with a collection inside a collection, such as a `List<string>`, shows its failing example and seed again. In 0.39.0 and 0.39.1 it often showed only `ArgumentException: Offset and length were out of bounds`
 - An error inside Conjecture while it simplifies or explains an example no longer hides the failing example and its seed. The message shows the smallest example found so far, and asks you to report the error
 

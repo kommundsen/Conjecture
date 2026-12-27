@@ -1,1 +1,3 @@
 #nullable enable
+static Conjecture.Property.ForAllSizes<TInput>(System.Func<int, TInput>! create, System.Action<TInput>! run, Conjecture.Growth limit = Conjecture.Growth.Linear, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Conjecture.Property.ForAllSizes<TItem, TInput>(Conjecture.Strategy<TItem>! items, System.Func<TItem[]!, TInput>! create, System.Action<TInput>! run, Conjecture.Growth limit = Conjecture.Growth.Linear, Conjecture.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

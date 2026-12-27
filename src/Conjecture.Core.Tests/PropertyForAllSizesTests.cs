@@ -78,12 +78,124 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task Tree_FastMethod_Passes()
+    {
+        await Property.ForAllSizes(Numbers, SearchTree.From, tree => tree.Count());
+    }
+
+    [Fact]
+    public async Task Tree_MethodThatIsSlowWhenDeep_FailsWithSortedItems()
+    {
+        var exception = await Assert.ThrowsAsync<PropertyFailedException>(
+            () => Property.ForAllSizes(Numbers, SearchTree.From, tree => tree.ToText(), settings: new() { Seed = 1 }));
+
+        output.WriteLine(exception.Message);
+        Assert.Matches("Input: (sorted items|items sorted backwards), such as ", exception.Message);
+        Assert.EndsWith("Reproduce with: new ConjectureSettings { Seed = 0x1 }", exception.Message);
+    }
+
+    [Fact]
+    public async Task TreeOfAGivenSize_FastMethod_Passes()
+    {
+        await Property.ForAllSizes(SearchTree.Balanced, tree => tree.ToText());
+    }
+
+    // Calls itself 65,536 times, which overflows a normal stack.
+    [Fact]
+    public async Task TreeOfAGivenSize_FastMethodThatCallsItself_Passes()
+    {
+        await Property.ForAllSizes(SearchTree.Deep, tree => tree.Count());
+    }
+
+    [Fact]
+    public async Task TreeOfAGivenSize_SlowMethod_FailsWithoutInputAndSeed()
+    {
+        var exception = await Assert.ThrowsAsync<PropertyFailedException>(
+            () => Property.ForAllSizes(SearchTree.Deep, tree => tree.ToText()));
+
+        output.WriteLine(exception.Message);
+        Assert.StartsWith("The time grows too fast: about quadratic, but Growth.Linear is allowed.", exception.Message);
+        Assert.EndsWith(" times as long.", exception.Message);
+    }
+
+    [Fact]
+    public async Task TreeOfAGivenSize_SlowMethod_PassesWhenAllowed()
+    {
+        await Property.ForAllSizes(SearchTree.Deep, tree => tree.ToText(), Growth.Quadratic);
+    }
+
+    // A large tree like this doesn't fit in the cache of the processor. Each item takes 15 times longer then, but no more in a larger one.
+    [Fact]
+    public async Task TreeThatIsSpreadOutInMemory_FastMethod_Passes()
+    {
+        await Property.ForAllSizes(
+            size =>
+            {
+                List<int>[] nodes = [.. Enumerable.Range(0, size).Select(_ => new List<int>())];
+                for (var i = 1; i < size; i++)
+                {
+                    nodes[Math.Max(0, i - 1000)].Add(i);
+                }
+
+                return nodes;
+            },
+            nodes => GC.KeepAlive(CountFrom(0, nodes)));
+
+        static int CountFrom(int index, List<int>[] nodes)
+        {
+            return 1 + nodes[index].Sum(next => CountFrom(next, nodes));
+        }
+    }
+
+    [Fact]
+    public async Task MethodThatChangesItsInput_GetsANewOneEachTime()
+    {
+        await Property.ForAllSizes(
+            size => new Queue<int>(Enumerable.Range(0, size)),
+            queue =>
+            {
+                Assert.NotEmpty(queue);
+                queue.Clear();
+            });
+    }
+
+    [Fact]
+    public async Task TimeOfCreate_DoesNotCount()
+    {
+        await Property.ForAllSizes(
+            size =>
+            {
+                int[] numbers = [.. Enumerable.Range(0, size)];
+                RemoveDuplicates(numbers);
+                return numbers;
+            },
+            numbers => numbers.ToHashSet());
+    }
+
+    [Fact]
+    public async Task CreateThatThrows_FailsWithTheException()
+    {
+        var exception = await Assert.ThrowsAsync<PropertyFailedException>(
+            () => Property.ForAllSizes(int (_) => throw new FormatException("No."), _ => { }));
+
+        output.WriteLine(exception.Message);
+        Assert.IsType<FormatException>(exception.InnerException);
+        Assert.Equal("create threw an exception with 12 items, so the time can't be measured.", exception.Message);
+    }
+
+    [Fact]
     public void WrongArguments_ThrowAtOnce()
     {
-        Assert.Throws<ArgumentNullException>(() => { _ = Property.ForAllSizes(null!, (int[] _) => { }); });
+        Assert.Throws<ArgumentNullException>(() => { _ = Property.ForAllSizes((Strategy<int>)null!, _ => { }); });
         Assert.Throws<ArgumentNullException>(() => { _ = Property.ForAllSizes(Numbers, null!); });
         Assert.Throws<ArgumentOutOfRangeException>(() => { _ = Property.ForAllSizes(Numbers, _ => { }, (Growth)7); });
         Assert.Throws<ArgumentException>(() => { _ = Property.ForAllSizes(Numbers, async _ => await Task.Yield()); });
+        Assert.Throws<ArgumentNullException>(() => { _ = Property.ForAllSizes(Numbers, (Func<int[], string>)null!, _ => { }); });
+        Assert.Throws<ArgumentNullException>(() => { _ = Property.ForAllSizes(Numbers, SearchTree.From, null!); });
+        Assert.Throws<ArgumentException>(() => { _ = Property.ForAllSizes(Numbers, SearchTree.From, async _ => await Task.Yield()); });
+        Assert.Throws<ArgumentNullException>(() => { _ = Property.ForAllSizes((Func<int, string>)null!, _ => { }); });
+        Assert.Throws<ArgumentNullException>(() => { _ = Property.ForAllSizes(SearchTree.Deep, null!); });
+        Assert.Throws<ArgumentOutOfRangeException>(() => { _ = Property.ForAllSizes(SearchTree.Deep, _ => { }, (Growth)7); });
     }
 
     [Fact]
@@ -91,6 +203,8 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
     {
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => Property.ForAllSizes(Numbers, _ => { }, cancellationToken: new(canceled: true)));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => Property.ForAllSizes(SearchTree.Deep, _ => { }, cancellationToken: new(canceled: true)));
     }
 
     /// <summary>Looks at the rest of a row of spaces again for each space in it.</summary>
@@ -131,6 +245,75 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
             if (!unique.Contains(number))
             {
                 unique.Add(number);
+            }
+        }
+    }
+
+    /// <summary>A search tree that doesn't keep itself balanced, so sorted numbers give a deep one.</summary>
+    private sealed class SearchTree(int value)
+    {
+        private readonly int value = value;
+        private SearchTree? left;
+        private SearchTree? right;
+
+        internal static SearchTree From(int[] numbers)
+        {
+            SearchTree root = new(numbers[0]);
+            foreach (var number in numbers.Skip(1))
+            {
+                root.Add(number);
+            }
+
+            return root;
+        }
+
+        /// <summary>Each node has only one below it.</summary>
+        internal static SearchTree Deep(int size)
+        {
+            SearchTree root = new(size);
+            for (var i = size - 1; i > 0; i--)
+            {
+                root = new(i) { right = root };
+            }
+
+            return root;
+        }
+
+        internal static SearchTree Balanced(int size)
+        {
+            return Between(1, size)!;
+        }
+
+        internal int Count()
+        {
+            return 1 + (left?.Count() ?? 0) + (right?.Count() ?? 0);
+        }
+
+        /// <summary>Copies the text of a node again for each node above it, which is only slow in a deep tree.</summary>
+        internal string ToText()
+        {
+            return $"({left?.ToText()} {value} {right?.ToText()})";
+        }
+
+        private static SearchTree? Between(int first, int last)
+        {
+            var middle = first + ((last - first) / 2);
+            return first > last ? null : new(middle) { left = Between(first, middle - 1), right = Between(middle + 1, last) };
+        }
+
+        private void Add(int number)
+        {
+            var node = this;
+            while (number != node.value)
+            {
+                ref var next = ref number < node.value ? ref node.left : ref node.right;
+                if (next is null)
+                {
+                    next = new(number);
+                    return;
+                }
+
+                node = next;
             }
         }
     }

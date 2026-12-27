@@ -19,7 +19,7 @@ internal static class GrowthReport
         return limit == Growth.Linear ? HighestLinear : HighestQuadratic;
     }
 
-    internal static string Format<T>(GrowthResult<T> result, Growth limit, ulong seed)
+    internal static string Format<T>(GrowthResult<T> result, Growth limit, ulong? seed)
     {
         StringBuilder sb = new();
         sb.AppendLine($"The time grows too fast: about {Describe(result)}, but Growth.{limit} is allowed.");
@@ -27,18 +27,30 @@ internal static class GrowthReport
         sb.AppendLine(result.IsExplosive
             ? "A few more items multiply the time."
             : string.Create(CultureInfo.InvariantCulture, $"Twice as many items take about {Math.Pow(2, result.Power):0.0} times as long."));
-        sb.AppendLine($"Input: {result.Shape.Description}{(result.Sample is { } sample ? $", such as {sample}" : "")}");
-        CounterexampleFormatter.AppendReproduceLine(sb, seed, hasAttribute: false);
-        return sb.ToString();
+        return Finish(sb, result.Shape.Description is { } input ? $"Input: {input}{(result.Sample is { } sample ? $", such as {sample}" : "")}" : null, seed);
     }
 
-    internal static string FormatException(RunFailedException exception, ulong seed)
+    internal static string FormatException(RunFailedException exception, ulong? seed)
     {
         StringBuilder sb = new();
-        sb.AppendLine($"The method threw an exception with {Amount.Of(exception.Size, "item")}, so its time can't be measured:");
-        sb.AppendLine(exception.Input);
-        CounterexampleFormatter.AppendReproduceLine(sb, seed, hasAttribute: false);
-        return sb.ToString();
+        sb.AppendLine($"{exception.Thrower} threw an exception with {Amount.Of(exception.Size, "item")}, so the time can't be measured{(exception.Input is null ? "." : ":")}");
+        return Finish(sb, exception.Input, seed);
+    }
+
+    /// <summary>Ends the message. Both are missing when the test makes the input itself: nothing was random then.</summary>
+    private static string Finish(StringBuilder sb, string? input, ulong? seed)
+    {
+        if (input is not null)
+        {
+            sb.AppendLine(input);
+        }
+
+        if (seed is { } value)
+        {
+            CounterexampleFormatter.AppendReproduceLine(sb, value, hasAttribute: false);
+        }
+
+        return sb.ToString().TrimEnd();
     }
 
     private static string Describe<T>(GrowthResult<T> result)
