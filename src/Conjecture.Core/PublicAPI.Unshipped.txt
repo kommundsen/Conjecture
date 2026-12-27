@@ -1,1 +1,3 @@
 #nullable enable
+Conjecture.ExampleAttribute.ExampleAttribute(string?[]? argument) -> void
+static Conjecture.Generated.StrategyRegistry.InValidRange<T>(object! min, object! max) -> Conjecture.Strategy<T>!

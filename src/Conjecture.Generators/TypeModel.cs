@@ -42,6 +42,7 @@ internal sealed record TypeModel(
 /// <summary>A constructor parameter or property to generate.</summary>
 /// <param name="RangeMin">The lower bound of the values, as C# code.</param>
 /// <param name="RangeMax">The upper bound of the values, as C# code.</param>
+/// <param name="IsValidRange">Whether the bounds come from <c>[Range]</c>, which may have ones that the type doesn't.</param>
 internal sealed record MemberModel(
     string Name,
     string TypeFullName,
@@ -49,6 +50,7 @@ internal sealed record MemberModel(
     string AuxiliaryTypeName = "",
     string? RangeMin = null,
     string? RangeMax = null,
+    bool IsValidRange = false,
     int? StringMinLength = null,
     int? StringMaxLength = null,
     string? RegexPattern = null,

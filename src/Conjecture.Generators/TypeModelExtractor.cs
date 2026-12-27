@@ -330,10 +330,10 @@ internal static class TypeModelExtractor
                 arbitraryRefSymbols.Add(refNamed);
             }
 
-            (var rMin, var rMax, var sMin, var sMax) = ReadConstraints(param, containingType);
+            (var rMin, var rMax, var isValidRange, var sMin, var sMax) = ReadConstraints(param, containingType);
             var (pattern, usesUnicode) = ReadRegex(param, containingType);
 
-            builder.Add(new(param.Name, typeName, kind, innerFqn, rMin, rMax, sMin, sMax, pattern, usesUnicode));
+            builder.Add(new(param.Name, typeName, kind, innerFqn, rMin, rMax, isValidRange, sMin, sMax, pattern, usesUnicode));
         }
 
         return builder.ToImmutable();
@@ -378,16 +378,16 @@ internal static class TypeModelExtractor
                 arbitraryRefSymbols.Add(refNamed);
             }
 
-            (var rMin, var rMax, var sMin, var sMax) = ReadConstraints(prop);
+            (var rMin, var rMax, var isValidRange, var sMin, var sMax) = ReadConstraints(prop);
             var (pattern, usesUnicode) = ReadRegex(prop, symbol);
 
-            builder.Add(new(prop.Name, typeName, kind, innerFqn, rMin, rMax, sMin, sMax, pattern, usesUnicode));
+            builder.Add(new(prop.Name, typeName, kind, innerFqn, rMin, rMax, isValidRange, sMin, sMax, pattern, usesUnicode));
         }
 
         return builder.ToImmutable();
     }
 
-    private static (string? RangeMin, string? RangeMax, int? StringMinLength, int? StringMaxLength)
+    private static (string? RangeMin, string? RangeMax, bool IsValidRange, int? StringMinLength, int? StringMaxLength)
         ReadConstraints(ISymbol memberSymbol, INamedTypeSymbol? containingType = null)
     {
         string? rangeMin = null;
@@ -417,7 +417,7 @@ internal static class TypeModelExtractor
             }
         }
 
-        return (rangeMin, rangeMax, strMin, strMax);
+        return (rangeMin, rangeMax, !hasStrategyRange, strMin, strMax);
     }
 
     private static IPropertySymbol? FindProperty(INamedTypeSymbol type, string name)

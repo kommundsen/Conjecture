@@ -65,7 +65,7 @@ internal sealed class ParallelRunner<TSystem, TCommand>(
     internal static string FormatFailure(TestRunResult result)
     {
         StringBuilder message = new();
-        message.AppendLine($"Falsifying example found after {result.ExampleCount} examples (shrunk {result.ShrinkCount} times)");
+        message.AppendLine($"Falsifying example found after {Amount.Of(result.ExampleCount, "example")} (shrunk {Amount.Of(result.ShrinkCount, "time")})");
         if (result.Failure is not RaceFoundException race)
         {
             CounterexampleFormatter.AppendReproduceLine(message, result.Seed, hasAttribute: false);

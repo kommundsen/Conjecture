@@ -11,6 +11,13 @@ namespace Conjecture;
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = true)]
 public sealed class ExampleAttribute(params object?[]? arguments) : Attribute
 {
+    /// <summary>Makes an example with one argument, an array of strings.</summary>
+    // Without it, C# takes the array for the arguments, and then refuses it.
+    public ExampleAttribute(string?[]? argument)
+        : this(new object?[] { argument })
+    {
+    }
+
     /// <summary>The argument values to pass to the test method.</summary>
     public object?[] Arguments { get; } = arguments ?? [null]; // [Example(null)] means one null, but C# passes no array.
 }

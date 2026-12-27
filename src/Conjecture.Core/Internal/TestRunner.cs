@@ -373,7 +373,7 @@ internal static class TestRunner
 
     private static ConjectureException TooManyRejections(int rejected, int tested, string lastReason)
     {
-        return new($"{rejected} examples were rejected and {tested} were tested. Last reason: {lastReason}");
+        return new($"{Amount.Of(rejected, "example")} rejected and {tested} tested. Last reason: {lastReason}");
     }
 
     private static Func<ConjectureData, Task> WrapSync(Action<ConjectureData> test)

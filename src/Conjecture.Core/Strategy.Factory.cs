@@ -332,7 +332,7 @@ public static partial class Strategy
     /// <summary>Returns a strategy that generates <see cref="decimal"/> values in [<paramref name="min"/>, <paramref name="max"/>] with at most <paramref name="scale"/> decimal places, such as amounts of money.</summary>
     public static Strategy<decimal> Decimals(decimal min, decimal max, int scale)
     {
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(min, max);
+        ThrowIfWrongOrder(min, max);
         ArgumentOutOfRangeException.ThrowIfNegative(scale);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(scale, 28);
 
@@ -345,7 +345,7 @@ public static partial class Strategy
         var first = Math.Ceiling(min / factor);
         var last = Math.Floor(max / factor);
         return first > last
-            ? throw new ArgumentException($"No value between {min} and {max} has at most {scale} decimal places.", nameof(scale))
+            ? throw new ArgumentException($"No value between {Internal.ValueDisplay.Format(min)} and {Internal.ValueDisplay.Format(max)} has at most {scale} decimal places.", nameof(scale))
             : Integers((long)first, (long)last).Select(value => value * factor);
     }
 
@@ -472,7 +472,7 @@ public static partial class Strategy
     {
         if (min.CompareTo(max) > 0)
         {
-            throw new ArgumentOutOfRangeException(minName, min, $"{minName} must be less than or equal to {maxName} ({max}).");
+            throw new ArgumentOutOfRangeException(minName, $"{minName} ({Internal.ValueDisplay.Format(min)}) must be less than or equal to {maxName} ({Internal.ValueDisplay.Format(max)}).");
         }
     }
 

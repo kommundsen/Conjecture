@@ -33,7 +33,7 @@ internal static class AttributeValue
     {
         var given = example.Arguments;
 
-        // C# refuses [Example(new[] { "a", "b" })], because an array of strings is also an array of objects.
+        // The arguments can also be the items of a single collection.
         if (parameters.Length == 1 && GetElementType(parameters[0].ParameterType) is not null && given is not [null or Array])
         {
             given = [given];
@@ -41,7 +41,7 @@ internal static class AttributeValue
 
         return given.Length != parameters.Length
             ? throw new ConjectureException(
-                $"[Example] has {given.Length} argument{(given.Length == 1 ? "" : "s")}, but the property has {parameters.Length} parameter{(parameters.Length == 1 ? "" : "s")}.")
+                $"[Example] has {Amount.Of(given.Length, "argument")}, but the property has {Amount.Of(parameters.Length, "parameter")}.")
             : [.. given.Zip(parameters, Convert)];
 
         static object? Convert(object? value, ParameterInfo parameter)
@@ -86,6 +86,7 @@ internal static class AttributeValue
     }
 
     /// <summary>Makes a number from one of another type, or from text. Goes through text, so that 0.1 becomes exactly 0.1m.</summary>
+    /// <exception cref="OverflowException">Thrown when the type doesn't have the number.</exception>
     internal static T ToNumber<T>(object value)
         where T : INumberBase<T>
     {
@@ -94,7 +95,12 @@ internal static class AttributeValue
             : value is char letter ? (int)letter
             : value;
         var text = exact is double or float ? ((IFormattable)exact).ToString("R", CultureInfo.InvariantCulture) : Convert.ToString(exact, CultureInfo.InvariantCulture)!;
-        return T.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
+        var result = T.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
+
+        // Only a number can be too large. "Infinity" is meant.
+        return T.IsInfinity(result) && text.Any(char.IsAsciiDigit)
+            ? throw new OverflowException($"{TypeName.Of(typeof(T))} has no {text}.")
+            : result;
     }
 
     /// <summary>Reads a value the same way on every machine.</summary>

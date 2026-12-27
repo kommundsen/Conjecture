@@ -14,7 +14,7 @@ internal static class CounterexampleFormatter
     internal static string Format(IEnumerable<(string name, object value)> parameters, ulong? seed, int exampleCount, int shrinkCount, IReadOnlyDictionary<string, double>? targetingScores = null, bool hasAttribute = true, Explanation? explanation = null)
     {
         StringBuilder sb = new();
-        sb.AppendLine($"Falsifying example found after {exampleCount} examples (shrunk {shrinkCount} times)");
+        sb.AppendLine($"Falsifying example found after {Amount.Of(exampleCount, "example")} (shrunk {Amount.Of(shrinkCount, "time")})");
         AppendParameters(sb, parameters, explanation);
 
         AppendTargetScores(sb, targetingScores);

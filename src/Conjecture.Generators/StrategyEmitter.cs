@@ -350,7 +350,7 @@ internal static class StrategyEmitter
             return null;
         }
 
-        var range = $"global::Conjecture.Generated.StrategyRegistry.InRange<global::{typeName}>({m.RangeMin}, {m.RangeMax})";
+        var range = $"global::Conjecture.Generated.StrategyRegistry.{(m.IsValidRange ? "InValidRange" : "InRange")}<global::{typeName}>({m.RangeMin}, {m.RangeMax})";
         return isNullable ? $"global::Conjecture.StrategyExtensions.OrNull({range})" : range;
     }
 

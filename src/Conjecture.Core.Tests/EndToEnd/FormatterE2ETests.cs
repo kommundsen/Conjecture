@@ -34,7 +34,7 @@ public class FormatterE2ETests
             exampleCount: result.ExampleCount,
             shrinkCount: result.ShrinkCount);
 
-        Assert.Contains($"Falsifying example found after {result.ExampleCount} examples", msg);
+        Assert.Contains($"Falsifying example found after {result.ExampleCount} example", msg);
     }
 
     // --- Shrink count ---
@@ -58,7 +58,7 @@ public class FormatterE2ETests
             exampleCount: result.ExampleCount,
             shrinkCount: result.ShrinkCount);
 
-        Assert.Contains($"(shrunk {result.ShrinkCount} times)", msg);
+        Assert.Contains($"(shrunk {result.ShrinkCount} time", msg);
     }
 
     [Fact]

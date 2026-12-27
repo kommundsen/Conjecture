@@ -60,6 +60,8 @@ public sealed class StrategyRangeAttribute : Attribute
 
 Limits a number, date or time to [`min`, `max`]. Applies to all number types of .NET, `DateOnly`, `TimeOnly`, `DateTime`, `DateTimeOffset` and `TimeSpan`. Write dates, times and exact decimals as text, because an attribute can't hold them. Text is read the same way on every machine.
 
+A limit that the type doesn't have, such as 300 for a `byte`, is a build error, [CON117](analyzers.md#con117-strategyrange-doesnt-fit-the-type). `[Range]` from `System.ComponentModel.DataAnnotations` works too, and may have limits outside of the type.
+
 ```csharp
 [GenerateStrategy]
 public partial record Product(

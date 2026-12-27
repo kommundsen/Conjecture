@@ -10,6 +10,44 @@ namespace Conjecture.Internal;
 /// <summary>Writes text the way it looks in C# code, so that characters that can't be seen are escaped.</summary>
 internal static class TextEscaper
 {
+    // Shorter runs are easier to read as they are.
+    private const int MinRunLength = 50;
+
+    /// <summary>Writes text as a C# expression. The same character many times becomes <c>new string('a', 1000)</c>.</summary>
+    internal static string Quote(string text)
+    {
+        List<string> parts = [];
+        var start = 0;
+        for (var i = 0; i < text.Length;)
+        {
+            var end = i + 1;
+            while (end < text.Length && text[end] == text[i])
+            {
+                end++;
+            }
+
+            if (end - i >= MinRunLength)
+            {
+                if (i > start)
+                {
+                    parts.Add($"\"{Escape(text[start..i], '"')}\"");
+                }
+
+                parts.Add($"new string('{Escape(text[i].ToString(), '\'')}', {end - i})");
+                start = end;
+            }
+
+            i = end;
+        }
+
+        if (start < text.Length || parts.Count == 0)
+        {
+            parts.Add($"\"{Escape(text[start..], '"')}\"");
+        }
+
+        return string.Join(" + ", parts);
+    }
+
     /// <summary>Escapes <paramref name="text"/> for a literal between two of <paramref name="quote"/>.</summary>
     internal static string Escape(string text, char quote)
     {

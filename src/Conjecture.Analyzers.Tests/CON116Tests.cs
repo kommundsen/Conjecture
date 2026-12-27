@@ -18,6 +18,11 @@ public sealed class CON116Tests
     [InlineData("\"a\"", "Order x", "has \"a\" for parameter 'x', which can't be made into Order")]
     [InlineData("1, new[] { 1 }", "int x, List<string> y", "has {1} for parameter 'y', which can't be made into List<string>")]
     [InlineData("\"a\", \"b\"", "bool[] x, int y", "has \"a\" for parameter 'x', which can't be made into bool[]")]
+    [InlineData("\"abc\"", "decimal x", "has \"abc\" for parameter 'x', which can't be made into decimal")]
+    [InlineData("300", "byte x", "has 300 for parameter 'x', which can't be made into byte")]
+    [InlineData("1.5", "int? x", "has 1.5 for parameter 'x', which can't be made into int?")]
+    [InlineData("new[] { \"a\" }", "int[] x", "has {\"a\"} for parameter 'x', which can't be made into int[]")]
+    [InlineData("new[] { \"a\", \"b\" }", "string x, string y", "has 1 argument, but the property has 2 parameters")]
     [InlineData("1, 2", "List<string> x", "has an item that can't be made into string")]
     public async Task DoesNotFit_EmitsCon116(string arguments, string parameters, string problem)
     {
@@ -31,6 +36,10 @@ public sealed class CON116Tests
     [InlineData("new[] { 1, 2 }, new[] { \"2026-01-01\" }, new[] { 1 }", "List<int> x, DateOnly[] y, ISet<decimal> z")]
     [InlineData("1, 1, 'a', DayOfWeek.Monday, 1, 0.1f", "long x, int? y, int z, DayOfWeek d, DayOfWeek e, double f")]
     [InlineData("null", "string? x")]
+    [InlineData("\" -1.50 \", \"1e3\", \"NaN\"", "decimal x, int y, double z")]
+    [InlineData("\"2.0\", \"-128\", 255", "int x, sbyte y, byte z")]
+    [InlineData("new[] { \"a\", \"b\" }", "string[] x")]
+    [InlineData("new[] { \"2026-01-01\" }", "List<DateOnly> x")]
     [InlineData("null", "int? x")]
     [InlineData("\"a\", \"b\"", "string[] x")]
     [InlineData("new[] { 1, 2 }", "object x")]

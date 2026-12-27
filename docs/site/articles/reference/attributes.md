@@ -121,7 +121,7 @@ C# allows only a few types in an attribute. For the other ones, write a value th
 |---|---|
 | `decimal`, `Int128` and other numbers | A number or text: `9.99`, `"0.1"` |
 | `DateOnly`, `DateTime`, `TimeSpan`, `Guid`, `Uri` and other types with a `Parse` method | Text: `"2026-02-28"`, `"01:30:00"` |
-| Arrays, `List<T>`, sets and immutable collections | An array: `new[] { 1, 2, 3 }` |
+| Arrays, `List<T>`, sets and immutable collections | An array: `new[] { 1, 2, 3 }`, `new[] { "2026-02-28" }` |
 
 Text is read the same way on every machine. A `DateTimeOffset` without an offset is in UTC.
 

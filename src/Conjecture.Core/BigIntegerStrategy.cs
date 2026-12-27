@@ -21,7 +21,7 @@ internal sealed class BigIntegerStrategy : Strategy<BigInteger>
     {
         if (min > max)
         {
-            throw new ArgumentOutOfRangeException(nameof(min), "min must be less than or equal to max.");
+            throw new ArgumentOutOfRangeException(nameof(min), $"min ({ValueDisplay.Format(min)}) must be less than or equal to max ({ValueDisplay.Format(max)}).");
         }
 
         this.min = min;

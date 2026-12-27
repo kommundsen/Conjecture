@@ -14,7 +14,7 @@ public class EnhancedReportingTests
         var message = await Fail(static x => x >= 1000);
 
         Assert.Matches(
-            @"^Falsifying example found after \d+ examples \(shrunk \d+ times\)\r?\nx = 1000\r?\nReproduce with: .*\r?\nSystem.InvalidOperationException: too large\r?\nBefore shrinking:\r?\nx = \d{4,}$",
+            @"^Falsifying example found after \d+ examples? \(shrunk \d+ times?\)\r?\nx = 1000\r?\nReproduce with: .*\r?\nSystem.InvalidOperationException: too large\r?\nBefore shrinking:\r?\nx = \d{4,}$",
             message);
     }
 

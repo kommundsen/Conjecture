@@ -93,7 +93,7 @@ internal sealed class ExampleTally(TimeSpan extraTime)
     internal string Describe(int rejected)
     {
         StringBuilder text = new();
-        text.Append(CultureInfo.InvariantCulture, $"Tested {ExampleCount} example{(ExampleCount == 1 ? "" : "s")}");
+        text.Append(CultureInfo.InvariantCulture, $"Tested {Amount.Of(ExampleCount, "example")}");
         text.Append(rejected > 0 ? string.Create(CultureInfo.InvariantCulture, $", and rejected {rejected} more.") : ".");
         foreach (var argument in arguments)
         {
@@ -139,7 +139,7 @@ internal sealed class ExampleTally(TimeSpan extraTime)
             {
                 return string.Create(
                     CultureInfo.InvariantCulture,
-                    $"Only {100.0 * label.Count / ExampleCount:0.##}% of {ExampleCount} examples had the label \"{name}\", but the test asks for at least {label.AtLeast * 100:0.##}%.");
+                    $"Only {100.0 * label.Count / ExampleCount:0.##}% of {Amount.Of(ExampleCount, "example")} had the label \"{name}\", but the test asks for at least {label.AtLeast * 100:0.##}%.");
             }
         }
 

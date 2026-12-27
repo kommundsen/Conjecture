@@ -258,6 +258,24 @@ private static Strategy<int> Ages() => Strategy.Integers<int>(0, 120);
 public void Bad(int x, int y) { }
 ```
 
+The rule checks numbers, also when they are text. Text that isn't a date is only found when the test runs.
+
+### CON117: `[StrategyRange]` doesn't fit the type
+
+**Severity:** Error  
+**Target:** `[StrategyRange]` with a limit that the type doesn't have, a minimum above the maximum, numbers for a date or time, or on a type that has no ranges.
+
+```csharp
+// Triggers CON117:
+[PropertyTest]
+public void Bad([StrategyRange(0, 300)] byte x) { }  // CON117: byte goes from 0 to 255
+
+[PropertyTest]
+public void Bad([StrategyRange(0.5, 1.5)] int x) { }  // CON117: int has only whole numbers
+```
+
+Dates in the wrong order are only found when the test runs.
+
 ## Source generator diagnostics
 
 The `[GenerateStrategy]` source generator reports its own set of diagnostics:

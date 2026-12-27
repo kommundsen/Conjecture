@@ -16,7 +16,8 @@ internal static class RangeStrategies
     /// <param name="type">The type of the values.</param>
     /// <param name="min">A <see cref="long"/>, <see cref="ulong"/>, <see cref="double"/> or <see cref="string"/>.</param>
     /// <param name="max">A <see cref="long"/>, <see cref="ulong"/>, <see cref="double"/> or <see cref="string"/>.</param>
-    internal static IGeneratableStrategy? For(Type type, object min, object max)
+    /// <param name="moveLimits">Whether to use the closest number when the type doesn't have a limit. Otherwise it's a mistake.</param>
+    internal static IGeneratableStrategy? For(Type type, object min, object max, bool moveLimits = false)
     {
         return type switch
         {
@@ -32,10 +33,10 @@ internal static class RangeStrategies
             _ when type == typeof(nuint) => Integers<nuint>(),
             _ when type == typeof(Int128) => Integers<Int128>(),
             _ when type == typeof(UInt128) => Integers<UInt128>(),
-            _ when type == typeof(Half) => Strategy.Halves(AttributeValue.ToNumber<Half>(min), AttributeValue.ToNumber<Half>(max)),
-            _ when type == typeof(float) => Strategy.Floats(AttributeValue.ToNumber<float>(min), AttributeValue.ToNumber<float>(max)),
-            _ when type == typeof(double) => Strategy.Doubles(AttributeValue.ToNumber<double>(min), AttributeValue.ToNumber<double>(max)),
-            _ when type == typeof(decimal) => Strategy.Decimals(AttributeValue.ToNumber<decimal>(min), AttributeValue.ToNumber<decimal>(max)),
+            _ when type == typeof(Half) => Strategy.Halves(ToNumber<Half>(min), ToNumber<Half>(max)),
+            _ when type == typeof(float) => Strategy.Floats(ToNumber<float>(min), ToNumber<float>(max)),
+            _ when type == typeof(double) => Strategy.Doubles(ToNumber<double>(min), ToNumber<double>(max)),
+            _ when type == typeof(decimal) => Strategy.Decimals(ToNumber<decimal>(min), ToNumber<decimal>(max)),
             _ when type == typeof(DateOnly) => Strategy.DateOnlyValues(Parse<DateOnly>(min), Parse<DateOnly>(max)),
             _ when type == typeof(TimeOnly) => Strategy.TimeOnlyValues(Parse<TimeOnly>(min), Parse<TimeOnly>(max)),
             _ when type == typeof(TimeSpan) => Strategy.TimeSpans(Parse<TimeSpan>(min), Parse<TimeSpan>(max)),
@@ -47,21 +48,51 @@ internal static class RangeStrategies
         Strategy<T> Integers<T>()
             where T : IBinaryInteger<T>, IMinMaxValue<T>
         {
-            return Strategy.Integers(ToInteger<T>(min, Math.Ceiling), ToInteger<T>(max, Math.Floor));
+            return moveLimits
+                ? Strategy.Integers(ToNumber<T>(min is double first ? Math.Ceiling(first) : min), ToNumber<T>(max is double last ? Math.Floor(last) : max))
+                : Strategy.Integers(ToNumber<T>(min), ToNumber<T>(max));
+        }
+
+        T ToNumber<T>(object limit)
+            where T : INumberBase<T>, IMinMaxValue<T>
+        {
+            return RangeStrategies.ToNumber<T>(limit, moveLimits);
         }
     }
 
-    // A limit that the type doesn't have, such as 300 for a byte, leaves out nothing.
-    private static T ToInteger<T>(object limit, Func<double, double> round)
-        where T : IBinaryInteger<T>, IMinMaxValue<T>
+    private static T ToNumber<T>(object limit, bool moveLimits)
+        where T : INumberBase<T>, IMinMaxValue<T>
     {
-        return limit switch
+        var attribute = moveLimits ? "Range" : "StrategyRange";
+        try
         {
-            long number => T.CreateSaturating(number),
-            ulong number => T.CreateSaturating(number),
-            double number => T.CreateSaturating(round(number)),
-            _ => AttributeValue.ToNumber<T>(limit),
-        };
+            return AttributeValue.ToNumber<T>(limit);
+        }
+        catch (Exception ex) when (ex is OverflowException || (ex is FormatException && limit is double))
+        {
+            return moveLimits && limit is not string
+                ? limit is < 0L or < 0.0 ? T.MinValue : T.MaxValue
+                : throw new ArgumentException($"[{attribute}] has {Convert.ToString(limit, CultureInfo.InvariantCulture)}, but {Describe<T>(limit)}.", ex);
+        }
+        catch (FormatException ex)
+        {
+            throw new ArgumentException($"[{attribute}] has \"{limit}\", which isn't a number.", ex);
+        }
+    }
+
+    private static string Describe<T>(object limit)
+        where T : INumberBase<T>, IMinMaxValue<T>
+    {
+        return double.TryParse(Convert.ToString(limit, CultureInfo.InvariantCulture), CultureInfo.InvariantCulture, out var number)
+                && number >= double.CreateSaturating(T.MinValue) && number <= double.CreateSaturating(T.MaxValue) && !double.IsInteger(number)
+            ? $"{TypeName.Of(typeof(T))} has only whole numbers"
+            : string.Create(CultureInfo.InvariantCulture, $"{TypeName.Of(typeof(T))} goes from {Exact(T.MinValue)} to {Exact(T.MaxValue)}");
+
+        // Half would show 65504 as 65500.
+        static object Exact(T value)
+        {
+            return value is Half half ? (double)half : value;
+        }
     }
 
     private static T Parse<T>(object limit)
