@@ -108,7 +108,7 @@ All adapters also support:
 | Setup and cleanup, once for the class | `IClassFixture<T>` | `[OneTimeSetUp]`, `[OneTimeTearDown]` | `[ClassInitialize]`, `[ClassCleanup]` |
 | Skip the whole test | `Assert.Skip` | `Assert.Ignore` | `Assert.Inconclusive` |
 
-Every example starts from the same setup, so what one example changes doesn't affect the next. A property runs 100 examples by default, and more when it shrinks a failure, so put slow setup, such as starting a database, in the setup for the class. The deadline of an example includes its setup and cleanup.
+Every example starts from the same setup, so what one example changes doesn't affect the next. A property runs 100 examples by default, and more when it shrinks a failure, so a setup of 50 milliseconds adds about 5 seconds to each property. Put slow setup, such as starting a server or a database or creating files, in the setup for the class. With xUnit v3 and NUnit, the test output says so when setup and cleanup take most of a property's time and cost more than a second. The deadline of an example includes its setup and cleanup.
 
 NUnit only makes one instance of the class, so reset its fields in `[SetUp]`, or add `[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]` to get a new instance for each example.
 

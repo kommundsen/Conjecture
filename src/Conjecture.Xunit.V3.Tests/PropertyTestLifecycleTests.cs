@@ -178,6 +178,22 @@ public sealed class PropertyTestLifecycleTests
         }
     }
 
+    internal sealed class SlowContext : IDisposable
+    {
+        public SlowContext()
+        {
+            Thread.Sleep(30);
+        }
+
+        [PropertyTest(MaxExamples = 20, Seed = 1)]
+        public void IsFast(int x) { }
+
+        public void Dispose()
+        {
+            Thread.Sleep(30);
+        }
+    }
+
     internal sealed class Context
     {
         [PropertyTest(Seed = 1, SaveExamples = false)]
@@ -197,6 +213,12 @@ public sealed class PropertyTestLifecycleTests
         public void HasLabel(int x)
         {
             Property.Label("positive", x > 0);
+        }
+
+        [PropertyTest(MaxExamples = 20, Seed = 1)]
+        public void IsSlow(int x)
+        {
+            Thread.Sleep(60);
         }
 
         [PropertyTest(Seed = 1)]
@@ -390,6 +412,25 @@ public sealed class PropertyTestLifecycleTests
         Assert.Contains("Tested 101 examples.", output);
         Assert.Contains("  x: below -1000 ", output);
         Assert.Contains("  positive: ", output);
+    }
+
+    [Fact]
+    public async Task SlowSetUp_SuggestsToRunItOnce()
+    {
+        var messages = await Run<SlowContext>(nameof(SlowContext.IsFast));
+
+        var output = Assert.Single(messages.OfType<ITestPassed>()).Output;
+        Assert.Contains("Setup and cleanup took", output);
+        Assert.Contains("each of 20 examples", output);
+        Assert.Contains("IClassFixture<T>", output);
+    }
+
+    [Fact]
+    public async Task SlowTest_IsNotBlamedOnTheSetUp()
+    {
+        var messages = await Run<Context>(nameof(Context.IsSlow));
+
+        Assert.DoesNotContain("Setup and cleanup", Assert.Single(messages.OfType<ITestPassed>()).Output);
     }
 
     [Fact]

@@ -10,6 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Added
 
+- With xUnit v3 and NUnit, the test output says when setup and cleanup take most of a property's time, and how to run the slow part once
 - The documentation says what an update can change from 1.0 on, and how long a seed works: [Versions and compatibility](https://ommundsen.dev/Conjecture/articles/reference/versions.html)
 
 ### Changed

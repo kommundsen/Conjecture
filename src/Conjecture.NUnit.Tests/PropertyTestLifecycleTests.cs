@@ -96,6 +96,24 @@ public class PropertyTestLifecycleTests
         Assert.That(result.Output.Split("from the example").Length - 1, Is.EqualTo(1));
     }
 
+    [TestCase(typeof(WithSlowSetUp))]
+    [TestCase(typeof(WithSlowConstructor))]
+    public void SlowSetUp_SuggestsToRunItOnce(Type fixture)
+    {
+        var result = Run(fixture, nameof(WithSlowSetUp.IsFast));
+
+        Assert.That(result.ResultState, Is.EqualTo(ResultState.Success), result.Message);
+        Assert.That(result.Output, Does.Contain("Setup and cleanup took").And.Contain("each of 20 examples").And.Contain("[OneTimeSetUp]"));
+    }
+
+    [Test]
+    public void SlowTest_IsNotBlamedOnTheSetUp()
+    {
+        var result = Run(typeof(WithSetUp), nameof(WithSetUp.IsSlow));
+
+        Assert.That(result.Output, Does.Not.Contain("Setup and cleanup"));
+    }
+
     private static ITestResult Run(Type fixture, string method)
     {
         NUnitTestAssemblyRunner runner = new(new DefaultTestAssemblyBuilder());
@@ -147,6 +165,12 @@ public class PropertyTestLifecycleTests
             await Task.Delay(TimeSpan.FromSeconds(30));
         }
 
+        [PropertyTest(MaxExamples = 20, Seed = 1)]
+        public void IsSlow(int x)
+        {
+            Thread.Sleep(60);
+        }
+
         [PropertyTest(MaxExamples = 1, Seed = 1)]
         public void Writes(int x)
         {
@@ -175,6 +199,32 @@ public class PropertyTestLifecycleTests
         {
             Events.Add("dispose");
         }
+    }
+
+    [Explicit]
+    public class WithSlowSetUp
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            Thread.Sleep(60);
+        }
+
+        [PropertyTest(MaxExamples = 20, Seed = 1)]
+        public void IsFast(int x) { }
+    }
+
+    [Explicit]
+    [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
+    public class WithSlowConstructor
+    {
+        public WithSlowConstructor()
+        {
+            Thread.Sleep(60);
+        }
+
+        [PropertyTest(MaxExamples = 20, Seed = 1)]
+        public void IsFast(int x) { }
     }
 
     [Explicit]

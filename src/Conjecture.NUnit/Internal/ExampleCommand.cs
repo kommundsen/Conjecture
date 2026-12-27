@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.ExceptionServices;
 
@@ -22,6 +23,7 @@ internal sealed class ExampleCommand(TestCommand innerCommand) : DelegatingTestC
     {
         var run = Current.Value!;
         run.Started = true;
+        var started = Stopwatch.GetTimestamp();
         try
         {
             TestCaseHelper.InvokeAsync(context.CurrentTest.Method!.MethodInfo, context.TestObject, run.Arguments).GetAwaiter().GetResult();
@@ -34,6 +36,10 @@ internal sealed class ExampleCommand(TestCommand innerCommand) : DelegatingTestC
             // NUnit only keeps the message of an exception.
             run.Failure = ExceptionDispatchInfo.Capture(ex);
             throw;
+        }
+        finally
+        {
+            run.TestTime = Stopwatch.GetElapsedTime(started);
         }
 
         context.CurrentResult.SetResult(ResultState.Success);
