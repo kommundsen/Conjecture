@@ -27,7 +27,7 @@ Generates strings with length in `[minLength, maxLength]`.
 | `maxCodePoint` | `null` | Maximum Unicode code point. When only `minCodePoint` is given, it is 126 (`~`), or 0x10FFFF if the minimum is higher. |
 | `alphabet` | | The characters that the strings can have. |
 
-Without a code point or an alphabet, about half of the strings are printable ASCII, and the others also have letters of other languages and emoji, such as `é`, `ß`, `Ж`, `中` and `😀`. They shrink to ASCII when the failure doesn't need the others.
+Without a code point or an alphabet, about half of the strings are printable ASCII, and the others also have letters of other languages and emoji, such as `é`, `ß`, `Ж`, `中` and `😀`, line breaks (`\n`, `\r`) and tabs. They shrink to printable ASCII when the failure doesn't need the others. When your code only takes text on one line, use [`StringCharacters.Printable`](#choose-the-characters-by-name).
 
 ```csharp
 // 0–20 chars (default)
@@ -56,13 +56,17 @@ Strategy<string> Strategy.Strings(
 
 | `StringCharacters` | The strings have |
 |---|---|
-| `Printable` | The same as without it: printable ASCII, and in half of the strings also other letters and emoji |
+| `Text` | The same as without it: printable ASCII, and in half of the strings also other letters, emoji, line breaks and tabs |
+| `Printable` | The same as `Text`, without line breaks and tabs |
 | `PrintableAscii` | Only printable ASCII, from space to `~` |
-| `WithControl` | The same as `Printable`, and in some of the strings also control characters, such as `\0`, tabs, line breaks and escape |
+| `WithControl` | The same as `Text`, and in some of the strings also other control characters, such as `\0` and escape |
 
 ```csharp
 // For a parser, a file format or a log that has to survive any text
 Strategy.Strings(StringCharacters.WithControl)
+
+// For a name or a title on one line
+Strategy.Strings(StringCharacters.Printable)
 
 Strategy.Strings(StringCharacters.PrintableAscii, minLength: 1, maxLength: 50)
 ```
@@ -168,7 +172,8 @@ Shrinks toward U+0000 (or `min` when 0 is not in range). Use this when a propert
 | Need | Strategy |
 |---|---|
 | Arbitrary text input | `Strategy.Strings()` |
-| Text with line breaks, tabs and `\0` | `Strategy.Strings(StringCharacters.WithControl)` |
+| Text on one line | `Strategy.Strings(StringCharacters.Printable)` |
+| Text with `\0` and other control characters | `Strategy.Strings(StringCharacters.WithControl)` |
 | Printable ASCII only | `Strategy.Strings(StringCharacters.PrintableAscii)` |
 | Domain-specific character set | `Strategy.Strings("abc")` |
 | Code identifiers, variable names | `Strategy.IdentifierStrings()` |

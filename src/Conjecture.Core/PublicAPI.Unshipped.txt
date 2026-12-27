@@ -1,8 +1,9 @@
 #nullable enable
 Conjecture.StringCharacters
-Conjecture.StringCharacters.Printable = 0 -> Conjecture.StringCharacters
-Conjecture.StringCharacters.PrintableAscii = 1 -> Conjecture.StringCharacters
-Conjecture.StringCharacters.WithControl = 2 -> Conjecture.StringCharacters
+Conjecture.StringCharacters.Printable = 1 -> Conjecture.StringCharacters
+Conjecture.StringCharacters.PrintableAscii = 2 -> Conjecture.StringCharacters
+Conjecture.StringCharacters.Text = 0 -> Conjecture.StringCharacters
+Conjecture.StringCharacters.WithControl = 3 -> Conjecture.StringCharacters
 static Conjecture.Strategy.Strings(Conjecture.StringCharacters characters, int minLength = 0, int maxLength = 20) -> Conjecture.Strategy<string!>!
 Conjecture.ExampleAttribute.ExampleAttribute(string?[]? argument) -> void
 static Conjecture.Generated.StrategyRegistry.InValidRange<T>(object! min, object! max) -> Conjecture.Strategy<T>!

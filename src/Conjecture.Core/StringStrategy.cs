@@ -27,8 +27,11 @@ internal sealed class StringStrategy : Strategy<string>
     private const string OtherLetters = "éåæøüßñçłÉÅÆØİıσςΣжЖאعअ中あ한";
     private const string WideCharacters = "😀👍🎉🚀𠮷";
 
-    // The most common ones first. The others of ASCII do the same in most code.
-    private const string ControlCharacters = "\n\t\r\0\u001B\b\f\v\a\u0001\u001A\u001F\u007F\u0085";
+    // Text from people has these, and code that reads line by line or separates values breaks on them.
+    private const string LineBreaksAndTab = "\n\t\r";
+
+    /// <summary>The most common ones first. The others of ASCII do the same in most code.</summary>
+    internal const string ControlCharacters = LineBreaksAndTab + "\0\u001B\b\f\v\a\u0001\u001A\u001F\u007F\u0085";
 
     // The characters to choose from. Those up to `lastNarrow` take one char, the others two.
     private readonly ulong first;
@@ -45,16 +48,11 @@ internal sealed class StringStrategy : Strategy<string>
     // The last of the ASCII characters, when others follow that half of the strings do without.
     private readonly ulong? lastPlain;
 
-    /// <summary>Uses printable ASCII, and in half of the strings also some other letters and emoji, and control characters if wanted.</summary>
-    internal StringStrategy(int minLength = 0, int maxLength = 20, bool withControl = false)
-        : this(minLength, maxLength, withControl ? OtherLetters + ControlCharacters : OtherLetters)
+    /// <summary>Uses printable ASCII, and in half of the strings also some other letters, emoji and control characters. By default those are only line breaks and tabs.</summary>
+    internal StringStrategy(int minLength = 0, int maxLength = 20, string controlCharacters = LineBreaksAndTab)
+        : this(minLength, maxLength, OtherLetters + controlCharacters, [.. (OtherLetters + controlCharacters + WideCharacters).EnumerateRunes().Select(static rune => rune.Value)])
     {
         lastPlain = LastAscii;
-    }
-
-    private StringStrategy(int minLength, int maxLength, string others)
-        : this(minLength, maxLength, others, [.. (others + WideCharacters).EnumerateRunes().Select(static rune => rune.Value)])
-    {
     }
 
     private StringStrategy(int minLength, int maxLength, string narrowOthers, int[] others)
