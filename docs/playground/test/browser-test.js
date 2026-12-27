@@ -68,7 +68,7 @@ const tests = {
             'Dates and months': /day = 202\d-\d\d-(29|30|31)/,
             'JSON that loses data': /name = "".*\nx = (0\b.*\ny = -?1\b|-?1\b.*\ny = 0\b)/,
             'Text that matches a pattern': /(first|second) = "\d\d\.\d"/,
-            'Values from your own strategy': /first = Meeting \{ Start = 1, End = 2 \}\nsecond = Meeting \{ Start = 0, End = 3 \}/,
+            'Values from your own strategy': /first = Meeting \{ Start = 1, End = 2 \}.*\nsecond = Meeting \{ Start = 0, End = 3 \}/,
             'Nested values': /Left = Number \{ Value = 0 \}, Right = /,
             'A sequence of commands': /(Enqueue \{ Item = 0 \}[^]*){3}Count is 0 instead of 3/,
             'Steering the search': /frequency = (3699[89]|3700[0-2])\b/,

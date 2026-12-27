@@ -17,12 +17,13 @@ internal enum Effect
     Unknown,
 }
 
-/// <summary>Remarks about the arguments of a failing example, by index, and one about all of them.</summary>
+/// <summary>Remarks about the arguments of a failing example and the parts of them, by index of the argument, and one about all of them.</summary>
 internal sealed record Explanation(IReadOnlyDictionary<int, string> Remarks, string? Summary);
 
 /// <summary>
-/// Changes one argument of the smallest failing example at a time, to see which other values fail as well.
-/// Each remark is about one argument, with the others as they are in the example.
+/// Changes one argument of the smallest failing example at a time, to see which other values fail as well. When that says nothing
+/// about a record or tuple, it changes one part of it at a time.
+/// Each remark is about one argument or part, with the others as they are in the example.
 /// </summary>
 internal sealed class FailureExplainer
 {
@@ -34,7 +35,10 @@ internal sealed class FailureExplainer
     // How many numbers to try next to one that the strategy doesn't make.
     private const int MaxNeighbors = 4;
 
-    private static readonly HashSet<int> NoChange = [];
+    private const int MaxParts = 30;
+    private const string EveryValueFails = "every value tried fails";
+
+    private static readonly Dictionary<string, int> NoChange = [];
 
     private readonly IReadOnlyList<IRNode> nodes;
     private readonly Func<ConjectureData, TimeSpan, ValueTask<Effect>> run;
@@ -43,7 +47,9 @@ internal sealed class FailureExplainer
     private readonly long started = Stopwatch.GetTimestamp();
     private readonly SplittableRandom random;
     private readonly Dictionary<int, string> remarks = [];
-    private readonly HashSet<int> free = [];
+    private readonly Dictionary<string, int> free = [];
+    private int partCount;
+
     private IReadOnlyList<DrawnArgument> arguments = [];
 
     private FailureExplainer(IReadOnlyList<IRNode> nodes, Func<ConjectureData, TimeSpan, ValueTask<Effect>> run, TimeSpan timeLimit, CodeConstants? constants)
@@ -65,6 +71,12 @@ internal sealed class FailureExplainer
 
         internal BigInteger? Position => Argument.Number?.Value;
     }
+
+    /// <summary>What to change.</summary>
+    /// <param name="Original">The argument or part in the failing example.</param>
+    /// <param name="Siblings">The other arguments, or the other parts of the same value.</param>
+    /// <param name="Names">What a part can be called, because these members had its value every time so far.</param>
+    private sealed record Target(DrawnArgument Original, IReadOnlyList<DrawnArgument> Siblings, List<string>? Names = null);
 
     /// <summary>Two values next to each other, of which only one fails.</summary>
     private readonly record struct Limit(Variation Fails, Variation Passes);
@@ -105,27 +117,69 @@ internal sealed class FailureExplainer
 
         for (var i = 0; i < arguments.Count; i++)
         {
-            if (arguments[i].End > arguments[i].Start && await Describe(i) is { } remark)
+            if (arguments[i].End > arguments[i].Start && (await Describe(new(arguments[i], arguments)) ?? await DescribeParts(arguments[i])) is { } remark)
             {
                 remarks[i] = remark;
             }
         }
 
         return free.Count > 1 && await PassesWhenChangedTogether()
-            ? "These arguments were changed one at a time. The test can pass when they change together."
+            ? $"These {(free.Keys.All(static path => !path.Contains('.')) ? "arguments" : "values")} were changed one at a time. The test can pass when they change together."
             : null;
     }
 
-    private async Task<string?> Describe(int index)
+    /// <summary>Says for the parts of a value which other ones fail, such as <c>Total: fails above 100; Id, Name: every value tried fails</c>.</summary>
+    private async Task<string?> DescribeParts(DrawnArgument whole)
     {
-        var smallest = arguments[index];
+        List<(string Name, string Remark)> found = [];
+        await AddParts(whole, "");
+        var decisive = found.Where(static part => part.Remark != EveryValueFails).Select(static part => $"{part.Name}: {part.Remark}");
+        var others = found.Where(static part => part.Remark == EveryValueFails).Select(static part => part.Name).ToList();
+        return found.Count == 0 ? null
+            : string.Join("; ", others.Count == 0 ? decisive : decisive.Append($"{string.Join(", ", others)}: {EveryValueFails}"));
+
+        async Task AddParts(DrawnArgument owner, string prefix)
+        {
+            foreach (var part in owner.Parts)
+            {
+                // A part that isn't in the object under any name can't be told apart from the others in the message.
+                Target target = new(part, owner.Parts, [.. owner.Members.Where(m => Experiment.IsSame(m.Value, part.Value)).Select(static m => m.Name)]);
+                if (part.End == part.Start || target.Names!.Count == 0 || partCount == MaxParts)
+                {
+                    continue;
+                }
+
+                partCount++;
+                var remark = await Describe(target);
+                if (target.Names.Count == 0)
+                {
+                    free.Remove(part.Path);
+                    continue;
+                }
+
+                var name = prefix + target.Names[0];
+                if (remark is not null)
+                {
+                    found.Add((name, remark));
+                }
+                else
+                {
+                    await AddParts(part, name + ".");
+                }
+            }
+        }
+    }
+
+    private async Task<string?> Describe(Target target)
+    {
+        var smallest = target.Original;
         List<Variation> variations = [];
-        await TryLikelyValues(index, variations);
+        await TryLikelyValues(target, variations);
 
         var failures = 0;
-        for (var attempt = 0; attempt < MaxAttempts && failures < EnoughFailures && !IsDecided(); attempt++)
+        for (var attempt = 0; attempt < MaxAttempts && failures < EnoughFailures && target.Names?.Count != 0 && !IsDecided(); attempt++)
         {
-            var variation = await Try(index);
+            var variation = await Try(target);
             variations.Add(variation);
             failures += variation.Fails ? 1 : 0;
         }
@@ -137,11 +191,11 @@ internal sealed class FailureExplainer
                 return null;
             }
 
-            free.Add(index);
-            return "every value tried fails";
+            free.Add(smallest.Path, smallest.End);
+            return EveryValueFails;
         }
 
-        return smallest.Number is not null ? DescribeException(variations) ?? await DescribeLimits(index, variations)
+        return smallest.Number is not null ? DescribeException(variations) ?? await DescribeLimits(target, variations)
             : SizeDecides(smallest, variations) ? DescribeSize(smallest, variations)
             : null;
 
@@ -153,22 +207,22 @@ internal sealed class FailureExplainer
         }
     }
 
-    private async Task TryLikelyValues(int index, List<Variation> variations)
+    private async Task TryLikelyValues(Target target, List<Variation> variations)
     {
         // A test that compares two arguments may pass when they are equal.
-        var argument = arguments[index];
-        for (var other = 0; other < arguments.Count; other++)
+        var argument = target.Original;
+        foreach (var other in target.Siblings)
         {
-            if (other == index || arguments[other].Value?.GetType() != argument.Value?.GetType())
+            if (other.Path == argument.Path || other.Value?.GetType() != argument.Value?.GetType())
             {
                 continue;
             }
 
-            IRNode[] candidate = [.. nodes.Take(argument.Start), .. nodes.Take(arguments[other].End).Skip(arguments[other].Start), .. nodes.Skip(argument.End)];
+            IRNode[] candidate = [.. nodes.Take(argument.Start), .. nodes.Take(other.End).Skip(other.Start), .. nodes.Skip(argument.End)];
             (var effect, var drawn) = await Run(NoChange, candidate);
-            if (drawn.Count > index)
+            if (Find(drawn, target) is { } changed)
             {
-                variations.Add(new(effect, drawn[index]));
+                variations.Add(new(effect, changed));
             }
         }
 
@@ -178,7 +232,7 @@ internal sealed class FailureExplainer
             BigInteger[] likely = [number.Value - unit, number.Value + unit, number.Value - number.Step, number.Value + number.Step, -number.Value];
             foreach (var position in likely.Distinct())
             {
-                variations.Add(await Try(index, position));
+                variations.Add(await Try(target, position));
             }
         }
     }
@@ -199,14 +253,14 @@ internal sealed class FailureExplainer
             : null;
     }
 
-    private async Task<string?> DescribeLimits(int index, List<Variation> variations)
+    private async Task<string?> DescribeLimits(Target target, List<Variation> variations)
     {
-        Variation smallest = new(Effect.SameFailure, arguments[index]);
+        Variation smallest = new(Effect.SameFailure, target.Original);
         var others = variations.Where(v => v.IsKnown && !v.Fails && v.Position is not null).ToList();
         var below = others.Where(v => v.Position < smallest.Position).ToList();
         var above = others.Where(v => v.Position > smallest.Position).ToList();
-        Limit? low = below.Count > 0 ? await FindLimit(index, new(smallest, below.MaxBy(v => v.Position)), variations) : null;
-        Limit? high = above.Count > 0 ? await FindLimit(index, new(smallest, above.MinBy(v => v.Position)), variations) : null;
+        Limit? low = below.Count > 0 ? await FindLimit(target, new(smallest, below.MaxBy(v => v.Position)), variations) : null;
+        Limit? high = above.Count > 0 ? await FindLimit(target, new(smallest, above.MinBy(v => v.Position)), variations) : null;
 
         // All values that fail must be between the limits, and all others outside of them.
         var isExact = variations.TrueForAll(v => !v.IsKnown || v.Position is null
@@ -248,7 +302,7 @@ internal sealed class FailureExplainer
     /// Moves the two sides of <paramref name="limit"/> toward each other until nothing is between them. It looks at round
     /// numbers first, and stops when the limit is right next to one.
     /// </summary>
-    private async Task<Limit> FindLimit(int index, Limit limit, List<Variation> variations)
+    private async Task<Limit> FindLimit(Target target, Limit limit, List<Variation> variations)
     {
         BigInteger? triedAfterPasses = null;
         BigInteger? triedBeforeFails = null;
@@ -316,7 +370,7 @@ internal sealed class FailureExplainer
                 return null;
             }
 
-            var variation = await Try(index, position);
+            var variation = await Try(target, position);
             if (!variation.IsKnown || variation.Position is not { } actual || !IsBetween(actual))
             {
                 return null;
@@ -377,14 +431,53 @@ internal sealed class FailureExplainer
         return false;
     }
 
-    private async Task<Variation> Try(int index, BigInteger? position = null)
+    private async Task<Variation> Try(Target target, BigInteger? position = null)
     {
-        (var effect, var drawn) = await Run(new HashSet<int> { index }, position: position);
-        return drawn.Count > index ? new(effect, drawn[index]) : new(Effect.Unknown, default);
+        (var effect, var drawn) = await Run(new Dictionary<string, int> { [target.Original.Path] = target.Original.End }, position: position);
+        return Find(drawn, target) is { } changed ? new(effect, changed) : new(Effect.Unknown, default);
+    }
+
+    /// <summary>
+    /// Finds a changed argument or part. The name of a part must have the new value too, or it belongs to another one that was equal.
+    /// A part has no name left when another part depends on it, such as an end that comes after a start: both would change.
+    /// </summary>
+    private DrawnArgument? Find(IReadOnlyList<DrawnArgument> drawn, Target target)
+    {
+        DrawnArgument? owner = null;
+        var candidates = drawn;
+        DrawnArgument? found = null;
+        var originals = arguments;
+        foreach (var index in target.Original.Path.Split('.').Select(int.Parse))
+        {
+            if (index >= candidates.Count)
+            {
+                return null;
+            }
+
+            if (found is not null && !HaveSameOthers(originals, candidates, index))
+            {
+                target.Names?.Clear();
+                return null;
+            }
+
+            owner = found;
+            found = candidates[index];
+            originals = originals[index].Parts;
+            candidates = candidates[index].Parts;
+        }
+
+        target.Names?.RemoveAll(name => !owner!.Value.Members.Any(m => m.Name == name && Experiment.IsSame(m.Value, found!.Value.Value)));
+        return found;
+
+        static bool HaveSameOthers(IReadOnlyList<DrawnArgument> originals, IReadOnlyList<DrawnArgument> drawn, int changed)
+        {
+            return originals.Count == drawn.Count
+                && Enumerable.Range(0, drawn.Count).All(i => i == changed || ValueParts.HaveSameContent(originals[i].Value, drawn[i].Value));
+        }
     }
 
     private async Task<(Effect Effect, IReadOnlyList<DrawnArgument> Arguments)> Run(
-        IReadOnlySet<int> redrawn, IReadOnlyList<IRNode>? candidate = null, BigInteger? position = null)
+        IReadOnlyDictionary<string, int> redrawn, IReadOnlyList<IRNode>? candidate = null, BigInteger? position = null)
     {
         var timeLeft = timeLimit - Stopwatch.GetElapsedTime(started);
 
@@ -394,7 +487,7 @@ internal sealed class FailureExplainer
             throw new ShrinkTimeLimitException();
         }
 
-        Experiment experiment = new(arguments, redrawn, position);
+        Experiment experiment = new(redrawn, position);
         var effect = await run(ConjectureData.ForExperiment(candidate ?? nodes, experiment, random.Split(), constants), timeLeft);
         return (effect, experiment.Arguments);
     }

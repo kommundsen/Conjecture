@@ -111,8 +111,8 @@ public static partial class Strategy
     /// <summary>
     /// Returns a strategy that generates random strings. The lengths limit <see cref="string.Length"/>, so a character above U+FFFF,
     /// such as an emoji, counts twice. Surrogates in the range are skipped, so the strings are always valid.
-    /// By default they have printable ASCII, and half of them also some letters of other languages and emoji. For ASCII only, set
-    /// <paramref name="maxCodePoint"/> to 126. With one of the code points, the other one is the end of printable ASCII, 32 or 126,
+    /// By default they have printable ASCII, and half of them also some letters of other languages and emoji. For ASCII only, use
+    /// <see cref="StringCharacters.PrintableAscii"/>. With one of the code points, the other one is the end of printable ASCII, 32 or 126,
     /// or the end of Unicode when the given one is past that.
     /// </summary>
     public static Strategy<string> Strings(int minLength = 0, int maxLength = 20, int? minCodePoint = null, int? maxCodePoint = null)
@@ -144,16 +144,46 @@ public static partial class Strategy
         return new StringStrategy(alphabet, minLength, maxLength);
     }
 
+    /// <summary>
+    /// Returns a strategy that generates random strings of the given <paramref name="characters"/>. The lengths limit
+    /// <see cref="string.Length"/>, so a character above U+FFFF, such as an emoji, counts twice.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="characters"/> isn't a member of the enum, or a length is wrong.</exception>
+    /// <example><code>Strategy.Strings(StringCharacters.WithControl, minLength: 1)</code></example>
+    [SuppressMessage("ApiDesign", "RS0026", Justification = "The first argument tells the overloads apart.")]
+    public static Strategy<string> Strings(StringCharacters characters, int minLength = 0, int maxLength = 20)
+    {
+        ThrowIfInvalidSize(minLength, maxLength);
+        return characters switch
+        {
+            StringCharacters.Printable => new StringStrategy(minLength, maxLength),
+            StringCharacters.PrintableAscii => new StringStrategy(minLength, maxLength, 32, 126),
+            StringCharacters.WithControl => new StringStrategy(minLength, maxLength, withControl: true),
+            _ => throw new ArgumentOutOfRangeException(nameof(characters), characters, "There are no such characters."),
+        };
+    }
+
     /// <summary>Returns a strategy that produces <see cref="ValueTuple{T1,T2}"/> tuples from two component strategies.</summary>
     public static Strategy<(T1, T2)> Tuples<T1, T2>(Strategy<T1> first, Strategy<T2> second) => first.Zip(second);
 
     /// <summary>Returns a strategy that produces 3-element tuples from three component strategies.</summary>
     public static Strategy<(T1, T2, T3)> Tuples<T1, T2, T3>(Strategy<T1> first, Strategy<T2> second, Strategy<T3> third)
-        => first.Zip(second).Zip(third, (ab, c) => (ab.Item1, ab.Item2, Item3: c));
+    {
+        ArgumentNullException.ThrowIfNull(first);
+        ArgumentNullException.ThrowIfNull(second);
+        ArgumentNullException.ThrowIfNull(third);
+        return new Internal.TupleStrategy<(T1, T2, T3)>([first, second, third]);
+    }
 
     /// <summary>Returns a strategy that produces 4-element tuples from four component strategies.</summary>
     public static Strategy<(T1, T2, T3, T4)> Tuples<T1, T2, T3, T4>(Strategy<T1> first, Strategy<T2> second, Strategy<T3> third, Strategy<T4> fourth)
-        => Tuples(first, second, third).Zip(fourth, (abc, d) => (abc.Item1, abc.Item2, abc.Item3, d));
+    {
+        ArgumentNullException.ThrowIfNull(first);
+        ArgumentNullException.ThrowIfNull(second);
+        ArgumentNullException.ThrowIfNull(third);
+        ArgumentNullException.ThrowIfNull(fourth);
+        return new Internal.TupleStrategy<(T1, T2, T3, T4)>([first, second, third, fourth]);
+    }
 
     /// <summary>Returns a strategy that generates <see cref="List{T}"/> with size in [<paramref name="minSize"/>, <paramref name="maxSize"/>].</summary>
     public static Strategy<List<T>> Lists<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)

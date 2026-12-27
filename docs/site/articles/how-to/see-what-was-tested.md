@@ -21,7 +21,17 @@ Tested 100 examples.
 ```
 
 - Numbers that are all of one kind show as a range, such as `age: 18 to 99` or `password: 8 to 20 characters`.
-- Types that Conjecture can't sort into kinds, such as your own classes, are left out.
+- Dates, times and durations show the first and the last, such as `day: 2026-01-01 to 2026-12-31`.
+- Records, tuples and other objects show what is in them:
+
+  ```text
+    order.Id: 1 to 1000 36%, above 1000 64%
+    order.Day: 2026-01-01 to 2026-12-31
+    order.Quantity: 1 to 1000
+  ```
+
+  That goes three levels deep, such as `order.Buyer.Address.City`, and the summary has at most 20 lines for the values. Calculated properties are left out, because reading them would run your code.
+- Other types that Conjecture can't sort into kinds, such as `Guid`, are left out.
 - Examples that `Property.Assume` rejected are only counted. Those of the targeting phase are left out.
 
 Test Explorer and Rider show the output with the test. On the command line, `dotnet test` hides the output of passing tests. To see it:

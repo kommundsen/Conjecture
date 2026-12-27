@@ -9,8 +9,22 @@ namespace Conjecture.Internal;
 /// <summary>Where a number is among the other values of its type. <see cref="NumberLine{T}"/> says what the parts mean.</summary>
 internal sealed record NumberPosition(BigInteger Value, NumberKind Kind, IReadOnlyList<BigInteger> Units, BigInteger Step);
 
-/// <summary>An argument that a test got: its nodes, its value, and its position if it is a number.</summary>
-internal readonly record struct DrawnArgument(int Start, int End, object? Value, NumberPosition? Number)
+/// <summary>An argument that a test got, or a part of one: its nodes, its value, and its position if it is a number.</summary>
+/// <param name="Path">The index of the argument, and those of the parts in it, such as <c>0.2</c>.</param>
+/// <param name="Start">The first node.</param>
+/// <param name="End">The node after the last one.</param>
+/// <param name="Value">The value.</param>
+/// <param name="Number">Where the value is among other numbers.</param>
+/// <param name="Parts">What the value was made of, in the order in which it was drawn.</param>
+/// <param name="Members">What the value has, with names. That is usually the same as <paramref name="Parts"/>, but in any order.</param>
+internal readonly record struct DrawnArgument(
+    string Path,
+    int Start,
+    int End,
+    object? Value,
+    NumberPosition? Number,
+    IReadOnlyList<DrawnArgument> Parts,
+    IReadOnlyList<(string Name, object? Value)> Members)
 {
     // Read right away, because the test may change a collection.
     internal int? Size { get; } = Value switch
@@ -22,18 +36,21 @@ internal readonly record struct DrawnArgument(int Start, int End, object? Value,
 }
 
 /// <summary>
-/// Changes a failing example: the arguments in <paramref name="redrawn"/> are drawn again, or become the number at
+/// Changes a failing example: the arguments and parts in <paramref name="redrawn"/> are drawn again, or become the number at
 /// <paramref name="position"/>. It also notes which arguments the test got.
 /// </summary>
-/// <param name="original">The arguments of the failing example. Only needed for the ones that are drawn again.</param>
-/// <param name="redrawn">The indexes of the arguments to change.</param>
+/// <param name="redrawn">The <see cref="DrawnArgument.Path"/> of what to change, with the node after it in the failing example.</param>
 /// <param name="position">The number to use, or <see langword="null"/> for a random value.</param>
-internal sealed class Experiment(IReadOnlyList<DrawnArgument> original, IReadOnlySet<int> redrawn, BigInteger? position)
+internal sealed class Experiment(IReadOnlyDictionary<string, int> redrawn, BigInteger? position)
 {
     private readonly List<DrawnArgument> arguments = [];
+    private readonly HashSet<string> done = [];
+    private string path = "";
     private int argumentStart;
+    private List<DrawnArgument>? parts;
     private bool isPositionUsed;
     private (object Value, NumberPosition Position, int Start, int End)? lastNumber;
+    private (object Value, IReadOnlyList<DrawnArgument> Parts, int Start, int End)? lastObject;
 
     internal IReadOnlyList<DrawnArgument> Arguments => arguments;
 
@@ -44,19 +61,76 @@ internal sealed class Experiment(IReadOnlyList<DrawnArgument> original, IReadOnl
     {
         argumentStart = node;
         lastNumber = null;
-        IsRedrawing = redrawn.Contains(arguments.Count);
+        lastObject = null;
+        parts = null;
+        path = $"{arguments.Count}";
+        IsRedrawing = redrawn.ContainsKey(path);
     }
 
     /// <summary>Returns the recorded node to go on with, or <see langword="null"/> when the replay is there already.</summary>
     internal int? EndArgument(object? value, int node)
     {
-        int? next = IsRedrawing ? original[arguments.Count].End : null;
+        int? next = IsRedrawing ? redrawn[path] : null;
         IsRedrawing = false;
-
-        // The number that was drawn is only the argument when nothing changed it on the way.
-        var number = lastNumber is { } last && last.Start == argumentStart && last.End == node && last.Value.Equals(value) ? last.Position : null;
-        arguments.Add(new(argumentStart, node, value, number));
+        arguments.Add(Describe(value, argumentStart, node));
         return next;
+    }
+
+    /// <summary>Makes a value from parts that <see cref="DrawPart"/> draws.</summary>
+    internal T DrawObject<T>(ConjectureData data, Func<T> make)
+    {
+        var start = data.NodeCount;
+        var outer = parts;
+        List<DrawnArgument> own = [];
+        parts = own;
+        try
+        {
+            var value = make();
+            lastObject = value is null ? null : (value, own, start, data.NodeCount);
+            return value;
+        }
+        finally
+        {
+            parts = outer;
+        }
+    }
+
+    internal T DrawPart<T>(ConjectureData data, Func<ConjectureData, T> draw)
+    {
+        if (parts is not { } siblings)
+        {
+            return draw(data);
+        }
+
+        var outer = path;
+        var start = data.NodeCount;
+        path = $"{path}.{siblings.Count}";
+        var isTarget = !IsRedrawing && redrawn.ContainsKey(path);
+
+        // The strategy didn't like the object with this value, and wants another one.
+        if (isTarget && !done.Add(path))
+        {
+            path = outer;
+            throw new UnsatisfiedAssumptionException();
+        }
+
+        try
+        {
+            IsRedrawing |= isTarget;
+            var value = draw(data);
+            if (isTarget)
+            {
+                data.MoveTo(redrawn[path]);
+            }
+
+            siblings.Add(Describe(value, start, data.NodeCount));
+            return value;
+        }
+        finally
+        {
+            IsRedrawing &= !isTarget;
+            path = outer;
+        }
     }
 
     /// <summary>Draws a number with <paramref name="draw"/>, unless this experiment wants another number, and notes its position.</summary>
@@ -81,5 +155,22 @@ internal sealed class Experiment(IReadOnlyList<DrawnArgument> original, IReadOnl
             isPositionUsed = true;
             return line.At(wanted);
         }
+    }
+
+    private DrawnArgument Describe(object? value, int start, int end)
+    {
+        // What was drawn last is only the argument when nothing changed it on the way.
+        var number = lastNumber is { } n && n.Start == start && n.End == end && n.Value.Equals(value) ? n.Position : null;
+        var own = lastObject is { } o && o.Start == start && o.End == end && IsSame(o.Value, value) ? o.Parts : [];
+
+        // Read right away, because the test may change the object.
+        return new(path, start, end, value, number, own, own.Count > 0 ? ValueParts.Of(value) : []);
+    }
+
+    // Doesn't call the Equals of a class, which can be wrong or slow.
+    internal static bool IsSame(object? first, object? second)
+    {
+        return ReferenceEquals(first, second)
+            || (first is ValueType or string && first.GetType() == second?.GetType() && first.Equals(second));
     }
 }

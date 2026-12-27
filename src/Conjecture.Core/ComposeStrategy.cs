@@ -10,7 +10,7 @@ namespace Conjecture;
 
 internal sealed class GenerationContext(ConjectureData data) : IGenerationContext
 {
-    public T Generate<T>(Strategy<T> strategy) => strategy.Generate(data);
+    public T Generate<T>(Strategy<T> strategy) => data.DrawPart(strategy);
 
     // Does NOT call MarkInvalid — ComposeStrategy owns the retry budget.
     public void Assume(bool condition)
@@ -40,7 +40,7 @@ internal sealed class ComposeStrategy<T>(Func<IGenerationContext, T> factory) : 
     {
         for (var i = 0; i < MaxAttempts; i++)
         {
-            try { return factory(new GenerationContext(data)); }
+            try { return data.Experiment is null ? factory(new GenerationContext(data)) : data.DrawObject(() => factory(new GenerationContext(data))); }
             catch (UnsatisfiedAssumptionException) { }
         }
         data.MarkInvalid();

@@ -15,7 +15,8 @@ namespace Conjecture.Internal;
 /// <param name="Name">What to call it.</param>
 /// <param name="Number">The value itself if it is a finite number, or its size.</param>
 /// <param name="Unit">What a size counts, such as <c>items</c>.</param>
-internal readonly record struct ValueKind(int Order, string Name, double? Number = null, string? Unit = null)
+/// <param name="Moment">The value itself if it is a date, time or duration. The summary shows the first and the last.</param>
+internal readonly record struct ValueKind(int Order, string Name, double? Number = null, string? Unit = null, IComparable? Moment = null)
 {
     private static readonly ConcurrentDictionary<Type, PropertyInfo?> CountProperties = new();
 
@@ -39,6 +40,7 @@ internal readonly record struct ValueKind(int Order, string Name, double? Number
             float number => OfFraction(number),
             Half number => OfFraction((double)number),
             decimal number => OfFraction((double)number),
+            DateTime or DateTimeOffset or DateOnly or TimeOnly or TimeSpan => new(1, value.GetType().Name, Moment: (IComparable)value),
             IEnumerable => CountOf(value) is { } count ? OfSize(count, "item") : Other,
             _ => Other,
         };

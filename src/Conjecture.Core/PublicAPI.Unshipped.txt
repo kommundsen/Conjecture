@@ -1,4 +1,9 @@
 #nullable enable
+Conjecture.StringCharacters
+Conjecture.StringCharacters.Printable = 0 -> Conjecture.StringCharacters
+Conjecture.StringCharacters.PrintableAscii = 1 -> Conjecture.StringCharacters
+Conjecture.StringCharacters.WithControl = 2 -> Conjecture.StringCharacters
+static Conjecture.Strategy.Strings(Conjecture.StringCharacters characters, int minLength = 0, int maxLength = 20) -> Conjecture.Strategy<string!>!
 Conjecture.ExampleAttribute.ExampleAttribute(string?[]? argument) -> void
 static Conjecture.Generated.StrategyRegistry.InValidRange<T>(object! min, object! max) -> Conjecture.Strategy<T>!
 static Conjecture.Property.ForAll<T>(Conjecture.Strategy<T>! strategy, System.Func<T, System.Threading.Tasks.ValueTask<bool>>! assertion, Conjecture.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

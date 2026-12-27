@@ -181,6 +181,87 @@ public class FailureExplainerTests
     }
 
     [Fact]
+    public async Task Record_ExplainsItsProperties()
+    {
+        var message = await FailureOfAll(Orders, static order => order.Total <= 100);
+
+        Assert.Contains("// Total: fails above 100; Id, Buyer, IsPaid: every value tried fails", message);
+    }
+
+    [Fact]
+    public async Task Record_NestedProperty_HasItsPath()
+    {
+        Assert.Contains("Buyer.Age: fails from 18 up", await FailureOfAll(Orders, static order => order.Buyer.Age < 18));
+    }
+
+    // The parts are drawn in another order than the properties have, and are equal in the smallest example.
+    [Fact]
+    public async Task Record_EqualValues_GetTheRightNames()
+    {
+        var strategy = Strategy.Compose(static ctx =>
+        {
+            var last = ctx.Generate(Strategy.Integers(0, 1000));
+            var first = ctx.Generate(Strategy.Integers(0, 1000));
+            return new Span(first, last);
+        });
+
+        Assert.Contains("value = Span { First = 0, Last = 0 }  // First: fails up to 9; Last: every value tried fails", await FailureOfAll(strategy, static s => s.First >= 10));
+    }
+
+    // Another start can give another end, so a remark about the start would really be about both.
+    [Fact]
+    public async Task Record_PartThatAnotherDependsOn_HasNoRemark()
+    {
+        var strategy = Strategy.Compose(static ctx =>
+        {
+            var first = ctx.Generate(Strategy.Integers(0, 100));
+            return new Span(first, ctx.Generate(Strategy.Integers(first + 1, 101)));
+        });
+
+        var message = await FailureOfAll(strategy, static s => s.First < 10 || s.Last < 50);
+
+        Assert.DoesNotContain("First: ", message);
+        Assert.Contains("// Last: fails from 50 up", message);
+    }
+
+    // Lists are other objects in every run, but have the same content.
+    [Fact]
+    public async Task Record_WithAList_HasRemarks()
+    {
+        var strategy = Strategy.Compose(static ctx => new Basket(ctx.Generate(Strategy.Lists(Strategy.Integers<int>(), 1, 5)), ctx.Generate(Strategy.Integers(0, 1000))));
+
+        Assert.Contains("// Total: fails from 101 up; Items: every value tried fails", await FailureOfAll(strategy, static b => b.Total <= 100));
+    }
+
+    [Fact]
+    public async Task Record_ValueThatIsChangedOnTheWay_HasNoRemark()
+    {
+        var strategy = Strategy.Compose(static ctx => new Span(ctx.Generate(Strategy.Integers(0, 1000)) * 2, ctx.Generate(Strategy.Integers(0, 1000))));
+
+        var message = await FailureOfAll(strategy, static s => s.First < 10);
+
+        Assert.DoesNotContain("First:", message);
+        Assert.Contains("// Last: every value tried fails", message);
+    }
+
+    [Fact]
+    public async Task Record_StrategyRejectsSomeValues_StillEnds()
+    {
+        var strategy = Orders.Where(static order => order.Total > 10);
+
+        Assert.Contains("Total: ", await FailureOfAll(strategy, static order => order.Total <= 100));
+    }
+
+    [Fact]
+    public async Task Tuple_ExplainsItsItems()
+    {
+        Assert.Contains("// Item2: fails from 1001 up; Item1: every value tried fails", await FailureOf(static ((string Name, int Count) item) => item.Count <= 1000));
+        Assert.Contains("// Item2: fails from 1001 up; Item1: every value tried fails", await FailureOfAll(Strategy.Tuples(Strategy.Booleans(), Strategy.Integers<int>()), static t => t.Item2 <= 1000));
+        Assert.Contains("// Item3: fails from 1001 up; Item1, Item2: every value tried fails", await FailureOfAll(
+            Strategy.Tuples(Strategy.Booleans(), Strategy.Booleans(), Strategy.Integers<int>()), static t => t.Item3 <= 1000));
+    }
+
+    [Fact]
     public async Task ForAll_ExplainsItsValue()
     {
         Assert.Contains("value = 1001  // fails from 1001 up", await FailureOfAll(Strategy.Integers<int>(), x => x <= 1000));
@@ -225,6 +306,19 @@ public class FailureExplainerTests
                 property.Target, BindingFlags.DoNotWrapExceptions, null, SharedParameterStrategyResolver.Resolve(parameters, data), null)));
         return TestCaseHelper.BuildFailureMessage(result, parameters, withStackTrace: false);
     }
+
+    private static readonly Strategy<Person> People = Strategy.Compose(static ctx => new Person(ctx.Generate(Strategy.Strings()), ctx.Generate(Strategy.Integers(0, 120))));
+
+    private static readonly Strategy<Order> Orders = Strategy.Compose(static ctx => new Order(
+        ctx.Generate(Strategy.Integers<int>()), ctx.Generate(People), ctx.Generate(Strategy.Decimals(0m, 500m)), ctx.Generate(Strategy.Booleans())));
+
+    private sealed record Person(string Name, int Age);
+
+    private sealed record Order(int Id, Person Buyer, decimal Total, bool IsPaid);
+
+    private sealed record Basket(List<int> Items, int Total);
+
+    private sealed record Span(int First, int Last);
 
     private static async Task<string> FailureOfAll<T>(Strategy<T> strategy, Func<T, bool> property)
     {

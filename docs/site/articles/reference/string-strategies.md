@@ -36,9 +36,6 @@ Strategy.Strings()
 // 1–50 chars
 Strategy.Strings(minLength: 1, maxLength: 50)
 
-// Printable ASCII only
-Strategy.Strings(maxCodePoint: 126)
-
 // Letters only
 Strategy.Strings("abcdefghijklmnopqrstuvwxyz")
 
@@ -47,6 +44,30 @@ Strategy.Strings(minCodePoint: 0, maxCodePoint: 0x10FFFF)
 ```
 
 The lengths count `char`s, like `string.Length`. A character above U+FFFF, such as an emoji, takes two, so it counts twice. The strings are always valid: a character is never cut in half, and surrogates in the range are skipped.
+
+### Choose the characters by name
+
+```csharp
+Strategy<string> Strategy.Strings(
+    StringCharacters characters,
+    int minLength = 0,
+    int maxLength = 20)
+```
+
+| `StringCharacters` | The strings have |
+|---|---|
+| `Printable` | The same as without it: printable ASCII, and in half of the strings also other letters and emoji |
+| `PrintableAscii` | Only printable ASCII, from space to `~` |
+| `WithControl` | The same as `Printable`, and in some of the strings also control characters, such as `\0`, tabs, line breaks and escape |
+
+```csharp
+// For a parser, a file format or a log that has to survive any text
+Strategy.Strings(StringCharacters.WithControl)
+
+Strategy.Strings(StringCharacters.PrintableAscii, minLength: 1, maxLength: 50)
+```
+
+With `WithControl`, a string shrinks to printable ASCII when the failure doesn't need a control character.
 
 ## `Strategy.IdentifierStrings`
 
@@ -147,6 +168,8 @@ Shrinks toward U+0000 (or `min` when 0 is not in range). Use this when a propert
 | Need | Strategy |
 |---|---|
 | Arbitrary text input | `Strategy.Strings()` |
+| Text with line breaks, tabs and `\0` | `Strategy.Strings(StringCharacters.WithControl)` |
+| Printable ASCII only | `Strategy.Strings(StringCharacters.PrintableAscii)` |
 | Domain-specific character set | `Strategy.Strings("abc")` |
 | Code identifiers, variable names | `Strategy.IdentifierStrings()` |
 | IDs, invoice numbers, codes | `Strategy.NumericStrings(prefix: "INV-")` |

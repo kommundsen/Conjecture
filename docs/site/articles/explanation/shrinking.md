@@ -84,6 +84,14 @@ Here the bug has nothing to do with the name, and the code goes wrong above 1000
 
 An argument without a remark has no simple pattern, such as a test that only fails for odd numbers. Limits are for integers, floating-point numbers, `decimal`, dates, times and durations, when the strategy's value reaches the test unchanged. A nullable number or a number changed by `Select` gets no limits.
 
+When a record, tuple or other object has no remark of its own, Conjecture changes its parts one at a time instead:
+
+```text
+order = Order { Id = 1, Day = 2026-01-01, Quantity = 101 }  // Quantity: fails from 101 up; Id, Day: every value tried fails
+```
+
+This works for `[GenerateStrategy]`, `Strategy.Compose`, `Strategy.Tuples` and `Zip`, also when they are nested, as in `Buyer.Age: fails from 18 up`. A part needs a property, field or tuple item that has the value exactly as the strategy gave it. A part that others depend on, such as a start before an end, gets no remark, because the others would change with it. Objects made with `from … select` get no remarks for their parts.
+
 **A remark is a hint, not a proof.** It describes the values that Conjecture tried, with all other arguments as they are in the example. A single value that passes among millions is easily missed.
 
 This takes about 25 to 200 more runs of the failing test, and ends after 2 seconds. A test that passes doesn't run more often. Set `ExplainFailures = false` to turn it off, for example when each run is expensive:
