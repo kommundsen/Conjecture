@@ -1,64 +1,22 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
+
+using Microsoft.Extensions.Logging;
 
 namespace Conjecture.Internal;
 
 internal static class ReproFileBuilder
 {
-    private static readonly Dictionary<Type, string> TypeAliases = new()
-    {
-        [typeof(int)] = "int",
-        [typeof(bool)] = "bool",
-        [typeof(double)] = "double",
-        [typeof(float)] = "float",
-        [typeof(string)] = "string",
-        [typeof(byte[])] = "byte[]",
-        [typeof(long)] = "long",
-        [typeof(short)] = "short",
-        [typeof(uint)] = "uint",
-        [typeof(ulong)] = "ulong",
-        [typeof(char)] = "char",
-        [typeof(decimal)] = "decimal",
-        [typeof(object)] = "object",
-    };
-
-    private static string GetTypeName(Type type)
-    {
-        if (TypeAliases.TryGetValue(type, out var alias))
-        {
-            return alias;
-        }
-
-        if (type.IsArray)
-        {
-            return $"{GetTypeName(type.GetElementType()!)}[]";
-        }
-
-        var nullableUnderlying = Nullable.GetUnderlyingType(type);
-        if (nullableUnderlying is not null)
-        {
-            return $"{GetTypeName(nullableUnderlying)}?";
-        }
-
-        if (!type.IsGenericType)
-        {
-            return type.Name;
-        }
-
-        var baseName = type.Name[..type.Name.IndexOf('`')];
-        var args = string.Join(", ", type.GetGenericArguments().Select(GetTypeName));
-        return $"{baseName}<{args}>";
-    }
-
     private static string RenderValue(object? value, Type type)
     {
         if (value is null)
         {
-            return $"({GetTypeName(type)})null!";
+            return $"({TypeName.Of(type)})null!";
         }
 
         var formatter = FormatterRegistry.GetUntyped(type);
@@ -118,55 +76,44 @@ internal static class ReproFileBuilder
         sb.AppendLine(GetTestAttribute(framework));
     }
 
-    internal static string? WriteToFile(ReproContext context, string outputPath)
+    /// <summary>Writes a file for a failed property if the settings ask for one. An error only goes to the log, so that the failure itself is shown.</summary>
+    [RequiresUnreferencedCode("Resolves parameter strategies by Type, which may be trimmed.")]
+    internal static void Export(
+        TestRunResult result, ConjectureSettings settings, string testClassName, MethodInfo method, TestFramework framework)
     {
+        if (!settings.ExportReproduction)
+        {
+            return;
+        }
+
         try
         {
-            Directory.CreateDirectory(outputPath);
-            var timestamp = context.GeneratedAt.ToString("yyyyMMddHHmmss");
-            var fileName = $"{context.TestClassName}_{context.MethodName}_{timestamp}.cs";
-            var fullPath = Path.Combine(outputPath, fileName);
-            var content = Build(context);
-            File.WriteAllText(fullPath, content);
-            return fullPath;
+            var parameters = method.GetParameters();
+            var values = TestCaseHelper.Replay(result.Counterexample!, parameters);
+            WriteToFile(
+                new(
+                    testClassName,
+                    method.Name,
+                    TestCaseHelper.IsAsyncReturnType(method.ReturnType),
+                    values.Zip(parameters, static (value, parameter) => (value.Name, (object?)value.Value, parameter.ParameterType)),
+                    result.Seed,
+                    framework,
+                    DateTimeOffset.UtcNow,
+                    TestCaseHelper.ReturnsBool(method.ReturnType),
+                    result.Failure),
+                settings.ReproductionPath);
         }
-        catch (IOException)
+        catch (Exception ex)
         {
-            return null;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return null;
+            settings.Logger.LogError(ex, "Failed to write the reproduction file");
         }
     }
 
-    internal static string BuildStateMachine(StateMachineReproContext context)
+    private static void WriteToFile(ReproContext context, string outputPath)
     {
-        StringBuilder sb = new();
-
-        AppendFileHeader(sb, context.Seed, context.GeneratedAt);
-        sb.AppendLine();
-        sb.AppendLine(GetFrameworkUsing(context.Framework));
-        sb.AppendLine();
-        AppendTestAttributes(sb, context.Seed, context.Framework);
-        sb.AppendLine("public void Counterexample()");
-        sb.AppendLine("{");
-        sb.AppendLine($"    {context.SutTypeName} sut = new();");
-
-        foreach ((var label, var state, var stateType) in context.Commands)
-        {
-            var stateStr = RenderValue(state, stateType);
-            sb.AppendLine($"    sut.{label}(); // State: {stateStr}");
-        }
-
-        if (context.ViolatedInvariant is not null)
-        {
-            sb.AppendLine($"    // Invariant violated: {context.ViolatedInvariant}");
-        }
-
-        sb.AppendLine("}");
-
-        return sb.ToString();
+        Directory.CreateDirectory(outputPath);
+        var fileName = $"{context.TestClassName}_{context.MethodName}_{context.GeneratedAt:yyyyMMddHHmmss}.cs";
+        File.WriteAllText(Path.Combine(outputPath, fileName), Build(context));
     }
 
     internal static string Build(ReproContext context)
@@ -174,12 +121,18 @@ internal static class ReproFileBuilder
         StringBuilder sb = new();
 
         AppendFileHeader(sb, context.Seed, context.GeneratedAt);
+
+        List<(string Name, object? Value, Type Type)> paramList = [.. context.Parameters];
+        if (paramList.Any(static p => p.Value is FailedValue))
+        {
+            AppendFailedGeneration(sb, context, paramList);
+            return sb.ToString();
+        }
+
         sb.AppendLine();
         sb.AppendLine(GetFrameworkUsing(context.Framework));
         sb.AppendLine();
         AppendTestAttributes(sb, context.Seed, context.Framework);
-
-        List<(string Name, object? Value, Type Type)> paramList = [.. context.Parameters];
 
         if (context.IsAsync)
         {
@@ -194,7 +147,7 @@ internal static class ReproFileBuilder
 
         foreach ((var name, var value, var type) in paramList)
         {
-            var typeName = GetTypeName(type);
+            var typeName = TypeName.Of(type);
             var rendered = RenderValue(value, type);
             sb.AppendLine($"    {typeName} {name} = {rendered};");
         }
@@ -213,5 +166,36 @@ internal static class ReproFileBuilder
         sb.AppendLine("}");
 
         return sb.ToString();
+    }
+
+    /// <summary>When a strategy or a state machine throws, there is no value that a test could pass to the property.</summary>
+    private static void AppendFailedGeneration(
+        StringBuilder sb, ReproContext context, List<(string Name, object? Value, Type Type)> parameters)
+    {
+        var property = $"{context.TestClassName}.{context.MethodName}";
+        AppendComment(sb, "");
+        AppendComment(sb, $"{property} failed while its arguments were generated, so no test can call it with them.");
+        AppendComment(sb, context.Seed is { } seed
+            ? $"To repeat the failure, use [PropertyTest(Seed = 0x{seed:X})] on it."
+            : "To repeat the failure, run it again with the saved example.");
+        AppendComment(sb, "");
+        foreach ((var name, var value, _) in parameters)
+        {
+            AppendComment(sb, $"{name} = {ValueDisplay.Format(value)}", indent: "  ");
+        }
+
+        if (context.Failure is { } failure)
+        {
+            AppendComment(sb, "");
+            AppendComment(sb, $"{failure.GetType().FullName}: {failure.Message}");
+        }
+    }
+
+    private static void AppendComment(StringBuilder sb, string text, string indent = "")
+    {
+        foreach (var line in text.ReplaceLineEndings("\n").Split('\n'))
+        {
+            sb.AppendLine($"// {indent}{line}".TrimEnd());
+        }
     }
 }

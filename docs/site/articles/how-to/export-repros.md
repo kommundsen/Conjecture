@@ -57,6 +57,8 @@ public void Counterexample()
 
 Copy the method into a test class and keep one of the two attributes: `[Fact]` to run it with these values.
 
+When a strategy or the invariant of a state machine throws, there are no values to call the property with. The file then has only comments: the values up to that point, the steps of the state machine, the exception, and the seed that repeats the failure.
+
 ## CI artifact example
 
 In a GitHub Actions workflow:

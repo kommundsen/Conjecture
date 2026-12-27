@@ -52,6 +52,7 @@ internal static class PropertyRunner
                 TestCaseHelper.ValidateSampleArgs(sample, parameters);
                 try
                 {
+                    using var scope = CurrentExample.StartSample();
                     await TestCaseHelper.InvokeAsync(method, instance, sample.Arguments!);
                 }
                 catch (Exception ex) when (ex is not UnsatisfiedAssumptionException)

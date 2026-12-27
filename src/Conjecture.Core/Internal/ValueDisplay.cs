@@ -139,7 +139,7 @@ internal static class ValueDisplay
     [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "A trimmed member is only missing from the message.")]
     private static string FormatMembers(object value, Type type, int depth)
     {
-        var name = IsAnonymous(type) ? "" : ValueRenderer.GetTypeName(type) + " ";
+        var name = IsAnonymous(type) ? "" : TypeName.Of(type) + " ";
         if (depth == MaxDepth)
         {
             return $"{name}{{ … }}";

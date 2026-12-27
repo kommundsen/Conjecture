@@ -10,8 +10,6 @@ namespace Conjecture;
 /// <summary>Static singletons for Conjecture's OpenTelemetry <see cref="ActivitySource"/> and <see cref="Meter"/>.</summary>
 public static class ConjectureObservability
 {
-    internal const string SchemaUrl = "https://github.com/kommundsen/Conjecture/blob/main/docs/telemetry-schema.json";
-
     private static readonly string Version =
         typeof(ConjectureObservability).Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()

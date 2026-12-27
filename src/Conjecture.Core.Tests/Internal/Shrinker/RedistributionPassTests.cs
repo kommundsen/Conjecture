@@ -117,20 +117,6 @@ public class RedistributionPassTests
     }
 
     [Fact]
-    public async Task TryReduce_SkipsBytesNodes()
-    {
-        // Bytes adjacent to Integer: not an integer pair — no redistribution.
-        IRNode[] nodes = [IRNode.ForBytes(5), Int(3)];
-        static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        var state = MakeState(nodes, AlwaysInteresting);
-        RedistributionPass pass = new();
-
-        var progress = await pass.TryReduce(state);
-
-        Assert.False(progress);
-    }
-
-    [Fact]
     public async Task TryReduce_Noop_WhenIntegerPairSeparatedByNonIntegerNode()
     {
         // Integer(5), Boolean(true), Integer(3): the two integers are not adjacent — no redistribution.

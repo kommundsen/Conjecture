@@ -89,6 +89,7 @@ internal sealed class PropertyTestRunner : XunitTestRunnerBase<XunitTestRunnerCo
         {
             try
             {
+                using var sample = CurrentExample.StartSample();
                 await TestCaseHelper.InvokeAsync(methodInfo, instance, sa.Arguments!);
                 explicitCount++;
             }
@@ -119,32 +120,7 @@ internal sealed class PropertyTestRunner : XunitTestRunnerBase<XunitTestRunnerCo
 
         if (!result.Passed)
         {
-            if (settings.ExportReproduction && result.Counterexample is not null)
-            {
-                try
-                {
-                    var replay = ConjectureData.ForRecord(result.Counterexample);
-                    var values = SharedParameterStrategyResolver.Resolve(methodParams, replay);
-                    IEnumerable<(string Name, object? Value, Type Type)> reproParams = methodParams.Zip(values,
-                        static (p, v) => (p.Name!, (object?)v, p.ParameterType));
-                    ReproContext reproContext = new(
-                        context.Test.TestMethod.TestClass.Class.Name,
-                        methodInfo.Name,
-                        TestCaseHelper.IsAsyncReturnType(methodInfo.ReturnType),
-                        reproParams,
-                        result.Seed,
-                        result.ExampleCount,
-                        result.ShrinkCount,
-                        Conjecture.Internal.TestFramework.Xunit,
-                        DateTimeOffset.UtcNow,
-                        TestCaseHelper.ReturnsBool(methodInfo.ReturnType));
-                    ReproFileBuilder.WriteToFile(reproContext, settings.ReproductionPath);
-                }
-                catch (Exception ex)
-                {
-                    settings.Logger.LogError(ex, "Failed to write repro file");
-                }
-            }
+            ReproFileBuilder.Export(result, settings, context.Test.TestMethod.TestClass.Class.Name, methodInfo, TestFramework.Xunit);
 
             // xUnit shows the stack trace of the inner exception.
             throw new Exception(TestCaseHelper.BuildFailureMessage(result, methodParams, withStackTrace: false), result.Failure);

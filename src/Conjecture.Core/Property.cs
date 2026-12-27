@@ -22,7 +22,9 @@ public static class Property
         }
     }
 
-    /// <summary>Records a number that later examples try to make larger. Only works inside a property test.</summary>
+    /// <summary>
+    /// Records a number that later examples try to make larger. Only works inside a property test. For a <c>[Sample]</c>, it does nothing.
+    /// </summary>
     /// <param name="observation">The value to maximize. Must be finite (not NaN or Infinity).</param>
     /// <param name="label">Tells several observations in one test apart. Each label is maximized on its own.</param>
     public static void Maximize(double observation, string label = "default")
@@ -32,7 +34,9 @@ public static class Property
         data.RecordObservation(label, observation);
     }
 
-    /// <summary>Records a number that later examples try to make smaller. Only works inside a property test.</summary>
+    /// <summary>
+    /// Records a number that later examples try to make smaller. Only works inside a property test. For a <c>[Sample]</c>, it does nothing.
+    /// </summary>
     /// <param name="observation">The value to minimize. Must be finite (not NaN or Infinity).</param>
     /// <param name="label">Tells several observations in one test apart. Each label is minimized on its own.</param>
     public static void Minimize(double observation, string label = "default")

@@ -4,7 +4,6 @@
 // Derived from the Python Hypothesis library.
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
-using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 
 namespace Conjecture.Internal;
@@ -232,34 +231,6 @@ internal sealed class ConjectureData
         }
 
         return chosen ?? (PrngAdapter.NextUInt64(rng!, max - min) + min);
-    }
-
-    internal byte[] NextBytes(int length)
-    {
-        ThrowIfNotActive();
-        if (IsReplay)
-        {
-            var node = ConsumeReplayNode();
-            if (node.Kind != IRNodeKind.Bytes || (int)node.Value != length)
-            {
-                Status = Status.Overrun;
-                throw new InvalidOperationException("Replay node misaligned with requested Bytes generation.");
-            }
-            nodes.Add(node);
-            return node.RawBytes ?? new byte[(int)node.Value];
-        }
-        var rented = ArrayPool<byte>.Shared.Rent(length);
-        try
-        {
-            rng!.NextBytes(rented.AsSpan(0, length));
-            var result = rented[..length];
-            nodes.Add(IRNode.ForBytes(length, result));
-            return result;
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(rented);
-        }
     }
 
     internal void InsertCommandStart()

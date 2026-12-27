@@ -29,6 +29,14 @@ public class PropertyTestAttributeSampleTests
     public void TwoInts_MultipleExamples_AllExecuteWithoutError(int x, int y) { }
 #pragma warning restore IDE0060
 
+    [Sample(5)]
+    [PropertyTest(MaxExamples = 5, Seed = 1UL)]
+    public void Maximize_InSample_DoesNothing(int x)
+    {
+        Property.Maximize(x);
+        Property.Minimize(x, "low");
+    }
+
     // ── Failure message for explicit example ────────────────────────────────
 
     [Fact]

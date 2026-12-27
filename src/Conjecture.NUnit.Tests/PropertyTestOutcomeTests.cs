@@ -90,6 +90,12 @@ public class PropertyTestOutcomeTests
         Assert.That(Run(nameof(Fixture.CallsAssumeThat)).ResultState, Is.EqualTo(ResultState.Success));
     }
 
+    [Test]
+    public void Maximize_InSample_DoesNothing()
+    {
+        Assert.That(Run(nameof(Fixture.Maximizes)).ResultState, Is.EqualTo(ResultState.Success));
+    }
+
     private static TestResult Run(string methodName)
     {
         PropertyTestAttribute attribute = new() { Seed = 1UL, SaveExamples = false };
@@ -119,6 +125,12 @@ public class PropertyTestOutcomeTests
         public void HasLabel(int x)
         {
             Property.Label("positive", x > 0);
+        }
+
+        [Sample(1)]
+        public void Maximizes(int x)
+        {
+            Property.Maximize(x);
         }
 
         public void HasRareLabel(int x)

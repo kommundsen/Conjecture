@@ -11,18 +11,6 @@ internal static class CounterexampleFormatter
     internal const string ShrinkingStopped = "Shrinking was stopped because it took too long. A smaller example may exist.";
     private const int MaxRemarkColumn = 40;
 
-    internal static string Format(IEnumerable<(string name, object value)> parameters, ulong? seed)
-    {
-        StringBuilder sb = new();
-        foreach ((var name, var value) in parameters)
-        {
-            sb.AppendLine($"{name} = {value}");
-        }
-
-        AppendReproduceLine(sb, seed);
-        return sb.ToString();
-    }
-
     internal static string Format(IEnumerable<(string name, object value)> parameters, ulong? seed, int exampleCount, int shrinkCount, IReadOnlyDictionary<string, double>? targetingScores = null, bool hasAttribute = true, Explanation? explanation = null)
     {
         StringBuilder sb = new();

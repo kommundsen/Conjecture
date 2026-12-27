@@ -8,14 +8,6 @@ namespace Conjecture.Core.Tests.Internal;
 public class IRNodeTests
 {
     [Fact]
-    public void IRNodeKind_HasExpectedValues()
-    {
-        _ = IRNodeKind.Integer;
-        _ = IRNodeKind.Boolean;
-        _ = IRNodeKind.Bytes;
-    }
-
-    [Fact]
     public void ForInteger_SetsKindAndValue()
     {
         var node = IRNode.ForInteger(7UL, 0UL, 10UL);
@@ -42,15 +34,6 @@ public class IRNodeTests
 
         Assert.Equal(IRNodeKind.Boolean, node.Kind);
         Assert.Equal(0UL, node.Value);
-    }
-
-    [Fact]
-    public void ForBytes_SetsKindAndLength()
-    {
-        var node = IRNode.ForBytes(16);
-
-        Assert.Equal(IRNodeKind.Bytes, node.Kind);
-        Assert.Equal(16UL, node.Value);
     }
 
     [Fact]

@@ -82,6 +82,13 @@ public class PropertyTestOutcomeTests
         Assert.Contains("  positive: ", result.LogOutput!);
     }
 
+    [Sample(5)]
+    [PropertyTest(MaxExamples = 5, Seed = 1)]
+    public void Maximize_InSample_DoesNothing(int x)
+    {
+        Property.Maximize(x);
+    }
+
     [TestMethod]
     public async Task TooFewExamplesWithALabel_FailsTheTestAndKeepsTheOutput()
     {

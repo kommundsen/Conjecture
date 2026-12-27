@@ -44,14 +44,6 @@ public class ConjectureDataTests
     }
 
     [Fact]
-    public void NextBytes_ReturnsCorrectLength()
-    {
-        var data = Make();
-        var bytes = data.NextBytes(8);
-        Assert.Equal(8, bytes.Length);
-    }
-
-    [Fact]
     public void MarkInvalid_SetsStatusInvalid()
     {
         var data = Make();

@@ -15,7 +15,6 @@ internal sealed record TypeModel(
     string FullyQualifiedName,
     string Namespace,
     string TypeName,
-    TypeKind TypeKind,
     ImmutableArray<string> TypeParameters,
     ImmutableArray<MemberModel> Members,
     ConstructionMode ConstructionMode = ConstructionMode.Constructor,
@@ -43,7 +42,6 @@ internal sealed record TypeModel(
 internal sealed record MemberModel(
     string Name,
     string TypeFullName,
-    bool IsNullable,
     MemberGenerationKind Kind = MemberGenerationKind.Primitive,
     string AuxiliaryTypeName = "",
     double? RangeMin = null,

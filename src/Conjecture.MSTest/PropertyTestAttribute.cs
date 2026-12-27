@@ -143,7 +143,12 @@ public sealed class PropertyTestAttribute(
         foreach (var sa in sampleAttrs)
         {
             var sampleArgs = Array.ConvertAll(sa.Arguments, a => a!);
-            var invResult = await testMethod.InvokeAsync(sampleArgs);
+            TestResult invResult;
+            using (CurrentExample.StartSample())
+            {
+                invResult = await testMethod.InvokeAsync(sampleArgs);
+            }
+
             if (invResult.Outcome != UnitTestOutcome.Passed)
             {
                 if (invResult.Outcome == UnitTestOutcome.Inconclusive)
@@ -203,32 +208,7 @@ public sealed class PropertyTestAttribute(
             return [new TestResult { Outcome = UnitTestOutcome.Passed }];
         }
 
-        if (settings.ExportReproduction && result.Counterexample is not null)
-        {
-            try
-            {
-                var replay = ConjectureData.ForRecord(result.Counterexample);
-                var values = SharedParameterStrategyResolver.Resolve(methodParams, replay);
-                IEnumerable<(string Name, object? Value, Type Type)> reproParams = methodParams.Zip(values,
-                    static (p, v) => (p.Name!, (object?)v, p.ParameterType));
-                ReproContext reproContext = new(
-                    methodInfo.DeclaringType?.Name ?? "UnknownClass",
-                    methodInfo.Name,
-                    TestCaseHelper.IsAsyncReturnType(methodInfo.ReturnType),
-                    reproParams,
-                    result.Seed,
-                    result.ExampleCount,
-                    result.ShrinkCount,
-                    Conjecture.Internal.TestFramework.MSTest,
-                    DateTimeOffset.UtcNow);
-                ReproFileBuilder.WriteToFile(reproContext, settings.ReproductionPath);
-            }
-            catch (Exception)
-            {
-                // Repro export must not propagate.
-            }
-        }
-
+        ReproFileBuilder.Export(result, settings, methodInfo.DeclaringType!.Name, methodInfo, TestFramework.MSTest);
         return
         [
             new TestResult

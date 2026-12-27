@@ -6,4 +6,4 @@
 
 namespace Conjecture.Internal;
 
-internal enum IRNodeKind { Integer, Boolean, Bytes, Float64 = 3, Float32 = 4, StringLength = 5, StringChar = 6, CommandStart = 7 }
+internal enum IRNodeKind { Integer, Boolean, Float64, Float32, StringLength, StringChar, CommandStart }

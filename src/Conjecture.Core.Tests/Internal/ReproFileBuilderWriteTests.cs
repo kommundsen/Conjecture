@@ -7,187 +7,170 @@ using System.Reflection;
 using Conjecture;
 using Conjecture.Internal;
 
+using Microsoft.Extensions.Logging;
+
 using Xunit;
+
+#pragma warning disable IDE0060 // Properties must have a parameter.
 
 namespace Conjecture.Core.Tests.Internal;
 
 /// <summary>Tests that exported reproductions are written to disk.</summary>
-public class ReproFileBuilderWriteTests
+public sealed class ReproFileBuilderWriteTests : IDisposable
 {
-#pragma warning disable IDE0060
-    private static void IntProperty(int x) { }
-#pragma warning restore IDE0060
+    private readonly string folder = Directory.CreateTempSubdirectory("conjecture").FullName;
 
-    private static ParameterInfo[] Params(string methodName)
+    [Fact]
+    public async Task Export_FailingProperty_WritesSeedAndValues()
     {
-        return typeof(ReproFileBuilderWriteTests)
-            .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!
-            .GetParameters();
-    }
+        var file = await Export(nameof(Fixture.Fails));
 
-    private static ReproContext BuildContext(
-        TestRunResult result,
-        ParameterInfo[] parameters,
-        object[] shrunkArgs)
-    {
-        IEnumerable<(string Name, object? Value, Type Type)> paramTuples =
-            parameters.Select((p, i) => (p.Name!, (object?)shrunkArgs[i], p.ParameterType));
-
-        return new ReproContext(
-            nameof(ReproFileBuilderWriteTests),
-            nameof(IntProperty),
-            false,
-            paramTuples,
-            result.Seed!.Value,
-            result.ExampleCount,
-            result.ShrinkCount,
-            TestFramework.Xunit,
-            DateTimeOffset.UtcNow);
+        Assert.Contains("// Seed: 0xABCD", file);
+        Assert.Contains("    int x = 6;", file);
+        Assert.Contains("    new Fixture().Fails(x);", file);
     }
 
     [Fact]
-    public async Task WriteToFile_FailingProperty_CreatesFileInOutputPath()
+    public async Task Export_InvariantFails_WritesTheSteps()
     {
-        var tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-        Directory.CreateDirectory(tempDir);
-        try
-        {
-            ConjectureSettings settings = new()
-            {
-                MaxExamples = 50,
-                Seed = 1UL,
-            };
-            var parameters = Params(nameof(IntProperty));
+        var file = await Export(nameof(Fixture.RunsMachine));
 
-            var result = await TestRunner.Run(settings, data =>
-            {
-                var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-                if ((int)args[0] > 5)
-                {
-                    throw new Exception("fail");
-                }
-            });
+        var comment = file[file.IndexOf("//" + Environment.NewLine, StringComparison.Ordinal)..];
+        Assert.Equal("""
+            //
+            // Fixture.RunsMachine failed while its arguments were generated, so no test can call it with them.
+            // To repeat the failure, use [PropertyTest(Seed = 0xABCD)] on it.
+            //
+            //   before = 0
+            //   run = 2 steps
+            //     [0] "add" → state=1
+            //    ✗[1] "add" → state=2
+            //
+            // System.InvalidOperationException: too many
+            // in two lines
 
-            Assert.False(result.Passed);
-
-            var replay = ConjectureData.ForRecord(result.Counterexample!);
-            var shrunkArgs = SharedParameterStrategyResolver.Resolve(parameters, replay);
-            var context = BuildContext(result, parameters, shrunkArgs);
-
-            ReproFileBuilder.WriteToFile(context, tempDir);
-
-            var files = Directory.GetFiles(tempDir, "*.cs");
-            Assert.True(files.Length > 0, $"Expected at least one .cs file in {tempDir} but found none.");
-        }
-        finally
-        {
-            Directory.Delete(tempDir, true);
-        }
+            """.ReplaceLineEndings(), comment);
+        Assert.All(File.ReadLines(Directory.GetFiles(folder).Single()), static line => Assert.StartsWith("//", line));
     }
 
     [Fact]
-    public async Task WriteToFile_WithSeedAndParams_FileContainsSeedAndParameterValues()
+    public async Task Export_NotAskedFor_WritesNothing()
     {
-        var tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-        Directory.CreateDirectory(tempDir);
-        try
-        {
-            ConjectureSettings settings = new()
-            {
-                MaxExamples = 50,
-                Seed = 0xABCDUL,
-            };
-            var parameters = Params(nameof(IntProperty));
+        var method = typeof(Fixture).GetMethod(nameof(Fixture.Fails))!;
+        ConjectureSettings settings = new() { ReproductionPath = folder };
 
-            var result = await TestRunner.Run(settings, data =>
-            {
-                var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-                if ((int)args[0] > 5)
-                {
-                    throw new Exception("fail");
-                }
-            });
+        ReproFileBuilder.Export(await Run(method), settings, nameof(Fixture), method, TestFramework.Xunit);
 
-            Assert.False(result.Passed);
-
-            var replay = ConjectureData.ForRecord(result.Counterexample!);
-            var shrunkArgs = SharedParameterStrategyResolver.Resolve(parameters, replay);
-            var context = BuildContext(result, parameters, shrunkArgs);
-
-            ReproFileBuilder.WriteToFile(context, tempDir);
-
-            var files = Directory.GetFiles(tempDir, "*.cs");
-            Assert.True(files.Length > 0, "Expected at least one .cs repro file.");
-            var fileContents = File.ReadAllText(files[0]);
-            Assert.Contains("0xABCD", fileContents);
-            Assert.Contains("int x", fileContents);
-        }
-        finally
-        {
-            Directory.Delete(tempDir, true);
-        }
+        Assert.Empty(Directory.GetFiles(folder));
     }
 
     [Fact]
-    public async Task WriteToFile_IoFailure_DoesNotThrow()
+    public async Task Export_CannotWrite_OnlyLogs()
     {
-        // WriteToFile must swallow IO exceptions rather than propagating them,
-        // so a bad output path never masks the original property failure.
+        // A file where the folder should be.
+        var path = Path.Combine(folder, "file");
+        await File.WriteAllTextAsync(path, "");
+        var method = typeof(Fixture).GetMethod(nameof(Fixture.Fails))!;
+        List<string> log = [];
         ConjectureSettings settings = new()
         {
-            MaxExamples = 50,
-            Seed = 1UL,
+            ExportReproduction = true,
+            ReproductionPath = path,
+            Logger = new TestOutputLogger(log.Add, LogLevel.Error),
         };
-        var parameters = Params(nameof(IntProperty));
 
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            if ((int)args[0] > 5)
-            {
-                throw new Exception("fail");
-            }
-        });
+        ReproFileBuilder.Export(await Run(method), settings, nameof(Fixture), method, TestFramework.Xunit);
 
-        Assert.False(result.Passed);
-
-        // Create a file where the output directory is expected; this causes an IOException.
-        var collisionPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-        File.WriteAllText(collisionPath, "I am a file, not a directory");
-        try
-        {
-            var replay = ConjectureData.ForRecord(result.Counterexample!);
-            var shrunkArgs = SharedParameterStrategyResolver.Resolve(parameters, replay);
-            var context = BuildContext(result, parameters, shrunkArgs);
-
-            var thrown = Record.Exception(() => ReproFileBuilder.WriteToFile(context, collisionPath));
-
-            Assert.Null(thrown);
-        }
-        finally
-        {
-            File.Delete(collisionPath);
-        }
+        Assert.Contains("Failed to write the reproduction file", Assert.Single(log));
     }
 
     [Fact]
     public void Build_ExampleFromDatabase_NamesNoSeed()
     {
-        ReproContext context = new(
-            nameof(ReproFileBuilderWriteTests),
-            nameof(IntProperty),
-            false,
-            [("x", 6, typeof(int))],
-            Seed: null,
-            1,
-            0,
-            TestFramework.Xunit,
-            DateTimeOffset.UtcNow);
-
-        var file = ReproFileBuilder.Build(context);
+        var file = Build(6);
 
         Assert.Contains("// Seed: none", file);
         Assert.DoesNotContain("PropertyTest(", file);
         Assert.Contains("[Fact]", file);
+    }
+
+    [Fact]
+    public void Build_FailedValueFromDatabase_NamesNoSeed()
+    {
+        var file = Build(new FailedValue(static () => "<broken>"));
+
+        Assert.DoesNotContain("PropertyTest(", file);
+        Assert.Contains("run it again with the saved example", file);
+    }
+
+    public void Dispose()
+    {
+        Directory.Delete(folder, recursive: true);
+    }
+
+    private static string Build(object value)
+    {
+        return ReproFileBuilder.Build(new(
+            "MyTests", "MyProperty", false, [("x", value, typeof(int))], Seed: null, TestFramework.Xunit, DateTimeOffset.UtcNow));
+    }
+
+    private static Task<TestRunResult> Run(MethodInfo method)
+    {
+        return TestRunner.RunAsync(
+            new() { Seed = 0xABCD },
+            data => TestCaseHelper.InvokeAsync(method, new Fixture(), SharedParameterStrategyResolver.Resolve(method.GetParameters(), data)));
+    }
+
+    private async Task<string> Export(string methodName)
+    {
+        var method = typeof(Fixture).GetMethod(methodName)!;
+        ConjectureSettings settings = new() { ExportReproduction = true, ReproductionPath = folder };
+
+        ReproFileBuilder.Export(await Run(method), settings, nameof(Fixture), method, TestFramework.Xunit);
+
+        return await File.ReadAllTextAsync(Assert.Single(Directory.GetFiles(folder, $"Fixture_{methodName}_*.cs")));
+    }
+
+    private sealed class Fixture
+    {
+        public void Fails(int x)
+        {
+            Assert.InRange(x, int.MinValue, 5);
+        }
+
+        public void RunsMachine(int before, [From<Machine>] StateMachineRun<int> run)
+        {
+        }
+    }
+
+    private sealed class Machine : IStateMachine<int, string>, IStrategyProvider<StateMachineRun<int>>
+    {
+        public Strategy<StateMachineRun<int>> Create()
+        {
+            return Strategy.StateMachineRuns(this);
+        }
+
+        public int InitialState()
+        {
+            return 0;
+        }
+
+        public IEnumerable<Strategy<string>> Commands(int state)
+        {
+            return [Strategy.Constant("add")];
+        }
+
+        public int RunCommand(int state, string command)
+        {
+            return state + 1;
+        }
+
+        public void Invariant(int state)
+        {
+            if (state >= 2)
+            {
+                throw new InvalidOperationException("too many\nin two lines");
+            }
+        }
     }
 }

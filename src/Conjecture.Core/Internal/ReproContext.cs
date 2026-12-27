@@ -11,8 +11,7 @@ internal record ReproContext(
     bool IsAsync,
     IEnumerable<(string Name, object? Value, Type Type)> Parameters,
     ulong? Seed,
-    int ExampleCount,
-    int ShrinkCount,
     TestFramework Framework,
     DateTimeOffset GeneratedAt,
-    bool ReturnsBool = false);
+    bool ReturnsBool = false,
+    Exception? Failure = null);

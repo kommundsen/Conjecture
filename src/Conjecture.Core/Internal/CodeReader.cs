@@ -85,8 +85,6 @@ internal sealed class CodeReader
         }
     }
 
-    internal int MethodCount => seen.Count;
-
     /// <summary>Reads the code that <paramref name="test"/> can reach. The test is a method or a state machine type.</summary>
     /// <param name="test">Where to start.</param>
     /// <param name="isProject">Tells which assemblies to read. By default, the one of the test and the projects it uses.</param>

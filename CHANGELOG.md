@@ -8,6 +8,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Added
+
+- With MSTest, the build reports a property that MSTest can't run, such as one that returns `bool`, as error CON114. MSTest ran none of the project's tests because of it, and the build didn't say so
+
+### Changed
+
+- `Property.ForAllParallel` shrinks a race in fewer attempts
+
+### Fixed
+
+- `Property.Maximize` and `Property.Minimize` do nothing for a `[Sample]`. The test failed
+- `ExportReproduction` writes a file when a strategy or the invariant of a state machine throws. It has the values, the steps and the exception as comments
+- `Strategy.FromBytes` never returned for some types when the buffer was too short
+
 ---
 
 ## [0.36.0] — 2026-12-27

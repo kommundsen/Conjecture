@@ -13,9 +13,9 @@ internal static class TestCaseHelper
     [RequiresUnreferencedCode("Resolves parameter strategies by Type, which may be trimmed.")]
     internal static string BuildFailureMessage(TestRunResult result, ParameterInfo[] parameters, bool withStackTrace = true)
     {
-        var shrunkPairs = ResolvePairs(result.Counterexample!);
+        var shrunkPairs = Replay(result.Counterexample!, parameters);
         var message = result.OriginalCounterexample is not null
-            ? CounterexampleFormatter.Format(ResolvePairs(result.OriginalCounterexample), shrunkPairs, result.Seed, result.ExampleCount, result.ShrinkCount, result.TargetingScores, result.Explanation)
+            ? CounterexampleFormatter.Format(Replay(result.OriginalCounterexample, parameters), shrunkPairs, result.Seed, result.ExampleCount, result.ShrinkCount, result.TargetingScores, result.Explanation)
             : CounterexampleFormatter.Format(shrunkPairs, result.Seed, result.ExampleCount, result.ShrinkCount, result.TargetingScores, explanation: result.Explanation);
         StringBuilder sb = new(message);
         CounterexampleFormatter.AppendFailure(sb, result);
@@ -26,12 +26,14 @@ internal static class TestCaseHelper
         }
 
         return sb.ToString();
+    }
 
-        IEnumerable<(string name, object value)> ResolvePairs(IReadOnlyList<IRNode> nodes)
-        {
-            return FailedValue.Replay(nodes, parameters.Select(static p =>
-                (p.Name!, (Func<ConjectureData, object?>)(data => SharedParameterStrategyResolver.Resolve([p], data)[0]))));
-        }
+    /// <summary>Generates the arguments of a failing example again.</summary>
+    [RequiresUnreferencedCode("Resolves parameter strategies by Type, which may be trimmed.")]
+    internal static List<(string Name, object Value)> Replay(IReadOnlyList<IRNode> nodes, ParameterInfo[] parameters)
+    {
+        return FailedValue.Replay(nodes, parameters.Select(static p =>
+            (p.Name!, (Func<ConjectureData, object?>)(data => SharedParameterStrategyResolver.Resolve([p], data)[0]))));
     }
 
     internal static void ValidateSampleArgs(SampleAttribute sample, ParameterInfo[] parameters)
@@ -62,11 +64,6 @@ internal static class TestCaseHelper
         return returnType == typeof(bool)
             || returnType == typeof(Task<bool>)
             || returnType == typeof(ValueTask<bool>);
-    }
-
-    internal static void InvokeSync(MethodInfo method, object? instance, object[] args)
-    {
-        ThrowIfFalse(InvokeUnwrapped(method, instance, args));
     }
 
     /// <summary>Invokes a sync or async property and throws if it throws or its result is <see langword="false"/>.</summary>

@@ -123,7 +123,6 @@ internal static class TypeModelExtractor
             FullyQualifiedName: currentFqn,
             Namespace: ns,
             TypeName: symbol.Name,
-            TypeKind: symbol.TypeKind,
             TypeParameters: typeParameters,
             Members: members,
             ConstructionMode: mode,
@@ -317,7 +316,6 @@ internal static class TypeModelExtractor
         foreach (var param in ctor.Parameters)
         {
             var typeName = param.Type.ToDisplayString(TypeNameFormat);
-            var isNullable = param.NullableAnnotation == NullableAnnotation.Annotated;
             (var kind, var innerFqn) = ClassifyMemberType(param.Type, containingType, providerRegistry, recursionStack);
 
             if (kind == MemberGenerationKind.Unsupported)
@@ -331,11 +329,10 @@ internal static class TypeModelExtractor
                 arbitraryRefSymbols.Add(refNamed);
             }
 
-            (var rMin, var rMax, var sMin, var sMax, var required) = ReadConstraints(param, containingType);
-            var effectiveNullable = isNullable && !(required && param.Type.IsReferenceType);
+            (var rMin, var rMax, var sMin, var sMax) = ReadConstraints(param, containingType);
             var pattern = ReadRegexPattern(param, containingType);
 
-            builder.Add(new(param.Name, typeName, effectiveNullable, kind, innerFqn, rMin, rMax, sMin, sMax, pattern));
+            builder.Add(new(param.Name, typeName, kind, innerFqn, rMin, rMax, sMin, sMax, pattern));
         }
 
         return builder.ToImmutable();
@@ -367,7 +364,6 @@ internal static class TypeModelExtractor
             }
 
             var typeName = prop.Type.ToDisplayString(TypeNameFormat);
-            var isNullable = prop.NullableAnnotation == NullableAnnotation.Annotated;
             (var kind, var innerFqn) = ClassifyMemberType(prop.Type, symbol, providerRegistry, recursionStack);
 
             if (kind == MemberGenerationKind.Unsupported)
@@ -381,31 +377,29 @@ internal static class TypeModelExtractor
                 arbitraryRefSymbols.Add(refNamed);
             }
 
-            (var rMin, var rMax, var sMin, var sMax, var required) = ReadConstraints(prop);
-            var effectiveNullable = isNullable && !(required && prop.Type.IsReferenceType);
+            (var rMin, var rMax, var sMin, var sMax) = ReadConstraints(prop);
             var pattern = ReadRegexPattern(prop, symbol);
 
-            builder.Add(new(prop.Name, typeName, effectiveNullable, kind, innerFqn, rMin, rMax, sMin, sMax, pattern));
+            builder.Add(new(prop.Name, typeName, kind, innerFqn, rMin, rMax, sMin, sMax, pattern));
         }
 
         return builder.ToImmutable();
     }
 
-    private static (double? RangeMin, double? RangeMax, int? StringMinLength, int? StringMaxLength, bool Required)
+    private static (double? RangeMin, double? RangeMax, int? StringMinLength, int? StringMaxLength)
         ReadConstraints(ISymbol memberSymbol, INamedTypeSymbol? containingType = null)
     {
         double? rangeMin = null;
         double? rangeMax = null;
         int? strMin = null;
         int? strMax = null;
-        var required = false;
 
         var hasStrategyRange = false;
         var hasStrategyStringLength = false;
 
         ApplyAttributeConstraints(
             memberSymbol.GetAttributes(),
-            ref rangeMin, ref rangeMax, ref strMin, ref strMax, ref required,
+            ref rangeMin, ref rangeMax, ref strMin, ref strMax,
             ref hasStrategyRange, ref hasStrategyStringLength);
 
         // For primary constructor parameters, also check the synthesized property —
@@ -417,12 +411,12 @@ internal static class TypeModelExtractor
             {
                 ApplyAttributeConstraints(
                     synthProp.GetAttributes(),
-                    ref rangeMin, ref rangeMax, ref strMin, ref strMax, ref required,
+                    ref rangeMin, ref rangeMax, ref strMin, ref strMax,
                     ref hasStrategyRange, ref hasStrategyStringLength);
             }
         }
 
-        return (rangeMin, rangeMax, strMin, strMax, required);
+        return (rangeMin, rangeMax, strMin, strMax);
     }
 
     private static IPropertySymbol? FindProperty(INamedTypeSymbol type, string name)
@@ -464,7 +458,6 @@ internal static class TypeModelExtractor
         ImmutableArray<AttributeData> attrs,
         ref double? rangeMin, ref double? rangeMax,
         ref int? strMin, ref int? strMax,
-        ref bool required,
         ref bool hasStrategyRange, ref bool hasStrategyStringLength)
     {
         foreach (var attr in attrs)
@@ -538,11 +531,6 @@ internal static class TypeModelExtractor
                     TryReadStringLengthFromSyntax(attr, ref strMin, ref strMax);
                     hasStrategyStringLength = strMax.HasValue;
                 }
-            }
-            else if (attrFqn == "System.ComponentModel.DataAnnotations.RequiredAttribute"
-                || (attrFqn is null && (shortName == "Required" || shortName == "RequiredAttribute")))
-            {
-                required = true;
             }
         }
     }

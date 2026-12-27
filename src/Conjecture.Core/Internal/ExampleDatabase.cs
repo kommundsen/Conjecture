@@ -82,22 +82,13 @@ internal sealed class ExampleDatabase(string directory, ILogger? logger = null)
 
     private static string Format(IRNode node)
     {
-        return node.Kind == IRNodeKind.Bytes
-            ? $"{node.Kind} {Convert.ToHexString(node.RawBytes ?? new byte[(int)node.Value])}"
-            : string.Create(CultureInfo.InvariantCulture, $"{node.Kind} {node.Value} {node.Min} {node.Max}");
+        return string.Create(CultureInfo.InvariantCulture, $"{node.Kind} {node.Value} {node.Min} {node.Max}");
     }
 
     private static IRNode Parse(string line)
     {
         var parts = line.Split(' ');
-        var kind = Enum.Parse<IRNodeKind>(parts[0]);
-        if (kind == IRNodeKind.Bytes)
-        {
-            var bytes = Convert.FromHexString(parts[1]);
-            return IRNode.ForBytes(bytes.Length, bytes);
-        }
-
-        return IRNode.For(kind, Number(1), Number(2), Number(3));
+        return IRNode.For(Enum.Parse<IRNodeKind>(parts[0]), Number(1), Number(2), Number(3));
 
         ulong Number(int index)
         {

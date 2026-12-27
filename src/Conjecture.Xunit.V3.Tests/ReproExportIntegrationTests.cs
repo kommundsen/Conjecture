@@ -1,32 +1,20 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System.Reflection;
-
 using Conjecture;
-using Conjecture.Internal;
 
 using Xunit;
+using Xunit.Sdk;
+using Xunit.v3;
+
+#pragma warning disable xUnit1000, IDE0060 // Not public, so that xUnit doesn't run the fixture itself.
 
 namespace Conjecture.Xunit.V3.Tests;
 
-/// <summary>
-/// Integration tests verifying the xUnit v3 adapter exposes the repro-export
-/// surface and that the underlying ReproFileBuilder + TestRunner pipeline writes
-/// a .cs file when the property fails and ExportReproduction is true.
-/// </summary>
-public class ReproExportIntegrationTests
+/// <summary>Runs failing properties through the adapter and reads the reproduction file.</summary>
+public sealed class ReproExportIntegrationTests : IDisposable
 {
-#pragma warning disable IDE0060
-    private static void IntProperty(int x) { }
-#pragma warning restore IDE0060
-
-    private static ParameterInfo[] Params(string methodName)
-    {
-        return typeof(ReproExportIntegrationTests)
-            .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!
-            .GetParameters();
-    }
+    private const string Folder = "exported-reproductions";
 
     [Fact]
     public void PropertyTestAttribute_ExportReproduction_DefaultIsFalse()
@@ -43,51 +31,70 @@ public class ReproExportIntegrationTests
     }
 
     [Fact]
-    public async Task ExportReproductionTrue_FailingProperty_WritesCsFile()
+    public async Task FailingProperty_WritesATestWithItsValues()
     {
-        var tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-        Directory.CreateDirectory(tempDir);
-        try
+        var file = await Export(nameof(Fixture.Fails));
+
+        Assert.Contains("[Fact]", file);
+        Assert.Contains("    int x = 6;", file);
+        Assert.Contains("    Assert.True(new Fixture().Fails(x));", file);
+    }
+
+    [Fact]
+    public async Task StrategyThrows_WritesTheValuesAsComments()
+    {
+        var file = await Export(nameof(Fixture.CannotGenerate));
+
+        Assert.Contains("//   first = 0", file);
+        Assert.Contains("//   second = <InvalidOperationException>", file);
+        Assert.Contains("// System.InvalidOperationException: broken strategy", file);
+        Assert.Contains("[PropertyTest(Seed = 0x1)]", file);
+        Assert.DoesNotContain("[Fact]", file);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(Folder))
         {
-            ConjectureSettings settings = new()
-            {
-                MaxExamples = 50,
-                Seed = 1UL,
-                ExportReproduction = true,
-                ReproductionPath = tempDir,
-            };
-            var parameters = Params(nameof(IntProperty));
-
-            var result = await TestRunner.Run(settings, data =>
-            {
-                var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-                if ((int)args[0] > 5) { throw new Exception("fail"); }
-            });
-
-            Assert.False(result.Passed);
-
-            var replay = ConjectureData.ForRecord(result.Counterexample!);
-            var shrunkArgs = SharedParameterStrategyResolver.Resolve(parameters, replay);
-            IEnumerable<(string Name, object? Value, Type Type)> paramTuples =
-                parameters.Select((p, i) => (p.Name!, (object?)shrunkArgs[i], p.ParameterType));
-            ReproContext context = new(
-                nameof(ReproExportIntegrationTests),
-                nameof(IntProperty),
-                false,
-                paramTuples,
-                result.Seed!.Value,
-                result.ExampleCount,
-                result.ShrinkCount,
-                TestFramework.Xunit,
-                DateTimeOffset.UtcNow);
-
-            ReproFileBuilder.WriteToFile(context, settings.ReproductionPath);
-            var files = Directory.GetFiles(tempDir, "*.cs");
-            Assert.NotEmpty(files);
+            Directory.Delete(Folder, recursive: true);
         }
-        finally
+    }
+
+    private static async Task<string> Export(string methodName)
+    {
+        await TestCaseRunner.RunAsync(typeof(Fixture), methodName, new IgnoringMessageBus());
+        return await File.ReadAllTextAsync(Assert.Single(Directory.GetFiles(Folder, "*.cs")));
+    }
+
+    private sealed class Fixture
+    {
+        [PropertyTest(Seed = 1, ExportReproduction = true, ReproductionPath = Folder)]
+        public bool Fails(int x)
         {
-            Directory.Delete(tempDir, true);
+            return x <= 5;
         }
+
+        [PropertyTest(Seed = 1, ExportReproduction = true, ReproductionPath = Folder)]
+        public void CannotGenerate(int first, [From<BrokenStrategy>] int second)
+        {
+        }
+    }
+
+    private sealed class BrokenStrategy : IStrategyProvider<int>
+    {
+        public Strategy<int> Create()
+        {
+            return Strategy.Integers<int>(0, 10).Select(static int (_) => throw new InvalidOperationException("broken strategy"));
+        }
+    }
+
+    private sealed class IgnoringMessageBus : IMessageBus
+    {
+        public bool QueueMessage(IMessageSinkMessage message)
+        {
+            return true;
+        }
+
+        public void Dispose() { }
     }
 }
