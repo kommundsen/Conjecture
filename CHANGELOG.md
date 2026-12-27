@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Added
 
 - A failing test says which other values fail, such as `count = 1001  // fails from 1001 up` or `name = ""  // every value tried fails`. This runs the failing test about 25 to 200 more times, for at most 2 seconds. `ExplainFailures = false` turns it off
+- [Playground](https://kommundsen.github.io/Conjecture/playground/) in the documentation: edit and run properties in the browser, without installing anything (#787)
 
 ### Changed
 

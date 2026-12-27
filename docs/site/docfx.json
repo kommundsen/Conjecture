@@ -25,7 +25,7 @@
       { "files": ["*.md", "toc.yml"] }
     ],
     "resource": [
-      { "files": ["images/**"] }
+      { "files": ["images/**", "playground/**"] }
     ],
     "dest": "_site",
     "template": ["default", "modern", "templates/conjecture"],

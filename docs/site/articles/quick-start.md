@@ -1,6 +1,6 @@
 # Quick Start
 
-Get a property test running in under 5 minutes.
+Get a property test running in under 5 minutes. To try Conjecture without installing anything, open the [playground](../playground/index.html).
 
 ## 1. Create a Test Project
 

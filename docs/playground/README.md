@@ -1,16 +1,24 @@
-# Playground prototype
+# Playground
 
-Edit a property in the browser, run it, and watch it shrink. A prototype of the playground idea in [#787](https://github.com/kommundsen/Conjecture/issues/787). It isn't part of the documentation site yet, and CI doesn't build it.
+Edit a property in the browser, run it, and watch it shrink. `docs.yml` builds it into the documentation site, under `playground/`.
 
-## Try it
+## Build and test
 
 ```bash
 dotnet workload install wasm-tools
 docs/playground/build.sh
-npx serve docs/playground/bin/site
+npx serve docs/site/playground
 ```
 
-Open the address that `serve` prints, or add `/threads/` for the version with threads.
+The build goes to `docs/site/playground`, where DocFX picks it up. Without it, DocFX warns about links to the playground.
+
+CI runs the browser tests in `test/`, which need Chrome:
+
+```bash
+cd docs/playground/test
+npm ci
+npm test
+```
 
 ## How it works
 
@@ -36,11 +44,9 @@ Chromium on a Linux container, with a local server that compresses with gzip and
 
 `threads/` is a second build with `WasmEnableThreads`. Browsers only allow it on a page with the COOP and COEP headers, which GitHub Pages can't send. `service-worker.js` adds them, so the first visit reloads the page once. It only covers the `threads/` folder.
 
-It found the lost update in the example in 40 of 40 runs, and passed the corrected code in 10 of 10.
-
 Threads are experimental in .NET 10, with open bugs such as [dotnet/runtime#129900](https://github.com/dotnet/runtime/issues/129900). .NET has to start on the page's own thread here, so "Stop" reloads the page.
 
 ## Not checked yet
 
 - Firefox, Safari and phones.
-- The real GitHub Pages. The local server copies its lack of headers, but whether it compresses `.wasm` files decides between 7 and 20 MB.
+- Whether GitHub Pages compresses `.wasm` files, which decides between 7 and 20 MB.

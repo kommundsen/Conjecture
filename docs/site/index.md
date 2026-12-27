@@ -57,6 +57,7 @@ Version 0.31.0 cut Conjecture down to 4 packages: Core, Xunit.V3, NUnit and MSTe
 
 ## Get Started
 
+- [Playground](playground/index.html) — edit and run properties in your browser, without installing anything
 - [Install](articles/how-to/install.md) — package names and requirements
 - [Quick Start](articles/quick-start.md) — write your first property test in 5 minutes
 - [Tutorials](articles/tutorials/01-your-first-property-test.md) — learn property-based testing step by step
