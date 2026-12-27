@@ -1,0 +1,133 @@
+// Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
+// See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
+
+using System.Text.RegularExpressions;
+
+using Conjecture.Internal;
+
+namespace Conjecture.Core.Tests.Internal;
+
+public class GrowthCheckTests
+{
+    private const double Linear = 1.5;
+    private const double Quadratic = 2.5;
+
+    private static long sink;
+
+    [Fact]
+    public void ThreadClock_DoesNotCountWaiting()
+    {
+        var started = ThreadClock.Nanoseconds;
+        Thread.Sleep(100);
+
+        Assert.True(ThreadClock.IsPrecise);
+        Assert.InRange(ThreadClock.Nanoseconds - started, 0, 50_000_000);
+    }
+
+    [Fact]
+    public void Sort_IsFastEnough()
+    {
+        Assert.Null(Find(Array.Sort, Linear));
+    }
+
+    [Fact]
+    public void StringSet_IsFastEnough()
+    {
+        Assert.Null(Find(items => sink += items.Select(i => i.ToString()).ToHashSet().Count, Linear));
+    }
+
+    [Fact]
+    public void SearchInALoop_IsTooFast_ForLinear()
+    {
+        var result = Find(CountUnique, Linear);
+
+        Assert.NotNull(result);
+        Assert.InRange(result.Power, Linear, Quadratic);
+    }
+
+    [Fact]
+    public void SearchInALoop_IsFine_ForQuadratic()
+    {
+        Assert.Null(Find(CountUnique, Quadratic));
+    }
+
+    [Fact]
+    public void ThreeLoops_AreTooFast_ForQuadratic()
+    {
+        Assert.NotNull(Find(ThreeLoops, Quadratic));
+    }
+
+    [Fact]
+    public void Quicksort_OnTheFirstItem_NeedsSortedItems()
+    {
+        var result = Find(items => QuickSort(items, 0, items.Length - 1), Linear);
+
+        Assert.NotNull(result);
+        Assert.NotEqual("random items", result.Shape.Description);
+    }
+
+    [Fact]
+    public void NestedRepeats_InARegex_Explode()
+    {
+        Regex regex = new("^(a+)+$", RegexOptions.Compiled);
+        var characters = Strategy.ElementOf(['a', 'b', '!']);
+        GrowthCheck<char> check = new(characters, text => sink += regex.IsMatch(new(text)) ? 1 : 0, Quadratic, seed: 1);
+
+        Assert.True(check.FindTooFast()?.IsExplosive);
+    }
+
+    private static GrowthResult<int>? Find(Action<int[]> method, double limit)
+    {
+        return new GrowthCheck<int>(Strategy.Integers<int>(), method, limit, seed: 1).FindTooFast();
+    }
+
+    private static void CountUnique(int[] items)
+    {
+        List<int> unique = [];
+        foreach (var item in items)
+        {
+            if (!unique.Contains(item))
+            {
+                unique.Add(item);
+            }
+        }
+
+        sink += unique.Count;
+    }
+
+    private static void ThreeLoops(int[] items)
+    {
+        foreach (var a in items)
+        {
+            foreach (var b in items)
+            {
+                foreach (var c in items)
+                {
+                    sink += a ^ b ^ c;
+                }
+            }
+        }
+    }
+
+    private static void QuickSort(int[] items, int first, int last)
+    {
+        if (first >= last)
+        {
+            return;
+        }
+
+        var middle = first;
+        for (var i = first + 1; i <= last; i++)
+        {
+            if (items[i] < items[first])
+            {
+                middle++;
+                (items[middle], items[i]) = (items[i], items[middle]);
+            }
+        }
+
+        (items[first], items[middle]) = (items[middle], items[first]);
+        QuickSort(items, first, middle - 1);
+        QuickSort(items, middle + 1, last);
+    }
+}

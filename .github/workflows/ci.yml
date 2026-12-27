@@ -63,6 +63,23 @@ jobs:
       - name: Use the packages on .NET 11
         run: tests/PackageSmokeTest/run.sh /tmp/packages net11.0 11.0.100
 
+  # Each system has its own way to tell the time of a thread.
+  slowness:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Test for slowness
+        run: dotnet test src/Conjecture.Core.Tests -c Release --filter "FullyQualifiedName~GrowthCheck|FullyQualifiedName~ForAllSizes"
+
   playground:
     runs-on: ubuntu-latest
     steps:

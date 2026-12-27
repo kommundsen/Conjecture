@@ -341,6 +341,74 @@ public static class Property
             cancellationToken);
     }
 
+    /// <summary>
+    /// Checks that a method doesn't get slow too fast as its input grows. Runs it with arrays of up to about 65,000 items: random,
+    /// sorted, sorted backwards and equal ones, and ones that repeat a part of a small input that was slow.
+    /// </summary>
+    /// <remarks>
+    /// Only the time that the processor works on this thread counts. Waiting and other threads don't, so it can't test
+    /// asynchronous or parallel code. A pass doesn't prove that no input is slow.
+    /// </remarks>
+    /// <typeparam name="T">The type of an item.</typeparam>
+    /// <param name="items">Strategy for one item.</param>
+    /// <param name="run">
+    /// Runs the method. Called many times, each time with a new array that it may change. A LINQ query must be read to its end here.
+    /// </param>
+    /// <param name="limit">How fast the time may grow.</param>
+    /// <param name="settings">
+    /// Settings for this run. When <see langword="null"/>, <c>[assembly: ConjectureSettings]</c> of the assembly that has
+    /// <paramref name="run"/> applies, or else the defaults. Only <see cref="ConjectureSettings.Seed"/> and
+    /// <see cref="ConjectureSettings.UseCodeConstants"/> matter here.
+    /// </param>
+    /// <param name="cancellationToken">Stops the search between two runs when cancelled.</param>
+    /// <exception cref="PropertyFailedException">Thrown when the time grows too fast, or when <paramref name="run"/> throws.</exception>
+    /// <example>
+    /// <code>
+    /// await Property.ForAllSizes(Strategy.Integers&lt;int&gt;(), numbers => RemoveDuplicates(numbers), Growth.Linear);
+    /// </code>
+    /// </example>
+    public static Task ForAllSizes<T>(
+        Strategy<T> items,
+        Action<T[]> run,
+        Growth limit = Growth.Linear,
+        ConjectureSettings? settings = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(run);
+        if (!Enum.IsDefined(limit))
+        {
+            throw new ArgumentOutOfRangeException(nameof(limit), limit, "Must be Growth.Linear or Growth.Quadratic.");
+        }
+
+        if (run.Method.IsDefined(typeof(AsyncStateMachineAttribute), inherit: false))
+        {
+            throw new ArgumentException("Must not be async, because the time of asynchronous code can't be measured.", nameof(run));
+        }
+
+        settings = SettingsFor(run, settings);
+        var seed = settings.Seed ?? (ulong)Random.Shared.NextInt64();
+        return RunSizes<T>(new(items, run, GrowthReport.HighestPower(limit), seed, settings.FindConstants()), limit, seed, cancellationToken);
+    }
+
+    /// <summary>Async only to report every failure through the task, as the other methods do.</summary>
+    private static async Task RunSizes<T>(GrowthCheck<T> check, Growth limit, ulong seed, CancellationToken cancellationToken)
+    {
+        await Task.CompletedTask;
+        try
+        {
+            if (check.FindTooFast(cancellationToken) is { } result)
+            {
+                throw new PropertyFailedException(GrowthReport.Format(result, limit, seed), null);
+            }
+        }
+        catch (RunFailedException e)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            throw new PropertyFailedException(GrowthReport.FormatException(e, seed), e.InnerException);
+        }
+    }
+
     private static async Task RunParallel<TSystem, TCommand>(
         Func<TSystem> create,
         Strategy<TCommand> commands,

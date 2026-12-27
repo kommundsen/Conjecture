@@ -13,3 +13,8 @@ static Conjecture.Strategy.Strings(string! alphabet, int minLength = 0, int maxL
 Conjecture.ExamplesFromMethodAttribute
 Conjecture.ExamplesFromMethodAttribute.ExamplesFromMethodAttribute(string! methodName) -> void
 Conjecture.ExamplesFromMethodAttribute.MethodName.get -> string!
+
+Conjecture.Growth
+Conjecture.Growth.Linear = 0 -> Conjecture.Growth
+Conjecture.Growth.Quadratic = 1 -> Conjecture.Growth
+static Conjecture.Property.ForAllSizes<T>(Conjecture.Strategy<T>! items, System.Action<T[]!>! run, Conjecture.Growth limit = Conjecture.Growth.Linear, Conjecture.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
