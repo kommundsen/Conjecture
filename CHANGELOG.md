@@ -8,6 +8,41 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+---
+
+## [0.39.0] — 2026-12-27
+
+### Breaking changes
+
+**Build your tests again after the update.** An assembly that was built with 0.38.0 doesn't work with 0.39.0. Fix the errors with this table, and then read the list below it, because the build doesn't report those changes.
+
+| If your code uses | Change it to |
+|---|---|
+| `minCodepoint`, `maxCodepoint` | `minCodePoint`, `maxCodePoint` |
+| `preferDst` | `onlyDst`. It works as before: only zones with daylight saving time |
+| `Strategy.Strings` with an alphabet and a code point | Only the alphabet: `Strategy.Strings("abc", minLength: 1)`. The code points were ignored. `Strategy.Strings(alphabet: "abc")` still works |
+| `Strategy<IReadOnlySet<T>>` for `Strategy.Sets` | `Strategy<HashSet<T>>`, or `var` |
+| `Strategy<IReadOnlyDictionary<TKey, TValue>>` for `Strategy.Dictionaries` | `Strategy<Dictionary<TKey, TValue>>`, or `var` |
+| Two attributes that both choose the values of a parameter, such as `[StrategyRegex]` and `[StrategyStringLength]` (error CON115) | One of them, with the length in the pattern: `[a-z]{2,8}`. One of the two was ignored |
+| `[StrategyRange]` with a limit that the type doesn't have, such as 300 for a `byte` or 0.5 for an `int` (error CON117) | A limit that the type has. The limit was moved without saying so. `[Range]` still does that, because it checks a value and doesn't make one |
+| `[Example]` with a number that the parameter can't have, such as `"abc"` for a `decimal` or 300 for a `byte` (error CON116) | A value that fits. It only failed when the test ran |
+| `Passed` or `FailureStepIndex` of `StateMachineRun` | Nothing: remove the check. A run that fails ends the example before the test gets it, so they always said that the run passed |
+| `Override<TProperty>(…)` in `Strategy.For<T>(…)`, with the type written out | `Override(…)` without types, or with both: the type of the property and the type of the strategy's values |
+| `new ExecutedStep<T>(…)`, or the same for `ShrinkStep`, `SeededStrategy` or `RecurringEventSeries`, and `var (state, label) = step` | Their properties, such as `step.State`. Make a `SeededStrategy` with `WithSeed`. They can get more properties later |
+| `StrategyExtensionsInteractive` | `StrategyInteractiveExtensions`. `strategy.Preview()` doesn't need to change |
+| A class that inherits from `ConjectureSettings` | `ConjectureSettings` itself. It is sealed |
+| `Strategy.FromBytes`, `ConjectureSettingsAttribute.Apply`, `TextHistogram` or `new ForConfiguration<T>()` | Nothing replaces them, because only Conjecture had a use for them. `Histogram()` on a strategy and `Strategy.For<T>(…)` are still there |
+| The names `s`, `strategy` or `seeded` for the first argument of a method such as `NearLeapDay` or `Sample`, or `sourceFile` and `sourceLine` of `[PropertyTest]` | `source`, `sourceFilePath` and `sourceLineNumber` |
+
+These changes can make a test behave differently:
+
+- **Setup and cleanup run for each example** with xUnit v3 and NUnit, as they already did with MSTest. xUnit makes a new instance of the test class for each example, and NUnit runs `[SetUp]` and `[TearDown]`. Before, all examples shared one setup, so what one example changed could make the next one fail. **Move slow setup to a class fixture or `[OneTimeSetUp]`**, and don't keep values in fields from one example to the next
+- **`Property.ForAll` awaits an assertion that returns `ValueTask` or `ValueTask<bool>`.** Before, a method that returns `ValueTask` could be passed, and the property passed even when it failed. Such a test can start to fail, and is then right
+- **Default strings also have line breaks and tabs,** in some of the half that isn't plain ASCII. If your code only takes text on one line, use `Strategy.Strings(StringCharacters.Printable)`
+- **Seeds give other examples than before,** so a test can find a bug that it missed. Saved examples of default strings can stand for another text, and are deleted if that one passes
+- **The `Near…` methods for dates and times keep the limits of their strategy.** `Strategy.DateOnlyValues(from, to).NearLeapDay()` stays between `from` and `to`. It could give a day in the year 2112. They throw an `ArgumentException` if nothing within the limits is near
+- **Some errors have another type,** which matters if your code catches them. Wrong limits always throw an `ArgumentOutOfRangeException`, also for `Doubles`, `Floats`, `Halves` and `Integers` with `BigInteger`. They threw an `ArgumentException`. `Sample()` throws a `ConjectureException` when a strategy finds no value. It was an internal exception. In `Strategy.For<T>(…)`, a selector for `Override` that isn't a property of the type throws an `ArgumentException` instead of an `InvalidOperationException`. That includes `x => x.Customer.Name`, which set another property or none
+
 ### Added
 
 - `[ExamplesFromMethod(nameof(Orders))]` runs the examples that a static method returns, so records and other types that an attribute can't hold can be examples too. For several parameters, the method returns tuples. The build reports a method that doesn't fit as error CON116
@@ -17,7 +52,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - The documentation says what an update can change from 1.0 on, and how long a seed works: [Versions and compatibility](https://ommundsen.dev/Conjecture/articles/reference/versions.html)
 - The build reports a `[StrategyRange]` that doesn't fit its type as error CON117
 - `[Example(new[] { "a", "b" })]` compiles, and gives one array
-- `Property.ForAll` takes an assertion that returns `ValueTask` or `ValueTask<bool>`, and awaits it. Before, a method that returns `ValueTask` could be passed, and **the property passed even when it failed**
 - The summary of a passing test shows what is in records, tuples and other objects, such as `order.Quantity: 1 to 1000`, and the first and last date or time
 - A failing record or tuple says which of its parts matter: `// Quantity: fails from 101 up; Id, Day: every value tried fails`
 - `Strategy.Strings` takes the kind of characters by name: `StringCharacters.Text` is the default, `Printable` leaves out line breaks and tabs, `PrintableAscii` gives ASCII only, and `WithControl` adds `\0` and other control characters
@@ -26,33 +60,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Changed
 
-- **Seeds give other examples than before,** so a test can find a bug that it missed. Saved examples of default strings can stand for another text, and are deleted if that one passes
-- Default strings also have line breaks and tabs, in some of the half that isn't plain ASCII. If your code only takes text on one line, use `Strategy.Strings(StringCharacters.Printable)`
-- `Strategy.Strings` has a separate overload for an alphabet: `Strategy.Strings("abc", minLength: 1)`. `Strategy.Strings(alphabet: "abc")` still works. An alphabet together with `minCodePoint` or `maxCodePoint` no longer compiles. The code points were ignored
-- `Strategy.Sets` gives `HashSet<T>` and `Strategy.Dictionaries` gives `Dictionary<TKey, TValue>`, as `Strategy.Lists` gives `List<T>`. In tests with `var` nothing changes. Otherwise change `Strategy<IReadOnlySet<T>>` to `Strategy<HashSet<T>>`, and `Strategy<IReadOnlyDictionary<TKey, TValue>>` to `Strategy<Dictionary<TKey, TValue>>`
-- The `Near…` methods for dates and times keep the limits of their strategy: `Strategy.DateOnlyValues(from, to).NearLeapDay()` stays between `from` and `to`. It could give a day in the year 2112. They throw an `ArgumentException` if nothing within the limits is near. Seeds give other values
+- `Override` in `Strategy.For<T>(…)` takes a strategy of a more specific type, such as `Strategy.Lists(…)` for an `IReadOnlyList<int>`
 - `.NearDstTransition(zone)` keeps the values as they are when the zone never changes its time. It gave values near 1970
-- Two attributes that both choose the values of a parameter, such as `[StrategyRegex]` and `[StrategyStringLength]`, are error CON115. One of them was ignored. Write the length in the pattern: `[a-z]{2,8}`
-- `Override` in `Strategy.For<T>(…)` takes a strategy of a more specific type, such as `Strategy.Lists(…)` for an `IReadOnlyList<int>`. Its second type parameter is new, so code that writes the types out needs both. A selector that isn't a property of the type throws an `ArgumentException` instead of an `InvalidOperationException`. That includes `x => x.Customer.Name`, which set another property or none
-- Wrong limits always throw an `ArgumentOutOfRangeException`, also for `Doubles`, `Floats`, `Halves` and `Integers` with `BigInteger`. They threw an `ArgumentException`
-- `Sample()` throws a `ConjectureException` when a strategy finds no value. It was an internal exception
-- `ExecutedStep`, `ShrinkStep`, `SeededStrategy` and `RecurringEventSeries` have no public constructor and can't be deconstructed, so they can get more properties later. Read their properties instead
-- `StrategyExtensionsInteractive` is now called `StrategyInteractiveExtensions`. Code that calls `strategy.Preview()` doesn't need to change
-- `[StrategyRange]` refuses a limit that the type doesn't have, such as 300 for a `byte` or 0.5 for an `int`. It moved the limit without saying so. `[Range]` still does, because it checks a value and doesn't make one
-- The build reports a number that the parameter can't have in an `[Example]` as error CON116, such as `"abc"` for a `decimal` or 300 for a `byte`. It only failed when the test ran
 - Failure messages show a character that comes 50 times or more in a row as `new string('a', 1000)`
-- With xUnit v3 and NUnit, the setup and cleanup of a test run for each example, as they already did with MSTest. xUnit makes a new instance of the test class for each example, and NUnit runs `[SetUp]` and `[TearDown]`. Before, all examples shared one setup, so what one example changed could make the next one fail. **Move slow setup to a class fixture or `[OneTimeSetUp]`**, and don't keep values in fields from one example to the next
 - With NUnit, a property's name no longer has default values in it: `Total_is_right` instead of `Total_is_right(0,null)`, which looked like the failing values
 - When an example takes longer than the deadline, the message shows its values and the seed
-- `preferDst` is now called `onlyDst`, for `Strategy.TimeZones` and `Strategy.IanaTimeZoneIds`. It works as before: only zones with daylight saving time
-- `minCodepoint` and `maxCodepoint` of `Strategy.Strings` are now called `minCodePoint` and `maxCodePoint`, as .NET spells it
-- `ConjectureSettings` is sealed
-
-### Removed
-
-- `Passed` and `FailureStepIndex` of `StateMachineRun`. A run that fails ends the example before the test gets it, so they always said that the run passed. Remove checks that use them
-- `Strategy.FromBytes`. Nothing in Conjecture gave the bytes for it
-- `ConjectureSettingsAttribute.Apply`, `TextHistogram` and the constructor of `ForConfiguration`, which only Conjecture used. `Histogram()` on a strategy is still there
 
 ### Fixed
 
