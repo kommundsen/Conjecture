@@ -7,6 +7,8 @@ using System.Runtime.CompilerServices;
 using Conjecture;
 using Conjecture.Internal;
 
+using Microsoft.Extensions.Logging.Abstractions;
+
 namespace Conjecture.Core.Tests.Internal;
 
 /// <summary>What a failed run reports about the failure, and how shrinking treats other failures and slow examples.</summary>
@@ -194,5 +196,40 @@ public sealed class TestRunnerFailureTests
         var result = await TestRunner.Run(Settings(), static _ => throw new TimeoutException("from the test"));
 
         Assert.Equal("from the test", result.Failure?.Message);
+    }
+
+    [Fact]
+    public async Task ShrinkAsync_PassThrows_KeepsWhatItFoundAndGoesOn()
+    {
+        var calls = 0;
+        ShrinkState state = new([IRNode.ForInteger(900, 0, 1000)], candidate =>
+        {
+            // Stands in for a bug in a pass. The first call only runs the original.
+            if (++calls == 5)
+            {
+                throw new ArgumentException("bug");
+            }
+
+            return ValueTask.FromResult(candidate[0].Value > 5 ? Status.Interesting : Status.Valid);
+        });
+
+        Assert.True(await Conjecture.Internal.Shrinker.ShrinkAsync(state, NullLogger.Instance));
+        Assert.Equal(6UL, state.Nodes[0].Value);
+        Assert.Equal("bug", state.Error?.Message);
+    }
+
+    [Fact]
+    public void BuildFailureMessage_ShrinkingRanIntoABug_ShowsSeedFailureAndBug()
+    {
+        var result = TestRunResult.Fail(
+            [IRNode.ForInteger(6, 0, 10)], [IRNode.ForInteger(6, 0, 10)], 0x2A, 1, 0,
+            new InvalidOperationException("too large"), shrinkingError: new ArgumentException("bug"));
+
+        var message = TestCaseHelper.BuildFailureMessage(result, []);
+
+        Assert.Contains("Seed = 0x2A", message);
+        Assert.Contains("System.InvalidOperationException: too large", message);
+        Assert.Contains("https://github.com/kommundsen/Conjecture/issues with this error:", message);
+        Assert.Contains("System.ArgumentException: bug", message);
     }
 }

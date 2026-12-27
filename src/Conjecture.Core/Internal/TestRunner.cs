@@ -19,7 +19,7 @@ internal static class TestRunner
         Status Status, IReadOnlyDictionary<string, double> Observations, Exception? Failure, bool TimedOut = false);
 
     private readonly record struct ShrinkResult(
-        IReadOnlyList<IRNode> Nodes, int ShrinkCount, Exception Failure, bool Stopped, Explanation? Explanation);
+        IReadOnlyList<IRNode> Nodes, int ShrinkCount, Exception Failure, bool Stopped, Explanation? Explanation, Exception? Error);
 
     internal static Task<TestRunResult> Run(
         ConjectureSettings settings,
@@ -383,7 +383,7 @@ internal static class TestRunner
 
     private static TestRunResult Fail(ShrinkResult shrunk, IReadOnlyList<IRNode> original, ulong? seed, int exampleCount)
     {
-        return TestRunResult.Fail(shrunk.Nodes, original, seed, exampleCount, shrunk.ShrinkCount, shrunk.Failure, shrunk.Stopped, shrunk.Explanation);
+        return TestRunResult.Fail(shrunk.Nodes, original, seed, exampleCount, shrunk.ShrinkCount, shrunk.Failure, shrunk.Stopped, shrunk.Explanation, shrunk.Error);
     }
 
     /// <summary>Waits for <paramref name="example"/>, and returns <see langword="false"/> if it takes longer than <paramref name="limit"/>.</summary>
@@ -418,10 +418,23 @@ internal static class TestRunner
 
         ShrinkState state = new(nodes, TryExample, settings.ShrinkTimeLimit);
         var finished = await Shrinker.ShrinkAsync(state, settings.Logger);
-        var explanation = finished && settings.ExplainFailures
-            ? await FailureExplainer.ExplainAsync(state.Nodes, RunExperiment, settings.ExplainTimeLimit, settings.FindConstants())
-            : null;
-        return new(state.Nodes, state.ShrinkCount, smallestFailure, Stopped: !finished, explanation);
+        var explanation = finished && settings.ExplainFailures ? await Explain() : null;
+        return new(state.Nodes, state.ShrinkCount, smallestFailure, Stopped: !finished, explanation, state.Error);
+
+        async Task<Explanation?> Explain()
+        {
+            try
+            {
+                return await FailureExplainer.ExplainAsync(state.Nodes, RunExperiment, settings.ExplainTimeLimit, settings.FindConstants());
+            }
+            catch (Exception ex)
+            {
+                // The example is worth more than the remarks about it.
+                state.Error ??= ex;
+                Log.ExplainingFailed(settings.Logger, ex);
+                return null;
+            }
+        }
 
         async ValueTask<Effect> RunExperiment(ConjectureData data, TimeSpan timeLeft)
         {

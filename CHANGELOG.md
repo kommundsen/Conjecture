@@ -8,6 +8,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Fixed
+
+- A failing test with a collection inside a collection, such as a `List<string>`, shows its failing example and seed again. In 0.39.0 and 0.39.1 it often showed only `ArgumentException: Offset and length were out of bounds`
+- An error inside Conjecture while it simplifies or explains an example no longer hides the failing example and its seed. The message shows the smallest example found so far, and asks you to report the error
+
 ---
 
 ## [0.39.1] — 2026-12-27

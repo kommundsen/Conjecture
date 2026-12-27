@@ -61,11 +61,22 @@ internal sealed class DeleteElementsPass : IShrinkPass
         return progress;
     }
 
-    /// <summary>The collection at <paramref name="index"/>, and all later ones of the same size.</summary>
+    /// <summary>
+    /// The collection at <paramref name="index"/>, and all later ones of the same size. Leaves out the ones inside another
+    /// one of these, because removing their elements moves the elements of the outer one.
+    /// </summary>
     private static CollectionSpan[] SameSize(ShrinkState state, int index)
     {
-        var first = state.Collections[index];
-        return [.. state.Collections.Skip(index).Where(other => other.Count == first.Count)];
+        List<CollectionSpan> found = [state.Collections[index]];
+        foreach (var other in state.Collections.Skip(index + 1))
+        {
+            if (other.Count == found[0].Count && other.SizeNode >= found[^1].End)
+            {
+                found.Add(other);
+            }
+        }
+
+        return [.. found];
     }
 
     private static List<IRNode> Without(IReadOnlyList<IRNode> nodes, CollectionSpan[] collections, int start, int count)

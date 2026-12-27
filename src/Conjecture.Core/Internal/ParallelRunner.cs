@@ -76,11 +76,7 @@ internal sealed class ParallelRunner<TSystem, TCommand>(
         message.Append(race.Message);
         CounterexampleFormatter.AppendReproduceLine(message, result.Seed, hasAttribute: false);
         message.AppendLine().Append("The seed repeats the commands but not their timing, so the test can pass with it.");
-        if (result.ShrinkingStopped)
-        {
-            message.AppendLine().Append(CounterexampleFormatter.ShrinkingStopped);
-        }
-
+        CounterexampleFormatter.AppendShrinkingStopped(message, result);
         return message.ToString();
     }
 

@@ -8,7 +8,7 @@ namespace Conjecture.Internal;
 
 internal static class CounterexampleFormatter
 {
-    internal const string ShrinkingStopped = "Shrinking was stopped because it took too long. A smaller example may exist.";
+    private const string ShrinkingStopped = "Shrinking was stopped because it took too long. A smaller example may exist.";
     private const int MaxRemarkColumn = 40;
 
     internal static string Format(IEnumerable<(string name, object value)> parameters, ulong? seed, int exampleCount, int shrinkCount, IReadOnlyDictionary<string, double>? targetingScores = null, bool hasAttribute = true, Explanation? explanation = null)
@@ -90,7 +90,7 @@ internal static class CounterexampleFormatter
         sb.Append(hasAttribute ? $"[PropertyTest(Seed = 0x{seed:X})]" : $"new ConjectureSettings {{ Seed = 0x{seed:X} }}");
     }
 
-    /// <summary>Adds what the smallest failing example threw, and whether shrinking ran out of time.</summary>
+    /// <summary>Adds what the smallest failing example threw, and whether shrinking ended early.</summary>
     internal static void AppendFailure(StringBuilder sb, TestRunResult result)
     {
         AppendShrinkingStopped(sb, result);
@@ -106,6 +106,13 @@ internal static class CounterexampleFormatter
         if (result.ShrinkingStopped)
         {
             sb.AppendLine().Append(ShrinkingStopped);
+        }
+
+        if (result.ShrinkingError is { } error)
+        {
+            sb.AppendLine().Append("Conjecture itself failed while it simplified this example, so a smaller one may exist. ")
+                .AppendLine("Please report it at https://github.com/kommundsen/Conjecture/issues with this error:");
+            AppendException(sb, error);
         }
     }
 
