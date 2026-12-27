@@ -22,6 +22,7 @@ internal static class PlaygroundCompiler
         global using System.Threading;
         global using System.Threading.Tasks;
         global using Conjecture;
+        global using Xunit;
         """;
 
     private static readonly CSharpParseOptions ParseOptions = new(LanguageVersion.Latest);

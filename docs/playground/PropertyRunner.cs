@@ -8,9 +8,11 @@ using Conjecture.Internal;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using Xunit;
+
 namespace Conjecture.Playground;
 
-/// <summary>Runs the methods with <c>[PropertyTest]</c> in a compiled assembly.</summary>
+/// <summary>Runs the methods with <c>[PropertyTest]</c> or <c>[Fact]</c> in a compiled assembly.</summary>
 internal static class PropertyRunner
 {
     private const int MaxOutputLength = 10_000;
@@ -23,7 +25,7 @@ internal static class PropertyRunner
             .. assembly.GetTypes()
                 .Where(type => !type.IsAbstract || type.IsSealed)
                 .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static))
-                .Where(method => method.IsDefined(typeof(PropertyTestAttribute))),
+                .Where(method => method.IsDefined(typeof(PropertyTestAttribute)) || method.IsDefined(typeof(FactAttribute))),
         ];
     }
 
@@ -38,20 +40,37 @@ internal static class PropertyRunner
         {
             var parameters = method.GetParameters();
             var instance = method.IsStatic ? null : Activator.CreateInstance(method.DeclaringType!);
-            var overrides = method.GetCustomAttribute<PropertyTestAttribute>()!.Overrides;
-            var settings = SettingsResolver.Resolve(method, overrides, NullLogger.Instance);
-            var result = await TestRunner.RunAsync(settings, async data =>
+            if (method.GetCustomAttribute<PropertyTestAttribute>() is not { } attribute)
             {
-                var arguments = SharedParameterStrategyResolver.Resolve(parameters, data);
+                await TestCaseHelper.InvokeAsync(method, instance, []);
+                return Finish(true, 1, null);
+            }
 
-                // Before the call, because the property can change its arguments.
-                var example = Describe(parameters, arguments);
+            var samples = method.GetCustomAttributes<SampleAttribute>().ToList();
+            foreach (var sample in samples)
+            {
+                TestCaseHelper.ValidateSampleArgs(sample, parameters);
                 try
                 {
-                    await TestCaseHelper.InvokeAsync(method, instance, arguments);
+                    await TestCaseHelper.InvokeAsync(method, instance, sample.Arguments!);
                 }
                 catch (Exception ex) when (ex is not UnsatisfiedAssumptionException)
                 {
+                    return Finish(false, 0, TestCaseHelper.BuildSampleFailureMessage(sample, parameters, ex));
+                }
+            }
+
+            var settings = SettingsResolver.Resolve(method, attribute.Overrides, NullLogger.Instance);
+            var result = await TestRunner.RunAsync(settings, async data =>
+            {
+                try
+                {
+                    var arguments = SharedParameterStrategyResolver.Resolve(parameters, data);
+                    await TestCaseHelper.InvokeAsync(method, instance, arguments);
+                }
+                catch (Exception ex) when (ex is not UnsatisfiedAssumptionException && data.Status != Status.Overrun)
+                {
+                    var example = Describe(parameters, data.IRNodes);
                     if (failing.Count < MaxFailingExamples && (failing.Count == 0 || failing[^1] != example))
                     {
                         failing.Add(example);
@@ -63,7 +82,7 @@ internal static class PropertyRunner
             if (!result.Passed)
             {
                 // After shrinking, Conjecture tries other values to explain the failure. Those aren't shrink steps.
-                var smallest = Describe(parameters, SharedParameterStrategyResolver.Resolve(parameters, ConjectureData.ForRecord(result.Counterexample!)));
+                var smallest = Describe(parameters, result.Counterexample!);
                 var last = failing.IndexOf(smallest);
                 if (last >= 0)
                 {
@@ -72,7 +91,11 @@ internal static class PropertyRunner
             }
 
             var message = result.Passed ? null : TestCaseHelper.BuildFailureMessage(result, parameters, withStackTrace: false);
-            return Finish(result.Passed, result.ExampleCount, message);
+            return Finish(result.Passed, result.ExampleCount + samples.Count, message);
+        }
+        catch (PropertyFailedException ex)
+        {
+            return Finish(false, 0, ex.Message);
         }
         catch (Exception ex)
         {
@@ -97,8 +120,11 @@ internal static class PropertyRunner
         }
     }
 
-    private static string Describe(ParameterInfo[] parameters, object[] arguments)
+    // Generates the values again, because the property can change its arguments, and a state machine can fail without any.
+    private static string Describe(ParameterInfo[] parameters, IReadOnlyList<IRNode> nodes)
     {
-        return string.Join(", ", parameters.Zip(arguments, (parameter, value) => $"{parameter.Name} = {ValueDisplay.Format(value)}"));
+        var values = FailedValue.Replay(nodes, parameters.Select(static parameter =>
+            (parameter.Name!, (Func<ConjectureData, object?>)(data => SharedParameterStrategyResolver.Resolve([parameter], data)[0]))));
+        return string.Join(", ", values.Select(static pair => $"{pair.Name} = {ValueDisplay.Format(pair.Value)}"));
     }
 }

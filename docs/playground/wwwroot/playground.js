@@ -105,7 +105,7 @@ function showErrors(errors) {
 
 function showProperty({ name, passed, exampleCount, failingExamples, message, output, milliseconds }) {
     const card = element('section', passed ? 'property passed' : 'property failed');
-    const summary = passed ? `passed ${exampleCount} examples` : 'failed';
+    const summary = !passed ? 'failed' : exampleCount === 1 ? 'passed' : `passed ${exampleCount} examples`;
     card.append(element('h2', '', `${passed ? '✓' : '✗'} ${name}`), element('p', 'summary', `${summary}, ${seconds(milliseconds)}`));
     if (failingExamples.length > 1) {
         card.append(shrinkSteps(failingExamples));
@@ -177,7 +177,7 @@ run.onclick = async () => {
             showProperty(result);
         }
         status.textContent = errors.length > 0 ? 'The code has errors'
-            : properties.length === 0 ? 'No methods with [PropertyTest] found'
+            : properties.length === 0 ? 'No methods with [PropertyTest] or [Fact] found'
             : `Compiled in ${seconds(compiled - begin)}, ran in ${seconds(performance.now() - compiled)}`;
     } catch (error) {
         status.textContent = `The run failed: ${error.message}`;
