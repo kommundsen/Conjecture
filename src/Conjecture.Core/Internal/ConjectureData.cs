@@ -23,6 +23,8 @@ internal sealed class ConjectureData
     private int repeatCursor;
     private int repeatEnd;
     private readonly Experiment? experiment;
+    private readonly bool notesArguments;
+    private readonly List<LabelledExample> labels = [];
     private readonly bool usesConstants;
     private bool isRedrawing;
     private int argumentStart;
@@ -47,8 +49,9 @@ internal sealed class ConjectureData
     /// <summary>What the code under test compares with. <see langword="null"/> when it isn't used.</summary>
     internal CodeConstants? Constants { get; private set; }
 
-    private ConjectureData(IRandom rng, bool usesConstants = false)
+    private ConjectureData(IRandom rng, bool usesConstants = false, bool notesArguments = false)
     {
+        this.notesArguments = notesArguments;
         this.usesConstants = usesConstants;
         choosesEdgeCases = rng is not BufferRandom;
         this.rng = rng;
@@ -71,7 +74,7 @@ internal sealed class ConjectureData
         choosesEdgeCases = true;
     }
 
-    internal static ConjectureData ForGeneration(IRandom rng, bool usesConstants = false) => new(rng, usesConstants);
+    internal static ConjectureData ForGeneration(IRandom rng, bool usesConstants = false, bool notesArguments = false) => new(rng, usesConstants, notesArguments);
 
     /// <summary>A replay that draws some arguments again, and notes what became of each one in <see cref="Arguments"/>.</summary>
     internal static ConjectureData ForExperiment(Experiment experiment, bool usesConstants) => new(experiment, usesConstants);
@@ -113,6 +116,11 @@ internal sealed class ConjectureData
     {
         if (experiment is null)
         {
+            if (notesArguments)
+            {
+                Arguments.Add(new(0, 0, value, null));
+            }
+
             return;
         }
 
@@ -331,6 +339,14 @@ internal sealed class ConjectureData
         }
 
         observations[label] = value;
+    }
+
+    /// <summary>What the test said about this example.</summary>
+    internal IReadOnlyList<LabelledExample> Labels => labels;
+
+    internal void AddLabel(string label, bool applies, double atLeast)
+    {
+        labels.Add(new(label, applies, atLeast));
     }
 
     internal int NodeCount => nodes.Count;

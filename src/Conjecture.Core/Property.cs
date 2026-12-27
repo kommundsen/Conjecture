@@ -40,6 +40,14 @@ public static class Property
         Maximize(-observation, label);
     }
 
+    /// <summary>Prototype: counts how many examples <paramref name="condition"/> is true for, and fails the test if there are too few.</summary>
+    internal static void Label(string label, bool condition, double atLeast = 0)
+    {
+        var data = CurrentExample.Data.Value
+            ?? throw new InvalidOperationException("Property.Label only works inside a property test.");
+        data.AddLabel(label, condition, atLeast);
+    }
+
     /// <summary>Checks that <paramref name="assertion"/> doesn't throw for generated values.</summary>
     /// <typeparam name="T">The type of value under test.</typeparam>
     /// <param name="strategy">Strategy used to generate test inputs.</param>

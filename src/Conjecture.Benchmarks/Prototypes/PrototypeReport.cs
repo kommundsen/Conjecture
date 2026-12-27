@@ -16,6 +16,10 @@ internal static class PrototypeReport
         ["explain"] = Explain,
         ["constants"] = Constants,
         ["scan"] = Scan,
+        ["tested"] = TestedReport.Tested,
+        ["labels"] = TestedReport.Labels,
+        ["growth"] = GrowthReport.Growth,
+        ["maximize"] = GrowthReport.Maximize,
     };
 
     private static readonly (string Name, Delegate Test)[] ExplainCases =
@@ -83,11 +87,11 @@ internal static class PrototypeReport
         }
     }
 
-    private static async Task<(TestRunResult Result, int Calls)> RunTest(Delegate test, ConjectureSettings settings)
+    internal static async Task<(TestRunResult Result, int Calls)> RunTest(Delegate test, ConjectureSettings settings)
     {
         var calls = 0;
         var parameters = test.Method.GetParameters();
-        var result = await TestRunner.RunAsync(settings, async data =>
+        var result = await TestRunner.RunAsync(settings with { TestParameters = [.. parameters.Select(p => p.Name!)] }, async data =>
         {
             var arguments = SharedParameterStrategyResolver.Resolve(parameters, data);
             calls++;

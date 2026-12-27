@@ -4,6 +4,8 @@
 // Derived from the Python Hypothesis library.
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
+using Conjecture.Internal;
+
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -84,6 +86,15 @@ public record ConjectureSettings
 
     /// <summary>Prototype: tries the constants in the code that the test calls.</summary>
     internal bool UseCodeConstants { get; init; } = IsPrototypeOn("constants");
+
+    /// <summary>Prototype: logs what kinds of values a passing test got.</summary>
+    internal bool ShowTested { get; init; } = IsPrototypeOn("tested");
+
+    /// <summary>Prototype: how <c>atLeast</c> of a label is checked.</summary>
+    internal LabelRule LabelRule { get; init; } = LabelRule.WhenBelow;
+
+    /// <summary>The names of the arguments, for <see cref="ShowTested"/>.</summary>
+    internal IReadOnlyList<string> TestParameters { get; init; } = [];
 
     internal TimeSpan ExplainTimeLimit { get; init; } = TimeSpan.FromSeconds(2);
 
