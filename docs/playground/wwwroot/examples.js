@@ -4,7 +4,9 @@ export const examples = [
         about: 'Encoding stores a text as letters and how often each is repeated. Decoding should give the same text back, whatever the text is.',
         missed: 'Texts such as aaabb pass. It takes a letter that comes back after another one.',
         next: 'Make Encode look at the last run only, and run it again.',
-        code: `public class RunLengthTests
+        code: `using System.Text;
+
+public class RunLengthTests
 {
     [PropertyTest]
     public bool Decoding_undoes_encoding(string text)
@@ -12,10 +14,12 @@ export const examples = [
         return Decode(Encode(text)) == text;
     }
 
-    static List<(char Letter, int Count)> Encode(string text)
+    static List<(Rune Letter, int Count)> Encode(string text)
     {
-        List<(char Letter, int Count)> runs = [];
-        foreach (char letter in text)
+        List<(Rune Letter, int Count)> runs = [];
+
+        // A Rune is a whole character. An emoji takes two chars.
+        foreach (Rune letter in text.EnumerateRunes())
         {
             // Bug: looks for the letter in all runs, not only the last one.
             int index = runs.FindIndex(run => run.Letter == letter);
@@ -32,9 +36,9 @@ export const examples = [
         return runs;
     }
 
-    static string Decode(List<(char Letter, int Count)> runs)
+    static string Decode(List<(Rune Letter, int Count)> runs)
     {
-        return string.Concat(runs.Select(run => new string(run.Letter, run.Count)));
+        return string.Concat(runs.SelectMany(run => Enumerable.Repeat(run.Letter, run.Count)));
     }
 }
 `,
