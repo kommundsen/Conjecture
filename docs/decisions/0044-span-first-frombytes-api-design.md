@@ -1,7 +1,7 @@
 # 0044. Span-first Generate.FromBytes\<T\> API design
 
 **Date:** 2026-04-12
-**Status:** Accepted
+**Status:** Withdrawn 2026-12-27. `Strategy.FromBytes` was removed before 1.0, because nothing in Conjecture gives the bytes for it
 
 ## Context
 
