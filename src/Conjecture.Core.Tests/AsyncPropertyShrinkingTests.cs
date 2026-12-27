@@ -91,7 +91,7 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
     [Fact]
     public async Task RunAsync_WithDatabase_FailingTest_SavesBufferToDatabase()
     {
-        var settings = new ConjectureSettings { MaxExamples = 10, UseDatabase = true };
+        var settings = new ConjectureSettings { MaxExamples = 10, SaveExamples = true };
         var testId = "async-fail-save";
 
         await TestRunner.RunAsync(settings, _ => throw new InvalidOperationException("fail"), db, testId);
@@ -102,7 +102,7 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
     [Fact]
     public async Task RunAsync_WithDatabase_ReplaysStoredBufferOnSecondRun()
     {
-        var settings = new ConjectureSettings { MaxExamples = 10, UseDatabase = true };
+        var settings = new ConjectureSettings { MaxExamples = 10, SaveExamples = true };
         var testId = "async-replay";
         var replayInvoked = false;
 
@@ -128,7 +128,7 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
     [Fact]
     public async Task RunAsync_WithDatabase_PassingReplay_ClearsDatabase()
     {
-        var settings = new ConjectureSettings { MaxExamples = 10, UseDatabase = true };
+        var settings = new ConjectureSettings { MaxExamples = 10, SaveExamples = true };
         var testId = "async-passing-clears";
 
         db.Save(testId, [IRNode.ForBoolean(false)]);

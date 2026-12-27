@@ -36,7 +36,7 @@ public sealed class PropertyTestAttributeDatabaseTests : IDisposable
     [Fact]
     public void FailingTest_Database_BufferSavedToDatabase()
     {
-        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, SaveExamples = true };
         var testId = "db-test-failing";
 
         TestRunner.Run(settings, _ => throw new InvalidOperationException("fail"), db, testId);
@@ -47,7 +47,7 @@ public sealed class PropertyTestAttributeDatabaseTests : IDisposable
     [Fact]
     public void FailingTest_SecondRun_ReplaysStoredBuffer()
     {
-        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, SaveExamples = true };
         var testId = "db-test-replay";
         var replayInvoked = false;
 
@@ -71,7 +71,7 @@ public sealed class PropertyTestAttributeDatabaseTests : IDisposable
     [Fact]
     public void PassingTest_AfterStoredFailure_ClearsBuffer()
     {
-        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, SaveExamples = true };
         var testId = "db-test-clear";
 
         // Pre-save a buffer as if a previous failure occurred

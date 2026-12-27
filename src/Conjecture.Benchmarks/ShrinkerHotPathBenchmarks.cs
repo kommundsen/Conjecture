@@ -29,7 +29,7 @@ public class ShrinkerHotPathBenchmarks
         {
             Seed = 42UL,
             MaxExamples = 100,
-            UseDatabase = false,
+            SaveExamples = false,
         };
         commandSequenceStrategy = Strategy.StateMachineRuns(new CounterMachineFailsAt3(), maxSteps: 10);
         collectionStrategy = Strategy.Lists(Strategy.Integers<int>(), minSize: 20, maxSize: 20);

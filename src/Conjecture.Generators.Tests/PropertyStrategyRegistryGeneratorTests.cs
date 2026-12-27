@@ -31,7 +31,7 @@ public sealed class PropertyStrategyRegistryGeneratorTests
             {
                 public int MaxExamples { get; set; }
                 public ulong Seed { get; set; }
-                public bool UseDatabase { get; set; }
+                public bool SaveExamples { get; set; }
                 public int DeadlineMilliseconds { get; set; }
                 public bool UseTargeting { get; set; }
                 public double TargetingProportion { get; set; }

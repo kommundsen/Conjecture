@@ -16,8 +16,8 @@ internal sealed class CON111Analyzer : DiagnosticAnalyzer
 {
     internal static readonly DiagnosticDescriptor Rule = new(
         id: "CON111",
-        title: "Property.Maximize/Minimize has no effect outside a [PropertyTest] method",
-        messageFormat: "'{0}' has no effect outside a [PropertyTest] method; move this call inside a [PropertyTest] method",
+        title: "Property.Maximize/Minimize only works in a property test",
+        messageFormat: "'{0}' only works in a property test; move this call into a [PropertyTest] method",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,

@@ -160,13 +160,13 @@ public bool Good(int x) => x > 0;
 ### CON111: `Property.Maximize`/`Minimize` outside `[PropertyTest]`
 
 **Severity:** Warning  
-**Target:** Calls to `Property.Maximize(…)` or `Property.Minimize(…)` in a method not decorated with `[PropertyTest]`. These calls are no-ops outside a property test body.
+**Target:** Calls to `Property.Maximize(…)` or `Property.Minimize(…)` in a method not decorated with `[PropertyTest]`. These calls throw an `InvalidOperationException` outside a property test.
 
 ```csharp
 // Triggers CON111:
 public void Helper(double x)
 {
-    Property.Maximize(x);  // CON111: no effect here
+    Property.Maximize(x);  // CON111
 }
 
 // Fix: move the call into a [PropertyTest] method

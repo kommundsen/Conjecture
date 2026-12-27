@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq.Expressions;
 
 namespace Conjecture;
@@ -28,6 +29,7 @@ public sealed class ForConfiguration<T>
     }
 
     /// <summary>Infrastructure — called by source-generated <c>CreateWithOverrides</c> methods. Returns the override strategy for <paramref name="propertyName"/>, or <see langword="null"/> if not overridden.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public Strategy<TProp>? TryGet<TProp>(string propertyName)
     {
         return overrides.TryGetValue(propertyName, out var value) ? (Strategy<TProp>)value : null;

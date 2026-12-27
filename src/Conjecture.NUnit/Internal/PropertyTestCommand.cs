@@ -41,7 +41,7 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
         var logger = TestOutputLogger.FromWriteLine(msg => TestContext.Out.WriteLine(msg));
         var settings = SettingsResolver.Resolve(methodInfo, overrides, logger);
 
-        var (exampleFolder, testId) = ExampleLocator.Locate(methodInfo, sourceFile, settings.DatabasePath);
+        var (exampleFolder, testId) = ExampleLocator.Locate(methodInfo, sourceFile, settings.ExamplesPath);
         var isAsync = TestCaseHelper.IsAsyncReturnType(methodInfo.ReturnType);
 
         try

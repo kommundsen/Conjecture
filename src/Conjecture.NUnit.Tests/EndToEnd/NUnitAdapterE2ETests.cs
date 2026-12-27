@@ -191,7 +191,7 @@ public sealed class NUnitAdapterE2ETests
     public async Task FromAttribute_ConstrainedStrategy_FailingShrinksToBoundary()
     {
         var strategy = new BoundedPositiveInts().Create();
-        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 20UL, UseDatabase = false };
+        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 20UL, SaveExamples = false };
 
         var result = await TestRunner.Run(settings, data =>
         {
@@ -275,7 +275,7 @@ public sealed class NUnitAdapterE2ETests
     [Test]
     public async Task Database_FailingRun_SavesCounterexampleBuffer()
     {
-        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, SaveExamples = true };
         var testId = "nunit-e2e-fail-saves";
 
         ExampleDatabase db = new(tempDir);
@@ -287,7 +287,7 @@ public sealed class NUnitAdapterE2ETests
     [Test]
     public async Task Database_SecondRun_ReplaysStoredBuffer()
     {
-        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, SaveExamples = true };
         var testId = "nunit-e2e-replay";
         var replayInvoked = false;
 
@@ -306,7 +306,7 @@ public sealed class NUnitAdapterE2ETests
     [Test]
     public async Task Database_FixedProperty_RemovesStoredBuffer()
     {
-        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, SaveExamples = true };
         var testId = "nunit-e2e-fix-clears";
 
         ExampleDatabase db = new(tempDir);

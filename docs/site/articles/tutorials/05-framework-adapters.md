@@ -82,7 +82,7 @@ All adapters support the same `[PropertyTest]` properties:
 |---|---|---|---|
 | `MaxExamples` | `int` | 100 | Examples to generate |
 | `Seed` | `ulong` | not set (random) | Fixed seed for reproducibility |
-| `UseDatabase` | `bool` | `true` | Persist failing examples |
+| `SaveExamples` | `bool` | `true` | Persist failing examples |
 | `DeadlineMilliseconds` | `int` | 0 (none) | Per-example timeout in ms |
 | `UseTargeting` | `bool` | `true` | Run a targeting phase after generation |
 | `TargetingProportion` | `double` | 0.5 | Fraction of `MaxExamples` budget for targeting |

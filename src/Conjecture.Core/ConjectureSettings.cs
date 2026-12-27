@@ -31,7 +31,7 @@ public record ConjectureSettings
     public ulong? Seed { get; init; }
 
     /// <summary>Whether to use the example database. Defaults to <see langword="true"/>.</summary>
-    public bool UseDatabase { get; init; } = true;
+    public bool SaveExamples { get; init; } = true;
 
     /// <summary>Optional deadline for each example. When <see langword="null"/> no deadline is enforced.</summary>
     public TimeSpan? Deadline { get; init; }
@@ -65,7 +65,7 @@ public record ConjectureSettings
         value >= 0 ? value : throw new ArgumentOutOfRangeException(paramName, value, "Must be non-negative.");
 
     /// <summary>Folder for the example database. A relative path starts at the project folder of the tests. By default, <see langword="null"/>, each example is next to the source file of its test.</summary>
-    public string? DatabasePath { get; init; }
+    public string? ExamplesPath { get; init; }
 
     /// <summary>Logger for structured test-run output. Defaults to <see cref="NullLogger.Instance"/>.</summary>
     public ILogger Logger { get; init; } = NullLogger.Instance;

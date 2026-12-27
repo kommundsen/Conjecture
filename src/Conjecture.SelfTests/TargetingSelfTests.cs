@@ -30,7 +30,7 @@ public class TargetingSelfTests
             MaxExamples = generationBudget,
             Seed = seed,
             UseTargeting = false,
-            UseDatabase = false,
+            SaveExamples = false,
         };
         await TestRunner.Run(genSettings, data =>
         {
@@ -47,7 +47,7 @@ public class TargetingSelfTests
             Seed = seed,
             UseTargeting = true,
             TargetingProportion = targetingProportion,
-            UseDatabase = false,
+            SaveExamples = false,
         };
         var result = await TestRunner.Run(targetSettings, data =>
         {
@@ -72,7 +72,7 @@ public class TargetingSelfTests
             Seed = 42UL,
             UseTargeting = true,
             TargetingProportion = 0.5,
-            UseDatabase = false,
+            SaveExamples = false,
         };
         var result = await TestRunner.Run(settings, data =>
         {
@@ -94,7 +94,7 @@ public class TargetingSelfTests
             Seed = 1UL,
             UseTargeting = true,
             TargetingProportion = 0.5,
-            UseDatabase = false,
+            SaveExamples = false,
         };
         var result = await TestRunner.Run(settings, data =>
         {

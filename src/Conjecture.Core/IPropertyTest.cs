@@ -17,7 +17,7 @@ internal interface IPropertyTest
     ulong Seed { get; }
 
     /// <summary>Whether to use the example database.</summary>
-    bool UseDatabase { get; }
+    bool SaveExamples { get; }
 
     /// <summary>Deadline for each example in milliseconds. 0 means no deadline.</summary>
     int DeadlineMilliseconds { get; }

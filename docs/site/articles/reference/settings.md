@@ -16,8 +16,8 @@ Settings are resolved in this order (most specific wins):
 |---|---|---|---|
 | `MaxExamples` | `int` | `100` | Number of generated examples per test. Must be > 0. |
 | `Seed` | `ulong?` | `null` | Fixed PRNG seed for reproducibility. `null` = random. On the attributes, leave it out for a random seed. |
-| `UseDatabase` | `bool` | `true` | Persist and replay failing examples across runs. |
-| `DatabasePath` | `string?` | `null` | Folder for the example database. A relative path starts at the project folder. By default, each example is next to the source file of its test. |
+| `SaveExamples` | `bool` | `true` | Persist and replay failing examples across runs. |
+| `ExamplesPath` | `string?` | `null` | Folder for the saved examples. A relative path starts at the project folder. By default, each example is next to the source file of its test. |
 | `Deadline` | `TimeSpan?` | `null` | Per-example timeout. `null` = no deadline. On the attributes, use `DeadlineMilliseconds` (int milliseconds; `0` = no deadline). |
 | `MaxUnsatisfiedRatio` | `int` | `200` | How many examples may be rejected for each one that is tested, before Conjecture stops the test. Must be ≥ 0. |
 | `UseTargeting` | `bool` | `true` | Enable or disable the targeted testing phase (hill climbing after generation). |
@@ -28,13 +28,13 @@ Settings are resolved in this order (most specific wins):
 
 ## `[PropertyTest]` attribute properties
 
-`[PropertyTest]` has these properties. `[assembly: ConjectureSettings]` has them too, plus `DatabasePath` and `MaxUnsatisfiedRatio`. The defaults apply when neither attribute sets a value:
+`[PropertyTest]` has these properties. `[assembly: ConjectureSettings]` has them too, plus `ExamplesPath` and `MaxUnsatisfiedRatio`. The defaults apply when neither attribute sets a value:
 
 | Property | Type | Default | Notes |
 |---|---|---|---|
 | `MaxExamples` | `int` | `100` | |
 | `Seed` | `ulong` | not set | Not set = random seed |
-| `UseDatabase` | `bool` | `true` | |
+| `SaveExamples` | `bool` | `true` | |
 | `DeadlineMilliseconds` | `int` | `0` | `0` = no deadline |
 | `UseTargeting` | `bool` | `true` | |
 | `TargetingProportion` | `double` | `0.5` | |
@@ -49,7 +49,7 @@ Apply settings to all tests in an assembly:
 // In any .cs file in your test project:
 using Conjecture;
 
-[assembly: ConjectureSettings(MaxExamples = 500, UseDatabase = false)]
+[assembly: ConjectureSettings(MaxExamples = 500, SaveExamples = false)]
 ```
 
 A value on `[PropertyTest]` always wins, even when it equals the default. `Property.ForAll` doesn't use the assembly settings: pass a `ConjectureSettings` instead.
@@ -60,7 +60,7 @@ The `ConjectureSettings` record is immutable and supports `with` expressions:
 
 ```csharp
 ConjectureSettings defaults = new();
-ConjectureSettings ci = defaults with { MaxExamples = 1000, UseDatabase = false };
+ConjectureSettings ci = defaults with { MaxExamples = 1000, SaveExamples = false };
 ConjectureSettings debug = defaults with { Seed = 42UL, Deadline = TimeSpan.FromSeconds(30) };
 ```
 
@@ -69,7 +69,7 @@ ConjectureSettings debug = defaults with { Seed = 42UL, Deadline = TimeSpan.From
 ### CI — more examples, no database
 
 ```csharp
-[assembly: ConjectureSettings(MaxExamples = 1000, UseDatabase = false)]
+[assembly: ConjectureSettings(MaxExamples = 1000, SaveExamples = false)]
 ```
 
 ### Debugging — reproduce a specific failure

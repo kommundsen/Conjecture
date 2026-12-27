@@ -81,11 +81,11 @@ var personStrategy = Strategy.Compose<Person>(ctx =>
 | Hypothesis `settings(...)` | `ConjectureSettings` / `[PropertyTest]` | Default |
 |---|---|---|
 | `max_examples=100` | `MaxExamples = 100` | 100 |
-| `database=...` | `UseDatabase = true` | `true` |
+| `database=...` | `SaveExamples = true` | `true` |
 | `deadline=timedelta(ms=200)` | `DeadlineMilliseconds = 200` | no deadline |
 | — | `Seed = 42UL` | random |
 | — | `MaxUnsatisfiedRatio = 200` | 200 |
-| — | `DatabasePath = "examples/"` | next to the test's source file |
+| — | `ExamplesPath = "examples/"` | next to the test's source file |
 
 ### Assembly-Level Defaults
 

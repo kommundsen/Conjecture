@@ -13,7 +13,7 @@ public class StrategyLawTests
     [PropertyTest]
     public async Task FunctorIdentity_SelectIdentity_ProducesSameValue()
     {
-        ConjectureSettings settings = new() { Seed = 0xC0FFEEul, MaxExamples = 1, UseDatabase = false };
+        ConjectureSettings settings = new() { Seed = 0xC0FFEEul, MaxExamples = 1, SaveExamples = false };
         var baseline = 0;
         var mapped = 0;
 
@@ -27,7 +27,7 @@ public class StrategyLawTests
     [PropertyTest]
     public async Task FilterTrue_WhereAlwaysTrue_ProducesSameValue()
     {
-        ConjectureSettings settings = new() { Seed = 0xDEADBEEFul, MaxExamples = 1, UseDatabase = false };
+        ConjectureSettings settings = new() { Seed = 0xDEADBEEFul, MaxExamples = 1, SaveExamples = false };
         var baseline = 0;
         var filtered = 0;
 
@@ -42,7 +42,7 @@ public class StrategyLawTests
     public async Task FilterFalse_WhereNeverTrue_StopsTheRun()
     {
         // MaxExamples = 1 keeps the test fast; all attempts are filtered so no valid examples run.
-        ConjectureSettings settings = new() { Seed = 1ul, MaxExamples = 1, UseDatabase = false };
+        ConjectureSettings settings = new() { Seed = 1ul, MaxExamples = 1, SaveExamples = false };
 
         await Assert.ThrowsAsync<ConjectureException>(
             () => TestRunner.Run(settings, data => _ = Strategy.Integers<int>().Where(_ => false).Generate(data)));
@@ -51,7 +51,7 @@ public class StrategyLawTests
     [PropertyTest]
     public async Task SelectManyAssociativity_ConstantStrategies_BothSidesEqual()
     {
-        ConjectureSettings settings = new() { Seed = 777ul, MaxExamples = 1, UseDatabase = false };
+        ConjectureSettings settings = new() { Seed = 777ul, MaxExamples = 1, SaveExamples = false };
 
         // s: always 3, f: x -> x*3, g: y -> y+1  →  expected: (3*3)+1 = 10
         var left = 0;

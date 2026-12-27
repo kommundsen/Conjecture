@@ -32,17 +32,17 @@ public sealed class ConjectureSettingsAttribute : Attribute
     }
 
     /// <summary>Whether to use the example database. Defaults to <see langword="true"/>.</summary>
-    public bool UseDatabase
+    public bool SaveExamples
     {
-        get => overrides.UseDatabase ?? true;
-        init => overrides.UseDatabase = value;
+        get => overrides.SaveExamples ?? true;
+        init => overrides.SaveExamples = value;
     }
 
     /// <summary>Folder for the example database. A relative path starts at the project folder of the tests. By default, <see langword="null"/>, each example is next to the source file of its test.</summary>
-    public string? DatabasePath
+    public string? ExamplesPath
     {
-        get => overrides.DatabasePath;
-        init => overrides.DatabasePath = value;
+        get => overrides.ExamplesPath;
+        init => overrides.ExamplesPath = value;
     }
 
     /// <summary>Deadline for each example in milliseconds. 0 means no deadline.</summary>

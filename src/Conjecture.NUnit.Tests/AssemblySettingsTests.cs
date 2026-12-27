@@ -20,13 +20,13 @@ public class AssemblySettingsTests
     [Test]
     public void ValueNotSetOnTest_UsesAssemblySettings()
     {
-        Assert.That(CountExamples(new() { UseDatabase = false, UseTargeting = false }), Is.EqualTo(101));
+        Assert.That(CountExamples(new() { SaveExamples = false, UseTargeting = false }), Is.EqualTo(101));
     }
 
     [Test]
     public void ValueSetOnTest_WinsOverAssemblySettings()
     {
-        Assert.That(CountExamples(new() { MaxExamples = 100, UseDatabase = false, UseTargeting = false }), Is.EqualTo(100));
+        Assert.That(CountExamples(new() { MaxExamples = 100, SaveExamples = false, UseTargeting = false }), Is.EqualTo(100));
     }
 
     private static int CountExamples(PropertyTestAttribute attribute)

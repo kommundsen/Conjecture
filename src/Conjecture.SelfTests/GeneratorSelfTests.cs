@@ -38,7 +38,7 @@ public class GeneratorSelfTests
     public async Task GeneratedStrategy_Select_TransformsValues()
     {
         Strategy<int> xStrategy = new SelfPointStrategyProvider().Create().Select(p => p.X);
-        ConjectureSettings settings = new() { Seed = 2UL, MaxExamples = 20, UseDatabase = false };
+        ConjectureSettings settings = new() { Seed = 2UL, MaxExamples = 20, SaveExamples = false };
 
         var result = await TestRunner.Run(settings, data => _ = xStrategy.Generate(data));
 
@@ -50,7 +50,7 @@ public class GeneratorSelfTests
     {
         Strategy<SelfPoint> positivePoints = new SelfPointStrategyProvider().Create()
             .Where(p => p.X > 0 && p.Y > 0);
-        ConjectureSettings settings = new() { Seed = 3UL, MaxExamples = 20, UseDatabase = false };
+        ConjectureSettings settings = new() { Seed = 3UL, MaxExamples = 20, SaveExamples = false };
 
         var result = await TestRunner.Run(settings, data =>
         {
@@ -80,7 +80,7 @@ public class GeneratorSelfTests
             new SelfPointStrategyProvider().Create()
                 .SelectMany(p => labelStrategy.Select(l => (Point: p, Label: l)));
 
-        ConjectureSettings settings = new() { Seed = 5UL, MaxExamples = 20, UseDatabase = false };
+        ConjectureSettings settings = new() { Seed = 5UL, MaxExamples = 20, SaveExamples = false };
 
         var result = await TestRunner.Run(settings, data =>
         {

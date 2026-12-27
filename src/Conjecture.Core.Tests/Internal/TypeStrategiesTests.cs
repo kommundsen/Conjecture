@@ -106,7 +106,7 @@ namespace Conjecture.Core.Tests.Internal
         public async Task For_Union_ShrinksToTheFirstCase()
         {
             var ex = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(
-                Strategy.For<List<Result>>(), list => list.Count < 2, new() { UseDatabase = false, Seed = 1 }));
+                Strategy.For<List<Result>>(), list => list.Count < 2, new() { SaveExamples = false, Seed = 1 }));
 
             Assert.Contains("0", ex.Message);
             Assert.DoesNotContain("\"", ex.Message);

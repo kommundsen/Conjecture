@@ -194,7 +194,7 @@ public sealed class MSTestAdapterE2ETests
     {
         // [From<BoundedPositiveInts>] generates [1, 100]; property fails when v > 5 → shrinks to 6.
         var strategy = new BoundedPositiveInts().Create();
-        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 20UL, UseDatabase = false };
+        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 20UL, SaveExamples = false };
 
         var result = await TestRunner.Run(settings, data =>
         {
@@ -278,7 +278,7 @@ public sealed class MSTestAdapterE2ETests
     [TestMethod]
     public async Task Database_FailingRun_SavesCounterexampleBuffer()
     {
-        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, SaveExamples = true };
         var testId = "mstest-e2e-fail-saves";
 
         ExampleDatabase db = new(tempDir);
@@ -290,7 +290,7 @@ public sealed class MSTestAdapterE2ETests
     [TestMethod]
     public async Task Database_SecondRun_ReplaysStoredBuffer()
     {
-        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, SaveExamples = true };
         var testId = "mstest-e2e-replay";
         var replayInvoked = false;
 
@@ -309,7 +309,7 @@ public sealed class MSTestAdapterE2ETests
     [TestMethod]
     public async Task Database_FixedProperty_RemovesStoredBuffer()
     {
-        ConjectureSettings settings = new() { MaxExamples = 10, UseDatabase = true };
+        ConjectureSettings settings = new() { MaxExamples = 10, SaveExamples = true };
         var testId = "mstest-e2e-fix-clears";
 
         ExampleDatabase db = new(tempDir);

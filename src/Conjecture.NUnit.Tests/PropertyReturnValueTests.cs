@@ -48,7 +48,7 @@ public class PropertyReturnValueTests
 
     private static string? Run(string methodName)
     {
-        PropertyTestAttribute attribute = new() { Seed = 1UL, UseDatabase = false };
+        PropertyTestAttribute attribute = new() { Seed = 1UL, SaveExamples = false };
         MethodWrapper method = new(typeof(Fixture), methodName);
         var test = ((ITestBuilder)attribute).BuildFrom(method, null).Single();
         Assert.That(test.RunState, Is.EqualTo(RunState.Runnable), () => $"{test.Properties.Get(PropertyNames.SkipReason)}");

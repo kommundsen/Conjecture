@@ -188,7 +188,7 @@ public class EdgeCaseTests
         var failure = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(
             Strategy.Integers<ulong>(),
             value => value != ulong.MaxValue,
-            new ConjectureSettings { Seed = 1UL, UseDatabase = false, MaxExamples = 1000 }));
+            new ConjectureSettings { Seed = 1UL, SaveExamples = false, MaxExamples = 1000 }));
 
         Assert.DoesNotContain("one minute", failure.Message);
     }

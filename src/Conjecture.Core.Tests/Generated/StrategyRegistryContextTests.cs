@@ -108,6 +108,7 @@ public class StrategyRegistryContextTests
     {
         public T Generate<T>(Strategy<T> strategy) => throw new NotSupportedException();
         public void Assume(bool condition) { }
-        public void Target(double observation, string label = "default") { }
+        public void Maximize(double observation, string label = "default") { }
+        public void Minimize(double observation, string label = "default") { }
     }
 }

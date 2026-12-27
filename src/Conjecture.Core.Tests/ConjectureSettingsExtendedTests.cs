@@ -11,7 +11,7 @@ public class ConjectureSettingsExtendedTests
     public void Database_Default_IsTrue()
     {
         var settings = new ConjectureSettings();
-        Assert.True(settings.UseDatabase);
+        Assert.True(settings.SaveExamples);
     }
 
     [Fact]
@@ -29,10 +29,10 @@ public class ConjectureSettingsExtendedTests
     }
 
     [Fact]
-    public void DatabasePath_Default_IsNull()
+    public void ExamplesPath_Default_IsNull()
     {
         var settings = new ConjectureSettings();
-        Assert.Null(settings.DatabasePath);
+        Assert.Null(settings.ExamplesPath);
     }
 
     [PropertyTest]

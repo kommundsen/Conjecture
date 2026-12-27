@@ -15,15 +15,15 @@ public class PropertyTestAttributeSettingsTests
     {
         PropertyTestAttribute attr = new();
 
-        Assert.True(attr.UseDatabase);
+        Assert.True(attr.SaveExamples);
     }
 
     [Fact]
     public void Database_CanBeSetToFalse()
     {
-        PropertyTestAttribute attr = new() { UseDatabase = false };
+        PropertyTestAttribute attr = new() { SaveExamples = false };
 
-        Assert.False(attr.UseDatabase);
+        Assert.False(attr.SaveExamples);
     }
 
     [Fact]

@@ -16,7 +16,7 @@ Save each example in its own text file, next to the source file of its test: `St
 - The `[PropertyTest]` attributes get the path of the source file from `[CallerFilePath]`. CI builds replace the start of that path with `/_/`, so Conjecture then looks for the rest of it in the folders above the test assembly.
 - The class is in the name when it isn't the class the file is named after, for example for an inherited test. Then, and for overloads, the name ends with a short hash.
 - `buildTransitive/Conjecture.Core.targets` sets `DependentUpon`, so that Visual Studio and Rider nest the files.
-- With `DatabasePath`, or without a source file, examples get a folder per class instead: `.conjecture/examples/MyApp.Tests.StackTests/Push_then_pop-1a2b3c4d.conjecture.txt`. A relative path starts at the project folder.
+- With `ExamplesPath`, or without a source file, examples get a folder per class instead: `.conjecture/examples/MyApp.Tests.StackTests/Push_then_pop-1a2b3c4d.conjecture.txt`. A relative path starts at the project folder.
 
 ## Consequences
 

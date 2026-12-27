@@ -84,7 +84,7 @@ public sealed class StringStrategyUnicodeTests
     {
         var strategy = Strategy.Strings(maxCodepoint: 0x1F64F);
         var result = await TestRunner.Run(
-            new() { Seed = 1UL, UseDatabase = false },
+            new() { Seed = 1UL, SaveExamples = false },
             data => Assert.DoesNotContain(strategy.Generate(data).EnumerateRunes(), static rune => rune.Value > char.MaxValue));
 
         Assert.False(result.Passed);

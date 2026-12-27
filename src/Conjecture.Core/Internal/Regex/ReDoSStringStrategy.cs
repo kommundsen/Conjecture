@@ -54,7 +54,7 @@ internal sealed class ReDoSStringStrategy(
                 {
                     timedRegex.IsMatch(candidate);
                     sw.Stop();
-                    ctx.Target(sw.Elapsed.TotalMilliseconds, "timing");
+                    ctx.Maximize(sw.Elapsed.TotalMilliseconds, "timing");
                 }
                 catch (RegexMatchTimeoutException)
                 {

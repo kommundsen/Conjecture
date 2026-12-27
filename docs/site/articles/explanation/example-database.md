@@ -54,5 +54,5 @@ When you fix a bug and remove the `Seed`, the next run tries the saved example, 
 ## See also
 
 - [How to manage the example database](../how-to/manage-example-database.md) — configuration where the files are, and version control
-- [Reference: Settings](../reference/settings.md) — `UseDatabase`, `DatabasePath`
+- [Reference: Settings](../reference/settings.md) — `SaveExamples`, `ExamplesPath`
 - [How to reproduce a failure](../how-to/reproduce-a-failure.md) — seed-based reproduction
