@@ -22,7 +22,17 @@ select { max-width: 100%; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #run { background: var(--accent); color: var(--on-accent); }
 .toolbar { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-bottom: .75rem; }
-textarea { display: block; width: 100%; height: 24rem; padding: 1rem; resize: vertical; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: inherit; font: .875rem/1.55 var(--mono); white-space: pre; tab-size: 4; }
+.editor { position: relative; height: 24rem; min-height: 6rem; overflow: hidden; resize: vertical; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); }
+.editor:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.editor textarea, .editor pre { position: absolute; inset: 0; margin: 0; padding: 1rem; border: 0; font: .875rem/1.55 var(--mono); font-variant-ligatures: none; white-space: pre; overflow-wrap: normal; tab-size: 4; }
+.editor pre { right: auto; bottom: auto; overflow: visible; }
+.editor textarea { width: 100%; height: 100%; resize: none; outline: none; background: transparent; color: transparent; caret-color: var(--text); }
+.comment { color: light-dark(#5F6B76, #9A93B5); font-style: italic; }
+.string { color: light-dark(#087443, #7CF0BD); }
+.number { color: light-dark(#9A4A00, #FFC078); }
+.keyword { color: light-dark(#5B21D6, #B69BFF); }
+.type { color: light-dark(#0B6B8A, #7CD4F0); }
+.method { color: light-dark(#8A3A6B, #F5B5DC); }
 pre { margin: .5rem 0 0; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: .875rem/1.55 var(--mono); }
 .property { margin-top: 1rem; padding: 1rem; border: 1px solid var(--rule); border-radius: 8px; }
 .property h2 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
