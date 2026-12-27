@@ -18,6 +18,18 @@ About half of the values come from chance alone. The others are values that ofte
 
 They stay within the limits you give, and shrink like any other value. A range of 16 or fewer steps has no edge cases, because chance covers it.
 
+## Values close to earlier ones
+
+Two random dates in ten years are almost never in the same week, so chance rarely finds a bug that needs two overlapping bookings. In half of the examples, many values are therefore equal or close to an earlier value of the same example:
+
+| Strategy | Close to an earlier value |
+|---|---|
+| Integers up to 64 bits, dates, times, durations | The same, up to 64 steps away, or with the other sign. For dates and times, a step is a day, an hour, a minute, and so on |
+| `Doubles`, `Floats`, `Halves`, `Decimals` with limits | The same, or a little more or less |
+| `Strings` | The same, in another case, only the start of it, or with one more character |
+
+This works for values from strategies with the same limits, such as two parameters with the same `[StrategyRange]`.
+
 ## Constants from your code
 
 Chance almost never finds the one number that this code gets wrong:
@@ -32,7 +44,7 @@ So before a test runs, Conjecture reads the compiled code that it calls, and tri
 |---|---|
 | Integers | Numbers, also those in a `switch`, and their neighbors |
 | `Doubles`, `Floats`, `Halves`, `Decimals` | Numbers |
-| `Strings` | Texts that fit the length and the allowed characters |
+| `Strings` | Texts that fit the length and the allowed characters. In about one in eight strings, texts and characters from the code are mixed with others, such as `a<b,>` |
 | `Chars`, `Runes` | Characters |
 | `DateTimes`, `DateTimeOffsets`, `DateOnlyValues`, `TimeOnlyValues`, `TimeSpans` | Values made from constants, such as `new DateTime(2024, 2, 29)` or `TimeSpan.FromMinutes(45)`, and their neighbors |
 

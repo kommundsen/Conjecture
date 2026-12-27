@@ -19,7 +19,7 @@ internal sealed class DeleteElementsPass : IShrinkPass
             progress |= await TryDelete(state, i, together: false);
         }
 
-        // Elements that have to stay equal can only shrink together.
+        // Collections that have to stay equal, or equal apart from the case, can only shrink together.
         for (var i = 0; i < state.Collections.Count; i++)
         {
             progress |= await TryDelete(state, i, together: true);
@@ -36,7 +36,7 @@ internal sealed class DeleteElementsPass : IShrinkPass
             // From the end, because the first elements are the ones that decide what the others mean.
             for (var end = state.Collections[index].Count; end >= count;)
             {
-                var targets = together ? Equal(state, index) : [state.Collections[index]];
+                var targets = together ? SameSize(state, index) : [state.Collections[index]];
                 if (together && targets.Length < 2)
                 {
                     return progress;
@@ -61,32 +61,11 @@ internal sealed class DeleteElementsPass : IShrinkPass
         return progress;
     }
 
-    /// <summary>The collection at <paramref name="index"/>, and all later ones with the same nodes.</summary>
-    private static CollectionSpan[] Equal(ShrinkState state, int index)
+    /// <summary>The collection at <paramref name="index"/>, and all later ones of the same size.</summary>
+    private static CollectionSpan[] SameSize(ShrinkState state, int index)
     {
         var first = state.Collections[index];
-        return [.. state.Collections.Skip(index).Where(other => HasSameNodes(state.Nodes, first, other))];
-    }
-
-    private static bool HasSameNodes(IReadOnlyList<IRNode> nodes, CollectionSpan first, CollectionSpan second)
-    {
-        var length = first.End - first.SizeNode;
-        if (first.Count != second.Count || length != second.End - second.SizeNode)
-        {
-            return false;
-        }
-
-        for (var i = 0; i < length; i++)
-        {
-            var a = nodes[first.SizeNode + i];
-            var b = nodes[second.SizeNode + i];
-            if (a.Kind != b.Kind || a.Value != b.Value)
-            {
-                return false;
-            }
-        }
-
-        return true;
+        return [.. state.Collections.Skip(index).Where(other => other.Count == first.Count)];
     }
 
     private static List<IRNode> Without(IReadOnlyList<IRNode> nodes, CollectionSpan[] collections, int start, int count)

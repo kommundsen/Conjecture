@@ -13,6 +13,10 @@ internal sealed class ConjectureData
     // A record in a record in a record.
     private const int MaxPartDepth = 3;
 
+    // One in this many values is close to an earlier one, and that one is among so many nodes before it.
+    private const int EarlierRarity = 2;
+    private const int EarlierNodes = 128;
+
     private readonly IRandom? rng;
     private readonly IReadOnlyList<IRNode>? replayNodes;
     private int cursor;
@@ -21,6 +25,7 @@ internal sealed class ConjectureData
     private readonly bool isShrinking;
     private readonly List<CollectionSpan> collections = [];
     private bool frozen;
+    private bool? hasCloseValues;
     private int repeatCursor;
     private int repeatEnd;
     private readonly CodeConstants? constants;
@@ -112,6 +117,51 @@ internal sealed class ConjectureData
     {
         chosen = default;
         return constants is not null && EdgeCaseRandom is { } random && constants.TryChoose(random, strategy, find, out chosen);
+    }
+
+    /// <summary>Chooses a constant from the code under test every time, if there is one.</summary>
+    /// <param name="strategy">What asks.</param>
+    /// <param name="find">Finds the constants that the strategy can make.</param>
+    /// <param name="chosen">The constant, if there is one.</param>
+    internal bool TryChooseConstantAlways<TStrategy, T>(
+        TStrategy strategy, Func<TStrategy, CodeConstants, IEnumerable<Constant<T>>> find, [MaybeNullWhen(false)] out T chosen)
+        where TStrategy : class
+    {
+        chosen = default;
+        return constants is not null && EdgeCaseRandom is { } random && constants.TryChooseAlways(random, strategy, find, out chosen);
+    }
+
+    /// <summary>
+    /// For some of the values, chooses a node that was drawn before with the same limits, for a value that is close to that one.
+    /// Returns its index.
+    /// </summary>
+    internal int? ChooseEarlier(IRNodeKind kind, ulong min, ulong max)
+    {
+        if (nodes.Count == 0 || EdgeCaseRandom is not { } random)
+        {
+            return null;
+        }
+
+        hasCloseValues ??= random.Below(2) == 0;
+        if (!hasCloseValues.Value || random.Below(EarlierRarity) != 0)
+        {
+            return null;
+        }
+
+        // Start anywhere and take the first one that fits, going back and around.
+        var count = Math.Min(nodes.Count, EarlierNodes);
+        var skipped = random.Below(count);
+        for (var i = 0; i < count; i++)
+        {
+            var index = nodes.Count - 1 - ((skipped + i) % count);
+            var node = nodes[index];
+            if (node.Kind == kind && node.Min == min && node.Max == max)
+            {
+                return index;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

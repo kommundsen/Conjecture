@@ -38,7 +38,7 @@ internal sealed class SplitWideCharactersPass : IShrinkPass
     /// Where the wide characters are. A string has one less node than its length for each of them, and strategies give
     /// them the highest numbers.
     /// </summary>
-    private static List<int> FindWide(IReadOnlyList<IRNode> nodes)
+    internal static List<int> FindWide(IReadOnlyList<IRNode> nodes)
     {
         List<int> wide = [];
         for (var i = 0; i < nodes.Count; i++)

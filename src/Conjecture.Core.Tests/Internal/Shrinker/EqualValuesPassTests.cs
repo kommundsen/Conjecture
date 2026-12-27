@@ -40,4 +40,14 @@ public class EqualValuesPassTests
 
         Assert.False(await new EqualValuesPass().TryReduce(state));
     }
+
+    [Fact]
+    public async Task TryReduce_SizeEqualToTheElements_LowersOnlyTheElements()
+    {
+        IRNode[] nodes = [IRNode.ForInteger(2, 0, 100), IRNode.ForInteger(2, 0, 1000), IRNode.ForInteger(2, 0, 1000)];
+        var state = MakeState(nodes, static candidate => candidate[0].Value == 2 && candidate[1].Value == candidate[2].Value);
+
+        Assert.True(await new EqualValuesPass().TryReduce(state));
+        Assert.Equal([2UL, 0UL, 0UL], state.Nodes.Select(static node => node.Value));
+    }
 }

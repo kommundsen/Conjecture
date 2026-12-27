@@ -74,7 +74,7 @@ internal sealed class FloatingPointStrategy<T> : Strategy<T>
         // The bits of the value are what shrinks. They grow with the size of a positive value, and 0 stands for zero.
         var chosen = data.TryChooseConstant(this, static (strategy, constants) => strategy.FindConstants(constants), out var constant)
             ? constant
-            : Choose(data.EdgeCaseRandom) ?? (bounded && data.Random is { } random ? Between(random) : null);
+            : NearEarlier(data) ?? Choose(data.EdgeCaseRandom) ?? (bounded && data.Random is { } random ? Between(random) : null);
         var value = Draw(data, chosen);
         return bounded ? MoveIntoLimits(value) : value;
     }
@@ -85,6 +85,33 @@ internal sealed class FloatingPointStrategy<T> : Strategy<T>
             .Concat(constants.Integers.Select(c => (Value: T.CreateSaturating(c.Key), Depth: c.Value)))
             .Where(c => c.Value >= min && c.Value <= max)
             .Select(c => new Constant<T>(c.Value, ToBits(c.Value), c.Depth));
+    }
+
+    /// <summary>Sometimes a number that was drawn before, or one close to it.</summary>
+    private T? NearEarlier(ConjectureData data)
+    {
+        (var kind, var maxBits) = Unsafe.SizeOf<T>() switch
+        {
+            sizeof(double) => (IRNodeKind.Float64, ulong.MaxValue),
+            sizeof(float) => (IRNodeKind.Float32, uint.MaxValue),
+            _ => (IRNodeKind.Integer, (ulong)ushort.MaxValue),
+        };
+        if (data.ChooseEarlier(kind, 0, maxBits) is not { } earlier)
+        {
+            return null;
+        }
+
+        var random = data.EdgeCaseRandom!;
+        var value = FromBits(data.IRNodes[earlier].Value);
+        value = random.Below(8) switch
+        {
+            < 4 => value,
+            4 => T.BitIncrement(value),
+            5 => T.BitDecrement(value),
+            6 => value + T.One,
+            _ => value - T.One,
+        };
+        return !bounded || (value >= min && value <= max) ? value : null;
     }
 
     private T? Choose(IRandom? random)

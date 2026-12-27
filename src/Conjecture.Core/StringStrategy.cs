@@ -39,6 +39,9 @@ internal sealed class StringStrategy : Strategy<string>
     private readonly ulong[] special;
     private readonly ulong[] whiteSpace;
 
+    // The constants that are parts of a text have their own pool.
+    private readonly Parts parts;
+
     // The last of the ASCII characters, when others follow that half of the strings do without.
     private readonly ulong? lastPlain;
 
@@ -111,6 +114,7 @@ internal sealed class StringStrategy : Strategy<string>
 
     private StringStrategy(int minLength, int maxLength, ulong first, ulong last, ulong? lastNarrow, Func<ulong, int> toCharacter, Func<char, ulong?> toNumber, int[] special, int[] whiteSpace)
     {
+        parts = new(this);
         this.minLength = (ulong)minLength;
         this.maxLength = (ulong)maxLength;
         this.first = first;
@@ -130,6 +134,9 @@ internal sealed class StringStrategy : Strategy<string>
     private enum Content
     {
         Mixed,
+
+        /// <summary>Characters and texts that the code under test looks for, between others.</summary>
+        FromCode,
         Plain,
 
         /// <summary>Every other character takes two chars, because code that cuts a text in the wrong place needs one right there.</summary>
@@ -146,18 +153,27 @@ internal sealed class StringStrategy : Strategy<string>
         var minCount = (minLength + size - 1) / size;
         var maxCount = maxLength / size;
         var chosenCount = EdgeCases.Size(data.EdgeCaseRandom, maxCount - minCount) + minCount;
-        var constant = !isWide && data.TryChooseConstant(this, static (strategy, constants) => strategy.FindConstants(constants), out var found) ? found : null;
-        var chars = new char[(int)(data.NextStringLength(minCount, maxCount, (ulong?)constant?.Length ?? chosenCount) * size)];
+        var start = isWide ? null
+            : data.TryChooseConstant(this, static (strategy, constants) => strategy.FindConstants(constants), out var found) ? ToNumbers(found)
+            : RepeatEarlier(data);
+        var chosenLength = start is null ? chosenCount : (ulong)start.Sum(WidthOf);
+        var chars = new char[(int)(data.NextStringLength(minCount, maxCount, chosenLength >= minCount && chosenLength <= maxCount ? chosenLength : null) * size)];
 
+        // What to draw next, when that is decided already.
+        Queue<ulong>? next = start is null ? null : new(start);
         var content = ChooseContent(data.EdgeCaseRandom);
         ulong? previous = null;
         var starts = data.StartCollection(chars.Length / (int)size);
         for (var i = 0; i < chars.Length;)
         {
             var limit = i + 1 < chars.Length ? last : maxLast;
-            var chosen = constant is not null && i < constant.Length
-                ? toNumber(constant[i])
-                : ChooseCharacter(data.EdgeCaseRandom, content, previous);
+            if (content == Content.FromCode && next is not { Count: > 0 } && data.EdgeCaseRandom!.Below(3) == 0
+                && data.TryChooseConstantAlways(parts, static (parts, constants) => parts.Strategy.FindParts(constants), out var part))
+            {
+                next = new(ToNumbers(part));
+            }
+
+            var chosen = next is { Count: > 0 } ? next.Dequeue() : ChooseCharacter(data.EdgeCaseRandom, content, previous);
             var number = data.NextStringChar(first, limit, chosen >= first && chosen <= limit ? chosen : null);
             for (var end = i + Write(number, chars.AsSpan(i)); i < end; i++)
             {
@@ -174,16 +190,83 @@ internal sealed class StringStrategy : Strategy<string>
         return new(chars);
     }
 
+    private sealed record Parts(StringStrategy Strategy);
+
+    private int WidthOf(ulong number)
+    {
+        return number <= lastNarrow ? 1 : 2;
+    }
+
+    private ulong[] ToNumbers(string text)
+    {
+        return [.. text.Select(character => toNumber(character)!.Value)];
+    }
+
+    /// <summary>
+    /// Sometimes repeats a text that was drawn before with the same limits, as it was, in another case, or only the start of it.
+    /// Two random texts almost never have anything in common, and code that looks for a text or for duplicates needs that.
+    /// </summary>
+    private ulong[]? RepeatEarlier(ConjectureData data)
+    {
+        if (data.ChooseEarlier(IRNodeKind.StringLength, minLength, maxLength) is not { } index)
+        {
+            return null;
+        }
+
+        List<ulong> numbers = [];
+        for (var left = (int)data.IRNodes[index].Value; left > 0; left -= WidthOf(numbers[^1]))
+        {
+            index++;
+            if (index >= data.NodeCount || data.IRNodes[index] is not { Kind: IRNodeKind.StringChar } node || node.Min != first || node.Max > last)
+            {
+                return null;
+            }
+
+            numbers.Add(node.Value);
+        }
+
+        var random = data.EdgeCaseRandom!;
+        return numbers.Count == 0 ? null : random.Below(8) switch
+        {
+            < 3 => [.. numbers],
+            3 => [.. numbers.Select(SwapCase)],
+            4 => [SwapCase(numbers[0]), .. numbers.Skip(1)],
+            5 => [.. numbers.Take(random.Below(numbers.Count))],
+            6 => [.. numbers, numbers[random.Below(numbers.Count)]],
+            _ => null,
+        };
+    }
+
+    private ulong SwapCase(ulong number)
+    {
+        if (number > lastNarrow)
+        {
+            return number;
+        }
+
+        var character = (char)toCharacter(number);
+        return toNumber(char.IsUpper(character) ? char.ToLowerInvariant(character) : char.ToUpperInvariant(character)) ?? number;
+    }
+
+    /// <summary>Characters are numbers in compiled code, so this takes every number that can be one.</summary>
+    private IEnumerable<Constant<string>> FindParts(CodeConstants constants)
+    {
+        return constants.Strings.Select(static c => (Text: c.Key, Depth: c.Value))
+            .Concat(constants.Integers.Where(static c => c.Key is > 0 and <= char.MaxValue).Select(static c => (Text: ((char)c.Key).ToString(), Depth: c.Value)))
+            .Where(part => (ulong)part.Text.Length <= maxLength && part.Text.All(IsAllowed))
+            .Select(static part => new Constant<string>(part.Text, CodeConstants.IdOf(part.Text), part.Depth));
+    }
+
     private IEnumerable<Constant<string>> FindConstants(CodeConstants constants)
     {
         return constants.Strings
-            .Where(c => (ulong)c.Key.Length >= minLength && (ulong)c.Key.Length <= maxLength && c.Key.All(IsAllowed))
+            .Where(c => !string.IsNullOrWhiteSpace(c.Key) && (ulong)c.Key.Length >= minLength && (ulong)c.Key.Length <= maxLength && c.Key.All(IsAllowed))
             .Select(c => new Constant<string>(c.Key, CodeConstants.IdOf(c.Key), c.Value));
+    }
 
-        bool IsAllowed(char character)
-        {
-            return toNumber(character) is { } number && number >= first && number <= lastNarrow;
-        }
+    private bool IsAllowed(char character)
+    {
+        return toNumber(character) is { } number && number >= first && number <= lastNarrow;
     }
 
     private Content ChooseContent(IRandom? random)
@@ -194,6 +277,7 @@ internal sealed class StringStrategy : Strategy<string>
             1 or 2 => Content.OneCharacter,
             < 10 when lastPlain is not null => Content.Wide,
             < 14 when lastPlain is not null => Content.Plain,
+            < 18 when lastNarrow is not null => Content.FromCode,
             _ => Content.Mixed,
         };
     }

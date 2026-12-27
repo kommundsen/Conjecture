@@ -47,7 +47,8 @@ internal sealed class IntegerStrategy<T> : Strategy<T> where T : IBinaryInteger<
         // The number is what shrinks. 0 is the simplest value: zero if it is inside the range, and the minimum otherwise.
         var chosen = range >= EdgeCases.SmallRange && data.TryChooseConstant(this, static (strategy, constants) => strategy.FindConstants(constants), out var constant)
             ? constant
-            : EdgeCases.Number(data.EdgeCaseRandom, range, edges);
+            : (range <= ulong.MaxValue ? EdgeCases.NearEarlier(data, (ulong)range, numbers.HasBothSides, Line.Units) : null)
+                ?? EdgeCases.Number(data.EdgeCaseRandom, range, edges);
         return numbers.FromNumber(DrawNumber(data, chosen));
     }
 
