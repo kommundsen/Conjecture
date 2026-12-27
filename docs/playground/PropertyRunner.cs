@@ -60,6 +60,17 @@ internal static class PropertyRunner
                     throw;
                 }
             });
+            if (!result.Passed)
+            {
+                // After shrinking, Conjecture tries other values to explain the failure. Those aren't shrink steps.
+                var smallest = Describe(parameters, SharedParameterStrategyResolver.Resolve(parameters, ConjectureData.ForRecord(result.Counterexample!)));
+                var last = failing.IndexOf(smallest);
+                if (last >= 0)
+                {
+                    failing.RemoveRange(last + 1, failing.Count - last - 1);
+                }
+            }
+
             var message = result.Passed ? null : TestCaseHelper.BuildFailureMessage(result, parameters, withStackTrace: false);
             return Finish(result.Passed, result.ExampleCount, message);
         }

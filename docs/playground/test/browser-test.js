@@ -63,8 +63,12 @@ const tests = {
         await page.selectOption('#example', { index: 1 });
         const numbers = await run(page);
         assert.match(numbers, /✓ Addition_is_commutative/);
-        assert.match(numbers, /Minimal counterexample:\nlow = 1\nhigh = 2147483647/);
+        assert.match(numbers, /Minimal counterexample:\nlow = 1\b.*\nhigh = 2147483647\b/);
         assert.match(numbers, /Minimal counterexample:\nnumbers = \[1000\]/);
+
+        // The last step is the smallest example, not one of the values tried to explain the failure.
+        await page.locator('.shrink input').last().press('End');
+        assert.equal(await page.locator('.step').last().innerText(), 'numbers = [1000]');
         await page.selectOption('#example', { index: 2 });
         assert.match(await run(page), /✗ Total_is_never_negative[^]*order = Order \{ Customer = ""/);
     },
