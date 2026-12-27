@@ -216,6 +216,23 @@ var pos = Strategy.Integers<int>().Where(x => x > 0);  // CON113
 var pos = Strategy.Integers<int>().Positive();
 ```
 
+### CON114: MSTest can't run this property
+
+**Severity:** Error  
+**Target:** MSTest `[PropertyTest]` methods that return something other than `void`, `Task` or `ValueTask`, are `async void`, are `static`, or aren't `public`.
+
+MSTest refuses such a method, and then runs none of the tests in the project.
+
+```csharp
+// Triggers CON114:
+[PropertyTest]
+public bool Bad(int x) => x + 0 == x;  // CON114
+
+// Fix: use an assertion
+[PropertyTest]
+public void Good(int x) => Assert.AreEqual(x, x + 0);
+```
+
 ## Source generator diagnostics
 
 The `[GenerateStrategy]` source generator reports its own set of diagnostics:

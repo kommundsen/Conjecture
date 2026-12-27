@@ -30,7 +30,7 @@ It's thrown when an example takes longer than `DeadlineMilliseconds`, when more 
 
 - **xUnit:** the project uses xUnit v2, such as one from `dotnet new xunit`. Conjecture needs `xunit.v3` 4.x.
 - **NUnit:** nothing in the project uses NUnit itself. NUnit then skips the project, so put `[TestFixture]` on the test class.
-- **MSTest:** the `MSTest` package is older than 4.5.3, or a property returns `bool`, which MSTest doesn't support.
+- **MSTest:** the `MSTest` package is older than 4.5.3, or a property returns `bool`, which MSTest doesn't support. The build reports that as [CON114](../reference/analyzers.md#con114-mstest-cant-run-this-property).
 
 See [Quick Start](../quick-start.md) for the commands that make a new test project.
 
