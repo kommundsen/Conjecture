@@ -14,36 +14,11 @@ internal static class CounterexampleFormatter
     internal static string Format(IEnumerable<(string name, object value)> parameters, ulong? seed, int exampleCount, int shrinkCount, IReadOnlyDictionary<string, double>? targetingScores = null, bool hasAttribute = true, Explanation? explanation = null)
     {
         StringBuilder sb = new();
-        sb.AppendLine($"Falsifying example found after {exampleCount} examples");
-        sb.AppendLine($"Shrunk {shrinkCount} times from original");
+        sb.AppendLine($"Falsifying example found after {exampleCount} examples (shrunk {shrinkCount} times)");
         AppendParameters(sb, parameters, explanation);
 
         AppendTargetScores(sb, targetingScores);
         AppendReproduceLine(sb, seed, hasAttribute);
-        return sb.ToString();
-    }
-
-    internal static string Format(
-        IEnumerable<(string name, object value)> originalParameters,
-        IEnumerable<(string name, object value)> shrunkParameters,
-        ulong? seed,
-        int exampleCount,
-        int shrinkCount,
-        IReadOnlyDictionary<string, double>? targetingScores = null,
-        Explanation? explanation = null)
-    {
-        StringBuilder sb = new();
-        sb.AppendLine($"Falsifying example found after {exampleCount} examples (shrunk {shrinkCount} times)");
-        AppendParameters(sb, originalParameters, shrinkCount == 0 ? explanation : null);
-
-        if (shrinkCount > 0)
-        {
-            sb.AppendLine("Minimal counterexample:");
-            AppendParameters(sb, shrunkParameters, explanation);
-        }
-
-        AppendTargetScores(sb, targetingScores);
-        AppendReproduceLine(sb, seed);
         return sb.ToString();
     }
 
@@ -56,7 +31,7 @@ internal static class CounterexampleFormatter
             sb.AppendLine($"  {name} = {ValueDisplay.Format(value)}");
         }
 
-        sb.Append(failure.Message);
+        AppendException(sb, failure);
         return sb.ToString();
     }
 
@@ -116,7 +91,24 @@ internal static class CounterexampleFormatter
 
         if (result.Failure is { } failure)
         {
-            sb.AppendLine().Append(failure.GetType().FullName).Append(": ").Append(failure.Message);
+            AppendException(sb.AppendLine(), failure);
         }
+    }
+
+    private static void AppendException(StringBuilder sb, Exception failure)
+    {
+        sb.Append(failure.GetType().FullName).Append(": ").Append(failure.Message);
+    }
+
+    /// <summary>Adds the example that failed first. It comes last, because it is often long and the smallest one says more.</summary>
+    internal static void AppendOriginal(StringBuilder sb, IEnumerable<(string name, object value)> parameters)
+    {
+        sb.AppendLine().AppendLine("Before shrinking:");
+        foreach ((var name, var value) in parameters)
+        {
+            sb.AppendLine($"{name} = {ValueDisplay.Format(value)}");
+        }
+
+        sb.Length -= Environment.NewLine.Length;
     }
 }

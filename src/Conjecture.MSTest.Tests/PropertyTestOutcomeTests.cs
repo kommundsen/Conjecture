@@ -101,7 +101,7 @@ public class PropertyTestOutcomeTests
         Assert.AreEqual(UnitTestOutcome.Failed, result.Outcome);
         Assert.IsInstanceOfType<ConjectureException>(result.TestFailureException);
         Assert.Contains("had the label \"never\"", result.TestFailureException.Message);
-        Assert.Contains("  never: 0%", result.LogOutput!);
+        Assert.Contains("  never: never", result.LogOutput!);
     }
 
     private static async Task<TestResult> Run(

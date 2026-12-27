@@ -5,7 +5,6 @@ NUnit adapter for [Conjecture](https://github.com/kommundsen/Conjecture) propert
 ## Install
 
 ```
-dotnet add package Conjecture.Core
 dotnet add package Conjecture.NUnit
 ```
 

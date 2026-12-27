@@ -9,105 +9,53 @@ namespace Conjecture.Core.Tests.Internal;
 public class EnhancedReportingTests
 {
     [Fact]
-    public void Format_WithShrunkCountGtZero_ShowsBothFalsifyingAndMinimalSections()
+    public async Task BuildFailureMessage_AfterShrinking_ShowsTheSmallestExampleFirst()
     {
-        (string, object)[] original = [("x", (object)100)];
-        (string, object)[] shrunk = [("x", (object)1)];
+        var message = await Fail(static x => x >= 1000);
 
-        var result = CounterexampleFormatter.Format(original, shrunk, 0UL, 5, 3);
-
-        Assert.Contains("Falsifying example", result);
-        Assert.Contains("Minimal counterexample", result);
+        Assert.Matches(
+            @"^Falsifying example found after \d+ examples \(shrunk \d+ times\)\r?\nx = 1000\r?\nReproduce with: .*\r?\nSystem.InvalidOperationException: too large\r?\nBefore shrinking:\r?\nx = \d{4,}$",
+            message);
     }
 
     [Fact]
-    public void Format_WithShrunkCountGtZero_OriginalValueAppearsBeforeMinimalSection()
+    public async Task BuildFailureMessage_NothingToShrink_ShowsOneExample()
     {
-        (string, object)[] original = [("x", (object)100)];
-        (string, object)[] shrunk = [("x", (object)1)];
+        var message = await Fail(static _ => true, value: 0);
 
-        var result = CounterexampleFormatter.Format(original, shrunk, 0UL, 5, 3);
-
-        var falsifyingIdx = result.IndexOf("Falsifying example", StringComparison.Ordinal);
-        var minimalIdx = result.IndexOf("Minimal counterexample", StringComparison.Ordinal);
-        Assert.True(falsifyingIdx >= 0 && minimalIdx > falsifyingIdx);
-        var falsifyingSection = result[falsifyingIdx..minimalIdx];
-        Assert.Contains("x = 100", falsifyingSection);
+        Assert.Contains("(shrunk 0 times)", message);
+        Assert.DoesNotContain("Before shrinking", message);
     }
 
     [Fact]
-    public void Format_WithShrunkCountGtZero_ShrunkValueAppearsInMinimalSection()
-    {
-        (string, object)[] original = [("x", (object)100)];
-        (string, object)[] shrunk = [("x", (object)1)];
-
-        var result = CounterexampleFormatter.Format(original, shrunk, 0UL, 5, 3);
-
-        var minimalIdx = result.IndexOf("Minimal counterexample", StringComparison.Ordinal);
-        var minimalSection = result[minimalIdx..];
-        Assert.Contains("x = 1", minimalSection);
-    }
-
-    [Fact]
-    public void Format_WithZeroShrinks_ShowsOnlyFalsifyingSection()
-    {
-        (string, object)[] parameters = [("x", (object)42)];
-
-        var result = CounterexampleFormatter.Format(parameters, parameters, 0UL, 5, 0);
-
-        Assert.Contains("Falsifying example", result);
-        Assert.DoesNotContain("Minimal counterexample", result);
-    }
-
-    [Fact]
-    public void Format_IncludesFoundAfterNExamplesShrunkMTimes()
-    {
-        (string, object)[] parameters = [("x", (object)1)];
-
-        var result = CounterexampleFormatter.Format(parameters, parameters, 0UL, 23, 14);
-
-        Assert.Contains("found after 23 examples (shrunk 14 times)", result);
-    }
-
-    [Fact]
-    public void Format_AlwaysIncludesReproduceLine()
-    {
-        (string, object)[] parameters = [("x", (object)1)];
-
-        var result = CounterexampleFormatter.Format(parameters, parameters, 0xDEADBEEFUL, 1, 0);
-
-        Assert.Contains("Reproduce with: [PropertyTest(Seed = 0xDEADBEEF)]", result);
-    }
-
-    [Fact]
-    public void Format_UsesFormatterRegistry_ForShrunkValues()
+    public void AppendOriginal_UsesRegisteredFormatter()
     {
         FormatterRegistry.Register<TaggedInt>(new TaggedIntFormatter());
-        (string, object)[] original = [("n", (object)new TaggedInt(100))];
-        (string, object)[] shrunk = [("n", (object)new TaggedInt(42))];
+        System.Text.StringBuilder message = new("end");
 
-        var result = CounterexampleFormatter.Format(original, shrunk, 0UL, 1, 5);
+        CounterexampleFormatter.AppendOriginal(message, [("n", new TaggedInt(100))]);
 
         FormatterRegistry.Register<TaggedInt>(null);
-        var minimalIdx = result.IndexOf("Minimal counterexample", StringComparison.Ordinal);
-        var minimalSection = result[minimalIdx..];
-        Assert.Contains("n = TAGGED(42)", minimalSection);
+        Assert.Equal(["end", "Before shrinking:", "n = TAGGED(100)"], message.ToString().Split(Environment.NewLine));
     }
 
-    [Fact]
-    public void Format_UsesFormatterRegistry_ForOriginalValues()
+    private static async Task<string> Fail(Func<int, bool> isTooLarge, int? value = null)
     {
-        FormatterRegistry.Register<TaggedInt>(new TaggedIntFormatter());
-        (string, object)[] original = [("n", (object)new TaggedInt(100))];
-        (string, object)[] shrunk = [("n", (object)new TaggedInt(42))];
+        var strategy = value is { } only ? Strategy.Integers<int>(only, only) : Strategy.Integers<int>();
+        var parameters = ((Action<int>)Property).Method.GetParameters();
+        var result = await TestRunner.Run(new() { Seed = 1, ExplainFailures = false }, data =>
+        {
+            if (isTooLarge(strategy.Generate(data)))
+            {
+                throw new InvalidOperationException("too large");
+            }
+        });
+        return TestCaseHelper.BuildFailureMessage(result, parameters, withStackTrace: false);
 
-        var result = CounterexampleFormatter.Format(original, shrunk, 0UL, 1, 5);
-
-        FormatterRegistry.Register<TaggedInt>(null);
-        var falsifyingIdx = result.IndexOf("Falsifying example", StringComparison.Ordinal);
-        var minimalIdx = result.IndexOf("Minimal counterexample", StringComparison.Ordinal);
-        var falsifyingSection = result[falsifyingIdx..minimalIdx];
-        Assert.Contains("n = TAGGED(100)", falsifyingSection);
+        static void Property(int x)
+        {
+            _ = x;
+        }
     }
 
     private sealed class TaggedInt(int n)

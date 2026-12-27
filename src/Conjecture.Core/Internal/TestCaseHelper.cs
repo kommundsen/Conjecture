@@ -13,16 +13,23 @@ internal static class TestCaseHelper
     [RequiresUnreferencedCode("Resolves parameter strategies by Type, which may be trimmed.")]
     internal static string BuildFailureMessage(TestRunResult result, ParameterInfo[] parameters, bool withStackTrace = true)
     {
-        var shrunkPairs = Replay(result.Counterexample!, parameters);
-        var message = result.OriginalCounterexample is not null
-            ? CounterexampleFormatter.Format(Replay(result.OriginalCounterexample, parameters), shrunkPairs, result.Seed, result.ExampleCount, result.ShrinkCount, result.TargetingScores, result.Explanation)
-            : CounterexampleFormatter.Format(shrunkPairs, result.Seed, result.ExampleCount, result.ShrinkCount, result.TargetingScores, explanation: result.Explanation);
-        StringBuilder sb = new(message);
+        StringBuilder sb = new(CounterexampleFormatter.Format(
+            Replay(result.Counterexample!, parameters),
+            result.Seed,
+            result.ExampleCount,
+            result.ShrinkCount,
+            result.TargetingScores,
+            explanation: result.Explanation));
         CounterexampleFormatter.AppendFailure(sb, result);
         var trimmedTrace = withStackTrace ? StackTraceTrimmer.Trim(result.FailureStackTrace) : "";
         if (trimmedTrace.Length > 0)
         {
             sb.AppendLine().Append(trimmedTrace);
+        }
+
+        if (result.ShrinkCount > 0 && result.OriginalCounterexample is { } original && parameters.Length > 0)
+        {
+            CounterexampleFormatter.AppendOriginal(sb, Replay(original, parameters));
         }
 
         return sb.ToString();

@@ -146,6 +146,8 @@ public bool All_ints_are_small(int value)
 
 Run it, and Conjecture will find a counterexample and shrink it down to `1000` — the smallest integer that violates the property.
 
+It also saves that example in a file next to the test's source file, such as `MathTests.All_ints_are_small.conjecture.txt`, and tries it first on the next run. When the test passes again, the file is deleted. See [How to manage saved examples](how-to/manage-example-database.md) for whether to commit these files.
+
 ## Return Types
 
 Property methods can return `bool` (Conjecture asserts it's `true`) or `void` (use your framework's assertions):
@@ -196,7 +198,7 @@ Use `[Sample]` to add specific cases that always run before generated ones:
 [PropertyTest]
 [Sample(0)]
 [Sample(int.MaxValue)]
-[Sample(int.MinValue)]
+[Sample(-int.MaxValue)]
 public bool Abs_doesnt_throw_for(int value)
 {
     Property.Assume(value != int.MinValue);

@@ -8,11 +8,11 @@ A message that says `Saved by an earlier run` has no seed. The example comes fro
 
 ```text
 Falsifying example found after 47 examples (shrunk 31 times)
-value = 1785221475
-Minimal counterexample:
 value = 42  // fails from 42 up
 Reproduce with: [PropertyTest(Seed = 0xDEADBEEF12345678)]
 System.InvalidOperationException: 42 is too large
+Before shrinking:
+value = 1785221475
 ```
 
 The remark after `//` says [which other values fail](../explanation/shrinking.md#which-other-values-fail).

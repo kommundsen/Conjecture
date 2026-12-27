@@ -105,7 +105,7 @@ internal sealed class ExampleTally(TimeSpan extraTime)
 
         foreach ((var name, (var count, _)) in labels.Take(MostLabels))
         {
-            text.AppendLine().Append(CultureInfo.InvariantCulture, $"  {name}: {Percent(count, ExampleCount)}");
+            text.AppendLine().Append(CultureInfo.InvariantCulture, $"  {name}: {DescribeCount(count)}");
         }
 
         if (labels.Count > MostLabels)
@@ -116,11 +116,17 @@ internal sealed class ExampleTally(TimeSpan extraTime)
         return text.ToString();
     }
 
+    private string DescribeCount(int count)
+    {
+        return count == 0 ? "never"
+            : count * 100L < ExampleCount ? string.Create(CultureInfo.InvariantCulture, $"{count} of {ExampleCount} examples")
+            : Percent(count, ExampleCount);
+    }
+
     internal static string Percent(int count, int total)
     {
         var percent = 100.0 * count / total;
-        return count == 0 ? "0%"
-            : percent < 1 ? "under 1%"
+        return percent < 1 ? "under 1%"
             : count < total && percent > 99 ? "over 99%"
             : string.Create(CultureInfo.InvariantCulture, $"{percent:0}%");
     }

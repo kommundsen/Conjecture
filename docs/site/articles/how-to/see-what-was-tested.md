@@ -20,11 +20,16 @@ Tested 100 examples.
   x: below -1000 36%, -1000 to -1 10%, 0 1%, 1 to 1000 7%, above 1000 46%
 ```
 
-- Numbers that are all of one kind show as a range, such as `age: 18 to 99`.
+- Numbers that are all of one kind show as a range, such as `age: 18 to 99` or `password: 8 to 20 characters`.
 - Types that Conjecture can't sort into kinds, such as your own classes, are left out.
 - Examples that `Property.Assume` rejected are only counted. Those of the targeting phase are left out.
 
-Test Explorer and Rider show the output with the test. On the command line, use `dotnet test --logger "console;verbosity=detailed"`.
+Test Explorer and Rider show the output with the test. On the command line, `dotnet test` hides the output of passing tests. To see it:
+
+- With Microsoft.Testing.Platform, use `dotnet test --output Detailed`.
+- With VSTest, use `dotnet test --logger "console;verbosity=detailed"`.
+
+You use Microsoft.Testing.Platform if `global.json` has `"test": { "runner": "Microsoft.Testing.Platform" }`.
 
 `Property.ForAll` writes the summary to `ConjectureSettings.Logger`, which writes nothing by default. See [How to configure logging](configure-logging.md).
 
@@ -39,6 +44,8 @@ Property.Label("x is in the list", items.Contains(x));
 ```text
   x is in the list: 10%
 ```
+
+A label that fewer than 1% of the examples have shows a count, such as `3 of 1000 examples`. One that no example has shows `never`.
 
 Call `Property.Label` in every example, before anything that returns early or changes the values. An example that doesn't get there counts as one without the label.
 

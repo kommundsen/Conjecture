@@ -66,7 +66,6 @@ Shrinking ends when no pass finds a smaller example, or after one minute. The me
 The smallest example shows one value for each argument, but not whether that value matters. So after shrinking, Conjecture changes one argument at a time, runs the test again, and adds a remark:
 
 ```text
-Minimal counterexample:
 name = ""     // every value tried fails
 count = 1001  // fails from 1001 up
 ```
@@ -125,14 +124,14 @@ Every failure is tied to a seed — the initial state of the PRNG that produced 
 
 ```text
 Falsifying example found after 47 examples (shrunk 31 times)
-value = 1785221475
-Minimal counterexample:
 value = 42
 Reproduce with: [PropertyTest(Seed = 0xDEADBEEF12345678)]
 System.InvalidOperationException: 42 is too large
+Before shrinking:
+value = 1785221475
 ```
 
-The message shows the example that failed first, the smallest one, and what the smallest one throws. To reproduce the exact sequence that led to the failure (not just the shrunk counterexample), pin the seed:
+The message shows the smallest failing example, what it throws, and the example that failed first. To reproduce the exact sequence that led to the failure (not just the shrunk counterexample), pin the seed:
 
 ```csharp
 [PropertyTest(Seed = 0xDEADBEEF12345678)]

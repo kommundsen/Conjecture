@@ -27,10 +27,10 @@ public class PropertyTestAttributeLoggingTests
 #pragma warning restore IDE0060
 
     /// <summary>
-    /// Unit-level: TestOutputLogger writes GenerationCompleted to a writeLine action.
+    /// Unit-level: TestOutputLogger writes what was tested to a writeLine action.
     /// </summary>
     [TestMethod]
-    public async Task TestRunner_WithConsoleWriteLineLogger_LogsGenerationCompleted()
+    public async Task TestRunner_WithConsoleWriteLineLogger_LogsWhatWasTested()
     {
         List<string> lines = [];
         var logger = TestOutputLogger.FromWriteLine(lines.Add);
@@ -43,7 +43,7 @@ public class PropertyTestAttributeLoggingTests
             Console.WriteLine(line);
         }
 
-        Assert.IsTrue(lines.Any(l => l.Contains("Generation complete")));
+        Assert.IsTrue(lines.Any(l => l.Contains("Tested ")));
     }
 
     /// <summary>

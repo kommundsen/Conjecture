@@ -5,7 +5,6 @@ xUnit v3 adapter for [Conjecture](https://github.com/kommundsen/Conjecture) prop
 ## Install
 
 ```
-dotnet add package Conjecture.Core
 dotnet add package Conjecture.Xunit.V3
 ```
 

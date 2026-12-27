@@ -28,25 +28,25 @@ public class ShrinkerLoggingTests
         [IRNode.ForInteger(42UL, 0UL, 100UL)];
 
     [Fact]
-    public async Task ShrinkAsync_LogsShrinkingStarted_AtInformation()
+    public async Task ShrinkAsync_LogsShrinkingStarted_AtDebug()
     {
         CollectingLogger logger = new();
         var nodes = OneIntegerNode();
 
         await Conjecture.Internal.Shrinker.ShrinkAsync(nodes, _ => ValueTask.FromResult(Status.Valid), logger);
 
-        Assert.Contains(logger.Entries, e => e.Level == LogLevel.Information && e.EventId.Id == 2);
+        Assert.Contains(logger.Entries, e => e.Level == LogLevel.Debug && e.EventId.Id == 2);
     }
 
     [Fact]
-    public async Task ShrinkAsync_LogsShrinkingCompleted_AtInformation()
+    public async Task ShrinkAsync_LogsShrinkingCompleted_AtDebug()
     {
         CollectingLogger logger = new();
         var nodes = OneIntegerNode();
 
         await Conjecture.Internal.Shrinker.ShrinkAsync(nodes, _ => ValueTask.FromResult(Status.Valid), logger);
 
-        Assert.Contains(logger.Entries, e => e.Level == LogLevel.Information && e.EventId.Id == 3);
+        Assert.Contains(logger.Entries, e => e.Level == LogLevel.Debug && e.EventId.Id == 3);
     }
 
     [Fact]

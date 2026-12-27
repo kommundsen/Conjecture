@@ -25,7 +25,7 @@ public class EnhancedCounterexampleFormatterTests
 
         var result = CounterexampleFormatter.Format(parameters, seed: 0UL, exampleCount: 1, shrinkCount: 5);
 
-        Assert.Contains("Shrunk 5 times from original", result);
+        Assert.Contains("(shrunk 5 times)", result);
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public class EnhancedCounterexampleFormatterTests
 
         var result = CounterexampleFormatter.Format(parameters, seed: 0UL, exampleCount: 1, shrinkCount: 0);
 
-        Assert.Contains("Shrunk 0 times from original", result);
+        Assert.Contains("(shrunk 0 times)", result);
     }
 
     [Fact]

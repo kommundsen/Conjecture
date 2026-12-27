@@ -5,7 +5,6 @@ MSTest adapter for [Conjecture](https://github.com/kommundsen/Conjecture) proper
 ## Install
 
 ```
-dotnet add package Conjecture.Core
 dotnet add package Conjecture.MSTest
 ```
 

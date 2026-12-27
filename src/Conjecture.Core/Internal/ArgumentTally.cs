@@ -13,6 +13,7 @@ internal sealed class ArgumentTally(string name)
     private readonly Dictionary<string, (int Order, int Count)> kinds = [];
     private double smallest = double.PositiveInfinity;
     private double largest = double.NegativeInfinity;
+    private string? unit;
 
     internal string Name => name;
 
@@ -23,6 +24,7 @@ internal sealed class ArgumentTally(string name)
         {
             smallest = Math.Min(smallest, number);
             largest = Math.Max(largest, number);
+            unit = kind.Unit;
         }
     }
 
@@ -32,8 +34,10 @@ internal sealed class ArgumentTally(string name)
         if (kinds.Count == 1)
         {
             var only = kinds.Keys.First();
+            var suffix = unit is null ? "" : $" {unit}";
             return only == ValueKind.Other.Name ? null
-                : smallest < largest ? string.Create(CultureInfo.InvariantCulture, $"{smallest} to {largest}")
+                : smallest < largest ? string.Create(CultureInfo.InvariantCulture, $"{smallest} to {largest}{suffix}")
+                : unit is not null ? string.Create(CultureInfo.InvariantCulture, $"{smallest}{suffix}")
                 : $"{only} 100%";
         }
 
