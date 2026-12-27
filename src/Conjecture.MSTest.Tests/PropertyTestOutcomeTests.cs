@@ -82,6 +82,21 @@ public class PropertyTestOutcomeTests
         Assert.Contains("  positive: ", result.LogOutput!);
     }
 
+    [TestMethod]
+    public async Task TooFewExamplesWithALabel_FailsTheTestAndKeepsTheOutput()
+    {
+        var result = await Run(static _ =>
+        {
+            Property.Label("never", false, atLeast: 0.5);
+            return null;
+        });
+
+        Assert.AreEqual(UnitTestOutcome.Failed, result.Outcome);
+        Assert.IsInstanceOfType<ConjectureException>(result.TestFailureException);
+        Assert.Contains("had the label \"never\"", result.TestFailureException.Message);
+        Assert.Contains("  never: 0%", result.LogOutput!);
+    }
+
     private static async Task<TestResult> Run(
         Func<int, Exception?> test, UnitTestOutcome failure = UnitTestOutcome.Failed, string method = nameof(WithoutSample))
     {
