@@ -120,7 +120,7 @@ internal sealed class PropertyTestRunner : XunitTestRunnerBase<XunitTestRunnerCo
 
         if (!result.Passed)
         {
-            ReproFileBuilder.Export(result, settings, context.Test.TestMethod.TestClass.Class.Name, methodInfo, TestFramework.Xunit);
+            ReproFileBuilder.Export(result, settings, context.Test.TestMethod.TestClass.Class, methodInfo, TestFramework.Xunit);
 
             // xUnit shows the stack trace of the inner exception.
             throw new Exception(TestCaseHelper.BuildFailureMessage(result, methodParams, withStackTrace: false), result.Failure);

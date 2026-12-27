@@ -208,7 +208,7 @@ public sealed class PropertyTestAttribute(
             return [new TestResult { Outcome = UnitTestOutcome.Passed }];
         }
 
-        ReproFileBuilder.Export(result, settings, methodInfo.DeclaringType!.Name, methodInfo, TestFramework.MSTest);
+        ReproFileBuilder.Export(result, settings, methodInfo.DeclaringType!, methodInfo, TestFramework.MSTest);
         return
         [
             new TestResult

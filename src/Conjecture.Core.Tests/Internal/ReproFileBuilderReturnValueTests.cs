@@ -5,51 +5,81 @@ using Conjecture.Internal;
 
 using Xunit;
 
+#pragma warning disable IDE0060 // Properties must have a parameter.
+
 namespace Conjecture.Core.Tests.Internal;
 
 public class ReproFileBuilderReturnValueTests
 {
-    private static string Build(Type returnType, TestFramework framework)
+    [Theory]
+    [InlineData(nameof(Fixture.Bool), "        Assert.True(new Fixture().Bool(x));")]
+    [InlineData(nameof(Fixture.TaskOfBool), "        Assert.True(await new Fixture().TaskOfBool(x));")]
+    [InlineData(nameof(Fixture.ValueTaskOfBool), "        Assert.True(await new Fixture().ValueTaskOfBool(x));")]
+    public void Build_PropertyReturnsBool_AssertsTheResult(string method, string expected)
     {
-        ReproContext context = new(
-            "MyTests",
-            "MyProperty",
-            TestCaseHelper.IsAsyncReturnType(returnType),
-            [("x", 1000, typeof(int))],
-            1UL,
-            framework,
-            DateTimeOffset.UnixEpoch,
-            TestCaseHelper.ReturnsBool(returnType));
-
-        return ReproFileBuilder.Build(context);
+        Assert.Contains(expected, Build(method, TestFramework.Xunit));
     }
 
     [Theory]
-    [InlineData(typeof(bool), "    Assert.True(new MyTests().MyProperty(x));")]
-    [InlineData(typeof(Task<bool>), "    Assert.True(await new MyTests().MyProperty(x));")]
-    [InlineData(typeof(ValueTask<bool>), "    Assert.True(await new MyTests().MyProperty(x));")]
-    public void Build_PropertyReturnsBool_AssertsTheResult(Type returnType, string expected)
+    [InlineData(nameof(Fixture.Void), "        new Fixture().Void(x);")]
+    [InlineData(nameof(Fixture.Static), "        Fixture.Static(x);")]
+    [InlineData(nameof(Fixture.Task), "        await new Fixture().Task(x);")]
+    [InlineData(nameof(Fixture.TaskOfInt), "        await new Fixture().TaskOfInt(x);")]
+    public void Build_PropertyReturnsNoBool_OnlyCallsIt(string method, string expected)
     {
-        Assert.Contains(expected, Build(returnType, TestFramework.Xunit));
-    }
-
-    [Theory]
-    [InlineData(typeof(void), "    new MyTests().MyProperty(x);")]
-    [InlineData(typeof(Task), "    await new MyTests().MyProperty(x);")]
-    [InlineData(typeof(Task<int>), "    await new MyTests().MyProperty(x);")]
-    public void Build_PropertyReturnsNoBool_OnlyCallsIt(Type returnType, string expected)
-    {
-        var source = Build(returnType, TestFramework.Xunit);
+        var source = Build(method, TestFramework.Xunit);
 
         Assert.Contains(expected, source);
         Assert.DoesNotContain("Assert", source);
     }
 
     [Theory]
-    [InlineData((int)TestFramework.NUnit, "    Assert.That(new MyTests().MyProperty(x), Is.True);")]
-    [InlineData((int)TestFramework.MSTest, "    Assert.IsTrue(new MyTests().MyProperty(x));")]
+    [InlineData((int)TestFramework.NUnit, "        Assert.That(new Fixture().Bool(x), Is.True);")]
+    [InlineData((int)TestFramework.MSTest, "        Assert.IsTrue(new Fixture().Bool(x));")]
     public void Build_PropertyReturnsBool_UsesTheAssertionOfTheFramework(int framework, string expected)
     {
-        Assert.Contains(expected, Build(typeof(bool), (TestFramework)framework));
+        Assert.Contains(expected, Build(nameof(Fixture.Bool), (TestFramework)framework));
+    }
+
+    private static string Build(string method, TestFramework framework)
+    {
+        return ReproFileBuilder.Build(new(
+            typeof(Fixture), typeof(Fixture).GetMethod(method)!, [1000], 1UL, framework, DateTimeOffset.UnixEpoch));
+    }
+
+    private sealed class Fixture
+    {
+        public static void Static(int x)
+        {
+        }
+
+        public void Void(int x)
+        {
+        }
+
+        public bool Bool(int x)
+        {
+            return x > 0;
+        }
+
+        public Task Task(int x)
+        {
+            return System.Threading.Tasks.Task.CompletedTask;
+        }
+
+        public Task<int> TaskOfInt(int x)
+        {
+            return System.Threading.Tasks.Task.FromResult(x);
+        }
+
+        public Task<bool> TaskOfBool(int x)
+        {
+            return System.Threading.Tasks.Task.FromResult(false);
+        }
+
+        public ValueTask<bool> ValueTaskOfBool(int x)
+        {
+            return new(false);
+        }
     }
 }

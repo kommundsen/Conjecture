@@ -12,35 +12,109 @@ namespace Conjecture.Internal;
 
 internal static class ReproFileBuilder
 {
-    private static string RenderValue(object? value, Type type)
+    private const string Indent = "        ";
+
+    /// <summary>Writes a file for a failed property if the settings ask for one. An error only goes to the log, so that the failure itself is shown.</summary>
+    [RequiresUnreferencedCode("Resolves parameter strategies by Type, which may be trimmed.")]
+    internal static void Export(
+        TestRunResult result, ConjectureSettings settings, Type testClass, MethodInfo method, TestFramework framework)
     {
-        if (value is null)
+        if (!settings.ExportReproduction)
         {
-            return $"({TypeName.Of(type)})null!";
+            return;
         }
 
-        var formatter = FormatterRegistry.GetUntyped(type);
-        return formatter is not null ? formatter(value) : value.ToString() ?? "null";
+        try
+        {
+            var arguments = TestCaseHelper.Replay(result.Counterexample!, method.GetParameters()).ConvertAll(static object? (a) => a.Value);
+            ReproContext context = new(testClass, method, arguments, result.Seed, framework, DateTimeOffset.UtcNow, result.Failure);
+            Directory.CreateDirectory(settings.ReproductionPath);
+            File.WriteAllText(Path.Combine(settings.ReproductionPath, $"{context.Name}.cs"), Build(context));
+        }
+        catch (Exception ex)
+        {
+            settings.Logger.LogError(ex, "Failed to write the reproduction file");
+        }
     }
 
-    private static string GetFrameworkUsing(TestFramework framework)
+    [RequiresUnreferencedCode("Reads the constructors and properties of a type, which may be trimmed.")]
+    internal static string Build(ReproContext context)
     {
-        return framework switch
+        StringBuilder sb = new();
+        AppendFileHeader(sb, context.Seed, context.GeneratedAt);
+        if (context.Arguments.Any(static a => a is FailedValue))
         {
-            TestFramework.NUnit => "using NUnit.Framework;",
-            TestFramework.MSTest => "using Microsoft.VisualStudio.TestTools.UnitTesting;",
-            _ => "using Xunit;",
-        };
+            AppendFailedGeneration(sb, context);
+        }
+        else
+        {
+            AppendTest(sb, context);
+        }
+
+        return sb.ToString();
     }
 
-    private static string GetTestAttribute(TestFramework framework)
+    [RequiresUnreferencedCode("Reads the constructors and properties of a type, which may be trimmed.")]
+    private static void AppendTest(StringBuilder sb, ReproContext context)
     {
-        return framework switch
+        CSharpLiteral literal = new();
+        StringBuilder body = new();
+        var parameters = context.Method.GetParameters();
+        foreach (var (parameter, value) in parameters.Zip(context.Arguments))
         {
-            TestFramework.NUnit => "[Test]",
-            TestFramework.MSTest => "[TestMethod]",
-            _ => "[Fact]",
+            var expression = literal.Of(value, parameter.ParameterType);
+            if (expression is null)
+            {
+                AppendComment(body, $"TODO: make this value: {ValueDisplay.Format(value)}", Indent);
+            }
+
+            body.AppendLine($"{Indent}{literal.Name(parameter.ParameterType)} {parameter.Name} = {expression ?? "default!"};");
+        }
+
+        var target = context.Method.IsStatic ? literal.Name(context.TestClass) : MakeInstance(body, literal, context.TestClass);
+        var call = $"{(context.IsAsync ? "await " : "")}{target}.{context.Method.Name}({string.Join(", ", parameters.Select(static p => p.Name))})";
+        body.AppendLine($"{Indent}{(context.ReturnsBool ? GetTrueAssertion(context.Framework, call) : $"{call};")}");
+
+        var (frameworkNamespace, classAttribute, testAttribute) = context.Framework switch
+        {
+            TestFramework.NUnit => ("NUnit.Framework", "[TestFixture]", "[Test]"),
+            TestFramework.MSTest => ("Microsoft.VisualStudio.TestTools.UnitTesting", "[TestClass]", "[TestMethod]"),
+            _ => ("Xunit", null, "[Fact]"),
         };
+        IEnumerable<string> usings = [.. literal.Usings, frameworkNamespace, .. context.IsAsync ? ["System.Threading.Tasks"] : Array.Empty<string>()];
+
+        sb.AppendLine();
+        foreach (var name in usings.Distinct().OrderBy(static u => u.StartsWith("static ", StringComparison.Ordinal)).ThenBy(static u => u, StringComparer.Ordinal))
+        {
+            sb.AppendLine($"using {name};");
+        }
+
+        sb.AppendLine();
+        if (classAttribute is not null)
+        {
+            sb.AppendLine(classAttribute);
+        }
+
+        sb.AppendLine($"public class {context.Name}");
+        sb.AppendLine("{");
+        sb.AppendLine($"    {testAttribute}");
+        sb.AppendLine($"    public {(context.IsAsync ? "async Task" : "void")} Counterexample()");
+        sb.AppendLine("    {");
+        sb.Append(body);
+        sb.AppendLine("    }");
+        sb.AppendLine("}");
+    }
+
+    [RequiresUnreferencedCode("Reads the constructors of a type, which may be trimmed.")]
+    private static string MakeInstance(StringBuilder body, CSharpLiteral literal, Type testClass)
+    {
+        var parameters = testClass.GetConstructors().FirstOrDefault()?.GetParameters() ?? [];
+        if (parameters.Length > 0)
+        {
+            AppendComment(body, "TODO: pass what the constructor needs", Indent);
+        }
+
+        return $"new {literal.Name(testClass)}({string.Join(", ", parameters.Select(p => $"default({literal.Name(p.ParameterType)})!"))})";
     }
 
     private static string GetTrueAssertion(TestFramework framework, string expression)
@@ -66,122 +140,18 @@ internal static class ReproFileBuilder
         sb.AppendLine($"// Arch: {arch}");
     }
 
-    private static void AppendTestAttributes(StringBuilder sb, ulong? seed, TestFramework framework)
-    {
-        if (seed is not null)
-        {
-            sb.AppendLine($"[PropertyTest(Seed = 0x{seed:X})]");
-        }
-
-        sb.AppendLine(GetTestAttribute(framework));
-    }
-
-    /// <summary>Writes a file for a failed property if the settings ask for one. An error only goes to the log, so that the failure itself is shown.</summary>
-    [RequiresUnreferencedCode("Resolves parameter strategies by Type, which may be trimmed.")]
-    internal static void Export(
-        TestRunResult result, ConjectureSettings settings, string testClassName, MethodInfo method, TestFramework framework)
-    {
-        if (!settings.ExportReproduction)
-        {
-            return;
-        }
-
-        try
-        {
-            var parameters = method.GetParameters();
-            var values = TestCaseHelper.Replay(result.Counterexample!, parameters);
-            WriteToFile(
-                new(
-                    testClassName,
-                    method.Name,
-                    TestCaseHelper.IsAsyncReturnType(method.ReturnType),
-                    values.Zip(parameters, static (value, parameter) => (value.Name, (object?)value.Value, parameter.ParameterType)),
-                    result.Seed,
-                    framework,
-                    DateTimeOffset.UtcNow,
-                    TestCaseHelper.ReturnsBool(method.ReturnType),
-                    result.Failure),
-                settings.ReproductionPath);
-        }
-        catch (Exception ex)
-        {
-            settings.Logger.LogError(ex, "Failed to write the reproduction file");
-        }
-    }
-
-    private static void WriteToFile(ReproContext context, string outputPath)
-    {
-        Directory.CreateDirectory(outputPath);
-        var fileName = $"{context.TestClassName}_{context.MethodName}_{context.GeneratedAt:yyyyMMddHHmmss}.cs";
-        File.WriteAllText(Path.Combine(outputPath, fileName), Build(context));
-    }
-
-    internal static string Build(ReproContext context)
-    {
-        StringBuilder sb = new();
-
-        AppendFileHeader(sb, context.Seed, context.GeneratedAt);
-
-        List<(string Name, object? Value, Type Type)> paramList = [.. context.Parameters];
-        if (paramList.Any(static p => p.Value is FailedValue))
-        {
-            AppendFailedGeneration(sb, context, paramList);
-            return sb.ToString();
-        }
-
-        sb.AppendLine();
-        sb.AppendLine(GetFrameworkUsing(context.Framework));
-        sb.AppendLine();
-        AppendTestAttributes(sb, context.Seed, context.Framework);
-
-        if (context.IsAsync)
-        {
-            sb.AppendLine("public async Task Counterexample()");
-        }
-        else
-        {
-            sb.AppendLine("public void Counterexample()");
-        }
-
-        sb.AppendLine("{");
-
-        foreach ((var name, var value, var type) in paramList)
-        {
-            var typeName = TypeName.Of(type);
-            var rendered = RenderValue(value, type);
-            sb.AppendLine($"    {typeName} {name} = {rendered};");
-        }
-
-        var paramNames = string.Join(", ", paramList.Select(static p => p.Name));
-        var call = $"new {context.TestClassName}().{context.MethodName}({paramNames})";
-
-        if (context.IsAsync)
-        {
-            call = $"await {call}";
-        }
-
-        var statement = context.ReturnsBool ? GetTrueAssertion(context.Framework, call) : $"{call};";
-        sb.AppendLine($"    {statement}");
-
-        sb.AppendLine("}");
-
-        return sb.ToString();
-    }
-
     /// <summary>When a strategy or a state machine throws, there is no value that a test could pass to the property.</summary>
-    private static void AppendFailedGeneration(
-        StringBuilder sb, ReproContext context, List<(string Name, object? Value, Type Type)> parameters)
+    private static void AppendFailedGeneration(StringBuilder sb, ReproContext context)
     {
-        var property = $"{context.TestClassName}.{context.MethodName}";
         AppendComment(sb, "");
-        AppendComment(sb, $"{property} failed while its arguments were generated, so no test can call it with them.");
+        AppendComment(sb, $"{context.TestClass.Name}.{context.Method.Name} failed while its arguments were generated, so no test can call it with them.");
         AppendComment(sb, context.Seed is { } seed
             ? $"To repeat the failure, use [PropertyTest(Seed = 0x{seed:X})] on it."
             : "To repeat the failure, run it again with the saved example.");
         AppendComment(sb, "");
-        foreach ((var name, var value, _) in parameters)
+        foreach (var (parameter, value) in context.Method.GetParameters().Zip(context.Arguments))
         {
-            AppendComment(sb, $"{name} = {ValueDisplay.Format(value)}", indent: "  ");
+            AppendComment(sb, $"  {parameter.Name} = {ValueDisplay.Format(value).ReplaceLineEndings("\n  ")}");
         }
 
         if (context.Failure is { } failure)
@@ -195,7 +165,7 @@ internal static class ReproFileBuilder
     {
         foreach (var line in text.ReplaceLineEndings("\n").Split('\n'))
         {
-            sb.AppendLine($"// {indent}{line}".TrimEnd());
+            sb.AppendLine($"{indent}// {line}".TrimEnd());
         }
     }
 }
