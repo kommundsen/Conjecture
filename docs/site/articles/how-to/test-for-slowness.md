@@ -44,7 +44,7 @@ public class NumbersTests
 - **`Growth.Linear`** is the default: twice as many items may take about twice as long. Sorting passes too.
 - **`Growth.Quadratic`** allows four times as long.
 
-A test usually takes 1 to 7 seconds, and more on a busy machine. After 10 seconds, it tries no more kinds of input. Conjecture tries random, sorted, reversed and equal items. It also searches for small inputs that are slow, and repeats a part of them.
+A test usually takes 1 to 10 seconds, and more on a busy machine. After 10 seconds, it tries no more kinds of input. Conjecture tries random, sorted, reversed and equal items. It also searches for small inputs that are slow, and repeats a part of them.
 
 ## Read the failure
 
@@ -71,7 +71,7 @@ Use a strategy for characters, and make the string yourself:
 await Property.ForAllSizes(Strategy.Chars(), characters => Parser.Parse(new string(characters)));
 ```
 
-When the code under test has a regular expression, Conjecture tries the characters in its pattern more often. To test only a regular expression, [`Strategy.ReDoSStrings`](audit-regex-for-redos.md) is more thorough.
+When the code under test has a regular expression, Conjecture tries the characters in its pattern more often, and repeats parts of it, such as the `<!--` of `<!--.*?-->`. It can also help to give pieces of text instead of characters, such as `Strategy.ElementOf(["<p>", "<", " "])`, and to join them with `string.Concat`. To test only a regular expression, [`Strategy.ReDoSStrings`](audit-regex-for-redos.md) is more thorough.
 
 ## Test a method that takes a tree
 

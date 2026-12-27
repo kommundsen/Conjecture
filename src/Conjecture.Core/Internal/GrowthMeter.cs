@@ -55,6 +55,14 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
 
     private const double LongEnough = 20_000_000;
     private const double LongEnoughToStop = 125_000_000;
+    private const int ScreenedItems = 8_192;
+    private const int ScreenedFactor = 4;
+    private const int ScreeningRuns = 3;
+
+    /// <summary>Nanoseconds that are added to each time in a quick look, so that very short ones don't seem to grow.</summary>
+    private const double Unclear = 2_000;
+
+    private const double LongEnoughToScreen = 1_000_000;
     private const double LongestComparison = 1_500_000_000;
     private const double Noticeable = 10_000;
 
@@ -112,34 +120,34 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
         }
     }
 
+    /// <summary>
+    /// A quick look at one kind of input, to choose which ones to measure. Returns about how fast the time grows: the time itself says
+    /// little, because some items cost much work and still take equally long each.
+    /// </summary>
+    internal double Screen(InputShape<TInput> shape, CancellationToken cancellationToken)
+    {
+        List<(int Size, double Nanoseconds)> points = [];
+        if (GoUp(shape, points, ScreenedItems, LongEnoughToScreen, runs: 1, cancellationToken) is not null)
+        {
+            return double.PositiveInfinity;
+        }
+
+        var size = points[^1].Size;
+        var small = size / ScreenedFactor;
+        var smallTime = LowestTime(shape.Create(small), small, ScreeningRuns);
+        var time = LowestTime(shape.Create(size), size, ScreeningRuns);
+        return Math.Log((time + Unclear) / (smallTime + Unclear)) / Math.Log(size / (double)small);
+    }
+
     private GrowthResult<TInput> Measure(InputShape<TInput> shape, CancellationToken cancellationToken)
     {
         List<(int Size, double Nanoseconds)> points = [];
-        var size = SmallestSize;
-        while (true)
+        if (GoUp(shape, points, MostItems, LongEnough, runs: 3, cancellationToken) is { } explosive)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var (time, preparation) = LowestTimes([(size, shape.Create(size))], 3);
-            points.Add((size, time));
-            if (points.Count > 2 && points[^1].Nanoseconds > Noticeable && IsExplosiveAt(points, points.Count - 1) && IsExplosiveAt(points, points.Count - 2))
-            {
-                // Measured again, because one slow moment must not fail a test.
-                var again = points.TakeLast(3).Select(p => (p.Size, LowestTime(shape.Create(p.Size), p.Size, 5))).ToList();
-                if (IsExplosiveAt(again, 1) && IsExplosiveAt(again, 2))
-                {
-                    return new(shape, double.PositiveInfinity, true, again);
-                }
-            }
-
-            // An input that takes long to make stops at a smaller size, because each run needs a new one.
-            if (time > LongEnough || preparation > LongEnough || size == MostItems)
-            {
-                break;
-            }
-
-            size = Math.Min(MostItems, size + NextStep(points));
+            return explosive;
         }
 
+        var size = points[^1].Size;
         var result = PowerAt(shape, size, cancellationToken);
         while (result.Power > limit - Suspicious && result.Power <= limit && size < MostItems
             && result.Time < LongEnoughToStop && result.Preparation < LongEnough)
@@ -150,6 +158,44 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
         }
 
         return new(shape, result.Power, false, points);
+    }
+
+    /// <summary>
+    /// Adds times for larger and larger inputs to <paramref name="points"/>, until one takes long enough. Returns a result only when
+    /// the time is exponential.
+    /// </summary>
+    private GrowthResult<TInput>? GoUp(
+        InputShape<TInput> shape,
+        List<(int Size, double Nanoseconds)> points,
+        int mostItems,
+        double longEnough,
+        int runs,
+        CancellationToken cancellationToken)
+    {
+        var size = SmallestSize;
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var (time, preparation) = LowestTimes([(size, shape.Create(size))], runs);
+            points.Add((size, time));
+            if (points.Count > 2 && time > Noticeable && IsExplosiveAt(points, points.Count - 1) && IsExplosiveAt(points, points.Count - 2))
+            {
+                // Measured again, because one slow moment must not fail a test.
+                var again = points.TakeLast(3).Select(p => (p.Size, LowestTime(shape.Create(p.Size), p.Size, 5))).ToList();
+                if (IsExplosiveAt(again, 1) && IsExplosiveAt(again, 2))
+                {
+                    return new(shape, double.PositiveInfinity, true, again);
+                }
+            }
+
+            // An input that takes long to make stops at a smaller size, because each run needs a new one.
+            if (time > longEnough || preparation > longEnough || size == mostItems)
+            {
+                return null;
+            }
+
+            size = Math.Min(mostItems, size + NextStep(points));
+        }
     }
 
     /// <summary>Goes up in steps that make a run take at most about eight times as long, because a run can't be stopped.</summary>

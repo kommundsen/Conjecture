@@ -66,6 +66,29 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
         Assert.Contains("exponential", exception.Message);
     }
 
+    // Four characters in a row that the strategy would almost never give together.
+    [Fact]
+    public async Task RegexThatIsSlowAfterItsStart_IsFoundWithTheTextInItsPattern()
+    {
+        var exception = await Assert.ThrowsAsync<PropertyFailedException>(
+            () => Property.ForAllSizes(Strategy.Chars(), text => Comments.Remove(new(text)), settings: new() { Seed = 1 }));
+
+        output.WriteLine(exception.Message);
+        Assert.Contains("Input: ['<', '!', '-', '-'", exception.Message);
+    }
+
+    [Fact]
+    public async Task PieceOfTextThatIsSlowWhenRepeated_IsShown()
+    {
+        var pieces = Strategy.ElementOf(["one", "two", "[", "]", "\n", ", ", ".", "3"]);
+
+        var exception = await Assert.ThrowsAsync<PropertyFailedException>(
+            () => Property.ForAllSizes(pieces, text => CountSame(text, "["), settings: new() { Seed = 1 }));
+
+        output.WriteLine(exception.Message);
+        Assert.Contains("Input: \"[\" repeated", exception.Message);
+    }
+
     [Fact]
     public async Task MethodThatThrows_FailsWithTheException()
     {
@@ -222,6 +245,21 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
         GC.KeepAlive(steps);
     }
 
+    /// <summary>Looks at the rest of a row of <paramref name="slow"/> again for each one in it.</summary>
+    private static void CountSame(string[] pieces, string slow)
+    {
+        var steps = 0;
+        for (var i = 0; i < pieces.Length; i++)
+        {
+            for (var j = i; j < pieces.Length && pieces[j] == slow; j++)
+            {
+                steps++;
+            }
+        }
+
+        GC.KeepAlive(steps);
+    }
+
     /// <summary>Goes back over all smaller numbers right before each one.</summary>
     private static void CompareWithSmaller(int[] numbers)
     {
@@ -316,5 +354,14 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
                 node = next;
             }
         }
+    }
+}
+
+/// <summary>Not in the test class, because constants there don't count as code under test.</summary>
+file static class Comments
+{
+    internal static string Remove(string text)
+    {
+        return System.Text.RegularExpressions.Regex.Replace(text, "<!--.*?-->", "");
     }
 }
