@@ -9,6 +9,8 @@ items:
     href: test-stateful-systems.md
   - name: Find race conditions
     href: find-race-conditions.md
+  - name: Test code for slowness
+    href: test-for-slowness.md
   - name: See what a property tested
     href: see-what-was-tested.md
   - name: Use targeted testing

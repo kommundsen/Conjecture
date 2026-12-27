@@ -33,6 +33,7 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 - **Answer** — what a command returned or threw in `Property.ForAllParallel`. _Avoid:_ response, output, result.
 - **Lane** — the commands that one of the two threads runs, in their order. _Avoid:_ track, worker, fiber.
 - **Race condition** — commands ran in parallel, and no one-at-a-time order of them gives the same answers. _Avoid:_ linearizability violation, data race.
+- **Growth** — how the time of a method rises with the size of its input: `Linear` | `Quadratic`, in `Property.ForAllSizes`. _Avoid:_ complexity, big O, scaling.
 - **Status** — outcome of a single example: `Valid` | `Invalid` | `Interesting` | `Overrun`. _Avoid:_ result, outcome, verdict.
 - **Interesting** — Status meaning the property failed (the example is a counterexample candidate). _Avoid:_ failed, failing, bad, broken.
 - **Invalid** — Status meaning an `Assume` rejected the example. _Avoid:_ rejected, filtered, skipped, discarded.

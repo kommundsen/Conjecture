@@ -1,0 +1,87 @@
+// Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
+// See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
+
+using System.Globalization;
+using System.Text;
+
+namespace Conjecture.Internal;
+
+/// <summary>Writes the messages of <c>Property.ForAllSizes</c>.</summary>
+internal static class GrowthReport
+{
+    private const double HighestLinear = 1.5;
+    private const double HighestQuadratic = 2.5;
+    private const double HighestCubic = 3.5;
+    private const int MostPoints = 4;
+
+    internal static double HighestPower(Growth limit)
+    {
+        return limit == Growth.Linear ? HighestLinear : HighestQuadratic;
+    }
+
+    internal static string Format<T>(GrowthResult<T> result, Growth limit, ulong seed)
+    {
+        StringBuilder sb = new();
+        sb.AppendLine($"The time grows too fast: about {Describe(result)}, but Growth.{limit} is allowed.");
+        AppendPoints(sb, ChoosePoints(result));
+        sb.AppendLine(result.IsExplosive
+            ? "A few more items multiply the time."
+            : string.Create(CultureInfo.InvariantCulture, $"Twice as many items take about {Math.Pow(2, result.Power):0.0} times as long."));
+        sb.AppendLine($"Input: {result.Shape.Description}");
+        CounterexampleFormatter.AppendReproduceLine(sb, seed, hasAttribute: false);
+        return sb.ToString();
+    }
+
+    internal static string FormatException(RunFailedException exception, ulong seed)
+    {
+        var failure = exception.InnerException!;
+        StringBuilder sb = new();
+        sb.AppendLine($"The method threw an exception with {Amount.Of(exception.Size, "item")}, so its time can't be measured:");
+        sb.AppendLine(exception.Input);
+        CounterexampleFormatter.AppendReproduceLine(sb, seed, hasAttribute: false);
+        sb.AppendLine().Append(failure.GetType().FullName).Append(": ").Append(failure.Message);
+        return sb.ToString();
+    }
+
+    private static string Describe<T>(GrowthResult<T> result)
+    {
+        return result switch
+        {
+            { IsExplosive: true } => "exponential",
+            { Power: <= HighestQuadratic } => "quadratic",
+            { Power: <= HighestCubic } => "cubic",
+            _ => string.Create(CultureInfo.InvariantCulture, $"n to the power of {result.Power:0.0}"),
+        };
+    }
+
+    /// <summary>The largest size, and up to three smaller ones that are at least four times as far apart, or all of an exponential one.</summary>
+    private static List<(int Size, double Nanoseconds)> ChoosePoints<T>(GrowthResult<T> result)
+    {
+        if (result.IsExplosive)
+        {
+            return [.. result.Points];
+        }
+
+        var chosen = new List<(int Size, double Nanoseconds)> { result.Points[^1] };
+        while (chosen.Count < MostPoints && result.Points.LastOrDefault(p => p.Size * 4 <= chosen[^1].Size) is { Size: > 0 } smaller)
+        {
+            chosen.Add(smaller);
+        }
+
+        chosen.Reverse();
+        return chosen;
+    }
+
+    private static void AppendPoints(StringBuilder sb, List<(int Size, double Nanoseconds)> points)
+    {
+        List<(string Size, string Time)> lines = [.. points.Select(p => (
+            p.Size.ToString("N0", CultureInfo.InvariantCulture),
+            (p.Nanoseconds / 1_000_000).ToString("0.000", CultureInfo.InvariantCulture)))];
+        var sizeWidth = lines.Max(line => line.Size.Length);
+        var timeWidth = lines.Max(line => line.Time.Length);
+        foreach ((var size, var time) in lines)
+        {
+            sb.AppendLine($"  {size.PadLeft(sizeWidth)} items  {time.PadLeft(timeWidth)} ms");
+        }
+    }
+}

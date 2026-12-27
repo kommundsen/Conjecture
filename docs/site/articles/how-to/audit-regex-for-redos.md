@@ -59,6 +59,7 @@ Run the test again after the fix. When the pattern has no repetition inside anot
 
 ## See also
 
+- [How to test code for slowness](test-for-slowness.md)
 - [Reference: `Strategy.ReDoSStrings`](../reference/regex-strategies.md#strategyredosstrings)
 - [Explanation: Why nested quantifiers cause catastrophic backtracking](../explanation/regex-catastrophic-backtracking.md)
 - [How to test a regex validator](test-regex-validator.md)
