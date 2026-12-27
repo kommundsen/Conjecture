@@ -7,26 +7,35 @@ Get a property test running in under 5 minutes. To try Conjecture without instal
 # [xUnit v3](#tab/xunit-v3)
 
 ```bash
-dotnet new xunit -n MyProject.Tests
+dotnet new install xunit.v3.templates
+dotnet new xunit3 -n MyProject.Tests
 cd MyProject.Tests
 dotnet add package Conjecture.Xunit.V3
 ```
+
+The `xunit` template that comes with .NET is for xUnit v2, which Conjecture doesn't support.
 
 # [NUnit](#tab/nunit)
 
 ```bash
 dotnet new nunit -n MyProject.Tests
 cd MyProject.Tests
+dotnet add package NUnit
 dotnet add package Conjecture.NUnit
 ```
+
+The third line updates NUnit, because the template can have an older version than Conjecture needs.
 
 # [MSTest](#tab/mstest)
 
 ```bash
 dotnet new mstest -n MyProject.Tests
 cd MyProject.Tests
+dotnet add package MSTest
 dotnet add package Conjecture.MSTest
 ```
+
+The third line updates MSTest, because the template can have an older version than Conjecture needs.
 
 ***
 
@@ -67,6 +76,7 @@ using NUnit.Framework;
 
 namespace MyProject.Tests;
 
+[TestFixture]
 public class MathTests
 {
     [PropertyTest]

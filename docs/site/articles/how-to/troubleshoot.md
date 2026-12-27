@@ -26,6 +26,14 @@ It's thrown when an example takes longer than `DeadlineMilliseconds`, when more 
 [assembly: ConjectureSettings(MaxUnsatisfiedRatio = 500)]
 ```
 
+## `dotnet test` finds no tests
+
+- **xUnit:** the project uses xUnit v2, such as one from `dotnet new xunit`. Conjecture needs `xunit.v3` 4.x.
+- **NUnit:** nothing in the project uses NUnit itself. NUnit then skips the project, so put `[TestFixture]` on the test class.
+- **MSTest:** the `MSTest` package is older than 4.5.3, or a property returns `bool`, which MSTest doesn't support.
+
+See [Quick Start](../quick-start.md) for the commands that make a new test project.
+
 ## Test is slow
 
 **Too many rejections** — use narrower strategies instead of `Where()`.
