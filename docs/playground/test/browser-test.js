@@ -61,7 +61,7 @@ async function run(page, code) {
 const tests = {
     async 'finds the bugs in the examples and shrinks them'() {
         const smallest = {
-            'Run-length encoding loses data': /text = "(.)[^\1]\1"/,
+            'Run-length encoding loses data': /text = "(.)(?!\1).\1"/u,
             'Numbers and their edge cases': /✓ Addition_is_commutative[^]*low = 1\b.*\nhigh = 2147483647\b[^]*numbers = \[1000\]/,
             'Your own types': /order = Order \{ Customer = ""/,
             'Splitting a bill': /totalCents = 1\b.*\npeople = 2\b/,
@@ -117,7 +117,7 @@ const tests = {
     async 'says what a result means'() {
         const page = await open('/');
         const result = await run(page);
-        assert.match(result, /^✗ Decoding_undoes_encoding\s+Not always true[^]*text\s+"(.)[^\1]\1"/);
+        assert.match(result, /^✗ Decoding_undoes_encoding\s+Not always true[^]*text\s+"(.)(?!\1).\1"/u);
         assert.match(result, /Why a handwritten test can miss it[^]*Try this/);
         assert.match(await run(page, 'public class T { [PropertyTest] public bool Holds(int n) => n == n; }'),
             /^✓ Holds\s+Held for all 100 examples[^]*not proof/);
