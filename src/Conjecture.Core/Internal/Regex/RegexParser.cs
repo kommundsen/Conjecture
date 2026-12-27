@@ -294,12 +294,11 @@ internal static class RegexParser
                     }
                     else
                     {
-                        var low = UnescapeChar(escaped);
+                        var low = escaped == 'b' ? '\b' : UnescapeChar(escaped);
                         if (!AtEnd && Current == '-' && pos + 1 < pat.Length && pat[pos + 1] != ']')
                         {
                             pos++;
-                            var next = Consume();
-                            ranges.Add(new CharRange(low, next));
+                            ranges.Add(new CharRange(low, ParseRangeEnd()));
                         }
                         else
                         {
@@ -313,8 +312,7 @@ internal static class RegexParser
                     if (!AtEnd && Current == '-' && pos + 1 < pat.Length && pat[pos + 1] != ']')
                     {
                         pos++;
-                        var high = Consume();
-                        ranges.Add(new CharRange(low, high));
+                        ranges.Add(new CharRange(low, ParseRangeEnd()));
                     }
                     else
                     {
@@ -343,6 +341,16 @@ internal static class RegexParser
                 return new Anchor(AnchorKind.WordBoundary);
             }
 
+            if (ch is 'A' or 'G')
+            {
+                return new Anchor(AnchorKind.Start);
+            }
+
+            if (ch is 'z' or 'Z')
+            {
+                return new Anchor(AnchorKind.End);
+            }
+
             if (ch == 'B')
             {
                 return new Anchor(AnchorKind.NonWordBoundary);
@@ -365,7 +373,7 @@ internal static class RegexParser
                 return new NamedBackreference(name);
             }
 
-            if (char.IsDigit(ch))
+            if (ch is >= '1' and <= '9')
             {
                 var index = ch - '0';
                 return new Backreference(index);
@@ -380,7 +388,15 @@ internal static class RegexParser
             return ParseGroupName('}');
         }
 
-        private static char UnescapeChar(char ch)
+        private char ParseRangeEnd()
+        {
+            var end = Consume();
+            return end != '\\' ? end
+                : Consume() is var escaped && escaped == 'b' ? '\b'
+                : UnescapeChar(escaped);
+        }
+
+        private char UnescapeChar(char ch)
         {
             return ch switch
             {
@@ -388,8 +404,32 @@ internal static class RegexParser
                 'r' => '\r',
                 't' => '\t',
                 'f' => '\f',
+                'a' => '\a',
+                'e' => '\e',
+                'v' => '\v',
+                'x' => ParseHex(2),
+                'u' => ParseHex(4),
+                'c' => (char)(Consume() & 0x1F),
+                '0' => ParseOctal(),
                 _ => ch,
             };
+        }
+
+        private char ParseHex(int length)
+        {
+            pos += length;
+            return (char)Convert.ToInt32(pat[(pos - length)..pos], 16);
+        }
+
+        private char ParseOctal()
+        {
+            var value = 0;
+            for (var i = 0; i < 2 && !AtEnd && Current is >= '0' and <= '7'; i++)
+            {
+                value = (value * 8) + Consume() - '0';
+            }
+
+            return (char)value;
         }
     }
 }

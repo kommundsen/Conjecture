@@ -69,4 +69,29 @@ public sealed class EscapeRangesTests
 
         Assert.All(Strategy.Matching(regex, Full).WithSeed(1).Sample(500), s => Assert.Matches(regex, s));
     }
+
+    [Theory]
+    [InlineData(@"^\u00E6\x41$", "æA")]
+    [InlineData(@"^\a\e\v\f\cA\0\033$", "\a\e\v\f\u0001\0\e")]
+    [InlineData(@"\A\Gab\z", "ab")]
+    [InlineData(@"^[\u00E6][\x41][\b]$", "æA\b")]
+    [InlineData(@"^\.\\\-$", @".\-")]
+    public void Matching_CharacterEscape_GivesTheCharacter(string pattern, string expected)
+    {
+        Assert.Matches(pattern, expected);
+        Assert.All(Strategy.Matching(pattern).WithSeed(1).Sample(10), s => Assert.Equal(expected, s));
+    }
+
+    [Theory]
+    [InlineData(@"^[\u00E0-\u00FF]$")]
+    [InlineData(@"^[a-\x7A]$")]
+    [InlineData(@"^[+-\]]$")]
+    [InlineData(@"^[^\x00-\u00FF]$")]
+    public void Matching_EscapeInARange_AlwaysMatches(string pattern)
+    {
+        var samples = Strategy.Matching(pattern).WithSeed(1).Sample(200);
+
+        Assert.All(samples, s => Assert.Matches(pattern, s));
+        Assert.True(samples.Distinct().Count() > 10);
+    }
 }

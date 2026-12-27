@@ -126,6 +126,7 @@ All standard .NET regex syntax is supported, including:
 - Literal characters, character classes (`[a-z]`, `[^0-9]`)
 - Shorthand escapes (`\d`, `\w`, `\s`, `\D`, `\W`, `\S`)
 - Unicode categories (`\p{L}`, `\P{Lu}`)
+- Character escapes (`\u00E6`, `\x41`, `\033`, `\cA`)
 - Quantifiers (`*`, `+`, `?`, `{m,n}`)
 - Alternation (`a|b|c`)
 - Groups — capturing, non-capturing, named (`(?<name>…)`)

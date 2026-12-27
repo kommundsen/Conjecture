@@ -36,6 +36,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Long Unicode strings shrink in about a second. They often took the whole minute, and ended with emoji that had nothing to do with the failure
 - `UnicodeCoverage.Full` works for `\d`, `\w` and `\s`. They only gave ASCII
 - `Strategy.Matching` gave strings that don't match for `\D`, `\W`, `\S` and `[^\w]`, and for `\p{L}` inside `[...]`
+- `Strategy.Matching` understands escapes such as `\u00E6`, `\x41` and `\A`. It wrote them as text, such as `u00E6`
 
 ---
 
