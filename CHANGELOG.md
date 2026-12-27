@@ -12,6 +12,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 - A failing test with a collection inside a collection, such as a `List<string>`, shows its failing example and seed again. In 0.39.0 and 0.39.1 it often showed only `ArgumentException: Offset and length were out of bounds`
 - An error inside Conjecture while it simplifies or explains an example no longer hides the failing example and its seed. The message shows the smallest example found so far, and asks you to report the error
+- The remarks of a failing value also cover a record or tuple that `from … select` or `Strategy.Compose` makes inside another one, such as `// Period.Days: fails from 20 up` for `select (Count: count, Period: (Start: start, Days: days))`. They left out those parts
 
 ---
 

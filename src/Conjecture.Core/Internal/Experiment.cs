@@ -16,7 +16,7 @@ internal sealed record NumberPosition(BigInteger Value, NumberKind Kind, IReadOn
 /// <param name="Value">The value.</param>
 /// <param name="Number">Where the value is among other numbers.</param>
 /// <param name="Parts">What the value was made of, in the order in which it was drawn.</param>
-/// <param name="Members">What the value has, with names. That is usually the same as <paramref name="Parts"/>, but in any order.</param>
+/// <param name="Members">What the value has at any depth, with names. That is usually the same as <paramref name="Parts"/>, but in any order.</param>
 /// <param name="Names">The names of the items, if the argument is a tuple.</param>
 internal readonly record struct DrawnArgument(
     string Path,
@@ -25,7 +25,7 @@ internal readonly record struct DrawnArgument(
     object? Value,
     NumberPosition? Number,
     IReadOnlyList<DrawnArgument> Parts,
-    IReadOnlyList<ValuePart> Members,
+    IReadOnlyList<NestedPart> Members,
     TupleNames? Names = null)
 {
     // Read right away, because the test may change a collection.
@@ -166,7 +166,7 @@ internal sealed class Experiment(IReadOnlyDictionary<string, int> redrawn, BigIn
         var own = lastObject is { } o && o.Start == start && o.End == end && IsSame(o.Value, value) ? o.Parts : [];
 
         // Read right away, because the test may change the object.
-        return new(path, start, end, value, number, own, own.Count > 0 ? ValueParts.Of(value) : []);
+        return new(path, start, end, value, number, own, own.Count > 0 ? ValueParts.AllOf(value) : []);
     }
 
     // Doesn't call the Equals of a class, which can be wrong or slow.
