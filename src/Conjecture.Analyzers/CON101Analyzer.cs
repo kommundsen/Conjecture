@@ -130,11 +130,33 @@ internal sealed class CON101Analyzer : DiagnosticAnalyzer
 
         if (body is BinaryExpressionSyntax binary && binary.IsKind(SyntaxKind.EqualsExpression))
         {
-            var leftConst = context.SemanticModel.GetConstantValue(binary.Left);
-            var rightConst = context.SemanticModel.GetConstantValue(binary.Right);
-            return leftConst.HasValue || rightConst.HasValue;
+            var model = context.SemanticModel;
+            return (model.GetConstantValue(binary.Left).HasValue && !HasTwoValues(binary.Right, model))
+                || (model.GetConstantValue(binary.Right).HasValue && !HasTwoValues(binary.Left, model));
         }
 
         return false;
+    }
+
+    /// <summary>Whether about half of the generated values give each result, as with <c>n % 2</c>.</summary>
+    private static bool HasTwoValues(ExpressionSyntax expression, SemanticModel model)
+    {
+        while (expression is ParenthesizedExpressionSyntax parenthesized)
+        {
+            expression = parenthesized.Expression;
+        }
+
+        return model.GetTypeInfo(expression).Type?.SpecialType == SpecialType.System_Boolean
+            || (expression is BinaryExpressionSyntax binary && binary.Kind() switch
+            {
+                SyntaxKind.ModuloExpression => IsConstant(binary.Right, "2"),
+                SyntaxKind.BitwiseAndExpression => IsConstant(binary.Right, "1"),
+                _ => false,
+            });
+
+        bool IsConstant(ExpressionSyntax operand, string value)
+        {
+            return model.GetConstantValue(operand) is { HasValue: true, Value: { } constant } && constant.ToString() == value;
+        }
     }
 }

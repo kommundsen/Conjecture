@@ -31,14 +31,32 @@ public sealed class CON101Tests
             new DiagnosticResult("CON101", DiagnosticSeverity.Warning).WithLocation(0));
     }
 
-    // --- Boolean equality ---
-
-    [Fact]
-    public async Task Booleans_EqualityToTrue_EmitsCon101()
+    [Theory]
+    [InlineData("x % 3 == 0")]
+    [InlineData("0 == x % 1_000")]
+    [InlineData("(x & 7) == 0")]
+    public async Task Integers_FewValuesAreEqual_EmitsCon101(string predicate)
     {
-        await VerifyAsync("""
+        await VerifyAsync($$"""
             using Conjecture;
-            class Test { void M() { var s = {|CON101:Strategy.Booleans().Where(b => b == true)|}; } }
+            class Test { void M() { var s = {|CON101:Strategy.Integers<int>().Where(x => {{predicate}})|}; } }
+            """);
+    }
+
+    // --- Predicates that keep about half of the values: no diagnostic ---
+
+    [Theory]
+    [InlineData("x % 2 == 0")]
+    [InlineData("(x % 2) == 1")]
+    [InlineData("0 == x % 2")]
+    [InlineData("x % 2L == 0")]
+    [InlineData("(x & 1) == 0")]
+    [InlineData("(x > 5) == true")]
+    public async Task Integers_HalfOfTheValuesAreEqual_NoCon101(string predicate)
+    {
+        await VerifyAsync($$"""
+            using Conjecture;
+            class Test { void M() { var s = Strategy.Integers<int>().Where(x => {{predicate}}); } }
             """);
     }
 

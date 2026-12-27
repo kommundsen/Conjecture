@@ -9,7 +9,7 @@ Conjecture includes Roslyn analyzers bundled in `Conjecture.Core`. They activate
 **Severity:** Warning  
 **Target:** `.Where()` predicates that compare with a constant, such as `n % 1_000 == 0`, or are always `false`.
 
-A filter that rejects most values makes the test slow, and Conjecture may stop it. The analyzer doesn't look into methods, so `.Where(IsPrime)` gets no warning. It also can't tell how many values are equal to the constant. If at least half of them are, [suppress the warning](#suppressing-diagnostics).
+A filter that rejects most values makes the test slow, and Conjecture may stop it. The analyzer doesn't look into methods, so `.Where(IsPrime)` gets no warning. Filters that keep about half of the values, such as `n % 2 == 0`, get none either. The analyzer can't tell how many values are equal to the constant in other cases. If many are, [suppress the warning](#suppressing-diagnostics).
 
 ```csharp
 // Triggers CON101:
@@ -399,7 +399,7 @@ Per-location:
 
 ```csharp
 #pragma warning disable CON101
-var evens = Strategy.Integers(0, 1_000_000).Where(n => n % 2 == 0);
+var multiples = Strategy.Integers(0, 1_000_000).Where(n => n % 3 == 0);
 #pragma warning restore CON101
 ```
 
