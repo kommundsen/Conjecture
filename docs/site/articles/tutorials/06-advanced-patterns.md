@@ -54,6 +54,7 @@ Roslyn analyzers are bundled in `Conjecture.Core` and active automatically. Diag
 | CON115 | `[From<T>]` or `[FromMethod]` doesn't fit the parameter |
 | CON116 | `[Example]` or `[ExamplesFromMethod]` doesn't fit the parameters |
 | CON117 | `[StrategyRange]` doesn't fit the type |
+| CON118 | `Sample()` or `Stream()` inside a property |
 
 ## The Example Database
 
