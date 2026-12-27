@@ -41,3 +41,11 @@ Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 CJ0050 | Usage | Info | Renamed to CON113
 CON100 | Conjecture | Warning | Assertions are the normal style for a property
+
+## Release 0.37.0
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+CON114 | Conjecture | Error | MSTest can't run this property

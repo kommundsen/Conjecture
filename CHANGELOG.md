@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+---
+
+## [0.37.0] — 2026-12-27
+
 ### Added
 
 - With MSTest, the build reports a property that MSTest can't run, such as one that returns `bool`, as error CON114. MSTest ran none of the project's tests because of it, and the build didn't say so
@@ -15,6 +19,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Changed
 
 - `Strategy.Strings()` and `string` parameters have some letters of other languages and emoji in half of the strings, because ASCII hides bugs. Tests that passed can fail now, and seeds give other examples. `Strategy.Strings(maxCodepoint: 126)` gives ASCII only
+- `minCodepoint` and `maxCodepoint` of `Strategy.Strings` are `int?`, and `null` is the new default. Code that calls it must be compiled again, but doesn't need to change
 - `Property.ForAllParallel` shrinks a race in fewer attempts
 - Failure messages start with the smallest failing example. The one that failed first comes last
 - The test output no longer says how long generating and shrinking took. These log events now have the level Debug
