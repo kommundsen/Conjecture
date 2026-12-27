@@ -93,7 +93,7 @@ public partial record Customer(
 [AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Property)]
 public sealed class StrategyRegexAttribute(string pattern) : Attribute
 {
-    public UnicodeCoverage UnicodeCoverage { get; init; } = UnicodeCoverage.Ascii;
+    public UnicodeCoverage UnicodeCoverage { get; set; } = UnicodeCoverage.Ascii;
 }
 ```
 
@@ -165,6 +165,7 @@ A collection has 0 to 100 elements. An `int[]` or `byte[]` parameter has up to 3
 
 A C# 15 union needs no attribute, if each of its case types is a supported type:
 
+<!-- sample: not compiled, unions need .NET 11 -->
 ```csharp
 public union Expression(int, Add);
 
@@ -208,12 +209,14 @@ The type is abstract but has no concrete subtypes decorated with `[GenerateStrat
 
 ```csharp
 // Error:
-[GenerateStrategy]
 public abstract partial class Animal { }
 
 Strategy<Animal> animals = Strategy.For<Animal>();  // CON311
 
-// Fix: add [GenerateStrategy] to at least one concrete subtype
+// Fix: add [GenerateStrategy] to it and to at least one concrete subtype
+[GenerateStrategy]
+public abstract partial class Animal { }
+
 [GenerateStrategy]
 public partial class Dog : Animal { }
 ```

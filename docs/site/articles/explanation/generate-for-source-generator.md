@@ -26,6 +26,7 @@ When the Roslyn incremental generator sees `[GenerateStrategy]` on a `partial` t
 
 A typical emission for `Order(Guid Id, string Customer, decimal Total)` looks like:
 
+<!-- sample: not compiled, a simplified copy of what the generator writes -->
 ```csharp
 // Auto-generated
 internal sealed class OrderStrategyProvider : IStrategyProvider<Order>
@@ -46,6 +47,7 @@ internal sealed class OrderStrategyProvider : IStrategyProvider<Order>
 
 **3. Registry wiring.** The generator also emits a `[ModuleInitializer]` that registers both the provider and the override factory with `StrategyRegistry`:
 
+<!-- sample: not compiled, a simplified copy of what the generator writes -->
 ```csharp
 [ModuleInitializer]
 internal static void RegisterOrderStrategyProvider()

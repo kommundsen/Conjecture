@@ -37,7 +37,7 @@ public bool My_property(int value) => ...;
 
 ```csharp
 [PropertyTest(Seed = 0xDEADBEEF12345678)]
-public bool My_property(int value) => ...;
+public void My_property(int value) { ... }
 ```
 
 ***

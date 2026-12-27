@@ -7,16 +7,16 @@ Conjecture includes Roslyn analyzers bundled in `Conjecture.Core`. They activate
 ### CON101: High-rejection `Where()` predicate
 
 **Severity:** Warning  
-**Target:** `.Where()` predicates likely to reject most generated values.
+**Target:** `.Where()` predicates that compare with a constant, such as `n % 1_000 == 0`, or are always `false`.
 
-A filter that rejects most values makes the test slow, and Conjecture may stop it.
+A filter that rejects most values makes the test slow, and Conjecture may stop it. The analyzer doesn't look into methods, so `.Where(IsPrime)` gets no warning. It also can't tell how many values are equal to the constant. If at least half of them are, [suppress the warning](#suppressing-diagnostics).
 
 ```csharp
 // Triggers CON101:
-var primes = Strategy.Integers<int>(0, 1_000_000).Where(IsPrime);
+var thousands = Strategy.Integers<int>(0, 1_000_000).Where(n => n % 1_000 == 0);
 
-// Better: generate from a small known set
-var primes = Strategy.ElementOf(new[] { 2, 3, 5, 7, 11, 13 });
+// Better: make such values
+var thousands = Strategy.Integers<int>(0, 1_000).Select(n => n * 1_000);
 ```
 
 ### CON102: Sync-over-async inside `[PropertyTest]`
@@ -51,10 +51,10 @@ public async Task<bool> Good(int id)
 
 ```csharp
 // Triggers CON103:
-Strategy.Integers<int>(100, 0)  // min (100) > max (0)
+Strategy.Integers<int>(100, 0); // min (100) > max (0)
 
 // Fix:
-Strategy.Integers<int>(0, 100)
+Strategy.Integers<int>(0, 100);
 ```
 
 ### CON104: `Property.Assume(false)` always skips
@@ -223,6 +223,7 @@ var pos = Strategy.Integers<int>().Positive();
 
 MSTest refuses such a method, and then runs none of the tests in the project.
 
+<!-- sample: MSTest -->
 ```csharp
 // Triggers CON114:
 [PropertyTest]
@@ -398,7 +399,7 @@ Per-location:
 
 ```csharp
 #pragma warning disable CON101
-var primes = Strategy.Integers(0, 1_000_000).Where(IsPrime);
+var evens = Strategy.Integers(0, 1_000_000).Where(n => n % 2 == 0);
 #pragma warning restore CON101
 ```
 

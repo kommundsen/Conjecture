@@ -110,7 +110,7 @@ Strategy<int> depthStrategy = exprStrategy.Select(ExprDepth);
 var strategy = Strategy.Compose(ctx =>
 {
     Expr expr = ctx.Generate(exprStrategy);
-    // ...
+    return ExprDepth(expr);
 });
 ```
 

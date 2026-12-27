@@ -13,6 +13,7 @@ public partial record Person(string Name, int Age);
 
 The generator emits a `PersonStrategyProvider` class that implements `IStrategyProvider<Person>`:
 
+<!-- sample: not compiled, a simplified copy of what the generator writes -->
 ```csharp
 // Auto-generated
 internal sealed class PersonStrategyProvider : IStrategyProvider<Person>

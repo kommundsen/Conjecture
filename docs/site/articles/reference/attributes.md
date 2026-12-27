@@ -76,9 +76,9 @@ public bool Orders_have_items([FromMethod(nameof(CreateOrderStrategy))] Order or
 }
 
 private static Strategy<Order> CreateOrderStrategy() =>
-    from customerId in Strategy.Integers<int>(1, 10_000)
-    from items in Strategy.Lists(Strategy.Strings(1, 30), minSize: 1)
-    select new Order(customerId, items);
+    from id in Strategy.Strings(minLength: 1, maxLength: 10)
+    from items in Strategy.Lists(Strategy.For<Line>(), minSize: 1)
+    select new Order(id, items);
 ```
 
 The factory method must be `static`, return `Strategy<T>` where `T` matches the parameter type, and take no parameters.

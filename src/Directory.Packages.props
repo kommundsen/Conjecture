@@ -46,5 +46,11 @@
 
     <!-- Logging -->
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+
+    <!-- Only for samples in the docs -->
+    <PackageVersion Include="MessagePack" Version="4.1.2" />
+    <PackageVersion Include="NCrontab" Version="3.4.0" />
+    <PackageVersion Include="OpenTelemetry" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
   </ItemGroup>
 </Project>
