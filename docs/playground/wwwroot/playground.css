@@ -1,0 +1,36 @@
+/* The colors of docs/site/templates/conjecture/public/main.css */
+:root {
+    color-scheme: light dark;
+    --text: light-dark(#0E0B1A, #E5DEFF);
+    --page: light-dark(#FAF8FF, #0E0B1A);
+    --panel: light-dark(#F0EBFF, #1A1530);
+    --accent: light-dark(#6E3BFF, #B69BFF);
+    --on-accent: light-dark(#FFFFFF, #0E0B1A);
+    --rule: light-dark(rgb(14 11 26 / .18), rgb(216 201 255 / .2));
+    --pass: light-dark(#087443, #7CF0BD);
+    --fail: light-dark(#B42318, #FF9B91);
+    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 68rem; padding: 1.5rem; background: var(--page); color: var(--text); font: 1rem/1.5 'Space Grotesk', system-ui, sans-serif; }
+h1 { margin: 0; font-size: 1.6rem; }
+header p { margin: .25rem 0 1.25rem; }
+button, select { padding: .4rem .8rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); color: inherit; font: inherit; }
+button:disabled { opacity: .5; }
+select { max-width: 100%; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#run { background: var(--accent); color: var(--on-accent); }
+.toolbar { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-bottom: .75rem; }
+textarea { display: block; width: 100%; height: 24rem; padding: 1rem; resize: vertical; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: inherit; font: .875rem/1.55 var(--mono); white-space: pre; tab-size: 4; }
+pre { margin: .5rem 0 0; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: .875rem/1.55 var(--mono); }
+.property { margin-top: 1rem; padding: 1rem; border: 1px solid var(--rule); border-radius: 8px; }
+.property h2 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+.passed h2 { color: var(--pass); }
+.failed h2 { color: var(--fail); }
+.summary { margin: 0; }
+.shrink { margin: .75rem 0; padding: .75rem; border-radius: 6px; background: var(--panel); }
+.shrink label { display: grid; gap: .3rem; }
+.shrink input { width: 100%; accent-color: var(--accent); }
+.step { min-height: 3.1em; max-height: 12em; overflow-y: auto; }
+.error { display: block; width: 100%; margin-top: .5rem; color: var(--fail); text-align: left; font-family: var(--mono); font-size: .875rem; }
