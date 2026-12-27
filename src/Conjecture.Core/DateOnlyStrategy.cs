@@ -20,6 +20,8 @@ internal sealed class DateOnlyStrategy(DateOnly min, DateOnly max) : TickRangeSt
         return value.DayNumber;
     }
 
+    protected override DrawnKind DrawnKind => DrawnKind.Day;
+
     protected override IReadOnlyList<BigInteger> Units { get; } = [1];
 
     protected override long? ChooseEdgeCase(IRandom random, long min, long max)

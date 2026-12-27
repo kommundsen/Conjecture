@@ -8,6 +8,7 @@ public class RelatedValuesE2ETests
 {
     private static readonly Strategy<DateOnly> Days = Strategy.DateOnlyValues(new(2020, 1, 1), new(2030, 12, 31));
     private static readonly Strategy<int> Nights = Strategy.Integers(1, 30);
+    private static readonly Strategy<DateTime> Times = Strategy.DateTimes(new(2020, 1, 1), new(2030, 1, 1));
 
     [Fact]
     public async Task PeriodInsideAnother_IsFoundAndShrinks()
@@ -19,6 +20,39 @@ public class RelatedValuesE2ETests
             static b => !(b.Item3 > b.Item1 && b.Item3.AddDays(b.Item4) < b.Item1.AddDays(b.Item2)),
             atLeast: 14,
             (new DateOnly(2020, 1, 1), 3, new DateOnly(2020, 1, 2), 1));
+    }
+
+    [Fact]
+    public async Task PeriodThatStartsWhereAnotherEnds_IsFoundAndShrinks()
+    {
+        await AssertFinds(
+            Tuples(Days, Nights),
+            static b => b.Item1.AddDays(b.Item2) != b.Item3,
+            atLeast: 17,
+            (new DateOnly(2020, 1, 1), 1, new DateOnly(2020, 1, 2), 1));
+        await AssertFinds(
+            Tuples(Times, Strategy.TimeSpans(TimeSpan.FromMinutes(1), TimeSpan.FromHours(12))),
+            static b => b.Item1 + b.Item2 != b.Item3,
+            atLeast: 16,
+            (new DateTime(2020, 1, 1), TimeSpan.FromMinutes(1), new DateTime(2020, 1, 1, 0, 1, 0), TimeSpan.FromMinutes(1)));
+        await AssertFinds(
+            Tuples(Times, Strategy.Integers(15, 480)),
+            static b => b.Item1.AddMinutes(b.Item2) != b.Item3,
+            atLeast: 9,
+            (new DateTime(2020, 1, 1), 15, new DateTime(2020, 1, 1, 0, 15, 0), 15));
+        await AssertFinds(
+            Tuples(Strategy.Integers(0, 1_000_000), Strategy.Integers(1, 1000)),
+            static b => b.Item1 + b.Item2 != b.Item3,
+            atLeast: 15,
+            (0, 1, 1, 1));
+    }
+
+    [Fact]
+    public async Task PeriodThatStartsWhereAnotherEnds_IsFoundWhenTheEndIsDrawn()
+    {
+        var periods = Times.SelectMany(static start => Strategy.DateTimes(start, start.AddDays(7)).Select(end => (Start: start, End: end)));
+
+        await AssertFinds(Pairs(periods), static p => p.Item1.Start == p.Item1.End || p.Item1.End != p.Item2.Start, atLeast: 16);
     }
 
     [Fact]
@@ -85,6 +119,12 @@ public class RelatedValuesE2ETests
     private static Strategy<(T, T)> Pairs<T>(Strategy<T> strategy)
     {
         return Strategy.Tuples(strategy, strategy);
+    }
+
+    /// <summary>Two periods, each with a start and a length.</summary>
+    private static Strategy<(TStart, TLength, TStart, TLength)> Tuples<TStart, TLength>(Strategy<TStart> starts, Strategy<TLength> lengths)
+    {
+        return Strategy.Tuples(starts, lengths, starts, lengths);
     }
 
     /// <summary>Checks how many of 20 seeds find the bug, and what it shrinks to.</summary>

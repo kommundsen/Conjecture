@@ -30,6 +30,15 @@ Two random dates in ten years are almost never in the same week, so chance rarel
 
 This works for values from strategies with the same limits, such as two parameters with the same `[StrategyRange]`.
 
+Integers up to 64 bits, dates and times are also often exactly at the end of an earlier period, for bugs that need one booking to start when another one ends. The earlier period can be:
+
+- A start and an end
+- A date and a number of days
+- A time and a `TimeSpan`, or a number of days, hours, minutes or seconds
+- A position and a length
+
+This works when the start and the end or length are drawn right after each other, or with one other number between them.
+
 ## Constants from your code
 
 Chance almost never finds the one number that this code gets wrong:

@@ -293,7 +293,7 @@ public class FailureExplainerTests
                        from c in Strategy.Integers<int>()
                        select new Triple(a, b, c);
 
-        Assert.Contains("every value tried fails, except ", await FailureOfAll(strategy, static t => t.A == t.C));
+        Assert.Contains("every value tried fails, except ", await FailureOfAll(strategy, static t => t.A == t.B));
     }
 
     [Fact]

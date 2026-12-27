@@ -9,9 +9,12 @@ internal abstract class TickRangeStrategy<T>(long minTicks, long maxTicks) : Str
     where T : notnull
 {
     private readonly ZeroFirst<long> numbers = new(minTicks, maxTicks);
+    private Func<long, ulong?>? toNumber;
 
     /// <summary>How to describe a limit between two values.</summary>
     protected virtual NumberKind Kind => NumberKind.Moment;
+
+    protected virtual DrawnKind DrawnKind => DrawnKind.Moment;
 
     protected virtual IReadOnlyList<BigInteger> Units => NumberLine.TimeUnits;
 
@@ -29,9 +32,11 @@ internal abstract class TickRangeStrategy<T>(long minTicks, long maxTicks) : Str
         var last = (ulong)numbers.Last;
         var chosen = data.TryChooseConstant(this, static (strategy, constants) => strategy.FindConstants(constants), out var constant)
             ? ToNumber(constant)
-            : EdgeCases.NearEarlier(data, last, numbers.HasBothSides, Units)
+            : EdgeCases.NearEarlier(data, last, numbers.HasBothSides, Units, toNumber ??= ticks => ToNumber(ticks))
                 ?? (data.EdgeCaseRandom is { } random ? ToNumber(ChooseEdgeCase(random, minTicks, maxTicks)) : null);
-        return FromTicks(numbers.FromNumber(data.NextInteger(0UL, last, chosen)));
+        var ticks = numbers.FromNumber(data.NextInteger(0UL, last, chosen));
+        data.NoteNumber(DrawnKind, ticks);
+        return FromTicks(ticks);
     }
 
     private ulong? ToNumber(long? ticks)

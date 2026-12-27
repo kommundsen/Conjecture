@@ -50,6 +50,7 @@ After finding a failing example, Conjecture runs shrink passes in three groups. 
 | BlockSwapping | Sorts neighbors to get the smaller ones first, many at once and then in pairs |
 | **Third group** | |
 | IntervalDeletion, DeleteBlocks | Remove any 8, 4, 2 or 1 values in a row |
+| PeriodLength | Makes a period shorter and moves the start of another one with it, for bugs that need one to start exactly when the other ends |
 | Redistribution | Moves as much as possible from one number to the next, for bugs that depend on a sum |
 | LexMinimize | Lowers numbers in other steps, for bugs that only even numbers or multiples of 3 have |
 | StringAware, NumericAware | Try simpler characters, and lower the numbers inside a text |
