@@ -106,7 +106,7 @@ public class StateMachineSelfTests
     }
 
     [PropertyTest]
-    public async Task CommandSequenceShrinkPass_Idempotent_NoFurtherProgressAfterShrink()
+    public async Task Shrinking_Idempotent_NoFurtherProgressAfterShrink()
     {
         ConjectureSettings settings = new() { Seed = 1UL, MaxExamples = 100, SaveExamples = false };
         var result = await TestRunner.Run(settings,

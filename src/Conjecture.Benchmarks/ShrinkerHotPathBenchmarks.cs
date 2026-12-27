@@ -11,7 +11,7 @@ namespace Conjecture.Benchmarks;
 /// <summary>
 /// Profiles the shrinker hot path across a range of failing-property shapes:
 /// a tiny integer (IntegerReductionPass), a collection (DeleteBlocksPass /
-/// IntervalDeletionPass), a command sequence (CommandSequenceShrinkPass), and
+/// IntervalDeletionPass), a command sequence (DeleteElementsPass), and
 /// a CPU-bound property body (Amdahl check — property cost should dominate).
 /// </summary>
 [MemoryDiagnoser]
@@ -66,7 +66,7 @@ public class ShrinkerHotPathBenchmarks
         });
     }
 
-    /// <summary>Command sequence failing at step 3 of 10, exercising CommandSequenceShrinkPass.</summary>
+    /// <summary>Command sequence failing at step 3 of 10, exercising DeleteElementsPass.</summary>
     [Benchmark]
     public async Task ShrinkStateMachine_CommandSequence() =>
         await TestRunner.Run(settings, data => commandSequenceStrategy.Generate(data));

@@ -26,11 +26,10 @@ public class ShrinkerPassOrderTests
         var tiers = GetPassTiers();
         var all = tiers.SelectMany(t => t).ToList();
 
-        Assert.Equal(14, all.Count);
+        Assert.Equal(13, all.Count);
         Assert.Contains(all, static p => p is ZeroBlocksPass);
         Assert.Contains(all, static p => p is DeleteBlocksPass);
         Assert.Contains(all, static p => p is IntervalDeletionPass);
-        Assert.Contains(all, static p => p is CommandSequenceShrinkPass);
         Assert.Contains(all, static p => p is LexMinimizePass);
         Assert.Contains(all, static p => p is IntegerReductionPass);
         Assert.Contains(all, static p => p is BlockSwappingPass);
@@ -50,10 +49,9 @@ public class ShrinkerPassOrderTests
         Assert.True(tiers.Length >= 3, $"Expected ≥ 3 tiers, got {tiers.Length}.");
 
         var tier0 = tiers[0];
-        Assert.Equal(3, tier0.Length);
+        Assert.Equal(2, tier0.Length);
         Assert.Contains(tier0, p => p is DeleteElementsPass);
         Assert.Contains(tier0, p => p is ZeroBlocksPass);
-        Assert.Contains(tier0, p => p is CommandSequenceShrinkPass);
     }
 
     [Fact]
@@ -107,7 +105,7 @@ public class ShrinkerPassOrderTests
     [Fact]
     public async Task FullShrinkLoop_FloatNodeAboveThreshold_ConvergesAndPreservesFailure()
     {
-        // With all 12 passes active across 3 tiers, the loop must still terminate
+        // With all passes active across 3 tiers, the loop must still terminate
         // and the final result must remain interesting.
         var bigFloat = Unsafe.BitCast<double, ulong>(1e6);
         var nodes = new[] { IRNode.ForFloat64(bigFloat, 0UL, ulong.MaxValue) };

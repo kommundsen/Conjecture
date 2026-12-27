@@ -31,7 +31,6 @@ public class ShrinkIntegrationTests
     {
         // FailsAtThreeMachine throws when state >= 3, so the minimal
         // failing sequence is exactly 3 steps.
-        // CommandSequenceShrinkPass registered in tier 0 must shrink to that minimum.
         var result = await TestRunner.Run(
             new ConjectureSettings { MaxExamples = 200, SaveExamples = false },
             data =>
@@ -61,10 +60,8 @@ public class ShrinkIntegrationTests
     }
 
     [Fact]
-    public async Task CommandSequencePass_NoCommandStartNodes_DoesNotBreakNonStatefulProperty()
+    public async Task Shrink_PropertyWithoutCommands_StillShrinks()
     {
-        // A non-stateful failing property (no CommandStart nodes) should still shrink
-        // correctly — CommandSequenceShrinkPass returns false immediately for it.
         var result = await TestRunner.Run(
             new ConjectureSettings { MaxExamples = 50, Seed = 1UL, SaveExamples = false },
             data =>

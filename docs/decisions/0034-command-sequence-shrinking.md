@@ -1,7 +1,10 @@
 # 0034. Command Sequence Shrinking
 
 **Date:** 2026-04-01
-**Status:** Accepted
+**Status:** Superseded in part (2026-12-27)
+
+> `DeleteElementsPass` now deletes commands like the elements of any collection, so `CommandSequenceShrinkPass` was removed. The
+> `CommandStart` nodes remain: a replay uses them to keep a command's values apart from those of the next one.
 
 ## Context
 
