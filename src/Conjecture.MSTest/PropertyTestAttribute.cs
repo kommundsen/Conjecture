@@ -101,7 +101,17 @@ public sealed class PropertyTestAttribute(
     {
         // MSTest only captures the console while it calls the test method itself.
         StringBuilder log = new();
-        var results = await RunExamples(testMethod, TestOutputLogger.FromWriteLine(line => log.AppendLine(line)));
+        TestResult[] results;
+        try
+        {
+            results = await RunExamples(testMethod, TestOutputLogger.FromWriteLine(line => log.AppendLine(line)));
+        }
+        catch (Exception ex)
+        {
+            // MSTest would call it a bug in this attribute, and leave out the log.
+            results = [new TestResult { Outcome = UnitTestOutcome.Failed, TestFailureException = ex }];
+        }
+
         results[0].LogOutput += log.ToString();
         return results;
     }
