@@ -67,6 +67,21 @@ public class PropertyTestOutcomeTests
         Assert.Contains("wrong", result.TestFailureException.Message);
     }
 
+    [TestMethod]
+    public async Task PassedProperty_OutputSaysWhatItTested()
+    {
+        var result = await Run(static x =>
+        {
+            Property.Label("positive", x > 0);
+            return null;
+        }, method: nameof(WithSample));
+
+        Assert.AreEqual(UnitTestOutcome.Passed, result.Outcome);
+        Assert.Contains("Tested 101 examples.", result.LogOutput!);
+        Assert.Contains("  x: below -1000 ", result.LogOutput!);
+        Assert.Contains("  positive: ", result.LogOutput!);
+    }
+
     private static async Task<TestResult> Run(
         Func<int, Exception?> test, UnitTestOutcome failure = UnitTestOutcome.Failed, string method = nameof(WithoutSample))
     {

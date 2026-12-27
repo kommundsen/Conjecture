@@ -124,6 +124,19 @@ public sealed class PropertyTestLifecycleTests
         [PropertyTest(Seed = 1, SaveExamples = false, UseCodeConstants = false)]
         public bool TriesNoConstants(int x) => Pages.For(x) > 0;
 
+        [PropertyTest(Seed = 1)]
+        [Sample(1)]
+        public void HasLabel(int x)
+        {
+            Property.Label("positive", x > 0);
+        }
+
+        [PropertyTest(Seed = 1)]
+        public void HasRareLabel(int x)
+        {
+            Property.Label("never", false, atLeast: 0.1);
+        }
+
         [PropertyTest(MaxExamples = 5, Seed = 1)]
         public void HasTestContext(int x)
         {
@@ -205,6 +218,25 @@ public sealed class PropertyTestLifecycleTests
         var messages = await Run<Context>(method);
 
         Assert.Equal(isFound, messages.OfType<ITestFailed>().Any(failed => failed.Messages[0].Contains("x = 40961")));
+    }
+
+    [Fact]
+    public async Task PassingProperty_OutputSaysWhatItTested()
+    {
+        var messages = await Run<Context>(nameof(Context.HasLabel));
+
+        var output = Assert.Single(messages.OfType<ITestPassed>()).Output;
+        Assert.Contains("Tested 101 examples.", output);
+        Assert.Contains("  x: below -1000 ", output);
+        Assert.Contains("  positive: ", output);
+    }
+
+    [Fact]
+    public async Task RareLabel_FailsTheTest()
+    {
+        var messages = await Run<Context>(nameof(Context.HasRareLabel));
+
+        Assert.Contains("had the label \"never\"", Assert.Single(messages.OfType<ITestFailed>()).Messages[0]);
     }
 
     [Fact]

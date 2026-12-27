@@ -5,6 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
+using System.Text;
 
 using Conjecture;
 using Conjecture.Internal;
@@ -98,6 +99,17 @@ public sealed class PropertyTestAttribute(
     [RequiresUnreferencedCode("Property test execution accesses parameter type metadata that may be trimmed.")]
     public override async Task<TestResult[]> ExecuteAsync(ITestMethod testMethod)
     {
+        // MSTest only captures the console while it calls the test method itself.
+        StringBuilder log = new();
+        var results = await RunExamples(testMethod, TestOutputLogger.FromWriteLine(line => log.AppendLine(line)));
+        results[0].LogOutput += log.ToString();
+        return results;
+    }
+
+    [RequiresDynamicCode("Property test execution uses MakeGenericMethod for typed strategy dispatch.")]
+    [RequiresUnreferencedCode("Property test execution accesses parameter type metadata that may be trimmed.")]
+    private async Task<TestResult[]> RunExamples(ITestMethod testMethod, ILogger logger)
+    {
         var methodInfo = testMethod.MethodInfo;
         var methodParams = testMethod.ParameterTypes;
 
@@ -111,7 +123,6 @@ public sealed class PropertyTestAttribute(
             TestCaseHelper.ValidateSampleArgs(sa, methodParams);
         }
 
-        var logger = TestOutputLogger.FromWriteLine(Console.WriteLine);
         var settings = SettingsResolver.Resolve(methodInfo, Overrides, logger);
 
         var (exampleFolder, testId) = ExampleLocator.Locate(methodInfo, DeclaringFilePath, settings.ExamplesPath);

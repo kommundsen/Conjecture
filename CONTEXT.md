@@ -39,6 +39,9 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 - **Overrun** — Status meaning the IR ran out during replay (mismatch between recorded and replayed draws). _Avoid:_ underflow, exhausted, truncated.
 - **Code constant** — value that the code under test compares with, tried as an input. Comes from the compiled code that a **Property** can reach. _Avoid:_ magic number, literal, dictionary.
 - **Assume** — assumption filter inside a property (`Property.Assume`); a false assumption marks the example `Invalid`. _Avoid:_ precondition, guard, require, where.
+- **Label** — name for a kind of **Example** that a property counts (`Property.Label`), optionally with the lowest share that is enough. _Avoid:_ tag, category, classification, coverage, cover.
+  _Note:_ `Maximize` and `Minimize` also take a `label`, which names an **Observation**.
+- **Tally** — count of the kinds of arguments and the labels of the examples in one test. _Avoid:_ statistics, distribution, histogram.
 - **Phase** — pipeline stage: `Generation` | `Targeting` | `Shrinking` | `Replay`. _Avoid:_ stage, step, mode.
 
 ### Search & Targeting

@@ -3,3 +3,4 @@ Conjecture.ConjectureSettings.UseCodeConstants.get -> bool
 Conjecture.ConjectureSettings.UseCodeConstants.init -> void
 Conjecture.ConjectureSettingsAttribute.UseCodeConstants.get -> bool
 Conjecture.ConjectureSettingsAttribute.UseCodeConstants.init -> void
+static Conjecture.Property.Label(string! label, bool condition, double atLeast = 0) -> void

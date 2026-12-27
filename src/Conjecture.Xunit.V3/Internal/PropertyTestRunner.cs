@@ -9,7 +9,6 @@ using Conjecture;
 using Conjecture.Internal;
 
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 
 using Xunit.Sdk;
 using Xunit.v3;
@@ -65,10 +64,7 @@ internal sealed class PropertyTestRunner : XunitTestRunnerBase<XunitTestRunnerCo
     private static async ValueTask RunExamples(XunitTestRunnerContext context, object? instance)
     {
         var methodInfo = context.Test.TestMethod.Method;
-        var logsToOutput = context.ConstructorArguments.Length > 0 && Xunit.TestContext.Current.TestOutputHelper is not null;
-        var logger = logsToOutput
-            ? TestOutputLogger.FromWriteLine(Xunit.TestContext.Current.TestOutputHelper!.WriteLine)
-            : NullLogger.Instance;
+        var logger = TestOutputLogger.FromWriteLine(Xunit.TestContext.Current.TestOutputHelper is { } output ? output.WriteLine : null);
 
         var attribute = methodInfo.GetCustomAttribute<PropertyTestAttribute>()!;
         var settings = SettingsResolver.Resolve(methodInfo, attribute.Overrides, logger);

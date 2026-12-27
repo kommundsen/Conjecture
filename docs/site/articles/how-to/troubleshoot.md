@@ -18,7 +18,7 @@ Strategy.ElementOf(new[] { 2, 3, 5, 7, 11, 13 })
 
 This exception means that Conjecture stopped the test, not that your property is false. A false property throws `PropertyFailedException` from `Property.ForAll`, and fails the test directly with `[PropertyTest]`.
 
-It's thrown when an example takes longer than `DeadlineMilliseconds`, when more than 200 examples are rejected for each one that is tested (`MaxUnsatisfiedRatio`), or when no example gets through at all. The message has the reason.
+It's thrown when an example takes longer than `DeadlineMilliseconds`, when more than 200 examples are rejected for each one that is tested (`MaxUnsatisfiedRatio`), when no example gets through at all, or when a [label](see-what-was-tested.md#require-a-share) is too rare. The message has the reason.
 
 **Fix:** Restructure the strategy to generate only valid inputs, or relax the ratio:
 

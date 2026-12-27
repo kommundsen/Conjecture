@@ -92,6 +92,9 @@ public record ConjectureSettings
     /// <summary>How long to look for other values that fail.</summary>
     internal TimeSpan ExplainTimeLimit { get; init; } = TimeSpan.FromSeconds(2);
 
+    /// <summary>How long to run more examples when a label seems too rare, unless the first ones took longer.</summary>
+    internal TimeSpan LabelTimeLimit { get; init; } = TimeSpan.FromSeconds(10);
+
     /// <summary>The test method or state machine type, which leads to the code under test.</summary>
     internal MemberInfo? Test { get; init; }
 

@@ -40,6 +40,41 @@ public static class Property
         Maximize(-observation, label);
     }
 
+    /// <summary>
+    /// Counts the examples that <paramref name="condition"/> is <see langword="true"/> for. The test output shows their share,
+    /// and <paramref name="atLeast"/> makes the test fail when they are too rare.
+    /// </summary>
+    /// <remarks>
+    /// Call it in every example, before anything that returns early. An example that doesn't get here counts as one without the
+    /// label. Outside of a property test, and for a <c>[Sample]</c>, it does nothing.
+    /// </remarks>
+    /// <param name="label">What to call these examples.</param>
+    /// <param name="condition">Whether the current example is one of them.</param>
+    /// <param name="atLeast">
+    /// The lowest share that is enough, such as 0.1 for 10%. When the share is lower, more examples run until it is clear that
+    /// this isn't chance.
+    /// </param>
+    /// <example>
+    /// <code>
+    /// [PropertyTest]
+    /// public void Search_finds_every_item(List&lt;int&gt; items, int x)
+    /// {
+    ///     Property.Label("x is in the list", items.Contains(x), atLeast: 0.1);
+    ///     Assert.Equal(items.Contains(x), Search(items, x));
+    /// }
+    /// </code>
+    /// </example>
+    public static void Label(string label, bool condition, double atLeast = 0)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(label);
+        if (double.IsNaN(atLeast) || atLeast < 0 || atLeast > 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(atLeast), atLeast, "Must be from 0 to 1, such as 0.1 for 10%.");
+        }
+
+        CurrentExample.Data.Value?.AddLabel(label, condition, atLeast);
+    }
+
     /// <summary>Checks that <paramref name="assertion"/> doesn't throw for generated values.</summary>
     /// <typeparam name="T">The type of value under test.</typeparam>
     /// <param name="strategy">Strategy used to generate test inputs.</param>
@@ -297,7 +332,7 @@ public static class Property
             {
                 data.StartArgument();
                 var value = strategy.Generate(data);
-                data.EndArgument(value);
+                data.EndArgument(strategy.Label ?? "value", value);
                 return assertion(value);
             },
             settings,

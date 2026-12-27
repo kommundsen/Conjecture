@@ -45,7 +45,7 @@ public class MyTests
 
 # [MSTest](#tab/mstest)
 
-Logs appear via `Console.WriteLine`, which MSTest captures by default (`CaptureTraceOutput=true`). No configuration required.
+Logs appear in the output of the test automatically. No configuration required.
 
 ```csharp
 using Conjecture;
@@ -70,7 +70,11 @@ A passing run:
 
 ```text
 [info] Generation complete: valid=100, unsatisfied=0, elapsed=42ms
+[info] Tested 100 examples.
+  xs: empty 10%, 1 item 11%, 2 to 5 items 24%, more 55%
 ```
+
+See [How to see what a property tested](see-what-was-tested.md) for the second part.
 
 A failing run includes shrink events:
 
@@ -85,6 +89,8 @@ A targeted run adds targeting events:
 
 ```text
 [info] Generation complete: valid=50, unsatisfied=0, elapsed=22ms
+[info] Tested 50 examples.
+  xs: empty 8%, 1 item 14%, 2 to 5 items 20%, more 58%
 [info] Targeting started: labels=list_length
 [info] Targeting complete: labels=list_length, best=87.0
 ```
@@ -130,6 +136,8 @@ All events are generated at compile time via `[LoggerMessage]` — no boxing, no
 | 10 | Debug | `Shrink pass {PassName}: progress={MadeProgress}` |
 | 11 | Debug | `Database saved: testId={TestIdHash}` |
 | 12 | Debug | `Targeting step: label={Label} improved to score={NewScore}` |
+| 13 | Information | `{Tested}`, the summary of what was tested |
+| 14 | Warning | `{Uncertainty}`, for a label that may be too rare |
 
 Debug events (10–12) are suppressed by default. Enable them by setting `LogLevel.Debug` on your logger.
 

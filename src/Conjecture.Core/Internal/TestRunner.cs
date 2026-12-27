@@ -115,6 +115,8 @@ internal static class TestRunner
             ? Math.Max(1, (int)(settings.MaxExamples * (1.0 - settings.TargetingProportion)))
             : settings.MaxExamples;
         var maxAttempts = settings.MaxExamples * 200;
+        ExampleTally tally = new(settings.LabelTimeLimit);
+        var showsTested = logger.IsEnabled(LogLevel.Information);
         var deadline = settings.Deadline;
         Stopwatch exampleSw = new();
         var lastRejection = "";
@@ -129,13 +131,13 @@ internal static class TestRunner
                 // Stop when we've reached the generation budget AND have observations to target,
                 // or when we've exhausted the full MaxExamples budget.
                 var atGenerationBudget = valid >= generationBudget && bestPerLabel.Count > 0;
-                if (valid >= settings.MaxExamples || atGenerationBudget)
+                if ((valid >= settings.MaxExamples || atGenerationBudget) && !tally.NeedsMore())
                 {
                     break;
                 }
 
                 totalAttempts++;
-                var data = ConjectureData.ForGeneration(rng.Split(), constants);
+                var data = ConjectureData.ForGeneration(rng.Split(), constants, showsTested);
                 CurrentExample.Data.Value = data;
                 exampleSw.Restart();
                 try
@@ -146,6 +148,7 @@ internal static class TestRunner
                     }
 
                     valid++;
+                    tally.Add(data);
                     Instruments.ExamplesTotal.Add(1);
                     foreach ((var label, var score) in data.Observations)
                     {
@@ -231,6 +234,11 @@ internal static class TestRunner
                 throw TooManyRejections(unsatisfied, valid, lastRejection);
             }
 
+            if (showsTested)
+            {
+                Log.Tested(logger, tally.Describe(unsatisfied));
+            }
+
             // Targeting phase: round-robin HillClimber across labels, one step per label per cycle.
             if (settings.UseTargeting && bestPerLabel.Count > 0)
             {
@@ -309,6 +317,7 @@ internal static class TestRunner
                         return Fail(shrunk, failingNodes, seed, valid + 1);
                     }
 
+                    CheckLabels(tally, logger);
                     rootActivity?.SetTag("test.status", "pass");
                     rootActivity?.Stop();
                     return TestRunResult.Pass(seed, valid, currentScores);
@@ -320,6 +329,7 @@ internal static class TestRunner
                 }
             }
 
+            CheckLabels(tally, logger);
             rootActivity?.SetTag("test.status", "pass");
             rootActivity?.Stop();
             return TestRunResult.Pass(seed, valid);
@@ -329,6 +339,20 @@ internal static class TestRunner
         {
             generationActivity?.Stop();
             rootActivity?.Stop();
+        }
+    }
+
+    /// <summary>Comes last, because a failing example says more than a rare label.</summary>
+    private static void CheckLabels(ExampleTally tally, ILogger logger)
+    {
+        if (tally.DescribeTooRare() is { } tooRare)
+        {
+            throw new ConjectureException(tooRare);
+        }
+
+        if (tally.DescribeUncertain() is { } uncertain)
+        {
+            Log.LabelUncertain(logger, uncertain);
         }
     }
 

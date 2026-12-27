@@ -12,10 +12,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 - Tests try the constants in the code that they call, such as 4096 for `if (size == 4096)`, or `"REFUND"`. Conjecture reads them from the compiled projects of your solution. `UseCodeConstants = false` turns it off
 - More examples in the [playground](https://kommundsen.github.io/Conjecture/playground/), for state machines, custom strategies, regular expressions, targeting and `Property.ForAllParallel`. It also supports `[Sample]` and `[Fact]`
+- The output of a passing test says what it was tested with, such as `items: empty 10%, 1 item 11%, 2 to 5 items 24%, more 55%`
+- `Property.Label("x is in the list", items.Contains(x))` counts the examples of a kind that you name. With `atLeast: 0.1` the test fails when fewer than 10% are like that. It runs more examples first when the share is too low, so chance doesn't make it fail
 
 ### Changed
 
+- With xUnit, Conjecture writes to the test output of every property. It only did for classes with a constructor parameter
 - A seed gives other examples than before, and can give other examples after a constant in your code changes. Saved examples still work
+
+### Fixed
+
+- With MSTest, the output of a test has Conjecture's messages. They got lost
 
 ---
 

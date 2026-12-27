@@ -23,10 +23,19 @@ internal sealed class ConjectureData
     private int repeatCursor;
     private int repeatEnd;
     private readonly CodeConstants? constants;
+    private readonly bool notesArguments;
+    private readonly Dictionary<string, ExampleLabel> labels = [];
+    private readonly List<(string Name, ValueKind Kind)> argumentKinds = [];
 
     internal Status Status { get; private set; } = Status.Valid;
     internal IReadOnlyList<IRNode> IRNodes => nodes;
     internal IReadOnlyDictionary<string, double> Observations => observations;
+
+    /// <summary>The labels that the test asked about, and whether they apply to this example.</summary>
+    internal IReadOnlyDictionary<string, ExampleLabel> Labels => labels;
+
+    /// <summary>What kinds of arguments the test got. Empty when nobody needs to know.</summary>
+    internal IReadOnlyList<(string Name, ValueKind Kind)> ArgumentKinds => argumentKinds;
 
     /// <summary>The collections among the nodes, in the order of their size nodes. Only known after a replay for the shrinker.</summary>
     internal IReadOnlyList<CollectionSpan> Collections => [.. collections.OrderBy(collection => collection.SizeNode)];
@@ -42,8 +51,9 @@ internal sealed class ConjectureData
     /// <summary>The change to try, when a failing example runs again to explain it.</summary>
     internal Experiment? Experiment { get; }
 
-    private ConjectureData(IRandom rng, CodeConstants? constants = null)
+    private ConjectureData(IRandom rng, CodeConstants? constants = null, bool notesArguments = false)
     {
+        this.notesArguments = notesArguments;
         this.constants = constants;
         choosesEdgeCases = rng is not BufferRandom;
         this.rng = rng;
@@ -66,7 +76,11 @@ internal sealed class ConjectureData
         choosesEdgeCases = true;
     }
 
-    internal static ConjectureData ForGeneration(IRandom rng, CodeConstants? constants = null) => new(rng, constants);
+    internal static ConjectureData ForGeneration(IRandom rng, CodeConstants? constants = null, bool notesArguments = false)
+    {
+        return new(rng, constants, notesArguments);
+    }
+
     internal static ConjectureData ForRecord(IReadOnlyList<IRNode> nodes) => new(nodes);
 
     /// <summary>
@@ -276,14 +290,36 @@ internal sealed class ConjectureData
         observations[label] = value;
     }
 
+    /// <summary>Notes whether <paramref name="label"/> applies. When a test asks more than once, one <see langword="true"/> is enough.</summary>
+    internal void AddLabel(string label, bool applies, double atLeast)
+    {
+        // Unlike an observation, a label can come from code that runs in parallel.
+        lock (labels)
+        {
+            if (frozen)
+            {
+                throw new InvalidOperationException("Cannot add a label to an example that has ended.");
+            }
+
+            var known = labels.GetValueOrDefault(label);
+            labels[label] = new(known.Applies || applies, Math.Max(known.AtLeast, atLeast));
+        }
+    }
+
     /// <summary>Tells an experiment that the next draws are for one argument of the test, up to <see cref="EndArgument"/>.</summary>
     internal void StartArgument()
     {
         Experiment?.StartArgument(nodes.Count);
     }
 
-    internal void EndArgument(object? value)
+    internal void EndArgument(string name, object? value)
     {
+        if (notesArguments)
+        {
+            // Right away, because the test may change a collection.
+            argumentKinds.Add((name, ValueKind.Of(value)));
+        }
+
         cursor = Experiment?.EndArgument(value, nodes.Count) ?? cursor;
     }
 
