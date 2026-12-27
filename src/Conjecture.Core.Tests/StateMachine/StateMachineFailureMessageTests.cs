@@ -130,6 +130,34 @@ public class StateMachineFailureMessageTests
         }
     }
 
+    /// <summary>Has one list as its state, which every command changes.</summary>
+    private sealed class ChangedListMachine(int limit) : IStateMachine<List<int>, int>
+    {
+        public List<int> InitialState()
+        {
+            return [];
+        }
+
+        public IEnumerable<Strategy<int>> Commands(List<int> state)
+        {
+            yield return Strategy.Constant(7);
+        }
+
+        public List<int> RunCommand(List<int> state, int command)
+        {
+            state.Add(command);
+            return state;
+        }
+
+        public void Invariant(List<int> state)
+        {
+            if (state.Count > limit)
+            {
+                throw new InvalidOperationException("full");
+            }
+        }
+    }
+
     private static Strategy<StateMachineRun<Files>> InvariantFails()
     {
         return Strategy.StateMachineRuns(new FileMachine(Check.Invariant));
@@ -182,6 +210,24 @@ public class StateMachineFailureMessageTests
         var message = await FailAsync(() => Property.ForAll(Strategy.StateMachineRuns(new StackMachine()), static _ => { }, new() { Seed = seed }));
 
         Assert.Contains("value = 6 steps", message);
+    }
+
+    [Fact]
+    public async Task ForAll_CommandsChangeTheStateObject_ShowsTheStateAfterEachStep()
+    {
+        var message = await FailAsync(() => Property.ForAll(
+            Strategy.StateMachineRuns(new ChangedListMachine(limit: 1)), static _ => { }, new() { Seed = 1 }));
+
+        Assert.Contains($"  [0] 7 → state=[7]{Environment.NewLine} ✗[1] 7 → state=[7, 7]", message);
+    }
+
+    [Fact]
+    public async Task ForAll_CommandsChangeTheStateObjectAndBodyFails_ShowsTheStateAfterEachStep()
+    {
+        var message = await FailAsync(() => Property.ForAll(
+            Strategy.StateMachineRuns(new ChangedListMachine(limit: 100)), static run => run.FinalState.Count < 2, new() { Seed = 1 }));
+
+        Assert.Contains($"  [0] 7 → state=[7]{Environment.NewLine}  [1] 7 → state=[7, 7]", message);
     }
 
     [Fact]

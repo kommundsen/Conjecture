@@ -66,6 +66,70 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
     }
 
     [Fact]
+    public async Task ForAll_ExampleOverTheDeadline_ShowsItAndTheSeed()
+    {
+        ConjectureSettings settings = new() { Deadline = TimeSpan.FromMilliseconds(50), Seed = 0xCAFE };
+
+        var failure = await Assert.ThrowsAsync<ConjectureException>(
+            () => Property.ForAll(Strategy.Constant(42), static _ => Task.Delay(10_000), settings));
+
+        Assert.Equal(
+            string.Join(
+                Environment.NewLine,
+                "An example took longer than the deadline of 50 ms.",
+                "value = 42",
+                "Reproduce with: new ConjectureSettings { Seed = 0xCAFE }"),
+            failure.Message);
+    }
+
+    [Fact]
+    public async Task ForAll_CommandOverTheDeadline_ShowsTheStepsAndTheSeed()
+    {
+        ConjectureSettings settings = new() { Deadline = TimeSpan.FromMilliseconds(200), Seed = 1 };
+
+        var failure = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAll<int, string>(new SlowMachine(), settings: settings));
+
+        Assert.Equal(
+            string.Join(
+                Environment.NewLine,
+                "An example took longer than the deadline of 200 ms.",
+                "Executed steps:",
+                "  [0] \"go\" → state=1",
+                "  [1] \"go\"",
+                "Reproduce with: new ConjectureSettings { Seed = 0x1 }"),
+            failure.Message);
+    }
+
+    /// <summary>Hangs in its second command.</summary>
+    private sealed class SlowMachine : IStateMachineAsync<int, string>
+    {
+        public ValueTask<int> InitialState(CancellationToken cancellationToken)
+        {
+            return ValueTask.FromResult(0);
+        }
+
+        public IEnumerable<Strategy<string>> Commands(int state)
+        {
+            yield return Strategy.Constant("go");
+        }
+
+        public async ValueTask<int> RunCommand(int state, string command, CancellationToken cancellationToken)
+        {
+            if (state > 0)
+            {
+                await Task.Delay(10_000, cancellationToken);
+            }
+
+            return state + 1;
+        }
+
+        public ValueTask Invariant(int state, CancellationToken cancellationToken)
+        {
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    [Fact]
     public async Task ShrinkingReplays_AreAsyncAware()
     {
         // Real async continuations within shrinking replays must complete correctly

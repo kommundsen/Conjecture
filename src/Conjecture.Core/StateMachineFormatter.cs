@@ -17,20 +17,21 @@ internal sealed class StateMachineFormatter<TState> : IValueFormatter<StateMachi
     /// <inheritdoc/>
     public string Format(StateMachineRun<TState> value)
     {
-        return Format(value.Steps, unfinished: null, value.FailureStepIndex);
+        return Format(value.Steps, value.StateTexts, unfinished: null, value.FailureStepIndex);
     }
 
     /// <summary>Formats a run that ended with an exception.</summary>
     /// <param name="steps">The commands that returned a state.</param>
+    /// <param name="stateTexts">What the states looked like, or <see langword="null"/> to format them now.</param>
     /// <param name="unfinished">The command that threw, or <see langword="null"/> if the invariant failed after the last step.</param>
-    internal static string FormatFailure(IReadOnlyList<ExecutedStep<TState>> steps, string? unfinished)
+    internal static string FormatFailure(IReadOnlyList<ExecutedStep<TState>> steps, IReadOnlyList<string>? stateTexts, string? unfinished)
     {
-        return Format(steps, unfinished, unfinished is null ? steps.Count - 1 : steps.Count);
+        return Format(steps, stateTexts, unfinished, unfinished is null ? steps.Count - 1 : steps.Count);
     }
 
-    private static string Format(IReadOnlyList<ExecutedStep<TState>> steps, string? unfinished, int? failedStep)
+    private static string Format(IReadOnlyList<ExecutedStep<TState>> steps, IReadOnlyList<string>? stateTexts, string? unfinished, int? failedStep)
     {
-        List<string> lines = [.. steps.Select(static step => $"{step.CommandLabel} → state={ValueDisplay.Format(step.State)}")];
+        List<string> lines = [.. steps.Select((step, i) => $"{step.CommandLabel} → state={stateTexts?[i] ?? ValueDisplay.Format(step.State)}")];
         if (unfinished is not null)
         {
             lines.Add(unfinished);

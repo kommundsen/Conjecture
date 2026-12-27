@@ -101,7 +101,7 @@ internal sealed class PropertyTestRunner : XunitTestRunnerBase<XunitTestRunnerCo
             {
                 throw new TestStoppedException(ex);
             }
-        }, db, testId);
+        }, db, testId, (nodes, seed) => TestCaseHelper.DescribeExample(nodes, seed, methodParams));
 
         if (explicitCount > 0)
         {

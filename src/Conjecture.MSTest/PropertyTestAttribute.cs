@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -101,6 +102,7 @@ public sealed class PropertyTestAttribute(
     {
         // MSTest only captures the console while it calls the test method itself.
         StringBuilder log = new();
+        var started = Stopwatch.GetTimestamp();
         TestResult[] results;
         try
         {
@@ -113,6 +115,7 @@ public sealed class PropertyTestAttribute(
         }
 
         results[0].LogOutput += log.ToString();
+        results[0].Duration = Stopwatch.GetElapsedTime(started);
         return results;
     }
 
@@ -182,7 +185,7 @@ public sealed class PropertyTestAttribute(
                 }
 
                 ExceptionDispatchInfo.Capture(ex).Throw();
-            }, db, testId);
+            }, db, testId, (nodes, seed) => TestCaseHelper.DescribeExample(nodes, seed, methodParams));
         }
         catch (TestStoppedException)
         {

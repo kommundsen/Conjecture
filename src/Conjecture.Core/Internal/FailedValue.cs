@@ -23,7 +23,9 @@ internal sealed class FailedValue(Func<string> format)
     internal static List<(string Name, object Value)> Replay(
         IReadOnlyList<IRNode> nodes, IEnumerable<(string Name, Func<ConjectureData, object?> Generate)> parameters)
     {
-        var data = ConjectureData.ForRecord(nodes);
+        var data = ConjectureData.ForMessage(nodes);
+        var assertions = NUnitAssertions.Failed;
+        var assertionCount = assertions?.Count ?? 0;
         List<(string Name, object Value)> values = [];
         foreach ((var name, var generate) in parameters)
         {
@@ -33,6 +35,7 @@ internal sealed class FailedValue(Func<string> format)
             }
             catch (Exception ex)
             {
+                NUnitAssertions.TakeBack(assertions, assertionCount);
                 values.Add((name, ByFailure.TryGetValue(ex, out var known) ? known : new(() => $"<{ex.GetType().Name}>")));
                 break;
             }

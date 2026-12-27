@@ -22,6 +22,15 @@ internal static class CounterexampleFormatter
         return sb.ToString();
     }
 
+    /// <summary>Shows an example that is no counterexample, such as one that took too long.</summary>
+    internal static string FormatExample(IEnumerable<(string name, object value)> parameters, ulong seed, bool hasAttribute = true)
+    {
+        StringBuilder sb = new();
+        AppendParameters(sb, parameters, explanation: null);
+        AppendReproduceLine(sb, seed, hasAttribute);
+        return sb.ToString();
+    }
+
     internal static string FormatExplicit(IEnumerable<(string name, object? value)> parameters, Exception failure)
     {
         StringBuilder sb = new();

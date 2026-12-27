@@ -93,6 +93,21 @@ public class StackTraceTrimmerTests
     }
 
     [Fact]
+    public void Trim_RemovesFramesOfStateMachinesAndNUnit()
+    {
+        var trace = Trace(
+            "NUnit.Framework.Assert.ReportFailure(String message)",
+            "MyTests.MyMachine.Invariant(Int32 state)",
+            "Conjecture.StateMachineStrategy`2.Generate(ConjectureData data)",
+            "Conjecture.Strategy`1.Conjecture.Internal.IGeneratableStrategy.GenerateBoxed(ConjectureData data)",
+            "System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[TStateMachine](TStateMachine& stateMachine)");
+
+        var result = StackTraceTrimmer.Trim(trace);
+
+        Assert.Equal(Frame("MyTests.MyMachine.Invariant(Int32 state)"), result);
+    }
+
+    [Fact]
     public void Trim_ReturnsEmptyString_ForNullInput()
     {
         var result = StackTraceTrimmer.Trim(null);

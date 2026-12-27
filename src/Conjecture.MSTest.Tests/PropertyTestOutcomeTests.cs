@@ -50,6 +50,14 @@ public class PropertyTestOutcomeTests
     }
 
     [TestMethod]
+    public async Task Result_HasTheDuration()
+    {
+        var result = await Run(static _ => null);
+
+        Assert.IsGreaterThan(TimeSpan.Zero, result.Duration);
+    }
+
+    [TestMethod]
     public async Task AssertInconclusive_EndsTheTest()
     {
         var result = await Run(static _ => new AssertInconclusiveException("not here"), UnitTestOutcome.Inconclusive);
