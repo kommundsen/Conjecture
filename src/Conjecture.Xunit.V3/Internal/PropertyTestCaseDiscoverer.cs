@@ -13,24 +13,23 @@ internal sealed class PropertyTestCaseDiscoverer : IXunitTestCaseDiscoverer
         IXunitTestMethod testMethod,
         IFactAttribute factAttribute)
     {
-        var attr = (PropertyTestAttribute)factAttribute;
-        var displayName = testMethod.GetDisplayName(attr.DisplayName ?? testMethod.Method.Name, null, null, null);
-        var uniqueID = testMethod.UniqueID;
+        var details = TestIntrospectionHelper.GetTestCaseDetails(discoveryOptions, testMethod, factAttribute);
 
         IReadOnlyCollection<IXunitTestCase> testCases = [new PropertyTestCase(
-            testMethod,
-            displayName,
-            uniqueID,
-            attr.Explicit,
-            attr.SkipExceptions,
-            attr.Skip,
-            attr.SkipType,
-            attr.SkipUnless,
-            attr.SkipWhen,
+            details.ResolvedTestMethod,
+            details.TestCaseDisplayName,
+            details.UniqueID,
+            details.Explicit,
+            details.SkipExceptions,
+            details.SkipReason,
+            details.SkipType,
+            details.SkipUnless,
+            details.SkipWhen,
+            TestIntrospectionHelper.GetTraits(testMethod, dataRow: null),
             null,
-            null,
-            null,
-            null)];
+            details.SourceFilePath,
+            details.SourceLineNumber,
+            details.Timeout)];
 
         return ValueTask.FromResult(testCases);
     }

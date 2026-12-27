@@ -26,10 +26,11 @@ internal sealed class PropertyTestCase : XunitTestCase, ISelfExecutingXunitTestC
         Dictionary<string, HashSet<string>>? traits,
         object[]? testMethodArguments,
         string? sourceFilePath,
-        int? sourceLineNumber)
+        int? sourceLineNumber,
+        int timeout)
         : base(testMethod, testCaseDisplayName, uniqueID, @explicit, skipExceptions,
                skipReason, skipType, skipUnless, skipWhen, traits,
-               testMethodArguments, sourceFilePath, sourceLineNumber, timeout: null)
+               testMethodArguments, sourceFilePath, sourceLineNumber, timeout)
     {
     }
 
@@ -45,12 +46,9 @@ internal sealed class PropertyTestCase : XunitTestCase, ISelfExecutingXunitTestC
         ExecutionScheduler scheduler,
         FixtureMappingManager methodFixtureMappings)
     {
-        IReadOnlyDictionary<string, IReadOnlyCollection<string>> traits =
-            Traits.ToDictionary(kvp => kvp.Key, kvp => (IReadOnlyCollection<string>)kvp.Value.ToList());
-        XunitTest test = new(this, TestMethod, null, null, null, null, null, TestCaseDisplayName, 0, traits, null, Array.Empty<object?>(), null, false);
-
-        return await PropertyTestRunner.Instance.Run(
-            test, messageBus, constructorArguments, explicitOption, aggregator, cancellationTokenSource,
-            parallelMode, scheduler, TestMethod.BeforeAfterTestAttributes, methodFixtureMappings);
+        await using XunitTestCaseRunnerContext context = new(
+            this, await CreateTests(), explicitOption, messageBus, aggregator, TestCaseDisplayName, SkipReason, cancellationTokenSource,
+            parallelMode, scheduler, constructorArguments, methodFixtureMappings);
+        return await PropertyTestCaseRunner.Instance.RunAsync(context);
     }
 }
