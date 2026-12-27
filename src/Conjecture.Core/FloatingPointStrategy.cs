@@ -32,6 +32,8 @@ internal sealed class FloatingPointStrategy<T> : Strategy<T>
 
     private static readonly int[] Divisors = [1, 1, 2, 4, 10, 100];
 
+    private static readonly NumberLine<T> Line = NumberLine.FloatingPoint<T>(ToBits, FromBits);
+
     private readonly bool bounded;
     private readonly T min;
     private readonly T max;
@@ -63,6 +65,11 @@ internal sealed class FloatingPointStrategy<T> : Strategy<T>
     }
 
     internal override T Generate(ConjectureData data)
+    {
+        return data.Experiment is { } experiment ? experiment.DrawNumber(data, Line, min, max, Draw) : Draw(data);
+    }
+
+    private T Draw(ConjectureData data)
     {
         // The bits of the value are what shrinks. They grow with the size of a positive value, and 0 stands for zero.
         var chosen = Choose(data.EdgeCaseRandom) ?? (bounded && data.Random is { } random ? Between(random) : null);

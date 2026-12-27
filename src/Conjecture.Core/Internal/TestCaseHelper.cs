@@ -15,8 +15,8 @@ internal static class TestCaseHelper
     {
         var shrunkPairs = ResolvePairs(result.Counterexample!);
         var message = result.OriginalCounterexample is not null
-            ? CounterexampleFormatter.Format(ResolvePairs(result.OriginalCounterexample), shrunkPairs, result.Seed, result.ExampleCount, result.ShrinkCount, result.TargetingScores)
-            : CounterexampleFormatter.Format(shrunkPairs, result.Seed, result.ExampleCount, result.ShrinkCount, result.TargetingScores);
+            ? CounterexampleFormatter.Format(ResolvePairs(result.OriginalCounterexample), shrunkPairs, result.Seed, result.ExampleCount, result.ShrinkCount, result.TargetingScores, result.Explanation)
+            : CounterexampleFormatter.Format(shrunkPairs, result.Seed, result.ExampleCount, result.ShrinkCount, result.TargetingScores, explanation: result.Explanation);
         StringBuilder sb = new(message);
         CounterexampleFormatter.AppendFailure(sb, result);
         var trimmedTrace = withStackTrace ? StackTraceTrimmer.Trim(result.FailureStackTrace) : "";

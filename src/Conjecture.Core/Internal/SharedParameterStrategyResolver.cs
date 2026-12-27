@@ -25,10 +25,12 @@ internal static class SharedParameterStrategyResolver
         var args = new object[parameters.Length];
         for (var i = 0; i < parameters.Length; i++)
         {
+            data.StartArgument();
             var found = TryGenerateFromAttribute(parameters[i], data, out var value)
                 || TryGenerateFromMethod(parameters[i], data, out value);
             var strategy = found ? null : Limited.GetOrAdd(parameters[i], FromLimits) ?? TypeStrategies.For(parameters[i].ParameterType);
             args[i] = (strategy is null ? value : strategy.GenerateBoxed(data))!;
+            data.EndArgument(args[i]);
         }
         return args;
     }

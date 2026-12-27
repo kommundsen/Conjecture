@@ -13,6 +13,11 @@ internal sealed class DateTimeOffsetStrategy : TickRangeStrategy<DateTimeOffset>
 
     protected override DateTimeOffset FromTicks(long ticks) => new(ticks, TimeSpan.Zero);
 
+    protected override long ToTicks(DateTimeOffset value)
+    {
+        return value.Ticks;
+    }
+
     protected override long? ChooseEdgeCase(IRandom random, long min, long max)
     {
         return TimeEdgeCases.Moment(random, min, max);

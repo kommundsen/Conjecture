@@ -29,13 +29,16 @@ internal sealed class ConjectureData
     /// <summary>The collections among the nodes, in the order of their size nodes. Only known after a replay for the shrinker.</summary>
     internal IReadOnlyList<CollectionSpan> Collections => [.. collections.OrderBy(collection => collection.SizeNode)];
 
-    internal bool IsReplay => replayNodes is not null;
+    internal bool IsReplay => replayNodes is not null && Experiment is not { IsRedrawing: true };
 
     /// <summary>Where strategies choose edge cases with. <see langword="null"/> when the values are already decided.</summary>
-    internal IRandom? EdgeCaseRandom => choosesEdgeCases && repeatCursor >= repeatEnd ? rng : null;
+    internal IRandom? EdgeCaseRandom => choosesEdgeCases && !IsReplay && repeatCursor >= repeatEnd ? rng : null;
 
     /// <summary>The source of all values. <see langword="null"/> in a replay.</summary>
-    internal IRandom? Random => rng;
+    internal IRandom? Random => IsReplay ? null : rng;
+
+    /// <summary>The change to try, when a failing example runs again to explain it.</summary>
+    internal Experiment? Experiment { get; }
 
     private ConjectureData(IRandom rng)
     {
@@ -51,6 +54,14 @@ internal sealed class ConjectureData
         this.nodes = new(nodes.Count);
     }
 
+    private ConjectureData(IReadOnlyList<IRNode> nodes, Experiment experiment, IRandom rng)
+        : this(nodes)
+    {
+        Experiment = experiment;
+        this.rng = rng;
+        choosesEdgeCases = true;
+    }
+
     internal static ConjectureData ForGeneration(IRandom rng) => new(rng);
     internal static ConjectureData ForRecord(IReadOnlyList<IRNode> nodes) => new(nodes);
 
@@ -59,6 +70,9 @@ internal sealed class ConjectureData
     /// and <see cref="Collections"/> tells where the collections are.
     /// </summary>
     internal static ConjectureData ForShrinking(IReadOnlyList<IRNode> nodes) => new(nodes, isShrinking: true);
+
+    /// <summary>A replay in which <paramref name="experiment"/> draws some arguments again, with <paramref name="rng"/>.</summary>
+    internal static ConjectureData ForExperiment(IReadOnlyList<IRNode> nodes, Experiment experiment, IRandom rng) => new(nodes, experiment, rng);
 
     internal static ConjectureData FromBuffer(byte[] buffer) => new(new BufferRandom(buffer));
 
@@ -76,7 +90,7 @@ internal sealed class ConjectureData
     internal ulong NextInteger(ulong min, ulong max, ulong? chosen = null)
     {
         ThrowIfNotActive();
-        if (replayNodes is not null)
+        if (IsReplay)
         {
             var node = MoveIntoLimits(ConsumeReplayNode(), IRNodeKind.Integer, min, max);
             if (node.Kind != IRNodeKind.Integer || node.Value < min || node.Value > max)
@@ -95,7 +109,7 @@ internal sealed class ConjectureData
     internal bool NextBoolean()
     {
         ThrowIfNotActive();
-        if (replayNodes is not null)
+        if (IsReplay)
         {
             var node = MoveIntoLimits(ConsumeReplayNode(), IRNodeKind.Boolean, 0UL, 1UL);
             if (node.Kind != IRNodeKind.Boolean)
@@ -119,7 +133,7 @@ internal sealed class ConjectureData
     private ulong NextTyped(ulong min, ulong max, IRNodeKind kind, ulong? chosen)
     {
         ThrowIfNotActive();
-        if (replayNodes is not null)
+        if (IsReplay)
         {
             var node = MoveIntoLimits(ConsumeReplayNode(), kind, min, max);
             if (node.Kind != kind || node.Value < min || node.Value > max)
@@ -188,7 +202,7 @@ internal sealed class ConjectureData
     internal byte[] NextBytes(int length)
     {
         ThrowIfNotActive();
-        if (replayNodes is not null)
+        if (IsReplay)
         {
             var node = ConsumeReplayNode();
             if (node.Kind != IRNodeKind.Bytes || (int)node.Value != length)
@@ -216,7 +230,7 @@ internal sealed class ConjectureData
     internal void InsertCommandStart()
     {
         ThrowIfNotActive();
-        if (replayNodes is not null)
+        if (IsReplay)
         {
             nodes.Add(ConsumeReplayNode());
         }
@@ -239,6 +253,17 @@ internal sealed class ConjectureData
         }
 
         observations[label] = value;
+    }
+
+    /// <summary>Tells an experiment that the next draws are for one argument of the test, up to <see cref="EndArgument"/>.</summary>
+    internal void StartArgument()
+    {
+        Experiment?.StartArgument(nodes.Count);
+    }
+
+    internal void EndArgument(object? value)
+    {
+        cursor = Experiment?.EndArgument(value, nodes.Count) ?? cursor;
     }
 
     internal int NodeCount => nodes.Count;

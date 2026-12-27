@@ -8,6 +8,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Added
+
+- A failing test says which other values fail, such as `count = 1001  // fails from 1001 up` or `name = ""  // every value tried fails`. This runs the failing test about 25 to 200 more times, for at most 2 seconds. `ExplainFailures = false` turns it off
+
+### Changed
+
+- Failure messages show dates and times in full, such as `2024-02-29T12:30:00.0000001`, and dates, times and decimals look the same in every culture
+
 ### Fixed
 
 - `[GenerateStrategy]` works on records and classes without parameters, such as `record ReadCount : StockCommand`. They gave CON200, or generated code that didn't compile (#785)

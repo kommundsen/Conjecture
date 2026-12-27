@@ -16,6 +16,13 @@ internal sealed class DecimalStrategy : Strategy<decimal>
 
     internal override decimal Generate(ConjectureData data)
     {
+        return data.Experiment is { } experiment
+            ? experiment.DrawNumber(data, NumberLine.Decimals, decimal.MinValue, decimal.MaxValue, Draw)
+            : Draw(data);
+    }
+
+    private static decimal Draw(ConjectureData data)
+    {
         var chosen = Choose(data.EdgeCaseRandom) is { } value ? decimal.GetBits(value) : null;
 
         // The first values shrink the most, so the digits that count the least come last.

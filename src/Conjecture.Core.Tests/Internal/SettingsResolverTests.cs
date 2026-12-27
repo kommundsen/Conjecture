@@ -45,6 +45,7 @@ public class SettingsResolverTests
             MaxUnsatisfiedRatio = 11,
             UseTargeting = false,
             TargetingProportion = 0.25,
+            ExplainFailures = false,
             ExportReproduction = true,
             ReproductionPath = "repros/",
         };
@@ -59,6 +60,7 @@ public class SettingsResolverTests
             MaxUnsatisfiedRatio = 11,
             UseTargeting = false,
             TargetingProportion = 0.25,
+            ExplainFailures = false,
             ExportReproduction = true,
             ReproductionPath = "repros/",
         };

@@ -86,6 +86,7 @@ All adapters support the same `[PropertyTest]` properties:
 | `DeadlineMilliseconds` | `int` | 0 (none) | Per-example timeout in ms |
 | `UseTargeting` | `bool` | `true` | Run a targeting phase after generation |
 | `TargetingProportion` | `double` | 0.5 | Fraction of `MaxExamples` budget for targeting |
+| `ExplainFailures` | `bool` | `true` | Say in the failure message which other values fail |
 | `ExportReproduction` | `bool` | `false` | Write a reproduction file on failure |
 | `ReproductionPath` | `string` | `.conjecture/repros/` | Output directory for reproduction files |
 

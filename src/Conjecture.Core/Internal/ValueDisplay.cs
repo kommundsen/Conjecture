@@ -4,6 +4,7 @@
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
@@ -64,6 +65,11 @@ internal static class ValueDisplay
             return $"'{c}'";
         }
 
+        if (FormatNumberOrTime(value) is { } text)
+        {
+            return text;
+        }
+
         if (OwnToString.GetOrAdd(type, HasOwnToString))
         {
             return value.ToString() ?? "null";
@@ -75,6 +81,21 @@ internal static class ValueDisplay
             IEnumerable items => FormatSequence(items, IsSet(type) ? "{}" : "[]", depth),
             _ => FormatMembers(value, type, depth),
         };
+    }
+
+    /// <summary>Shows the same text on every machine, and all of the value. <c>DateTime.ToString</c> leaves out parts of a second.</summary>
+    private static string? FormatNumberOrTime(object value)
+    {
+        var format = value switch
+        {
+            DateTime => "yyyy-MM-ddTHH:mm:ss.FFFFFFFK",
+            DateTimeOffset => "yyyy-MM-ddTHH:mm:ss.FFFFFFFzzz",
+            DateOnly => "yyyy-MM-dd",
+            TimeOnly => "HH:mm:ss.FFFFFFF",
+            decimal or Half => null,
+            _ => "",
+        };
+        return format == "" ? null : ((IFormattable)value).ToString(format, CultureInfo.InvariantCulture);
     }
 
     private static string FormatDictionary(IDictionary dictionary, int depth)

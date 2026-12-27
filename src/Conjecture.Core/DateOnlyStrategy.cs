@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Numerics;
+
 using Conjecture.Internal;
 
 namespace Conjecture;
@@ -12,6 +14,13 @@ internal sealed class DateOnlyStrategy(DateOnly min, DateOnly max) : TickRangeSt
     {
         return DateOnly.FromDayNumber((int)ticks);
     }
+
+    protected override long ToTicks(DateOnly value)
+    {
+        return value.DayNumber;
+    }
+
+    protected override IReadOnlyList<BigInteger> Units { get; } = [1];
 
     protected override long? ChooseEdgeCase(IRandom random, long min, long max)
     {

@@ -1,1 +1,3 @@
 #nullable enable
+Conjecture.PropertyTestAttribute.ExplainFailures.get -> bool
+Conjecture.PropertyTestAttribute.ExplainFailures.set -> void

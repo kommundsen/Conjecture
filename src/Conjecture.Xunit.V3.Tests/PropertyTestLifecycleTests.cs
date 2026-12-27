@@ -104,6 +104,12 @@ public sealed class PropertyTestLifecycleTests
 
     internal sealed class Context
     {
+        [PropertyTest(Seed = 1, SaveExamples = false)]
+        public bool IsExplained(int x) => x < 0;
+
+        [PropertyTest(Seed = 1, SaveExamples = false, ExplainFailures = false)]
+        public bool IsNotExplained(int x) => x < 0;
+
         [PropertyTest(MaxExamples = 5, Seed = 1)]
         public void HasTestContext(int x)
         {
@@ -164,6 +170,17 @@ public sealed class PropertyTestLifecycleTests
         var messages = await Run<Skips>(nameof(Skips.OnSmallerExample));
 
         Assert.Contains("10 is too large", Assert.Single(messages.OfType<ITestFailed>()).Messages[0]);
+    }
+
+    [Theory]
+    [InlineData(nameof(Context.IsExplained), true)]
+    [InlineData(nameof(Context.IsNotExplained), false)]
+    public async Task ExplainFailures_DecidesWhetherTheMessageHasRemarks(string method, bool isExplained)
+    {
+        var messages = await Run<Context>(method);
+
+        var message = Assert.Single(messages.OfType<ITestFailed>()).Messages[0];
+        Assert.Equal(isExplained, message.Contains("x = 0  // fails from 0 up"));
     }
 
     [Fact]
