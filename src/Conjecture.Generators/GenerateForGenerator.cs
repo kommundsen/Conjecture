@@ -317,6 +317,8 @@ public sealed class GenerateForGenerator : IIncrementalGenerator
         {
             sb.AppendLine("    public global::Conjecture.Strategy<" + fqn + "> Create() =>");
             sb.AppendLine("        global::Conjecture.Strategy.Compose<" + fqn + ">(_ => new " + fqn + "());");
+            sb.AppendLine();
+            sb.AppendLine("    public global::Conjecture.Strategy<" + fqn + "> CreateWithOverrides(global::Conjecture.ForConfiguration<" + fqn + "> cfg) => Create();");
         }
         else if (model.ConstructionMode == ConstructionMode.ObjectInitializer)
         {

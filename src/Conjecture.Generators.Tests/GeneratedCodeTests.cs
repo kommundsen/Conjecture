@@ -97,6 +97,45 @@ public sealed class GeneratedCodeTests
     }
 
     [Theory]
+    [InlineData("record Command")]
+    [InlineData("record Command()")]
+    [InlineData("class Command")]
+    [InlineData("class Command()")]
+    [InlineData("class Command { public Command() { } }")]
+    [InlineData("class Command { public int Count { get; } }")]
+    [InlineData("struct Command")]
+    public void TypeWithoutMembers_GeneratesValues(string type)
+    {
+        var body = type.EndsWith('}') ? "" : ";";
+        Assert.NotNull(Generate($"[GenerateStrategy] public partial {type}{body}", "Command"));
+    }
+
+    [Theory]
+    [InlineData("MyApp")]
+    [InlineData("")]
+    public void Hierarchy_SubtypeWithoutMembers_GeneratesEachSubtype(string ns)
+    {
+        var values = GenerateMany("""
+            [GenerateStrategy] public abstract partial record Command;
+            [GenerateStrategy] public sealed partial record Add(int Amount) : Command;
+            [GenerateStrategy] public sealed partial record Read : Command;
+            [GenerateStrategy] public sealed partial record Clear() : Command;
+            """, "Command", ns);
+
+        Assert.Equal(["Add", "Clear", "Read"], values.Select(value => value!.GetType().Name).Distinct().Order());
+    }
+
+    [Theory]
+    [InlineData("public int X { get; set; }")]
+    [InlineData("private Command() { }")]
+    public void TypeWithoutMembers_ValueWouldBeMissed_ReportsCon200(string member)
+    {
+        var (_, diagnostics) = Compile($"[GenerateStrategy] public partial class Command {{ {member} }}");
+
+        Assert.Contains(diagnostics, d => d.Id == "CON200");
+    }
+
+    [Theory]
     [InlineData("[GenerateStrategy] public partial record Outer(TimeProvider Member);")]
     [InlineData("[GenerateStrategy] public partial record Outer(List<TimeProvider> Member);")]
     [InlineData("[GenerateStrategy] public partial record Outer(List<Outer> Member);")]
@@ -148,20 +187,28 @@ public sealed class GeneratedCodeTests
 
     private static object? Generate(string source, string typeName)
     {
-        var (compilation, diagnostics) = Compile(source);
+        return GenerateMany(source, typeName).Last();
+    }
+
+    private static IEnumerable<object?> GenerateMany(string source, string typeName, string ns = "MyApp")
+    {
+        var (compilation, diagnostics) = Compile(source, ns);
         Assert.DoesNotContain(diagnostics, d => d.Severity >= DiagnosticSeverity.Warning && d.Id != "CS8618");
 
         using MemoryStream stream = new();
         Assert.True(compilation.Emit(stream).Success);
         var assembly = Assembly.Load(stream.ToArray());
         RuntimeHelpers.RunModuleConstructor(assembly.ManifestModule.ModuleHandle);
-        var strategy = TypeStrategies.For(assembly.GetType("MyApp." + typeName, throwOnError: true)!);
+        var strategy = TypeStrategies.For(assembly.GetType(ns.Length == 0 ? typeName : $"{ns}.{typeName}", throwOnError: true)!);
         SplittableRandom random = new(1UL);
-        return Enumerable.Range(0, 200).Select(_ => strategy.GenerateBoxed(ConjectureData.ForGeneration(random.Split()))).Last();
+        return Enumerable.Range(0, 200).Select(_ => strategy.GenerateBoxed(ConjectureData.ForGeneration(random.Split())));
     }
 
-    private static (Compilation Compilation, ImmutableArray<Diagnostic> Diagnostics) Compile(string source)
+    private static (Compilation Compilation, ImmutableArray<Diagnostic> Diagnostics) Compile(string source, string ns = "MyApp")
     {
+        var code = ns.Length == 0
+            ? Preamble.Replace("namespace MyApp;", "") + source
+            : Preamble.Replace("namespace MyApp;", $"namespace {ns} {{") + source + "}";
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
             .Split(Path.PathSeparator)
             .Where(path => Path.GetFileName(path) is var file && (file.StartsWith("System.") || file == "Conjecture.Core.dll"))
@@ -169,7 +216,7 @@ public sealed class GeneratedCodeTests
         // A name of its own, because the provider search goes through every loaded assembly.
         var compilation = CSharpCompilation.Create(
             "Generated" + Guid.NewGuid().ToString("N"),
-            [CSharpSyntaxTree.ParseText(Preamble.Replace("namespace MyApp;", "namespace MyApp {") + source + "}")],
+            [CSharpSyntaxTree.ParseText(code)],
             references,
             // CS0436: .NET 11 has a UnionAttribute of its own.
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)

@@ -87,14 +87,17 @@ internal static class TypeModelExtractor
         else
         {
             members = BuildInitPropertyMembers(symbol, warnings, providerRegistry, newStack, arbitraryRefSymbols);
-            if (members.IsEmpty)
+            if (members.IsEmpty && !isPartial)
             {
-                return !isPartial
-                    ? (null, ImmutableArray.Create(Diagnostic.Create(DiagnosticDescriptors.Con201, location, symbol.Name)))
-                    : (null, ImmutableArray.Create(Diagnostic.Create(DiagnosticDescriptors.Con200, location, symbol.Name)));
+                return (null, ImmutableArray.Create(Diagnostic.Create(DiagnosticDescriptors.Con201, location, symbol.Name)));
             }
 
-            mode = ConstructionMode.ObjectInitializer;
+            if (members.IsEmpty && !HasNothingToGenerate(symbol))
+            {
+                return (null, ImmutableArray.Create(Diagnostic.Create(DiagnosticDescriptors.Con200, location, symbol.Name)));
+            }
+
+            mode = members.IsEmpty ? ConstructionMode.Constructor : ConstructionMode.ObjectInitializer;
         }
 
         // Detect mutual recursion: if any [GenerateStrategy] member type (not self-recursive) references
@@ -264,6 +267,21 @@ internal static class TypeModelExtractor
         }
 
         return best;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="symbol"/> has the constructor that the compiler adds, and no property that would keep its
+    /// default value unnoticed. So a record without parameters, such as a command, needs no values.
+    /// </summary>
+    private static bool HasNothingToGenerate(INamedTypeSymbol symbol)
+    {
+        return symbol.InstanceConstructors.Any(ctor => ctor is { DeclaredAccessibility: Accessibility.Public, Parameters.Length: 0 })
+            && !symbol.GetMembers().Any(member => member is IPropertySymbol
+            {
+                IsStatic: false,
+                DeclaredAccessibility: Accessibility.Public,
+                SetMethod.DeclaredAccessibility: Accessibility.Public,
+            });
     }
 
     private static ImmutableArray<string> BuildTypeParameters(INamedTypeSymbol symbol)
