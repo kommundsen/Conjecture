@@ -25,6 +25,7 @@ npm test
 - `PlaygroundCompiler` compiles the code with Roslyn and Conjecture's source generators. It reads the metadata of the assemblies that .NET has already loaded, so there are no reference assemblies to download.
 - `PropertyRunner` runs the methods with `[PropertyTest]` through the same internals as the packages for test frameworks. The attribute here is a small copy with only `MaxExamples`, `Seed` and `ExplainFailures`. It also runs methods with `[Fact]`, once each, for `Property.ForAll` and `Property.ForAllParallel`.
 - `worker.js` runs .NET in a web worker. A slow property doesn't freeze the page, and "Stop" ends the worker and starts another.
+- `examples.js` has the samples. Each says what it claims (`about`), why a handwritten test can miss the bug (`missed`) and what to try after a failure (`next`). The page shows the last two until the code is changed, and the browser tests follow the suggestions.
 - `PlaygroundLibrary` in the project file lists the assemblies that code in the editor can use. Each one adds to the download.
 
 ## Measurements

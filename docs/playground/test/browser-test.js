@@ -47,12 +47,14 @@ async function waitForStatus(page, pattern) {
     }
 }
 
+// Returns the whole result, also what is behind "Test output".
 async function run(page, code) {
     if (code) {
         await page.fill('#code', code);
     }
     await page.click('#run');
     await waitForStatus(page, /^(Compiled|The code has errors|No methods|The run failed)/);
+    await page.evaluate(() => document.querySelectorAll('#results details').forEach(details => details.open = true));
     return page.innerText('#results');
 }
 
@@ -81,6 +83,45 @@ const tests = {
             assert.match(result, smallest[title], title);
         }
     },
+    async 'has suggestions that work'() {
+        const page = await open('/');
+        const follow = async (title, ...changes) => {
+            await page.selectOption('#example', title);
+            let code = await page.inputValue('#code');
+            for (const [from, to] of changes) {
+                assert.ok(code.includes(from), `${title}: ${from}`);
+                code = code.replaceAll(from, to);
+            }
+            return run(page, code);
+        };
+        const passes = async (...args) => assert.doesNotMatch(await follow(...args), /✗/, args[0]);
+
+        await passes('Run-length encoding loses data',
+            ['runs.FindIndex(run => run.Letter == letter)', 'runs.Count > 0 && runs[^1].Letter == letter ? runs.Count - 1 : -1']);
+        const middle = '(low + high) / 2';
+        assert.match(await follow('Numbers and their edge cases', [middle, 'low + (high - low) / 2']), /✗ Middle_is_between/);
+        assert.match(await follow('Numbers and their edge cases', [middle, '(int)(((long)low + high) / 2)']), /✓ Middle_is_between/);
+        await passes('Your own types', ['decimal Price', '[property: StrategyRange(0, 1000)] decimal Price']);
+        await passes('Splitting a bill',
+            ['Enumerable.Repeat(totalCents / people, people)', 'Enumerable.Range(0, people).Select(i => (totalCents + i) / people)']);
+        await passes('Dates and months', ['return day', 'Property.Assume(day.Day <= 28);\nreturn day']);
+        await passes('JSON that loses data',
+            ['Serialize(pin)', 'Serialize(pin, new JsonSerializerOptions { IncludeFields = true })'],
+            ['(json)', '(json, new JsonSerializerOptions { IncludeFields = true })']);
+        await passes('Text that matches a pattern', ['CompareOrdinal(first, second)', 'CompareOrdinal(first.PadLeft(4), second.PadLeft(4))']);
+        await passes('Values from your own strategy',
+            ['Contains(first, second.Start) || Contains(first, second.End - 1)', 'first.Start < second.End && second.Start < first.End']);
+        await passes('Nested values', ['Simplify(right), // Bug: should be 0', 'new Number(0),']);
+        await passes('A sequence of commands', ['new int[Capacity]', 'new int[Capacity + 1]']);
+    },
+    async 'says what a result means'() {
+        const page = await open('/');
+        const result = await run(page);
+        assert.match(result, /^✗ Decoding_undoes_encoding\s+Not always true[^]*text\s+"(.)[^\1]\1"/);
+        assert.match(result, /Why a handwritten test can miss it[^]*Try this/);
+        assert.match(await run(page, 'public class T { [PropertyTest] public bool Holds(int n) => n == n; }'),
+            /^✓ Holds\s+Held for all 100 examples[^]*not proof/);
+    },
     async 'steps through the shrinking'() {
         const page = await open('/');
         await run(page, 'public class T { [PropertyTest] public bool Small(List<int> numbers) => numbers.Sum(n => (long)n) < 1000; }');
@@ -92,7 +133,7 @@ const tests = {
     async 'tries the values in [Sample] first'() {
         const page = await open('/');
         const code = 'public class T { [PropertyTest] [Sample(42)] public bool Other(int n) => n != 42; }';
-        assert.match(await run(page, code), /Explicit example failed:\n\s*n = 42/);
+        assert.match(await run(page, code), /These values from \[Sample\] break it:\s+n\s+42[^]*Explicit example failed:\n\s*n = 42/);
     },
     async 'shows compiler errors'() {
         const page = await open('/');
@@ -114,6 +155,9 @@ const tests = {
         assert.match(await run(page, code.replace('count++;', 'Interlocked.Increment(ref count);')), /✓ No_update_is_lost/);
         await page.selectOption('#example', 'Random commands on two threads');
         assert.match(await run(page), /✗ Stock_is_thread_safe[^]*Two threads ran these commands/);
+        const locked = (await page.inputValue('#code'))
+            .replace('// Bug:', 'lock (this) { // Bug:').replace('return true;', 'return true; }');
+        assert.match(await run(page, locked), /✓ Stock_is_thread_safe/);
     },
 };
 

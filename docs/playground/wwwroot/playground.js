@@ -4,8 +4,9 @@ import { highlight } from './highlight.js';
 
 const threads = document.documentElement.hasAttribute('data-threads');
 const savedCode = threads ? 'conjecture-playground-threads' : 'conjecture-playground';
-const [code, colors, picker, run, stop, status, results] =
-    ['code', 'colors', 'example', 'run', 'stop', 'status', 'results'].map(id => document.getElementById(id));
+const savedExample = `${savedCode}-example`;
+const [code, colors, picker, run, stop, status, about, results] =
+    ['code', 'colors', 'example', 'run', 'stop', 'status', 'about', 'results'].map(id => document.getElementById(id));
 
 let engine;
 let runNumber = 0;
@@ -103,22 +104,85 @@ function showErrors(errors) {
     }
 }
 
-function showProperty({ name, passed, exampleCount, failingExamples, message, output, milliseconds }) {
+function showProperty(result) {
+    const { name, passed, exampleCount, smallest, message, output, milliseconds } = result;
     const card = element('section', passed ? 'property passed' : 'property failed');
-    const summary = !passed ? 'failed' : exampleCount === 1 ? 'passed' : `passed ${exampleCount} examples`;
-    card.append(element('h2', '', `${passed ? '✓' : '✗'} ${name}`), element('p', 'summary', `${summary}, ${seconds(milliseconds)}`));
-    if (failingExamples.length > 1) {
-        card.append(shrinkSteps(failingExamples));
-    }
-    if (message) {
-        card.append(element('pre', 'message', message.trim()));
+    card.append(element('h2', '', `${passed ? '✓' : '✗'} ${name}`));
+    if (passed) {
+        showPassed(card, exampleCount);
+    } else if (smallest) {
+        showSmallest(card, result);
+    } else {
+        card.append(element('p', 'verdict', 'Failed:'), element('pre', 'message', message.trim()));
     }
     if (output) {
-        const details = element('details', '');
-        details.append(element('summary', '', 'Console output'), element('pre', '', output));
-        card.append(details);
+        card.append(details('Console output', element('pre', '', output)));
     }
+    if (smallest) {
+        card.append(details('Test output', element('pre', 'message', message.trim())));
+    }
+    card.append(element('p', 'time', seconds(milliseconds)));
     results.append(card);
+}
+
+function showPassed(card, exampleCount) {
+    if (exampleCount === 1) {
+        card.append(element('p', 'verdict', 'Passed.'));
+        return;
+    }
+    card.append(
+        element('p', 'verdict', `Held for all ${exampleCount} examples that Conjecture tried.`),
+        element('p', '', 'That is good evidence, but not proof: a value that was not tried can still fail.'),
+        details('What does this tell me?', element('p', '',
+            'The test only checks what the property says. A sort that returns an empty list '
+            + 'passes a property that only checks the order.')));
+}
+
+function showSmallest(card, { smallest, failingExamples }) {
+    const values = element('dl', 'values');
+    for (const { name, value, remark } of smallest.values) {
+        const cell = element('dd', value.includes('\n') ? 'lines' : '', value);
+        if (remark) {
+            cell.append(element('span', 'remark', remark));
+        }
+        values.append(element('dt', '', name), cell);
+    }
+    card.append(element('p', 'verdict', smallest.foundAfter === null
+        ? 'Not always true. These values from [Sample] break it:'
+        : 'Not always true. The simplest example that Conjecture found:'), values);
+    if (smallest.remark) {
+        card.append(element('p', '', smallest.remark));
+    }
+    if (smallest.reason) {
+        card.append(element('p', '', smallest.reason));
+    }
+    if (failingExamples.length > 1) {
+        const found = `Random example ${smallest.foundAfter} was the first to fail. Conjecture then made it simpler, `
+            + 'as long as it kept failing. Drag to see how.';
+        card.append(element('h3', '', 'How it was found'), element('p', '', found), shrinkSteps(failingExamples));
+    }
+    card.append(details('What does this tell me?', element('p', '',
+        'The code and the property disagree. Often the code has a bug, but the property can also ask for too much. '
+        + 'The example is real: calling the code with these values fails every time, unless the code depends on '
+        + 'something else, such as the time or other threads.')));
+}
+
+function details(title, content) {
+    const node = element('details', '');
+    node.append(element('summary', '', title), content);
+    return node;
+}
+
+function showNext() {
+    const { missed, next, code: original } = available[picker.selectedIndex];
+    if (code.value === original) {
+        const box = element('section', 'next');
+        if (missed) {
+            box.append(element('h2', '', 'Why a handwritten test can miss it'), element('p', '', missed));
+        }
+        box.append(element('h2', '', 'Try this'), element('p', '', next));
+        results.append(box);
+    }
 }
 
 function shrinkSteps(steps) {
@@ -130,7 +194,7 @@ function shrinkSteps(steps) {
     Object.assign(slider, { type: 'range', min: 0, max: steps.length - 1, value: 0 });
     const show = () => {
         const step = Number(slider.value);
-        text.textContent = step === 0 ? 'First failure' : `Shrinking, step ${step} of ${steps.length - 1}`;
+        text.textContent = step === 0 ? 'First failure' : step === steps.length - 1 ? 'Simplest failure' : `Simpler, step ${step} of ${steps.length - 1}`;
         example.textContent = steps[step];
     };
     slider.oninput = show;
@@ -176,6 +240,7 @@ run.onclick = async () => {
             }
             showProperty(result);
         }
+        showNext();
         status.textContent = errors.length > 0 ? 'The code has errors'
             : properties.length === 0 ? 'No methods with [PropertyTest] or [Fact] found'
             : `Compiled in ${seconds(compiled - begin)}, ran in ${seconds(performance.now() - compiled)}`;
@@ -221,12 +286,16 @@ function alignColors() {
 
 const available = threads ? threadExamples : examples;
 picker.append(...available.map(({ title }) => new Option(title)));
+picker.selectedIndex = Math.max(0, available.findIndex(({ title }) => title === sessionStorage.getItem(savedExample)));
 picker.onchange = () => {
+    about.textContent = available[picker.selectedIndex].about;
     code.value = available[picker.selectedIndex].code;
     showColors();
     sessionStorage.removeItem(savedCode);
+    sessionStorage.setItem(savedExample, picker.value);
     results.replaceChildren();
 };
-code.value = sessionStorage.getItem(savedCode) ?? available[0].code;
+about.textContent = available[picker.selectedIndex].about;
+code.value = sessionStorage.getItem(savedCode) ?? available[picker.selectedIndex].code;
 showColors();
 start();

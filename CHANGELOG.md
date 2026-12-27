@@ -8,6 +8,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Changed
+
+- The playground explains its results to people who are new to property-based testing. It shows the simplest failing values first, and says what a pass or a failure means, why a handwritten test can miss the bug, and what to try next
+
+### Fixed
+
+- In a browser, `Property.ForAllParallel` reports races only when there are any. It compared the clocks of different threads, which aren't the same there
+
 ---
 
 ## [0.37.0] — 2026-12-27

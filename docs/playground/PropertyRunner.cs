@@ -33,6 +33,7 @@ internal static class PropertyRunner
     {
         var started = Stopwatch.GetTimestamp();
         List<string> failing = [];
+        FailingExample? smallestExample = null;
         using StringWriter output = new();
         var console = Console.Out;
         Console.SetOut(output);
@@ -57,6 +58,11 @@ internal static class PropertyRunner
                 }
                 catch (Exception ex) when (ex is not UnsatisfiedAssumptionException)
                 {
+                    smallestExample = new(
+                        [.. parameters.Zip(sample.Arguments, (parameter, value) => new FailingValue(parameter.Name!, ValueDisplay.Format(value), null))],
+                        null,
+                        ex.Message,
+                        null);
                     return Finish(false, 0, TestCaseHelper.BuildSampleFailureMessage(sample, parameters, ex));
                 }
             }
@@ -84,10 +90,20 @@ internal static class PropertyRunner
             {
                 // After shrinking, Conjecture tries other values to explain the failure. Those aren't shrink steps.
                 var smallest = Describe(parameters, result.Counterexample!);
+                smallestExample = new(
+                    [.. TestCaseHelper.Replay(result.Counterexample!, parameters).Select((pair, i) =>
+                        new FailingValue(pair.Name, ValueDisplay.Format(pair.Value), result.Explanation?.Remarks.GetValueOrDefault(i)))],
+                    result.Explanation?.Summary,
+                    result.Failure!.Message,
+                    result.ExampleCount);
                 var last = failing.IndexOf(smallest);
                 if (last >= 0)
                 {
                     failing.RemoveRange(last + 1, failing.Count - last - 1);
+                }
+                else
+                {
+                    failing.Add(smallest);
                 }
             }
 
@@ -115,6 +131,7 @@ internal static class PropertyRunner
                 passed,
                 exampleCount,
                 failing,
+                smallestExample,
                 message,
                 text.Length > MaxOutputLength ? text[..MaxOutputLength] + "…" : text,
                 Stopwatch.GetElapsedTime(started).TotalMilliseconds);
@@ -124,8 +141,6 @@ internal static class PropertyRunner
     // Generates the values again, because the property can change its arguments, and a state machine can fail without any.
     private static string Describe(ParameterInfo[] parameters, IReadOnlyList<IRNode> nodes)
     {
-        var values = FailedValue.Replay(nodes, parameters.Select(static parameter =>
-            (parameter.Name!, (Func<ConjectureData, object?>)(data => SharedParameterStrategyResolver.Resolve([parameter], data)[0]))));
-        return string.Join(", ", values.Select(static pair => $"{pair.Name} = {ValueDisplay.Format(pair.Value)}"));
+        return string.Join(", ", TestCaseHelper.Replay(nodes, parameters).Select(static pair => $"{pair.Name} = {ValueDisplay.Format(pair.Value)}"));
     }
 }
