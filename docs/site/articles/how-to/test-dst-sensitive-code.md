@@ -13,7 +13,7 @@ public class LocalTimeTests
 {
     private static Strategy<(TimeZoneInfo Zone, DateTimeOffset Moment)> NearChanges()
     {
-        return from zone in Strategy.TimeZones(preferDst: true)
+        return from zone in Strategy.TimeZones(onlyDst: true)
                from moment in Strategy.DateTimeOffsets().NearDstTransition(zone)
                select (zone, moment);
     }
@@ -32,7 +32,7 @@ public class LocalTimeTests
 
 This test fails, because `local` no longer says which of the two hours in autumn it was. Keep the `DateTimeOffset`, or the UTC time together with the zone.
 
-`preferDst: true` picks only zones that have daylight saving time. Without a zone, `NearDstTransition()` uses a random one of these for each value. The changes are between 2020 and 2030, so a seed gives the same values every year.
+`onlyDst: true` picks only zones that have daylight saving time. Without a zone, `NearDstTransition()` uses a random one of these for each value. The changes are between 2020 and 2030, so a seed gives the same values every year.
 
 ## Generate zone IDs
 
@@ -51,7 +51,7 @@ public void ZoneId_GivesTheZone([FromMethod(nameof(ZoneIds))] string id)
 }
 ```
 
-`Strategy.IanaTimeZoneIds(preferDst: true)` picks only zones with daylight saving time, and `Strategy.WindowsTimeZoneIds()` gives Windows IDs.
+`Strategy.IanaTimeZoneIds(onlyDst: true)` picks only zones with daylight saving time, and `Strategy.WindowsTimeZoneIds()` gives Windows IDs.
 
 > [!NOTE]
 > To try every zone on the machine, use `Strategy.ElementOf(TimeZoneInfo.GetSystemTimeZones())`. The list differs between operating systems, so a seed can give another zone elsewhere.

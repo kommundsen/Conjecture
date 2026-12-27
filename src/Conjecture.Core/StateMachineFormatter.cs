@@ -17,7 +17,7 @@ internal sealed class StateMachineFormatter<TState> : IValueFormatter<StateMachi
     /// <inheritdoc/>
     public string Format(StateMachineRun<TState> value)
     {
-        return Format(value.Steps, value.StateTexts, unfinished: null, value.FailureStepIndex);
+        return Format(value.Steps, value.StateTexts, unfinished: null, failedStep: null);
     }
 
     /// <summary>Formats a run that ended with an exception.</summary>

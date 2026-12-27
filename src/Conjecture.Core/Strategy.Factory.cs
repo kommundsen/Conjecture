@@ -111,11 +111,11 @@ public static partial class Strategy
     /// Returns a strategy that generates random strings. The lengths limit <see cref="string.Length"/>, so a character above U+FFFF,
     /// such as an emoji, counts twice. Surrogates in the range are skipped, so the strings are always valid.
     /// By default they have printable ASCII, and half of them also some letters of other languages and emoji. For ASCII only, set
-    /// <paramref name="maxCodepoint"/> to 126. With one of the codepoints, the other one is the end of printable ASCII, 32 or 126,
+    /// <paramref name="maxCodePoint"/> to 126. With one of the codepoints, the other one is the end of printable ASCII, 32 or 126,
     /// or the end of Unicode when the given one is past that.
-    /// When <paramref name="alphabet"/> is provided it takes precedence and <paramref name="minCodepoint"/>/<paramref name="maxCodepoint"/> are ignored.
+    /// When <paramref name="alphabet"/> is provided it takes precedence and <paramref name="minCodePoint"/>/<paramref name="maxCodePoint"/> are ignored.
     /// </summary>
-    public static Strategy<string> Strings(int minLength = 0, int maxLength = 20, int? minCodepoint = null, int? maxCodepoint = null, string? alphabet = null)
+    public static Strategy<string> Strings(int minLength = 0, int maxLength = 20, int? minCodePoint = null, int? maxCodePoint = null, string? alphabet = null)
     {
         ThrowIfInvalidSize(minLength, maxLength);
         if (alphabet is not null)
@@ -123,16 +123,16 @@ public static partial class Strategy
             return new StringStrategy(alphabet, minLength, maxLength);
         }
 
-        if (minCodepoint is null && maxCodepoint is null)
+        if (minCodePoint is null && maxCodePoint is null)
         {
             return new StringStrategy(minLength, maxLength);
         }
 
-        var first = minCodepoint ?? (maxCodepoint < 32 ? 0 : 32);
-        var last = maxCodepoint ?? (minCodepoint > 126 ? 0x10FFFF : 126);
-        ArgumentOutOfRangeException.ThrowIfNegative(first, nameof(minCodepoint));
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(last, 0x10FFFF, nameof(maxCodepoint));
-        ThrowIfWrongOrder(first, last, nameof(minCodepoint), nameof(maxCodepoint));
+        var first = minCodePoint ?? (maxCodePoint < 32 ? 0 : 32);
+        var last = maxCodePoint ?? (minCodePoint > 126 ? 0x10FFFF : 126);
+        ArgumentOutOfRangeException.ThrowIfNegative(first, nameof(minCodePoint));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(last, 0x10FFFF, nameof(maxCodePoint));
+        ThrowIfWrongOrder(first, last, nameof(minCodePoint), nameof(maxCodePoint));
         return new StringStrategy(minLength, maxLength, first, last);
     }
 
@@ -305,13 +305,6 @@ public static partial class Strategy
         ArgumentOutOfRangeException.ThrowIfLessThan(maxLabels, minLabels);
         return new HostNameStringStrategy(minLabels, maxLabels);
     }
-
-    /// <summary>
-    /// Creates a strategy that replays values from a fixed byte array (IR replay source).
-    /// Useful for deterministic seed replay and round-trip testing.
-    /// </summary>
-    public static Strategy<T> FromBytes<T>(ReadOnlySpan<byte> buffer)
-        => new Internal.FromBytesStrategy<T>(buffer, StrategyRegistry.Resolve<T>());
 
     /// <summary>Returns a strategy that generates random <see cref="Guid"/> values.</summary>
     public static Strategy<Guid> Guids() => new GuidStrategy();

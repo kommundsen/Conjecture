@@ -110,7 +110,7 @@ public class TimeStrategyTests
     [Fact]
     public void IanaTimeZoneIds_WithPreferDst_AllZonesSupportDst()
     {
-        var strategy = Strategy.IanaTimeZoneIds(preferDst: true);
+        var strategy = Strategy.IanaTimeZoneIds(onlyDst: true);
 
         var samples = strategy.WithSeed(1UL).Sample(20);
 
@@ -138,7 +138,7 @@ public class TimeStrategyTests
     [Fact]
     public void TimeZones_WithPreferDst_AllZonesSupportDst()
     {
-        var strategy = Strategy.TimeZones(preferDst: true);
+        var strategy = Strategy.TimeZones(onlyDst: true);
 
         var samples = strategy.WithSeed(1UL).Sample(20);
 

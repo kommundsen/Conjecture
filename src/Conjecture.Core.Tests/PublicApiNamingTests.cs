@@ -18,7 +18,7 @@ public sealed partial class PublicApiNamingTests
             type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly)),
     ];
 
-    [GeneratedRegex("Ms$|Secs$|Ipv|Uuid|GenOptions|Cfg|Ctx|^(ct|cfg|ctx|opts|regexp?s|strat)$")]
+    [GeneratedRegex("Ms$|Secs$|Codepoint|Ipv|Uuid|GenOptions|Cfg|Ctx|^(ct|cfg|ctx|opts|regexp?s|strat)$")]
     private static partial Regex Abbreviation { get; }
 
     [Fact]

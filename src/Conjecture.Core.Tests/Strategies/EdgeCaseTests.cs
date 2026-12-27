@@ -142,7 +142,7 @@ public class EdgeCaseTests
     [Fact]
     public void Strings_WithAllCharacters_FindSpecialOnes()
     {
-        var strings = Strategy.Strings(minCodepoint: 0, maxCodepoint: 0x10FFFF);
+        var strings = Strategy.Strings(minCodePoint: 0, maxCodePoint: 0x10FFFF);
 
         AssertFinds(strings, value => value.Contains('\0'));
         AssertFinds(strings, value => value.Contains('\n'));
@@ -165,7 +165,7 @@ public class EdgeCaseTests
     {
         var strategy = Strategy.Tuples(
             Strategy.Lists(Strategy.Integers<int>()),
-            Strategy.Strings(minCodepoint: 0, maxCodepoint: 0x10FFFF),
+            Strategy.Strings(minCodePoint: 0, maxCodePoint: 0x10FFFF),
             Strategy.Decimals(-5m, 100m),
             Strategy.DateTimes());
 

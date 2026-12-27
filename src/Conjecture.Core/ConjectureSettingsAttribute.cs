@@ -102,7 +102,7 @@ public sealed class ConjectureSettingsAttribute : Attribute
     }
 
     /// <summary>Returns a <see cref="ConjectureSettings"/> with explicitly-set values overriding <paramref name="baseline"/>.</summary>
-    public ConjectureSettings Apply(ConjectureSettings baseline)
+    internal ConjectureSettings Apply(ConjectureSettings baseline)
     {
         return overrides.Apply(baseline);
     }

@@ -62,6 +62,6 @@ internal sealed class StateMachineStrategy<TState, TCommand>(IStateMachine<TStat
             data.EndCollection(starts, steps.Count + (unfinished is null ? 0 : 1));
         }
 
-        return new(steps, initialState, failureStepIndex: null) { StateTexts = stateTexts };
+        return new(steps, initialState) { StateTexts = stateTexts };
     }
 }

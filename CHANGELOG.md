@@ -17,6 +17,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - With xUnit v3 and NUnit, the setup and cleanup of a test run for each example, as they already did with MSTest. xUnit makes a new instance of the test class for each example, and NUnit runs `[SetUp]` and `[TearDown]`. Before, all examples shared one setup, so what one example changed could make the next one fail. **Move slow setup to a class fixture or `[OneTimeSetUp]`**, and don't keep values in fields from one example to the next
 - With NUnit, a property's name no longer has default values in it: `Total_is_right` instead of `Total_is_right(0,null)`, which looked like the failing values
 - When an example takes longer than the deadline, the message shows its values and the seed
+- `preferDst` is now called `onlyDst`, for `Strategy.TimeZones` and `Strategy.IanaTimeZoneIds`. It works as before: only zones with daylight saving time
+- `minCodepoint` and `maxCodepoint` of `Strategy.Strings` are now called `minCodePoint` and `maxCodePoint`, as .NET spells it
+- `ConjectureSettings` is sealed
+
+### Removed
+
+- `Passed` and `FailureStepIndex` of `StateMachineRun`. A run that fails ends the example before the test gets it, so they always said that the run passed. Remove checks that use them
+- `Strategy.FromBytes`. Nothing in Conjecture gave the bytes for it
+- `ConjectureSettingsAttribute.Apply`, `TextHistogram` and the constructor of `ForConfiguration`, which only Conjecture used. `Histogram()` on a strategy is still there
 
 ### Fixed
 

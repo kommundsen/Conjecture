@@ -22,7 +22,7 @@ internal sealed class NotMatchingStrategy : Strategy<string>
         matchingStrategy = Conjecture.Strategy.Matching(regex, options);
         fallback = options?.UnicodeCoverage == UnicodeCoverage.Full
             ? Conjecture.Strategy.Strings(maxLength: 32)
-            : Conjecture.Strategy.Strings(maxLength: 32, maxCodepoint: 126);
+            : Conjecture.Strategy.Strings(maxLength: 32, maxCodePoint: 126);
     }
 
     internal override string Generate(ConjectureData data)

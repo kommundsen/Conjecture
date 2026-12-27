@@ -13,6 +13,10 @@ public sealed class ForConfiguration<T>
 {
     private readonly Dictionary<string, object> overrides = [];
 
+    internal ForConfiguration()
+    {
+    }
+
     /// <summary>Overrides the strategy for the property selected by <paramref name="selector"/>.</summary>
     public ForConfiguration<T> Override<TProp>(Expression<Func<T, TProp>> selector, Strategy<TProp> strategy)
     {
