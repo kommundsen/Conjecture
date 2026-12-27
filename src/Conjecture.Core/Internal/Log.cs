@@ -62,4 +62,8 @@ internal static partial class Log
     [LoggerMessage(EventId = 14, Level = LogLevel.Warning,
         Message = "{Uncertainty}")]
     internal static partial void LabelUncertain(ILogger logger, string uncertainty);
+
+    [LoggerMessage(EventId = 15, Level = LogLevel.Warning,
+        Message = "{Hint}")]
+    internal static partial void SlowSetUp(ILogger logger, string hint);
 }

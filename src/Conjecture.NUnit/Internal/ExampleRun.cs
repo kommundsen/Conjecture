@@ -10,8 +10,14 @@ internal sealed class ExampleRun(object?[] arguments)
 {
     internal object?[] Arguments { get; } = arguments;
 
+    /// <summary>How long it took to make the test object, if the example has its own.</summary>
+    internal TimeSpan CreationTime { get; init; }
+
     /// <summary>Whether the setup succeeded, so that the test method was called.</summary>
     internal bool Started { get; set; }
+
+    /// <summary>How long the test method took, without the setup and the cleanup.</summary>
+    internal TimeSpan TestTime { get; set; }
 
     /// <summary>What the test method threw.</summary>
     internal ExceptionDispatchInfo? Failure { get; set; }

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
@@ -20,6 +21,8 @@ namespace Conjecture.Internal;
 /// </summary>
 internal sealed class PropertyTestRunner(IReadOnlyCollection<IBeforeAfterTestAttribute> beforeAfterAttributes) : XunitTestRunnerBase<XunitTestRunnerContext, IXunitTest>
 {
+    private readonly SetUpCost setUpCost = new();
+
     internal async ValueTask<RunSummary> Run(
         IXunitTest test,
         IMessageBus messageBus,
@@ -106,6 +109,8 @@ internal sealed class PropertyTestRunner(IReadOnlyCollection<IBeforeAfterTestAtt
             }
         }, db, testId, (nodes, seed) => TestCaseHelper.DescribeExample(nodes, seed, methodParams));
 
+        setUpCost.Report(settings.Logger, "a class fixture (IClassFixture<T>)");
+
         if (explicitCount > 0)
         {
             result = TestRunResult.WithExtraExamples(result, explicitCount);
@@ -123,6 +128,7 @@ internal sealed class PropertyTestRunner(IReadOnlyCollection<IBeforeAfterTestAtt
     [RequiresUnreferencedCode("Awaits ValueTask<T> results via reflection; not trim-safe.")]
     private async Task RunExample(XunitTestRunnerContext context, object?[] arguments)
     {
+        var started = Stopwatch.GetTimestamp();
         object? instance = null;
         var synchronization = SynchronizationContext.Current;
         var execution = ExecutionContext.Capture();
@@ -145,24 +151,24 @@ internal sealed class PropertyTestRunner(IReadOnlyCollection<IBeforeAfterTestAtt
             _ =>
             {
                 SynchronizationContext.SetSynchronizationContext(synchronization);
-                example = RunExample(context, instance, arguments);
+                example = RunExample(context, instance, arguments, started);
             },
             null);
         await example!;
     }
 
     [RequiresUnreferencedCode("Awaits ValueTask<T> results via reflection; not trim-safe.")]
-    private async Task RunExample(XunitTestRunnerContext context, object? instance, object?[] arguments)
+    private async Task RunExample(XunitTestRunnerContext context, object? instance, object?[] arguments, long started)
     {
         UpdateTestContext(instance);
         Exception? failure = null;
-        Stack<IBeforeAfterTestAttribute> started = new();
+        Stack<IBeforeAfterTestAttribute> attributes = new();
         try
         {
             foreach (var attribute in beforeAfterAttributes)
             {
                 attribute.Before(context.Method, context.Test);
-                started.Push(attribute);
+                attributes.Push(attribute);
             }
         }
         catch (Exception ex)
@@ -170,8 +176,10 @@ internal sealed class PropertyTestRunner(IReadOnlyCollection<IBeforeAfterTestAtt
             failure = new TestStoppedException(ex);
         }
 
+        var testTime = TimeSpan.Zero;
         if (failure is null)
         {
+            var testStarted = Stopwatch.GetTimestamp();
             try
             {
                 await TestCaseHelper.InvokeAsync(context.Method, instance, arguments);
@@ -180,11 +188,13 @@ internal sealed class PropertyTestRunner(IReadOnlyCollection<IBeforeAfterTestAtt
             {
                 failure = ex;
             }
+
+            testTime = Stopwatch.GetElapsedTime(testStarted);
         }
 
         // The cleanup can ask whether the test failed.
         UpdateTestContext(instance, Xunit.TestResultState.FromException(0m, failure));
-        while (started.TryPop(out var attribute))
+        while (attributes.TryPop(out var attribute))
         {
             try
             {
@@ -207,6 +217,8 @@ internal sealed class PropertyTestRunner(IReadOnlyCollection<IBeforeAfterTestAtt
                 failure ??= ex;
             }
         }
+
+        setUpCost.Add(Stopwatch.GetElapsedTime(started) - testTime);
 
         if (failure is not null)
         {

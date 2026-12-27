@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
@@ -22,6 +23,7 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
     private readonly bool isAsync = TestCaseHelper.IsAsyncReturnType(innerCommand.Test.Method!.ReturnType.Type);
     private bool usedFirstObject;
     private TestResult? setUpResult;
+    private SetUpCost setUpCost = new();
 
     [RequiresDynamicCode("Property test execution uses MakeGenericMethod for typed strategy dispatch.")]
     [RequiresUnreferencedCode("Property test execution accesses parameter type metadata that may be trimmed.")]
@@ -30,6 +32,7 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
         var methodInfo = context.CurrentTest.Method!.MethodInfo;
         usedFirstObject = false;
         setUpResult = null;
+        setUpCost = new();
         var methodParams = methodInfo.GetParameters();
 
         var logger = TestOutputLogger.FromWriteLine(msg => TestContext.Out.WriteLine(msg));
@@ -47,7 +50,7 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
                 try
                 {
                     using var scope = CurrentExample.StartExplicit();
-                    RunTask(RunExample(NextTestObject(context), () => arguments));
+                    RunTask(RunExample(context, () => arguments));
                     explicitCount++;
                 }
                 catch (Exception ex) when (ex is not TestStoppedException)
@@ -68,13 +71,15 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
             ExampleDatabase db = new(exampleFolder, settings.Logger);
             var runTask = TestRunner.RunAsync(settings, async data =>
             {
-                await RunExample(NextTestObject(context), () => SharedParameterStrategyResolver.Resolve(methodParams, data));
+                await RunExample(context, () => SharedParameterStrategyResolver.Resolve(methodParams, data));
             }, db, testId, (nodes, seed) => TestCaseHelper.DescribeExample(nodes, seed, methodParams));
 
             // NUnit constraint: DelegatingTestCommand.Execute() has no async override.
             // TODO: revisit when NUnit provides an async test command API.
             // GetAwaiter().GetResult() is unavoidable here; safe on NUnit's thread-pool threads.
             var result = runTask.GetAwaiter().GetResult();
+
+            setUpCost.Report(settings.Logger, "[OneTimeSetUp]");
 
             if (explicitCount > 0)
             {
@@ -115,12 +120,16 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
     /// reject it like <see cref="Property.Assume"/>, and <c>Assert.Ignore</c> ends the whole test. So does a setup that fails, because
     /// no example is to blame for that.
     /// </summary>
-    private async Task RunExample(object? testInstance, Func<object?[]> getArguments)
+    private async Task RunExample(TestExecutionContext testContext, Func<object?[]> getArguments)
     {
+        var started = Stopwatch.GetTimestamp();
+        var testInstance = NextTestObject(testContext);
+        var creationTime = Stopwatch.GetElapsedTime(started);
+
         // NUnit adds up the failed assertions of a test. Keep those of other examples out of this one's message.
         using TestExecutionContext.IsolatedContext isolated = new();
         var context = TestExecutionContext.CurrentContext;
-        ExampleRun run = new(getArguments());
+        ExampleRun run = new(getArguments()) { CreationTime = creationTime };
         ExampleCommand.Current.Value = run;
         context.TestObject = testInstance;
 
@@ -154,6 +163,7 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
 
     private TestResult RunWithSetUp(TestExecutionContext context, ExampleRun run)
     {
+        var started = Stopwatch.GetTimestamp();
         try
         {
             return innerCommand.Execute(context);
@@ -162,6 +172,10 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
         {
             // Without a setup or cleanup, nothing in NUnit catches what the test throws.
             return context.CurrentResult;
+        }
+        finally
+        {
+            setUpCost.Add(run.CreationTime + Stopwatch.GetElapsedTime(started) - run.TestTime);
         }
     }
 
