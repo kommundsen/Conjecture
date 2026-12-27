@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Builds the playground, without and with threads, into one folder of static files.
+# Builds the playground, without and with threads, into docs/site/playground. DocFX copies it into the site.
 # Needs the workload: dotnet workload install wasm-tools
 set -euo pipefail
 cd "$(dirname "$0")"
-out="$PWD/bin/site"
+out="$(realpath ../site)/playground"
 rm -rf "$out" bin/publish obj
+# Both builds use the same obj folder, so the second one starts clean.
 dotnet publish -c Release -o bin/publish/single
 rm -rf obj
 dotnet publish -c Release -o bin/publish/threads -p:WasmEnableThreads=true

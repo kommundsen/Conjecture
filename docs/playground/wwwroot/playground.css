@@ -14,6 +14,7 @@
 
 * { box-sizing: border-box; }
 body { margin: 0 auto; max-width: 68rem; padding: 1.5rem; background: var(--page); color: var(--text); font: 1rem/1.5 'Space Grotesk', system-ui, sans-serif; }
+a { color: var(--accent); }
 h1 { margin: 0; font-size: 1.6rem; }
 header p { margin: .25rem 0 1.25rem; }
 button, select { padding: .4rem .8rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); color: inherit; font: inherit; }
@@ -44,3 +45,8 @@ pre { margin: .5rem 0 0; overflow-x: auto; white-space: pre-wrap; overflow-wrap:
 .shrink input { width: 100%; accent-color: var(--accent); }
 .step { min-height: 3.1em; max-height: 12em; overflow-y: auto; }
 .error { display: block; width: 100%; margin-top: .5rem; color: var(--fail); text-align: left; font-family: var(--mono); font-size: .875rem; }
+
+/* iOS zooms in on a text box with smaller text. */
+@media (pointer: coarse) {
+    .editor textarea, .editor pre { font-size: 1rem; }
+}

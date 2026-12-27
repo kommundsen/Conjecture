@@ -3,6 +3,8 @@ items:
     href: index.md
   - name: Quick Start
     href: articles/quick-start.md
+  - name: Playground
+    href: playground/index.html
   - name: Tutorials
     href: articles/tutorials/toc.yml
   - name: How-to Guides

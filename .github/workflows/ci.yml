@@ -62,3 +62,23 @@ jobs:
 
       - name: Use the packages on .NET 11
         run: tests/PackageSmokeTest/run.sh /tmp/packages net11.0 11.0.100
+
+  playground:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build
+        run: |
+          dotnet workload install wasm-tools
+          docs/playground/build.sh
+
+      - name: Test in Chrome
+        working-directory: docs/playground/test
+        run: |
+          npm ci
+          npm test
