@@ -13,14 +13,16 @@ internal sealed class NotMatchingStrategy : Strategy<string>
     private enum Op { Insert, Delete, Replace }
 
     private readonly Regex regex;
-    private readonly MatchingStrategy matchingStrategy;
+    private readonly Strategy<string> matchingStrategy;
+    private readonly Strategy<string> fallback;
 
-    internal NotMatchingStrategy(Regex regex, string pattern, RegexStrategyOptions? options)
+    internal NotMatchingStrategy(Regex regex, RegexStrategyOptions? options)
     {
         this.regex = regex;
-        var effectiveOptions = options ?? new();
-        var root = RegexParser.Parse(pattern, regex.Options, effectiveOptions.UnicodeCoverage);
-        matchingStrategy = new MatchingStrategy(root, regex, regex.Options, effectiveOptions);
+        matchingStrategy = Conjecture.Strategy.Matching(regex, options);
+        fallback = options?.UnicodeCoverage == UnicodeCoverage.Full
+            ? Conjecture.Strategy.Strings(maxLength: 32)
+            : Conjecture.Strategy.Strings(maxLength: 32, maxCodepoint: 126);
     }
 
     internal override string Generate(ConjectureData data)
@@ -38,7 +40,6 @@ internal sealed class NotMatchingStrategy : Strategy<string>
                 }
             }
 
-            var fallback = Conjecture.Strategy.Strings(minLength: 0, maxLength: 32);
             for (var i = 0; i < FallbackAttempts; i++)
             {
                 var s = ctx.Generate(fallback);

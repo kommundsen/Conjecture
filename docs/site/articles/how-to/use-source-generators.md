@@ -93,5 +93,5 @@ A type can contain itself directly, such as `Node? Next`. A type that contains a
 
 - [How to use Strategy.For&lt;T&gt;()](use-generate-for.md) — overrides, constraint attributes, recursive types
 - [Reference: Strategy.For&lt;T&gt;()](../reference/generate-for.md) — attribute table, primitive mapping, diagnostics
-- [Reference: Analyzers](../reference/analyzers.md) — runtime analyzer rules (CON101–CON113)
+- [Reference: Analyzers](../reference/analyzers.md) — runtime analyzer rules (CON101–CON116)
 - [Reference: Attributes](../reference/attributes.md) — `[GenerateStrategy]`, `[From<T>]` full reference

@@ -87,7 +87,7 @@ public partial record Product(
     [StrategyRange(0, 10_000)] int Stock);
 ```
 
-`[StrategyRange]` applies to any numeric parameter (`int`, `long`, `double`, `decimal`, etc.).
+`[StrategyRange]` applies to numbers, dates and times. Write a date or time as text: `[StrategyRange("2026-01-01", "2026-12-31")] DateOnly Released`.
 
 ### Constrain string length
 

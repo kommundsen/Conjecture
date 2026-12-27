@@ -118,6 +118,9 @@ internal sealed class StringStrategy : Strategy<string>
     {
         Mixed,
         Plain,
+
+        /// <summary>Every other character takes two chars, because code that cuts a text in the wrong place needs one right there.</summary>
+        Wide,
         WhiteSpace,
         OneCharacter,
     }
@@ -176,7 +179,8 @@ internal sealed class StringStrategy : Strategy<string>
         {
             0 when whiteSpace.Length > 0 => Content.WhiteSpace,
             1 or 2 => Content.OneCharacter,
-            >= 16 when lastPlain is not null => Content.Plain,
+            < 10 when lastPlain is not null => Content.Wide,
+            < 14 when lastPlain is not null => Content.Plain,
             _ => Content.Mixed,
         };
     }
@@ -186,6 +190,7 @@ internal sealed class StringStrategy : Strategy<string>
         return random is null ? null
             : content == Content.WhiteSpace ? whiteSpace[random.Below(whiteSpace.Length)]
             : previous is not null && (content == Content.OneCharacter || random.Below(16) == 0) ? previous
+            : content == Content.Wide && random.Below(2) == 0 ? lastNarrow + 1 + (ulong)random.Below((int)(last - lastNarrow!.Value))
             : CharacterEdgeCases.Choose(random, first, last, special)
                 ?? (content == Content.Plain ? first + PrngAdapter.NextUInt64(random, lastPlain!.Value - first) : null);
     }

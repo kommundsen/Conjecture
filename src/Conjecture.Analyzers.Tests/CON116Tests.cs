@@ -1,0 +1,63 @@
+// Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
+// See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
+
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Testing;
+using Microsoft.CodeAnalysis.Testing;
+
+namespace Conjecture.Analyzers.Tests;
+
+public sealed class CON116Tests
+{
+    [Theory]
+    [InlineData("1", "int x, int y", "has 1 argument, but the property has 2 parameters")]
+    [InlineData("1, 2", "int x", "has 2 arguments, but the property has 1 parameter")]
+    [InlineData("null", "int x", "has null for parameter 'x', which can't be made into int")]
+    [InlineData("1", "string x", "has 1 for parameter 'x', which can't be made into string")]
+    [InlineData("true", "int x", "has true for parameter 'x', which can't be made into int")]
+    [InlineData("\"a\"", "Order x", "has \"a\" for parameter 'x', which can't be made into Order")]
+    [InlineData("1, new[] { 1 }", "int x, List<string> y", "has {1} for parameter 'y', which can't be made into List<string>")]
+    [InlineData("\"a\", \"b\"", "bool[] x, int y", "has \"a\" for parameter 'x', which can't be made into bool[]")]
+    [InlineData("1, 2", "List<string> x", "has an item that can't be made into string")]
+    public async Task DoesNotFit_EmitsCon116(string arguments, string parameters, string problem)
+    {
+        await VerifyAsync($"{{|#0:Example({arguments})|}}", parameters, new DiagnosticResult(CON116Analyzer.Rule).WithLocation(0).WithArguments(problem));
+    }
+
+    // AttributeValueTests has the same cases for when the test runs.
+    [Theory]
+    [InlineData("9.99, 5, \"0.1\"", "decimal x, decimal y, decimal z")]
+    [InlineData("\"2026-02-28\", \"01:00\", \"x:y\"", "DateOnly x, TimeSpan? y, Uri z")]
+    [InlineData("new[] { 1, 2 }, new[] { \"2026-01-01\" }, new[] { 1 }", "List<int> x, DateOnly[] y, ISet<decimal> z")]
+    [InlineData("1, 1, 'a', DayOfWeek.Monday, 1, 0.1f", "long x, int? y, int z, DayOfWeek d, DayOfWeek e, double f")]
+    [InlineData("null", "string? x")]
+    [InlineData("null", "int? x")]
+    [InlineData("\"a\", \"b\"", "string[] x")]
+    [InlineData("new[] { 1, 2 }", "object x")]
+    [InlineData("1, 2, 3", "List<int> x")]
+    [InlineData("typeof(int), true", "Type x, bool y")]
+    public async Task Fits_NoDiagnostic(string arguments, string parameters)
+    {
+        await VerifyAsync($"Example({arguments})", parameters);
+    }
+
+    private static Task VerifyAsync(string attribute, string parameters, params DiagnosticResult[] expected)
+    {
+        CSharpAnalyzerTest<CON116Analyzer, DefaultVerifier> test = new()
+        {
+            TestCode = $$"""
+                #nullable enable
+                using System;
+                using System.Collections.Generic;
+                using Conjecture;
+                public record Order(int Id);
+                public class Tests { [{{attribute}}] public void P({{parameters}}) { } }
+                """,
+            ReferenceAssemblies = TestHelpers.EmptyNet10,
+        };
+        test.ExpectedDiagnostics.AddRange(expected);
+        TestHelpers.AddRuntimeReferences(test.TestState.AdditionalReferences);
+        test.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(typeof(Uri).Assembly.Location));
+        return test.RunAsync(TestContext.Current.CancellationToken);
+    }
+}

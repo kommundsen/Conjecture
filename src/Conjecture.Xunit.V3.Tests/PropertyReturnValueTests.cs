@@ -131,14 +131,14 @@ public class PropertyReturnValueTests
             return x;
         }
 
-        [Sample(5000)]
+        [Example(5000)]
         [PropertyTest(Seed = 1UL, SaveExamples = false)]
         public bool SampleBool(int x)
         {
             return x != 5000;
         }
 
-        [Sample(5000)]
+        [Example(5000)]
         [PropertyTest(Seed = 1UL, SaveExamples = false)]
         public async ValueTask<bool> SampleValueTaskOfBool(int x)
         {

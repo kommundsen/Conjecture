@@ -14,7 +14,7 @@ public sealed class DefaultStringTests
     {
         var samples = Strategy.Strings(minLength: 1).WithSeed(1).Sample(400);
 
-        Assert.InRange(samples.Count(static s => s.All(char.IsAscii)), 200, 340);
+        Assert.InRange(samples.Count(static s => s.All(char.IsAscii)), 140, 260);
         Assert.Contains(samples, static s => s.Any(static c => !char.IsAscii(c) && char.IsLetter(c)));
         Assert.Contains(samples, static s => s.EnumerateRunes().Any(static r => Rune.GetUnicodeCategory(r) == System.Globalization.UnicodeCategory.OtherSymbol));
         Assert.All(samples, static s => Assert.All(s.EnumerateRunes(), static r => Assert.True(
@@ -31,6 +31,26 @@ public sealed class DefaultStringTests
         var samples = Strategy.Strings(minCodepoint: min, maxCodepoint: max).WithSeed(1).Sample(300);
 
         Assert.All(samples, static s => Assert.All(s, static c => Assert.InRange(c, ' ', '~')));
+    }
+
+    [Fact]
+    public void Strings_OnlyAMinimumAboveAscii_GoesOnToTheEndOfUnicode()
+    {
+        Assert.All(Strategy.Strings(2, 8, minCodepoint: 0x1F600).WithSeed(1).Sample(100), static s => Assert.All(s.EnumerateRunes(), static r => Assert.True(r.Value >= 0x1F600)));
+        Assert.All(Strategy.Strings(maxCodepoint: 9).WithSeed(1).Sample(100), static s => Assert.All(s, static c => Assert.InRange(c, '\0', '\t')));
+    }
+
+    [Fact]
+    public async Task Strings_Default_FindCodeThatCutsAnEmojiInHalf()
+    {
+        for (var seed = 1UL; seed <= 5; seed++)
+        {
+            await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(
+                Strategy.Strings(),
+                static s => s.Length <= 10 || !char.IsHighSurrogate(s[9]),
+                Settings with { Seed = seed, MaxExamples = 1000 },
+                TestContext.Current.CancellationToken));
+        }
     }
 
     [Fact]

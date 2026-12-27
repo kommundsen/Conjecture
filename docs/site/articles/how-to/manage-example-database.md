@@ -16,7 +16,7 @@ StackTests.Push_then_pop.conjecture.txt
 
 The file is there only while the test fails. Fix the bug, run the test, and Conjecture deletes it. You can also delete it yourself.
 
-To keep an input as a permanent regression test, add it as a [`[Sample]`](../reference/attributes.md#sample).
+To keep an input as a permanent regression test, add it as an [`[Example]`](../reference/attributes.md#example).
 
 ## Commit the examples or ignore them
 

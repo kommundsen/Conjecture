@@ -82,7 +82,7 @@ public class PropertyTestOutcomeTests
         Assert.Contains("  positive: ", result.LogOutput!);
     }
 
-    [Sample(5)]
+    [Example(5)]
     [PropertyTest(MaxExamples = 5, Seed = 1)]
     public void Maximize_InSample_DoesNothing(int x)
     {
@@ -117,7 +117,7 @@ public class PropertyTestOutcomeTests
 
     private static void WithoutSample(int x) { }
 
-    [Sample(7)]
+    [Example(7)]
     private static void WithSample(int x) { }
 
     private sealed class FakeTestMethod(string name, Func<int, TestResult> invoke) : ITestMethod

@@ -101,14 +101,14 @@ public sealed class IRNodeKindWiringTests : IDisposable
     }
 
     [Fact]
-    public void StringStrategy_CharNodeCountMatchesStringLength()
+    public void StringStrategy_HasOneNodeForEachCharacter()
     {
         StringStrategy strategy = new(minLength: 2, maxLength: 5);
         var data = MakeData();
 
         var result = strategy.Generate(data);
 
-        Assert.Equal(result.Length, data.IRNodes.Count(n => n.Kind == IRNodeKind.StringChar));
+        Assert.Equal(result.EnumerateRunes().Count(), data.IRNodes.Count(n => n.Kind == IRNodeKind.StringChar));
     }
 
     [Fact]

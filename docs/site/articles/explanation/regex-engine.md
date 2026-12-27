@@ -105,7 +105,7 @@ By default, Conjecture samples only the ASCII subset of each category:
 | `\w` | `a-z`, `A-Z`, `0-9`, `_` | All Unicode word characters |
 | `\s` | space, tab, `\r`, `\n` | All Unicode whitespace |
 
-The negated escapes `\D`, `\W` and `\S`, and negated classes such as `[^a]`, always draw from the whole BMP, because ASCII has few characters for them. With `RegexOptions.ECMAScript`, `\d`, `\w` and `\s` are ASCII only, like in .NET.
+The same goes for parts that match nearly everything: `.`, `\D`, `\W`, `\S` and `[^a]` give printable ASCII. Only when nothing in ASCII matches does Conjecture use other characters. With `UnicodeCoverage.Full`, half of the strings are still ASCII. With `RegexOptions.ECMAScript`, `\d`, `\w` and `\s` are ASCII only, like in .NET.
 
 Use `RegexStrategyOptions { UnicodeCoverage = UnicodeCoverage.Full }` to opt in to the full range
 when the property genuinely depends on non-ASCII behaviour — for example, testing a Unicode

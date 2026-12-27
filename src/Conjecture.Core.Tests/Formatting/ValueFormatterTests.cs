@@ -48,9 +48,9 @@ public class ValueFormatterTests
     }
 
     [PropertyTest]
-    [Sample(1)]
-    [Sample(42)]
-    [Sample(-3)]
+    [Example(1)]
+    [Example(42)]
+    [Example(-3)]
     public void Format_WithTaggedFormatter_WrapsValueInAngledBrackets(int value)
     {
         IValueFormatter<int> formatter = new TaggedFormatter();

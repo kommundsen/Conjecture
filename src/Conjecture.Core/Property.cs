@@ -23,7 +23,7 @@ public static class Property
     }
 
     /// <summary>
-    /// Records a number that later examples try to make larger. Only works inside a property test. For a <c>[Sample]</c>, it does nothing.
+    /// Records a number that later examples try to make larger. Only works inside a property test. For an <c>[Example]</c>, it does nothing.
     /// </summary>
     /// <param name="observation">The value to maximize. Must be finite (not NaN or Infinity).</param>
     /// <param name="label">Tells several observations in one test apart. Each label is maximized on its own.</param>
@@ -35,7 +35,7 @@ public static class Property
     }
 
     /// <summary>
-    /// Records a number that later examples try to make smaller. Only works inside a property test. For a <c>[Sample]</c>, it does nothing.
+    /// Records a number that later examples try to make smaller. Only works inside a property test. For an <c>[Example]</c>, it does nothing.
     /// </summary>
     /// <param name="observation">The value to minimize. Must be finite (not NaN or Infinity).</param>
     /// <param name="label">Tells several observations in one test apart. Each label is minimized on its own.</param>
@@ -50,7 +50,7 @@ public static class Property
     /// </summary>
     /// <remarks>
     /// Call it in every example, before anything that returns early. An example that doesn't get here counts as one without the
-    /// label. Outside of a property test, and for a <c>[Sample]</c>, it does nothing.
+    /// label. Outside of a property test, and for an <c>[Example]</c>, it does nothing.
     /// </remarks>
     /// <param name="label">What to call these examples.</param>
     /// <param name="condition">Whether the current example is one of them.</param>

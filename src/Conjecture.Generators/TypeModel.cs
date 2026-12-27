@@ -39,13 +39,17 @@ internal sealed record TypeModel(
     }
 }
 
+/// <summary>A constructor parameter or property to generate.</summary>
+/// <param name="RangeMin">The lower bound of the values, as C# code.</param>
+/// <param name="RangeMax">The upper bound of the values, as C# code.</param>
 internal sealed record MemberModel(
     string Name,
     string TypeFullName,
     MemberGenerationKind Kind = MemberGenerationKind.Primitive,
     string AuxiliaryTypeName = "",
-    double? RangeMin = null,
-    double? RangeMax = null,
+    string? RangeMin = null,
+    string? RangeMax = null,
     int? StringMinLength = null,
     int? StringMaxLength = null,
-    string? RegexPattern = null);
+    string? RegexPattern = null,
+    bool RegexUsesUnicode = false);

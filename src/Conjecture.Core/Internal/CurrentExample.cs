@@ -8,16 +8,16 @@ internal static class CurrentExample
     internal static readonly AsyncLocal<ConjectureData?> Data = new();
 
     /// <summary>
-    /// Lets a <c>[Sample]</c> call methods such as <see cref="Property.Maximize"/>. What they record is thrown away, because no
-    /// other examples follow from a sample.
+    /// Lets an <c>[Example]</c> call methods such as <see cref="Property.Maximize"/>. What they record is thrown away, because no
+    /// other examples follow from it.
     /// </summary>
-    internal static SampleScope StartSample()
+    internal static ExplicitScope StartExplicit()
     {
         Data.Value = ConjectureData.ForRecord([]);
         return default;
     }
 
-    internal readonly struct SampleScope : IDisposable
+    internal readonly struct ExplicitScope : IDisposable
     {
         public void Dispose()
         {

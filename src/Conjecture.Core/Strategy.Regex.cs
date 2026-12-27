@@ -30,9 +30,15 @@ public static partial class Strategy
     /// <summary>Returns a strategy that generates strings matching <paramref name="regex"/>.</summary>
     public static Strategy<string> Matching(Regex regex, RegexStrategyOptions? options = null)
     {
-        var effectiveOptions = options ?? new();
-        var root = RegexParser.Parse(regex.ToString(), regex.Options, effectiveOptions.UnicodeCoverage);
-        return new MatchingStrategy(root, regex, regex.Options, effectiveOptions);
+        // Most characters are far from ASCII, so without a strategy of its own a string with only ASCII would be rare.
+        return options?.UnicodeCoverage == UnicodeCoverage.Full
+            ? OneOf(Create(UnicodeCoverage.Ascii), Create(UnicodeCoverage.Full))
+            : Create(UnicodeCoverage.Ascii);
+
+        MatchingStrategy Create(UnicodeCoverage coverage)
+        {
+            return new(RegexParser.Parse(regex.ToString(), regex.Options, coverage), regex, regex.Options, coverage);
+        }
     }
 
     /// <summary>Returns a strategy that generates strings that do not match <paramref name="pattern"/>.</summary>
@@ -45,7 +51,7 @@ public static partial class Strategy
     /// <summary>Returns a strategy that generates strings that do not match <paramref name="regex"/>.</summary>
     public static Strategy<string> NotMatching(Regex regex, RegexStrategyOptions? options = null)
     {
-        return new NotMatchingStrategy(regex, regex.ToString(), options);
+        return new NotMatchingStrategy(regex, options);
     }
 
     /// <summary>Returns a strategy that generates strings that may take very long to match against <paramref name="pattern"/>.</summary>

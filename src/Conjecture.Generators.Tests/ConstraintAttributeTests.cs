@@ -26,7 +26,7 @@ public sealed class ConstraintAttributeTests
             """,
             "R.g.cs");
 
-        Assert.Contains("Strategy.Integers<int>(0, 100)", text);
+        Assert.Contains("InRange<global::System.Int32>(0L, 100L)", text);
     }
 
     [Fact]
@@ -41,7 +41,7 @@ public sealed class ConstraintAttributeTests
             """,
             "R.g.cs");
 
-        Assert.Contains("Strategy.Decimals(0.01m, 999.99m)", text);
+        Assert.Contains("InRange<global::System.Decimal>(0.01D, 999.99D)", text);
     }
 
     [Fact]
@@ -88,7 +88,31 @@ public sealed class ConstraintAttributeTests
             """,
             "R.g.cs");
 
-        Assert.Contains("Strategy.Integers<int>(0, 10)", text);
+        Assert.Contains("InRange<global::System.Int32>(0L, 10L)", text);
+    }
+
+    [Theory]
+    [InlineData("[StrategyRange(9007199254740993, long.MaxValue)] long Value", "InRange<global::System.Int64>(9007199254740993L, 9223372036854775807L)")]
+    [InlineData("[StrategyRange(0, ulong.MaxValue)] ulong Value", "InRange<global::System.UInt64>(0UL, 18446744073709551615UL)")]
+    [InlineData("[StrategyRange(0, double.PositiveInfinity)] double Value", "InRange<global::System.Double>(0D, double.PositiveInfinity)")]
+    [InlineData("[StrategyRange(1, 2)] int? Value", "OrNull(global::Conjecture.Generated.StrategyRegistry.InRange<global::System.Int32>(1L, 2L))")]
+    [InlineData("[StrategyRange(1, 2)] System.Int128 Value", "InRange<global::System.Int128>(1L, 2L)")]
+    [InlineData("""[StrategyRange("2026-01-01", "2026-12-31")] System.DateOnly Value""", """InRange<global::System.DateOnly>("2026-01-01", "2026-12-31")""")]
+    [InlineData("""[Range(typeof(decimal), "0.1", "0.2")] decimal Value""", """InRange<global::System.Decimal>("0.1", "0.2")""")]
+    [InlineData("""[StrategyRegex("a", UnicodeCoverage = UnicodeCoverage.Full)] string Value""", "UnicodeCoverage = global::Conjecture.UnicodeCoverage.Full")]
+    public void Limits_EmitExactValuesThatCompile(string parameter, string expected)
+    {
+        var (trees, output, _) = RunGenerator(
+            $"""
+            using System.ComponentModel.DataAnnotations;
+            using Conjecture;
+            namespace MyApp;
+            [GenerateStrategy] public partial record R({parameter});
+            """,
+            MetadataReference.CreateFromFile(typeof(System.ComponentModel.DataAnnotations.RangeAttribute).Assembly.Location));
+
+        Assert.Contains(expected, trees.Single().GetText().ToString());
+        Assert.DoesNotContain(output.GetDiagnostics(), d => d.Severity == DiagnosticSeverity.Error);
     }
 
     [Fact]

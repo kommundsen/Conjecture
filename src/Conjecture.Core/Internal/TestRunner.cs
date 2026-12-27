@@ -5,6 +5,7 @@
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
 using System.Diagnostics;
+using System.Runtime.ExceptionServices;
 
 using Microsoft.Extensions.Logging;
 
@@ -65,6 +66,11 @@ internal static class TestRunner
             {
                 Instruments.DatabaseReplaysTotal.Add(1);
                 var replay = await ReplayAsync(nodes, test, settings.Deadline);
+                if (replay.Failure is ConjectureException)
+                {
+                    ExceptionDispatchInfo.Capture(replay.Failure).Throw();
+                }
+
                 if (replay.Failure is not null)
                 {
                     Instruments.ExamplesTotal.Add(1);

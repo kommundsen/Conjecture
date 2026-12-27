@@ -20,6 +20,8 @@ This exception means that Conjecture stopped the test, not that your property is
 
 It's thrown when an example takes longer than `DeadlineMilliseconds`, when more than 200 examples are rejected for each one that is tested (`MaxUnsatisfiedRatio`), when no example gets through at all, or when a [label](see-what-was-tested.md#require-a-share) is too rare. The message has the reason.
 
+It's also thrown when the test itself can't run, such as when a parameter has no strategy, or an `[Example]` doesn't fit the parameters.
+
 **Fix:** Restructure the strategy to generate only valid inputs, or relax the ratio:
 
 ```csharp

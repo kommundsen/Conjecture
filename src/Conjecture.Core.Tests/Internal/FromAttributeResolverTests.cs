@@ -61,11 +61,11 @@ public class FromAttributeResolverTests
     }
 
     [Fact]
-    public void Resolve_TypeMismatch_ThrowsInvalidOperationException()
+    public void Resolve_TypeMismatch_ThrowsConjectureException()
     {
         var parameters = ParamsOf(nameof(WrongType));
 
-        var ex = Assert.Throws<InvalidOperationException>(
+        var ex = Assert.Throws<ConjectureException>(
             () => SharedParameterStrategyResolver.Resolve(parameters, MakeData()));
 
         Assert.Contains("string", ex.Message, StringComparison.OrdinalIgnoreCase);

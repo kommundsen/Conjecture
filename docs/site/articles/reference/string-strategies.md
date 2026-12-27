@@ -19,11 +19,11 @@ Generates strings with length in `[minLength, maxLength]`.
 |---|---|---|
 | `minLength` | `0` | Smallest `string.Length`. Must be ≥ 0 and ≤ `maxLength`. |
 | `maxLength` | `20` | Largest `string.Length`. |
-| `minCodepoint` | `null` | Minimum Unicode code point. When only `maxCodepoint` is given, it is 32 (space). |
-| `maxCodepoint` | `null` | Maximum Unicode code point. When only `minCodepoint` is given, it is 126 (`~`). |
+| `minCodepoint` | `null` | Minimum Unicode code point. When only `maxCodepoint` is given, it is 32 (space), or 0 if the maximum is lower. |
+| `maxCodepoint` | `null` | Maximum Unicode code point. When only `minCodepoint` is given, it is 126 (`~`), or 0x10FFFF if the minimum is higher. |
 | `alphabet` | `null` | If provided, characters are drawn from this string instead of the codepoint range. |
 
-Without a code point or an alphabet, half of the strings are printable ASCII, and the other half also have some letters of other languages and emoji, such as `é`, `ß`, `Ж`, `中` and `😀`. They shrink to ASCII when the failure doesn't need the others.
+Without a code point or an alphabet, about half of the strings are printable ASCII, and the others also have letters of other languages and emoji, such as `é`, `ß`, `Ж`, `中` and `😀`. They shrink to ASCII when the failure doesn't need the others.
 
 ```csharp
 // 0–20 chars (default)

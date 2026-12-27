@@ -99,9 +99,9 @@ public class JsonValueTests
     }
 
     [PropertyTest]
-    [Sample(0)]
-    [Sample(3)]
-    [Sample(7)]
+    [Example(0)]
+    [Example(3)]
+    [Example(7)]
     public void JsonValue_GenerationRespectsMaxDepth([From<Depths>] int maxDepth)
     {
         var strategy = JsonStrategy(maxDepth);

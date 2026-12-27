@@ -2,7 +2,6 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Collections.Generic;
-using System.Globalization;
 using System.Text;
 
 using Microsoft.CodeAnalysis.CSharp;
@@ -36,6 +35,15 @@ internal static class StrategyEmitter
         ["System.IntPtr"] = ("global::Conjecture.Strategy.Integers<nint>()", "nint"),
         ["System.UIntPtr"] = ("global::Conjecture.Strategy.Integers<nuint>()", "nuint"),
     };
+
+    // RangeStrategies in Conjecture.Core makes them.
+    private static readonly HashSet<string> TypesWithRange =
+    [
+        "System.SByte", "System.Byte", "System.Int16", "System.UInt16", "System.Int32", "System.UInt32", "System.Int64", "System.UInt64",
+        "System.IntPtr", "System.UIntPtr", "System.Int128", "System.UInt128",
+        "System.Half", "System.Single", "System.Double", "System.Decimal",
+        "System.DateOnly", "System.TimeOnly", "System.TimeSpan", "System.DateTime", "System.DateTimeOffset",
+    ];
 
     internal static string Emit(TypeModel model)
     {
@@ -273,7 +281,7 @@ internal static class StrategyEmitter
 
     internal static string ResolveGenExpr(MemberModel member)
     {
-        return member.Kind switch
+        return BuildRangeExpr(member) ?? member.Kind switch
         {
             MemberGenerationKind.Enum =>
                 "global::Conjecture.Strategy.Enums<global::" + member.TypeFullName + ">()",
@@ -309,40 +317,15 @@ internal static class StrategyEmitter
 
     private static string BuildPrimitiveExpr(MemberModel m)
     {
-        var hasBounds = m.RangeMin.HasValue && m.RangeMax.HasValue;
         var hasStrLen = m.StringMinLength.HasValue || m.StringMaxLength.HasValue;
-
-        if (hasBounds)
-        {
-            var min = m.RangeMin!.Value;
-            var max = m.RangeMax!.Value;
-
-            var expr = m.TypeFullName switch
-            {
-                "System.Int32" => $"global::Conjecture.Strategy.Integers<int>({(int)min}, {(int)max})",
-                "System.Int64" => $"global::Conjecture.Strategy.Integers<long>({(long)min}, {(long)max})",
-                "System.Int16" => $"global::Conjecture.Strategy.Integers<short>({(short)min}, {(short)max})",
-                "System.Byte" => $"global::Conjecture.Strategy.Integers<byte>({(byte)min}, {(byte)max})",
-                "System.UInt32" => $"global::Conjecture.Strategy.Integers<uint>({(uint)min}, {(uint)max})",
-                "System.UInt64" => $"global::Conjecture.Strategy.Integers<ulong>({(ulong)min}, {(ulong)max})",
-                "System.UInt16" => $"global::Conjecture.Strategy.Integers<ushort>({(ushort)min}, {(ushort)max})",
-                "System.SByte" => $"global::Conjecture.Strategy.Integers<sbyte>({(sbyte)min}, {(sbyte)max})",
-                "System.Double" => $"global::Conjecture.Strategy.Doubles({min.ToString("R", CultureInfo.InvariantCulture)}D, {max.ToString("R", CultureInfo.InvariantCulture)}D)",
-                "System.Single" => $"global::Conjecture.Strategy.Floats({((float)min).ToString("R", CultureInfo.InvariantCulture)}F, {((float)max).ToString("R", CultureInfo.InvariantCulture)}F)",
-                "System.Decimal" => $"global::Conjecture.Strategy.Decimals({ToDecimalText(min)}m, {ToDecimalText(max)}m)",
-                _ => string.Empty,
-            };
-
-            if (!string.IsNullOrEmpty(expr))
-            {
-                return expr;
-            }
-        }
 
         if (m.RegexPattern is not null && m.TypeFullName == "System.String")
         {
             // Called as a static method, because extension members need C# 14 in the user's project.
-            return $"global::Conjecture.Strategy.Matching({SymbolDisplay.FormatLiteral(m.RegexPattern, quote: true)})";
+            var options = m.RegexUsesUnicode
+                ? ", new global::Conjecture.RegexStrategyOptions { UnicodeCoverage = global::Conjecture.UnicodeCoverage.Full }"
+                : "";
+            return $"global::Conjecture.Strategy.Matching({SymbolDisplay.FormatLiteral(m.RegexPattern, quote: true)}{options})";
         }
 
         if (hasStrLen && m.TypeFullName == "System.String")
@@ -357,11 +340,18 @@ internal static class StrategyEmitter
             : $"/* unsupported type: {m.TypeFullName} */";
     }
 
-    // Through text, because .NET 11 converts 0.01 to the exact value of the double instead of to 0.01m.
-    private static string ToDecimalText(double value)
+    // The library makes the range, so that a member gets the same values as a test parameter.
+    private static string? BuildRangeExpr(MemberModel m)
     {
-        return decimal.Parse(value.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture)
-            .ToString("G", CultureInfo.InvariantCulture);
+        var isNullable = m.Kind == MemberGenerationKind.NullableValue;
+        var typeName = isNullable ? m.AuxiliaryTypeName : m.TypeFullName;
+        if (m.RangeMin is null || m.RangeMax is null || !TypesWithRange.Contains(typeName))
+        {
+            return null;
+        }
+
+        var range = $"global::Conjecture.Generated.StrategyRegistry.InRange<global::{typeName}>({m.RangeMin}, {m.RangeMax})";
+        return isNullable ? $"global::Conjecture.StrategyExtensions.OrNull({range})" : range;
     }
 
     private static string BuildWrappedExpr(string innerFqn, string wrapper)

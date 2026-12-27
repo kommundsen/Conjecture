@@ -64,7 +64,7 @@ public class FromMethodAttributeResolverTests
     {
         var parameters = ParamsOf(nameof(WithMissingMethod));
 
-        var ex = Assert.Throws<InvalidOperationException>(
+        var ex = Assert.Throws<ConjectureException>(
             () => SharedParameterStrategyResolver.Resolve(parameters, MakeData()));
 
         Assert.Contains("NoSuchMethod", ex.Message);
@@ -77,7 +77,7 @@ public class FromMethodAttributeResolverTests
     {
         var parameters = ParamsOf(nameof(WithNonStaticFactory));
 
-        var ex = Assert.Throws<InvalidOperationException>(
+        var ex = Assert.Throws<ConjectureException>(
             () => SharedParameterStrategyResolver.Resolve(parameters, MakeData()));
 
         Assert.Contains("static", ex.Message, StringComparison.OrdinalIgnoreCase);
@@ -90,7 +90,7 @@ public class FromMethodAttributeResolverTests
     {
         var parameters = ParamsOf(nameof(WithWrongReturnType));
 
-        var ex = Assert.Throws<InvalidOperationException>(
+        var ex = Assert.Throws<ConjectureException>(
             () => SharedParameterStrategyResolver.Resolve(parameters, MakeData()));
 
         Assert.Contains("Strategy<", ex.Message);

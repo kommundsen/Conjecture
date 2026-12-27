@@ -71,6 +71,7 @@ internal static class LookaroundStrategy
     /// </summary>
     internal static void SatisfyPositiveRequirements(
         IGenerationContext ctx,
+        RegexCharacters characters,
         StringBuilder body,
         List<IReadOnlyList<CharRange>> requirements,
         bool firstCharConstrained)
@@ -94,7 +95,7 @@ internal static class LookaroundStrategy
 
             if (!satisfied)
             {
-                var needed = CharRangeHelpers.SampleFromRanges(group, ctx);
+                var needed = CharRangeHelpers.SampleFromRanges(characters.Simplest(group), ctx);
                 if (body.Length == 0)
                 {
                     body.Append(needed);

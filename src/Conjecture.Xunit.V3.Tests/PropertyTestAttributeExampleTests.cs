@@ -11,25 +11,25 @@ using Xunit;
 namespace Conjecture.Xunit.V3.Tests;
 
 /// <summary>
-/// Integration tests for [Sample] + [PropertyTest] wiring.
+/// Integration tests for [Example] + [PropertyTest] wiring.
 /// The [PropertyTest]-decorated methods below ARE tests — xUnit discovers and executes them.
 /// </summary>
-public class PropertyTestAttributeSampleTests
+public class PropertyTestAttributeExampleTests
 {
     // ── Happy-path: explicit examples run, generated still run ──────────────
 
 #pragma warning disable IDE0060
-    [Sample(0, 0)]
+    [Example(0, 0)]
     [PropertyTest(MaxExamples = 5, Seed = 1UL)]
     public void TwoInts_SingleExample_BothExplicitAndGeneratedPass(int x, int y) { }
 
-    [Sample(1, 2)]
-    [Sample(3, 4)]
+    [Example(1, 2)]
+    [Example(3, 4)]
     [PropertyTest(MaxExamples = 3, Seed = 1UL)]
     public void TwoInts_MultipleExamples_AllExecuteWithoutError(int x, int y) { }
 #pragma warning restore IDE0060
 
-    [Sample(5)]
+    [Example(5)]
     [PropertyTest(MaxExamples = 5, Seed = 1UL)]
     public void Maximize_InSample_DoesNothing(int x)
     {
@@ -40,13 +40,13 @@ public class PropertyTestAttributeSampleTests
     // ── Failure message for explicit example ────────────────────────────────
 
     [Fact]
-    public void BuildSampleFailureMessage_ContainsParamNamesAndArgValues()
+    public void BuildExampleFailureMessage_ContainsParamNamesAndArgValues()
     {
         var parameters = GetParams(nameof(TwoIntHelper));
-        SampleAttribute example = new(3, 7);
+        object?[] example = [3, 7];
         Exception failure = new InvalidOperationException("bad value");
 
-        var message = TestCaseHelper.BuildSampleFailureMessage(example, parameters, failure);
+        var message = TestCaseHelper.BuildExampleFailureMessage(example, parameters, failure);
 
         Assert.Contains("x =", message);
         Assert.Contains("y =", message);
@@ -55,61 +55,27 @@ public class PropertyTestAttributeSampleTests
     }
 
     [Fact]
-    public void BuildSampleFailureMessage_IndicatesExplicitExample()
+    public void BuildExampleFailureMessage_IndicatesExplicitExample()
     {
         var parameters = GetParams(nameof(TwoIntHelper));
-        SampleAttribute example = new(0, 0);
+        object?[] example = [0, 0];
         Exception failure = new("fail");
 
-        var message = TestCaseHelper.BuildSampleFailureMessage(example, parameters, failure);
+        var message = TestCaseHelper.BuildExampleFailureMessage(example, parameters, failure);
 
         Assert.Contains("explicit", message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
-    public void BuildSampleFailureMessage_ContainsInnerExceptionMessage()
+    public void BuildExampleFailureMessage_ContainsInnerExceptionMessage()
     {
         var parameters = GetParams(nameof(TwoIntHelper));
-        SampleAttribute example = new(1, 2);
+        object?[] example = [1, 2];
         Exception failure = new InvalidOperationException("specific failure reason");
 
-        var message = TestCaseHelper.BuildSampleFailureMessage(example, parameters, failure);
+        var message = TestCaseHelper.BuildExampleFailureMessage(example, parameters, failure);
 
         Assert.Contains("specific failure reason", message);
-    }
-
-    // ── Wrong arg count throws clear error ───────────────────────────────────
-
-    [Fact]
-    public void ValidateSampleArgs_WrongCount_ThrowsArgumentException()
-    {
-        var twoParams = GetParams(nameof(TwoIntHelper));
-        SampleAttribute wrongCount = new(1); // 1 arg for 2-param method
-
-        var ex = Assert.Throws<ArgumentException>(
-            () => TestCaseHelper.ValidateSampleArgs(wrongCount, twoParams));
-
-        Assert.Contains("2", ex.Message);
-    }
-
-    [Fact]
-    public void ValidateSampleArgs_CorrectCount_DoesNotThrow()
-    {
-        var twoParams = GetParams(nameof(TwoIntHelper));
-        SampleAttribute correct = new(1, 2);
-
-        // Should not throw
-        TestCaseHelper.ValidateSampleArgs(correct, twoParams);
-    }
-
-    [Fact]
-    public void ValidateSampleArgs_ExtraArgs_ThrowsArgumentException()
-    {
-        var twoParams = GetParams(nameof(TwoIntHelper));
-        SampleAttribute tooMany = new(1, 2, 3); // 3 args for 2-param method
-
-        Assert.Throws<ArgumentException>(
-            () => TestCaseHelper.ValidateSampleArgs(tooMany, twoParams));
     }
 
     // ── Explicit examples contribute to ExampleCount ─────────────────────────
@@ -134,7 +100,7 @@ public class PropertyTestAttributeSampleTests
     // ── Helpers ──────────────────────────────────────────────────────────────
 
     private static ParameterInfo[] GetParams(string methodName) =>
-        typeof(PropertyTestAttributeSampleTests)
+        typeof(PropertyTestAttributeExampleTests)
             .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
 

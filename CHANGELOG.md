@@ -8,12 +8,30 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Added
+
+- `[Example]` can have values for `decimal`, dates, times, `Guid`, `Uri` and other types with a `Parse` method, and collections, such as `[Example("2026-02-28", 9.99, new[] { 1, 2, 3 })]`
+- `[StrategyRange]` works with dates, times and all number types, such as `[StrategyRange("2026-01-01", "2026-12-31")]`
+- `[StrategyRegex]` has `UnicodeCoverage`, like `Strategy.Matching`
+- The build reports a `[From<T>]` or `[FromMethod]` that doesn't fit its parameter as error CON115, and an `[Example]` that doesn't fit the parameters as error CON116
+
 ### Changed
 
+- `[Sample]` is now called `[Example]`. The old name is gone, so replace it in your tests
+- `StrategyRangeAttribute.Min` and `Max` are `object`, because the limits can be integers, decimals or text. Tests that only use the attribute don't need to change
+- Patterns give printable ASCII for `.`, `[^a]`, `\D`, `\W` and `\S` too, unless you ask for `UnicodeCoverage.Full`. With `Full`, half of the strings are ASCII. Seeds give other examples
+- About half of the default strings have letters of other languages or emoji, as the documentation said. It was a quarter, and few had emoji
+- With xUnit, a failing property throws the public `Conjecture.PropertyFailedException`, like `Property.ForAll`. It was a type of the same name in `Conjecture.Internal`
+- A test that can't run, such as one with a parameter that has no strategy, fails with a `ConjectureException` that says so. It looked like a counterexample
 - The playground explains its results to people who are new to property-based testing. It shows the simplest failing values first, and says what a pass or a failure means, why a handwritten test can miss the bug, and what to try next
 
 ### Fixed
 
+- `[StrategyRange]` keeps large `long` and `ulong` limits exactly
+- `[Example(null)]` gives one `null`. It threw a `NullReferenceException`
+- `Strategy.Strings(minCodepoint: 0x1F600)` works without a maximum. It threw an `ArgumentOutOfRangeException`
+- Patterns no longer give half of a surrogate pair
+- A `TimeSpan` that doesn't matter for a failure shrinks to zero. It shrank to `TimeSpan.MinValue`
 - In a browser, `Property.ForAllParallel` reports races only when there are any. It compared the clocks of different threads, which aren't the same there
 
 ---

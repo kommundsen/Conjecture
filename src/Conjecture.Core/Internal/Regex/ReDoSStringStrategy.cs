@@ -20,6 +20,7 @@ internal sealed class ReDoSStringStrategy(
     private const int HitsRequired = 2;
 
     private readonly Strategy<string>? fallback = BuildFallback(root, regex);
+    private readonly RegexCharacters characters = new(regex.Options, UnicodeCoverage.Ascii);
     private readonly Regex timedRegex = new(
         regex.ToString(),
         regex.Options,
@@ -41,7 +42,7 @@ internal sealed class ReDoSStringStrategy(
             StringBuilder sb = new();
             Dictionary<int, string> captures = [];
             Dictionary<string, string> namedCaptures = [];
-            RegexNodeGenerator.GenerateNode(ctx, root, sb, captures, namedCaptures, SelectCount);
+            RegexNodeGenerator.GenerateNode(ctx, characters, root, sb, captures, namedCaptures, SelectCount);
             sb.Append('\x00');
             var candidate = sb.ToString();
 

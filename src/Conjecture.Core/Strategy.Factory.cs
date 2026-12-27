@@ -111,7 +111,8 @@ public static partial class Strategy
     /// Returns a strategy that generates random strings. The lengths limit <see cref="string.Length"/>, so a character above U+FFFF,
     /// such as an emoji, counts twice. Surrogates in the range are skipped, so the strings are always valid.
     /// By default they have printable ASCII, and half of them also some letters of other languages and emoji. For ASCII only, set
-    /// <paramref name="maxCodepoint"/> to 126. With one of the codepoints, the other one is 32 or 126.
+    /// <paramref name="maxCodepoint"/> to 126. With one of the codepoints, the other one is the end of printable ASCII, 32 or 126,
+    /// or the end of Unicode when the given one is past that.
     /// When <paramref name="alphabet"/> is provided it takes precedence and <paramref name="minCodepoint"/>/<paramref name="maxCodepoint"/> are ignored.
     /// </summary>
     public static Strategy<string> Strings(int minLength = 0, int maxLength = 20, int? minCodepoint = null, int? maxCodepoint = null, string? alphabet = null)
@@ -127,8 +128,8 @@ public static partial class Strategy
             return new StringStrategy(minLength, maxLength);
         }
 
-        var first = minCodepoint ?? 32;
-        var last = maxCodepoint ?? 126;
+        var first = minCodepoint ?? (maxCodepoint < 32 ? 0 : 32);
+        var last = maxCodepoint ?? (minCodepoint > 126 ? 0x10FFFF : 126);
         ArgumentOutOfRangeException.ThrowIfNegative(first, nameof(minCodepoint));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(last, 0x10FFFF, nameof(maxCodepoint));
         ThrowIfWrongOrder(first, last, nameof(minCodepoint), nameof(maxCodepoint));

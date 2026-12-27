@@ -17,7 +17,7 @@ file sealed class BoundedPositiveInts : IStrategyProvider<int>
 
 /// <summary>
 /// End-to-end tests for the xUnit v3 adapter covering the full pipeline:
-/// basic [PropertyTest], failing + shrinking, [Sample], [From&lt;T&gt;], [FromMethod],
+/// basic [PropertyTest], failing + shrinking, [Example], [From&lt;T&gt;], [FromMethod],
 /// async, database round-trip, and settings propagation.
 /// </summary>
 public sealed class XunitV3AdapterE2ETests : IDisposable
@@ -138,15 +138,15 @@ public sealed class XunitV3AdapterE2ETests : IDisposable
         Assert.Contains("y =", message);
     }
 
-    // ── [Sample] ───────────────────────────────────────────────────────────────
+    // ── [Example] ───────────────────────────────────────────────────────────────
 
     [PropertyTest(MaxExamples = 5, Seed = 1UL)]
-    [Sample(42, true)]
-    [Sample(0, false)]
-    public void SampleAttribute_ExplicitCasesRunAlongGenerated(int x, bool flag) { _ = x; _ = flag; }
+    [Example(42, true)]
+    [Example(0, false)]
+    public void ExampleAttribute_ExplicitCasesRunAlongGenerated(int x, bool flag) { _ = x; _ = flag; }
 
     [Fact]
-    public async Task SampleAttribute_ExplicitCountMergesWithGeneratedCount()
+    public async Task ExampleAttribute_ExplicitCountMergesWithGeneratedCount()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL };
         var generated = await TestRunner.Run(settings, _ => { });

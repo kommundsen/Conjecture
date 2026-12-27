@@ -39,6 +39,51 @@ public sealed class EscapeRangesTests
         Assert.All(samples, static s => Assert.True(s[0] <= '\u007F'));
     }
 
+    [Theory]
+    [InlineData(@"^.{1,9}$")]
+    [InlineData(@"^[^a]{1,9}$")]
+    [InlineData(@"^\D{1,9}$")]
+    [InlineData(@"^\W{1,9}$")]
+    [InlineData(@"^\S{1,9}$")]
+    [InlineData(@"^\P{L}{1,9}$")]
+    [InlineData(@"^(?=.*[A-Z])(?=.*\d).{4,9}")]
+    [InlineData(@"^(?=[^a])")]
+    public void Matching_Ascii_UsesOnlyPrintableAscii(string pattern)
+    {
+        var samples = Strategy.Matching(pattern).WithSeed(1).Sample(200);
+
+        Assert.All(samples, s => Assert.Matches(pattern, s));
+        Assert.All(samples, static s => Assert.All(s, static c => Assert.InRange(c, ' ', '~')));
+    }
+
+    [Theory]
+    [InlineData(@"^[æøå]$")]
+    [InlineData(@"^[^\x00-\x7F]$")]
+    [InlineData(@"^\p{IsGreek}$")]
+    [InlineData(@"^\p{Cc}$")]
+    public void Matching_AsciiButNothingPrintableMatches_StillMatches(string pattern)
+    {
+        Assert.All(Strategy.Matching(pattern).WithSeed(1).Sample(200), s => Assert.Matches(pattern, s));
+    }
+
+    [Theory]
+    [InlineData(@"^\d{4}$")]
+    [InlineData(@"^.{4}$")]
+    [InlineData(@"^\P{L}{4}$")]
+    public void Matching_Full_HalfOfTheStringsAreAsciiAndNoneIsInvalid(string pattern)
+    {
+        var samples = Strategy.Matching(pattern, Full).WithSeed(1).Sample(400);
+
+        Assert.InRange(samples.Count(static s => s.All(char.IsAscii)), 140, 260);
+        Assert.DoesNotContain(samples, static s => s.Any(char.IsSurrogate));
+    }
+
+    [Fact]
+    public void NotMatching_Ascii_UsesOnlyPrintableAscii()
+    {
+        Assert.All(Strategy.NotMatching(".{3}").WithSeed(1).Sample(200), static s => Assert.All(s, static c => Assert.InRange(c, ' ', '~')));
+    }
+
     // Most of the characters that \W must not give are outside ASCII, whatever the coverage is.
     [Theory]
     [InlineData(@"^\W{9}$")]

@@ -17,7 +17,7 @@ file sealed class BoundedPositiveInts : IStrategyProvider<int>
 
 /// <summary>
 /// End-to-end tests for the MSTest adapter covering the full pipeline:
-/// basic [PropertyTest], failing + shrinking, [Sample], [From&lt;T&gt;], [FromMethod],
+/// basic [PropertyTest], failing + shrinking, [Example], [From&lt;T&gt;], [FromMethod],
 /// async, database round-trip, and settings propagation.
 /// </summary>
 [TestClass]
@@ -145,17 +145,17 @@ public sealed class MSTestAdapterE2ETests
         Assert.IsTrue(message.Contains("y ="), $"Expected 'y =' in: {message}");
     }
 
-    // ── [Sample] ───────────────────────────────────────────────────────────────
+    // ── [Example] ───────────────────────────────────────────────────────────────
 
 #pragma warning disable IDE0060
     [PropertyTest(MaxExamples = 5, Seed = 1)]
-    [Sample(42, true)]
-    [Sample(0, false)]
-    public void SampleAttribute_ExplicitCasesRunAlongGenerated(int x, bool flag) { }
+    [Example(42, true)]
+    [Example(0, false)]
+    public void ExampleAttribute_ExplicitCasesRunAlongGenerated(int x, bool flag) { }
 #pragma warning restore IDE0060
 
     [TestMethod]
-    public async Task SampleAttribute_ExplicitCountMergesWithGeneratedCount()
+    public async Task ExampleAttribute_ExplicitCountMergesWithGeneratedCount()
     {
         ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL };
         var generated = await TestRunner.Run(settings, _ => { });

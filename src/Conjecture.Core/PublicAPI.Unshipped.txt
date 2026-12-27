@@ -1,1 +1,18 @@
 #nullable enable
+*REMOVED*Conjecture.SampleAttribute
+*REMOVED*Conjecture.SampleAttribute.Arguments.get -> object?[]!
+*REMOVED*Conjecture.SampleAttribute.SampleAttribute(params object?[]! arguments) -> void
+*REMOVED*Conjecture.StrategyRangeAttribute.Max.get -> double
+*REMOVED*Conjecture.StrategyRangeAttribute.Min.get -> double
+Conjecture.ExampleAttribute
+Conjecture.ExampleAttribute.Arguments.get -> object?[]!
+Conjecture.ExampleAttribute.ExampleAttribute(params object?[]? arguments) -> void
+Conjecture.StrategyRangeAttribute.Max.get -> object!
+Conjecture.StrategyRangeAttribute.Min.get -> object!
+Conjecture.StrategyRangeAttribute.StrategyRangeAttribute(long min, long max) -> void
+Conjecture.StrategyRangeAttribute.StrategyRangeAttribute(string! min, string! max) -> void
+Conjecture.StrategyRangeAttribute.StrategyRangeAttribute(ulong min, ulong max) -> void
+Conjecture.StrategyRegexAttribute.UnicodeCoverage.get -> Conjecture.UnicodeCoverage
+Conjecture.StrategyRegexAttribute.UnicodeCoverage.init -> void
+override Conjecture.PropertyFailedException.StackTrace.get -> string?
+static Conjecture.Generated.StrategyRegistry.InRange<T>(object! min, object! max) -> Conjecture.Strategy<T>!

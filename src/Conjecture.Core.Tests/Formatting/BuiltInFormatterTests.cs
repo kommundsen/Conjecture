@@ -12,11 +12,11 @@ public class BuiltInFormatterTests
     // --- int ---
 
     [PropertyTest]
-    [Sample(42)]
-    [Sample(0)]
-    [Sample(-7)]
-    [Sample(int.MaxValue)]
-    [Sample(int.MinValue)]
+    [Example(42)]
+    [Example(0)]
+    [Example(-7)]
+    [Example(int.MaxValue)]
+    [Example(int.MinValue)]
     public void Int32_Format_ProducesIntegerLiteral(int value)
     {
         var result = BuiltInFormatters.Int32.Format(value);
@@ -37,9 +37,9 @@ public class BuiltInFormatterTests
     // --- double ---
 
     [PropertyTest]
-    [Sample(3.14)]
-    [Sample(0.0)]
-    [Sample(-1.5)]
+    [Example(3.14)]
+    [Example(0.0)]
+    [Example(-1.5)]
     public void Double_Format_ProducesFloatingPointLiteral(double value)
     {
         Property.Assume(double.IsFinite(value));
@@ -51,9 +51,9 @@ public class BuiltInFormatterTests
     // --- float ---
 
     [PropertyTest]
-    [Sample(1.5f)]
-    [Sample(0.0f)]
-    [Sample(-3.0f)]
+    [Example(1.5f)]
+    [Example(0.0f)]
+    [Example(-3.0f)]
     public void Single_Format_ProducesFloatLiteral(float value)
     {
         Property.Assume(float.IsFinite(value));

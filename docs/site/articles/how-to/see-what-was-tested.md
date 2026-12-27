@@ -83,5 +83,5 @@ Of 100 random examples, 7 can have a label that 10% of all examples have. Failin
 
 ## Limits
 
-- Outside of a property test, and for a `[Sample]`, `Property.Label` does nothing.
+- Outside of a property test, and for an `[Example]`, `Property.Label` does nothing.
 - It also does nothing in the commands of `Property.ForAllParallel`.

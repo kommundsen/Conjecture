@@ -233,6 +233,31 @@ public bool Bad(int x) => x + 0 == x;  // CON114
 public void Good(int x) => Assert.AreEqual(x, x + 0);
 ```
 
+### CON115: Parameter has no strategy of its type
+
+**Severity:** Error  
+**Target:** `[From<T>]` and `[FromMethod]` that can't give a value for the parameter, because the strategy has another type, or the method doesn't exist, isn't static or has parameters.
+
+```csharp
+// Triggers CON115:
+[PropertyTest]
+public void Bad([FromMethod(nameof(Ages))] string age) { }  // CON115
+
+private static Strategy<int> Ages() => Strategy.Integers<int>(0, 120);
+```
+
+### CON116: `[Example]` doesn't fit the parameters
+
+**Severity:** Error  
+**Target:** `[Example]` with too few or too many arguments, or with one that [can't be converted](attributes.md#example) to the type of the parameter.
+
+```csharp
+// Triggers CON116:
+[PropertyTest]
+[Example(1)]  // CON116
+public void Bad(int x, int y) { }
+```
+
 ## Source generator diagnostics
 
 The `[GenerateStrategy]` source generator reports its own set of diagnostics:

@@ -47,23 +47,22 @@ internal static class PropertyRunner
                 return Finish(true, 1, null);
             }
 
-            var samples = method.GetCustomAttributes<SampleAttribute>().ToList();
-            foreach (var sample in samples)
+            var examples = AttributeValue.GetExamples(method);
+            foreach (var arguments in examples)
             {
-                TestCaseHelper.ValidateSampleArgs(sample, parameters);
                 try
                 {
-                    using var scope = CurrentExample.StartSample();
-                    await TestCaseHelper.InvokeAsync(method, instance, sample.Arguments!);
+                    using var scope = CurrentExample.StartExplicit();
+                    await TestCaseHelper.InvokeAsync(method, instance, arguments);
                 }
                 catch (Exception ex) when (ex is not UnsatisfiedAssumptionException)
                 {
                     smallestExample = new(
-                        [.. parameters.Zip(sample.Arguments, (parameter, value) => new FailingValue(parameter.Name!, ValueDisplay.Format(value), null))],
+                        [.. parameters.Zip(arguments, (parameter, value) => new FailingValue(parameter.Name!, ValueDisplay.Format(value), null))],
                         null,
                         ex.Message,
                         null);
-                    return Finish(false, 0, TestCaseHelper.BuildSampleFailureMessage(sample, parameters, ex));
+                    return Finish(false, 0, TestCaseHelper.BuildExampleFailureMessage(arguments, parameters, ex));
                 }
             }
 
@@ -108,7 +107,7 @@ internal static class PropertyRunner
             }
 
             var message = result.Passed ? null : TestCaseHelper.BuildFailureMessage(result, parameters, withStackTrace: false);
-            return Finish(result.Passed, result.ExampleCount + samples.Count, message);
+            return Finish(result.Passed, result.ExampleCount + examples.Count, message);
         }
         catch (PropertyFailedException ex)
         {
