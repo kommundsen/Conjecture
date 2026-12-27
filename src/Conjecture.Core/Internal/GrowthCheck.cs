@@ -21,8 +21,20 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, GrowthMeter<T[]> meter, 
 
     private const int ItemsInSample = 8;
 
-    /// <summary>How many of the most common items are tried on their own, to find the one that makes an input slow.</summary>
-    private const int CommonItems = 3;
+    /// <summary>How many of the most common items get a quick look on their own, to find the one that makes an input slow.</summary>
+    private const int CommonItems = 100;
+
+    /// <summary>How many inputs that repeat a few items get a quick look, besides the likely characters, how many get another one, and how many are measured.</summary>
+    private const int RepeatsToScreen = 120;
+    private const int RepeatsToScreenAgain = 20;
+    private const int RepeatsToMeasure = 3;
+    /// <summary>How many items to generate, to see which ones are common, and how many of those get a quick look.</summary>
+    private const int ItemsToSee = 500;
+    private const int CommonItemsToScreen = 40;
+
+    private const int MostRepeatedItems = 3;
+    private const int MostRepeatedCharacters = 8;
+    private const string RegexSymbols = @"\.$^{[(|)*+?";
 
     /// <summary>How many characters to generate, to see which ones of the code under test the strategy can give.</summary>
     private const int CharactersToSee = 2_000;
@@ -31,6 +43,7 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, GrowthMeter<T[]> meter, 
     private static readonly TimeSpan LongestSearch = TimeSpan.FromSeconds(10);
 
     private readonly SplittableRandom random = new(seed);
+    private readonly string[] texts = constants is null ? [] : [.. constants.Strings.Keys.Where(text => text.Length > 0).Order(StringComparer.Ordinal)];
     private T[] likely = [];
 
     /// <summary>Returns the first kind of input whose time grows faster than the limit, or <see langword="null"/> if none does.</summary>
@@ -70,12 +83,12 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, GrowthMeter<T[]> meter, 
     /// <summary>Looks for one item that is slow when it's repeated, which says more than a long input that has it.</summary>
     private GrowthResult<T[]>? FindSlowItem(GrowthResult<T[]> result, CancellationToken cancellationToken)
     {
-        return result.Shape.Create(result.Points[^1].Size)
-            .GroupBy(item => item)
-            .Where(group => group.Skip(1).Any())
-            .OrderByDescending(group => group.Count())
+        return MostCommon(result.Shape.Create(result.Points[^1].Size))
             .Take(CommonItems)
-            .Select(group => meter.MeasureTooFast(Repeated(group.Key), cancellationToken))
+            .Select(item => Repeated(item))
+            .OrderByDescending(shape => meter.Screen(shape, cancellationToken))
+            .Take(RepeatsToMeasure)
+            .Select(shape => meter.MeasureTooFast(shape, cancellationToken))
             .FirstOrDefault(repeated => repeated is not null);
     }
 
@@ -86,9 +99,76 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, GrowthMeter<T[]> meter, 
             .Select(i => ValueDisplay.Format(items[(int)((long)i * (items.Length - 1) / (ItemsInSample - 1))])));
     }
 
-    private static InputShape<T[]> Repeated(T item)
+    private static InputShape<T[]> Repeated(params T[] items)
     {
-        return new($"{ValueDisplay.Format(item)} repeated", size => [.. Enumerable.Repeat(item, size)]);
+        return new(
+            $"{(items is [var item] ? ValueDisplay.Format(item) : ValueDisplay.Format(items))} repeated",
+            size => [.. Enumerable.Range(0, size).Select(i => items[i % items.Length])]);
+    }
+
+    /// <summary>The items that appear more than once, the most common ones first.</summary>
+    private static IEnumerable<T> MostCommon(IEnumerable<T> items)
+    {
+        return items.GroupBy(item => item)
+            .Where(group => group.Skip(1).Any())
+            .OrderByDescending(group => group.Count())
+            .Select(group => group.Key);
+    }
+
+    /// <summary>
+    /// Takes a quick look at long inputs that repeat a few items, and returns the slowest. In small inputs, a loop inside a loop is
+    /// hard to tell from other work.
+    /// </summary>
+    private IEnumerable<InputShape<T[]>> FindSlowestRepeats(CancellationToken cancellationToken)
+    {
+        // Each likely character on its own comes first, and the most common items, because one is often enough, as the < of an HTML tag.
+        return likely.OrderBy(_ => random.NextUInt64())
+            .Take(RepeatsToScreen)
+            .Concat(MostCommon(Enumerable.Range(0, ItemsToSee).Select(_ => Generate())).Take(CommonItemsToScreen))
+            .Select(item => Repeated(item))
+            .Concat(StartsOfPatterns().Take(RepeatsToScreen).Select(Repeated))
+            .Concat(Enumerable.Range(0, RepeatsToScreen).Select(_ => Repeated(PartOfText() ?? RandomItems(1 + random.Below(MostRepeatedItems)))))
+            .Select(shape => (Shape: shape, Growth: meter.Screen(shape, cancellationToken)))
+            .OrderByDescending(screened => screened.Growth)
+            .DistinctBy(screened => screened.Shape.Description)
+            .Take(RepeatsToScreenAgain)
+            .Select(screened => screened.Shape)
+
+            // The first ones ran before .NET had optimized the code, so their times say less.
+            .OrderByDescending(shape => meter.Screen(shape, cancellationToken))
+            .Take(RepeatsToMeasure);
+    }
+
+    /// <summary>
+    /// The plain characters at the start of each string in the code under test, such as <c>&lt;!--</c> of <c>&lt;!--.*?--&gt;</c>: a regex
+    /// is often slow when it finds the start again and again, and never the end. Those that the strategy can't give are left out.
+    /// </summary>
+    private IEnumerable<T[]> StartsOfPatterns()
+    {
+        return likely.Length == 0 ? [] : texts
+            .Select(text => text.AsSpan().IndexOfAny(RegexSymbols) is >= 0 and var end ? text[..end] : text)
+            .Where(start => start.Length > 1 && start.All(character => likely.Contains((T)(object)character)))
+            .Distinct()
+            .OrderBy(_ => random.NextUInt64())
+            .Select(start => start.Take(MostRepeatedCharacters).Select(character => (T)(object)character).ToArray());
+    }
+
+    /// <summary>
+    /// A part of a string in the code under test, such as a word in the middle of a pattern. Returns <see langword="null"/> half of
+    /// the time, and when the strategy can't give it.
+    /// </summary>
+    private T[]? PartOfText()
+    {
+        if (likely.Length == 0 || random.Below(2) == 0)
+        {
+            return null;
+        }
+
+        var text = texts[random.Below(texts.Length)];
+        var start = random.Below(text.Length);
+        var length = 1 + random.Below(Math.Min(MostRepeatedCharacters, text.Length - start));
+        T[] part = [.. text.Substring(start, length).Select(character => (T)(object)character)];
+        return part.All(likely.Contains) ? part : null;
     }
 
     private IEnumerable<InputShape<T[]>> FindOrderedShapes()
@@ -102,7 +182,10 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, GrowthMeter<T[]> meter, 
 
     private IEnumerable<InputShape<T[]>> FindRepeatedShapes(CancellationToken cancellationToken)
     {
-        yield return Repeated(NewItem());
+        foreach (var shape in FindSlowestRepeats(cancellationToken))
+        {
+            yield return shape;
+        }
 
         foreach (var found in FindSlowest(cancellationToken))
         {
@@ -148,11 +231,11 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, GrowthMeter<T[]> meter, 
     /// </summary>
     private T[] FindLikelyCharacters()
     {
-        return typeof(T) == typeof(char) && constants is { Strings.Count: > 0 }
+        return typeof(T) == typeof(char) && texts.Length > 0
             ? [.. Enumerable.Range(0, CharactersToSee)
                 .Select(_ => Generate())
                 .Distinct()
-                .Where(item => constants.Strings.Keys.Any(text => text.Contains((char)(object)item!)))
+                .Where(item => texts.Any(text => text.Contains((char)(object)item!)))
                 .Order()]
             : [];
     }
