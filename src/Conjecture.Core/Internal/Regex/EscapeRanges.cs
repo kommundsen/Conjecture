@@ -9,11 +9,10 @@ namespace Conjecture.Internal;
 /// <summary>The characters that escapes such as <c>\d</c> and <c>\p{L}</c> stand for.</summary>
 internal sealed class EscapeRanges(RegexOptions options, UnicodeCoverage coverage)
 {
-    private const char LastAscii = '\u007F';
+    private static readonly CharRange[] AfterAscii = [new('\u0080', '\uFFFF')];
 
     private static readonly CharRange[] Word = [new('a', 'z'), new('A', 'Z'), new('0', '9'), new('_', '_')];
     private static readonly CharRange[] Space = [new(' ', ' '), new('\t', '\t'), new('\n', '\n'), new('\r', '\r'), new('\f', '\f')];
-    private static readonly CharRange[] Digit = [new('0', '9')];
 
     private static readonly ConcurrentDictionary<(string Escape, bool IsEcmaScript), CharRange[]> Known = new();
 
@@ -32,28 +31,20 @@ internal sealed class EscapeRanges(RegexOptions options, UnicodeCoverage coverag
     }
 
     /// <summary>The characters to choose from, with the simplest first.</summary>
-    internal CharRange[] Sampled(char escape, string? category = null)
+    internal IReadOnlyList<CharRange> Sampled(char escape, string? category = null)
     {
-        CharRange[]? ascii = escape switch
+        var all = All(escape, category);
+        var simplest = escape switch
         {
-            'd' => Digit,
             'w' => Word,
+
+            // More than the space, although the others can't be seen.
             's' => Space,
-            'p' or 'P' => [.. Limit(All(escape, category), '\0', LastAscii)],
-
-            // Their ASCII characters are few, and most of them are control characters.
-            _ => null,
+            _ => RegexCharacters.Simplest(all, UnicodeCoverage.Ascii),
         };
-        return ascii is null || (ascii.Length == 0 && coverage == UnicodeCoverage.Ascii) ? All(escape, category)
-            : coverage == UnicodeCoverage.Ascii ? ascii
-            : [.. ascii, .. Limit(All(escape, category), LastAscii + 1, char.MaxValue)];
-    }
-
-    private static IEnumerable<CharRange> Limit(CharRange[] ranges, int low, int high)
-    {
-        return ranges
-            .Where(range => range.High >= low && range.Low <= high)
-            .Select(range => new CharRange((char)Math.Max(range.Low, low), (char)Math.Min(range.High, high)));
+        return coverage == UnicodeCoverage.Ascii ? simplest
+            : escape is 'w' or 's' ? [.. simplest, .. CharRangeHelpers.IntersectRangeLists(AfterAscii, all)]
+            : RegexCharacters.Simplest(all, coverage);
     }
 
     /// <summary>Asks .NET, because its idea of a word character is its own.</summary>

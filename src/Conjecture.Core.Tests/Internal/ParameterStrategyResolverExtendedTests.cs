@@ -101,9 +101,9 @@ public class ParameterStrategyResolverExtendedTests
     }
 
     [Fact]
-    public void Resolve_UnsupportedType_ThrowsNotSupportedExceptionWithTypeName()
+    public void Resolve_UnsupportedType_ThrowsConjectureExceptionWithTypeName()
     {
-        var ex = Assert.Throws<NotSupportedException>(
+        var ex = Assert.Throws<ConjectureException>(
             () => SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(TimeProviderParamMethod)), MakeData()));
         Assert.Contains("TimeProvider", ex.Message);
     }

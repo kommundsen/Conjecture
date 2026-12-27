@@ -83,7 +83,7 @@ public sealed class PropertyTestLifecycleTests
         }
 
         [PropertyTest(Seed = 1)]
-        [Sample(1)]
+        [Example(1)]
         public void InASample(int x)
         {
             Assert.SkipWhen(x == 1, "not here");
@@ -125,7 +125,7 @@ public sealed class PropertyTestLifecycleTests
         public bool TriesNoConstants(int x) => Pages.For(x) > 0;
 
         [PropertyTest(Seed = 1)]
-        [Sample(1)]
+        [Example(1)]
         public void HasLabel(int x)
         {
             Property.Label("positive", x > 0);
@@ -138,8 +138,8 @@ public sealed class PropertyTestLifecycleTests
         }
 
         [PropertyTest(Seed = 1)]
-        [Sample(1)]
-        public void SampleFails(int x)
+        [Example(1)]
+        public void ExampleFails(int x)
         {
             throw new InvalidOperationException("outer", new InvalidOperationException("cause"));
         }
@@ -161,6 +161,9 @@ public sealed class PropertyTestLifecycleTests
         {
             Assert.Equal(nameof(HasTestContext), TestContext.Current.TestMethod?.MethodName);
         }
+
+        [PropertyTest]
+        public void HasNoStrategy([FromMethod("Gone")] int x) { }
     }
 #pragma warning restore xUnit1000, IDE0060
 
@@ -202,7 +205,7 @@ public sealed class PropertyTestLifecycleTests
     [Fact]
     public async Task FailingSample_ShowsTheInnerExceptionOfTheFailure()
     {
-        var messages = await Run<Context>(nameof(Context.SampleFails));
+        var messages = await Run<Context>(nameof(Context.ExampleFails));
 
         var failed = Assert.Single(messages.OfType<ITestFailed>());
         Assert.Contains("System.InvalidOperationException: outer", failed.Messages[0]);
@@ -298,6 +301,25 @@ public sealed class PropertyTestLifecycleTests
         var messages = await Run<Context>(nameof(Context.HasRareLabel));
 
         Assert.Contains("had the label \"never\"", Assert.Single(messages.OfType<ITestFailed>()).Messages[0]);
+    }
+
+    [Fact]
+    public async Task FailingProperty_ThrowsThePublicException()
+    {
+        var messages = await Run<Context>(nameof(Context.IsExplained));
+
+        Assert.Equal(typeof(PropertyFailedException).FullName, Assert.Single(messages.OfType<ITestFailed>()).ExceptionTypes[0]);
+    }
+
+    [Fact]
+    public async Task ParameterWithoutStrategy_IsNoCounterexample()
+    {
+        var messages = await Run<Context>(nameof(Context.HasNoStrategy));
+
+        var failed = Assert.Single(messages.OfType<ITestFailed>());
+        Assert.Equal(typeof(ConjectureException).FullName, failed.ExceptionTypes[0]);
+        Assert.StartsWith("Parameter 'x' has no strategy. [FromMethod(\"Gone\")] needs a method with that name in Context.", failed.Messages[0]);
+        Assert.DoesNotContain("example", failed.Messages[0]);
     }
 
     [Fact]

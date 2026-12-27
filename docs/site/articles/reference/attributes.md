@@ -83,7 +83,7 @@ private static Strategy<Order> CreateOrderStrategy() =>
 
 The factory method must be `static`, return `Strategy<T>` where `T` matches the parameter type, and take no parameters.
 
-## `[Sample]`
+## `[Example]`
 
 Provides explicit test cases that run before generated examples.
 
@@ -91,9 +91,9 @@ Provides explicit test cases that run before generated examples.
 
 ```csharp
 [PropertyTest]
-[Sample(0)]
-[Sample(int.MaxValue)]
-[Sample(int.MinValue + 1)]
+[Example(0)]
+[Example(int.MaxValue)]
+[Example(int.MinValue + 1)]
 public bool Abs_is_non_negative(int value)
 {
     Property.Assume(value != int.MinValue);
@@ -101,19 +101,37 @@ public bool Abs_is_non_negative(int value)
 }
 ```
 
-Multiple `[Sample]` attributes are run in declaration order before any generated examples. If an `[Sample]` violates the property, the test fails immediately with the explicit value (no shrinking needed).
+Multiple `[Example]` attributes are run in declaration order before any generated examples. If an `[Example]` violates the property, the test fails immediately with the explicit value (no shrinking needed).
 
-`[Sample]` accepts `params object?[]` — pass one argument per parameter:
+`[Example]` accepts `params object?[]` — pass one argument per parameter:
 
 ```csharp
 [PropertyTest]
-[Sample("hello", 5)]
-[Sample("", 0)]
+[Example("hello", 5)]
+[Example("", 0)]
 public bool String_length_matches(string s, int expected)
 {
     return s.Length == expected;
 }
 ```
+
+C# allows only a few types in an attribute. For the other ones, write a value that can be converted:
+
+| Parameter | In `[Example]` |
+|---|---|
+| `decimal`, `Int128` and other numbers | A number or text: `9.99`, `"0.1"` |
+| `DateOnly`, `DateTime`, `TimeSpan`, `Guid`, `Uri` and other types with a `Parse` method | Text: `"2026-02-28"`, `"01:30:00"` |
+| Arrays, `List<T>`, sets and immutable collections | An array: `new[] { 1, 2, 3 }` |
+
+Text is read the same way on every machine. A `DateTimeOffset` without an offset is in UTC.
+
+```csharp
+[PropertyTest]
+[Example("2026-02-28", 9.99, new[] { 1, 2, 3 })]
+public void Total_is_positive(DateOnly date, decimal price, List<int> quantities) { ... }
+```
+
+A record that has no `Parse` method can't be an example. Use its parts as parameters instead. An example that doesn't fit the parameters is a build error, [CON116](analyzers.md#con116-example-doesnt-fit-the-parameters).
 
 ## `[GenerateStrategy]`
 
@@ -141,7 +159,7 @@ Applied to the parameters of a `[PropertyTest]` method, or to constructor parame
 
 | Attribute | Target | Effect |
 |---|---|---|
-| `[StrategyRange(min, max)]` | Numeric parameters | Constrains generated value to [`min`, `max`] |
+| `[StrategyRange(min, max)]` | Numbers, dates and times | Constrains generated value to [`min`, `max`] |
 | `[StrategyStringLength(min, max)]` | `string` parameters | Constrains generated string length |
 | `[StrategyRegex(pattern)]` | `string` parameters | Constrains generated strings to match the pattern |
 | `[StrategyMaxDepth(n)]` | The type itself | Caps recursive generation depth to `n` |

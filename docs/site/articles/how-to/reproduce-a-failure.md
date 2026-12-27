@@ -45,7 +45,7 @@ public bool My_property(int value) => ...;
 The test now runs the same inputs deterministically every time. Debugging, adding logging, and stepping through the property all work with the exact failing case.
 
 > [!NOTE]
-> Some inputs are [constants from your code](../reference/strategies.md#constants-from-your-code). So a seed can give other inputs after the constants or calls in the code under test change. To keep the failing case while you work on the fix, use `[Sample(...)]` with the values from the message.
+> Some inputs are [constants from your code](../reference/strategies.md#constants-from-your-code). So a seed can give other inputs after the constants or calls in the code under test change. To keep the failing case while you work on the fix, use `[Example(...)]` with the values from the message.
 
 ## Remove the seed once the bug is fixed
 

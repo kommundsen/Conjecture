@@ -113,13 +113,13 @@ public class PropertyReturnValueTests
             return x;
         }
 
-        [Sample(5000)]
+        [Example(5000)]
         public bool SampleBool(int x)
         {
             return x != 5000;
         }
 
-        [Sample(5000)]
+        [Example(5000)]
         public async ValueTask<bool> SampleValueTaskOfBool(int x)
         {
             await Task.Yield();

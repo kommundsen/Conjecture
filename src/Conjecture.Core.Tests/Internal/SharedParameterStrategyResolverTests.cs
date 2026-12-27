@@ -20,6 +20,14 @@ public class SharedParameterStrategyResolverTests
         public Strategy<string> Create() => Strategy.Strings();
     }
 
+    private sealed class BrokenProvider : IStrategyProvider<int>
+    {
+        public Strategy<int> Create()
+        {
+            return Strategy.Integers(2, 1);
+        }
+    }
+
     private static ConjectureData MakeData(ulong seed = 42UL) =>
         ConjectureData.ForGeneration(new SplittableRandom(seed));
 
@@ -42,9 +50,13 @@ public class SharedParameterStrategyResolverTests
         [StrategyRange(0.5, 2.5)] long whole,
         [StrategyRange(0.1, 0.3)] decimal money,
         [StrategyRange(0.1, 0.3)] double real,
-        [StrategyRange(1, 2)] float single)
+        [StrategyRange(1, 2)] float single,
+        [StrategyRange(1, 2)] int? nullable,
+        [StrategyRange("2026-01-01", "2026-01-31")] DateOnly day)
     { }
     private static void Texts([StrategyStringLength(2, 4)] string length, [StrategyRegex("^[ab]{3}$")][StrategyStringLength(9, 9)] string pattern) { }
+    private static void FullRegex([StrategyRegex(@"^\d$", UnicodeCoverage = UnicodeCoverage.Full)] string s) { }
+    private static void FromBroken([From<BrokenProvider>] int n) { }
     private static void RangeOnString([StrategyRange(1, 2)] string s) { }
     private static void RangeOnEnum([StrategyRange(1, 2)] DayOfWeek day) { }
     private static void LengthOnInt([StrategyStringLength(1, 2)] int n) { }
@@ -189,9 +201,9 @@ public class SharedParameterStrategyResolverTests
     }
 
     [Fact]
-    public void Resolve_UnsupportedType_ThrowsNotSupportedExceptionWithTypeName()
+    public void Resolve_UnsupportedType_ThrowsWithTypeName()
     {
-        var ex = Assert.Throws<NotSupportedException>(
+        var ex = Assert.Throws<ConjectureException>(
             () => SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(TimeProviderParamMethod)), MakeData()));
         Assert.Contains("TimeProvider", ex.Message);
     }
@@ -212,11 +224,11 @@ public class SharedParameterStrategyResolverTests
     }
 
     [Fact]
-    public void Resolve_FromAttribute_TypeMismatch_ThrowsInvalidOperationException()
+    public void Resolve_FromAttribute_TypeMismatch_ThrowsConjectureException()
     {
         var parameters = ParamsOf(nameof(WrongProviderType));
 
-        var ex = Assert.Throws<InvalidOperationException>(
+        var ex = Assert.Throws<ConjectureException>(
             () => SharedParameterStrategyResolver.Resolve(parameters, MakeData()));
 
         Assert.Contains("string", ex.Message, StringComparison.OrdinalIgnoreCase);
@@ -256,7 +268,7 @@ public class SharedParameterStrategyResolverTests
     {
         var parameters = ParamsOf(nameof(WithMissingMethod));
 
-        var ex = Assert.Throws<InvalidOperationException>(
+        var ex = Assert.Throws<ConjectureException>(
             () => SharedParameterStrategyResolver.Resolve(parameters, MakeData()));
 
         Assert.Contains("NoSuchMethod", ex.Message);
@@ -267,7 +279,7 @@ public class SharedParameterStrategyResolverTests
     {
         var parameters = ParamsOf(nameof(WithNonStaticFactory));
 
-        var ex = Assert.Throws<InvalidOperationException>(
+        var ex = Assert.Throws<ConjectureException>(
             () => SharedParameterStrategyResolver.Resolve(parameters, MakeData()));
 
         Assert.Contains("static", ex.Message, StringComparison.OrdinalIgnoreCase);
@@ -278,7 +290,7 @@ public class SharedParameterStrategyResolverTests
     {
         var parameters = ParamsOf(nameof(WithWrongReturnType));
 
-        var ex = Assert.Throws<InvalidOperationException>(
+        var ex = Assert.Throws<ConjectureException>(
             () => SharedParameterStrategyResolver.Resolve(parameters, MakeData()));
 
         Assert.Contains("Strategy<", ex.Message);
@@ -301,6 +313,8 @@ public class SharedParameterStrategyResolverTests
             Assert.InRange(Assert.IsType<decimal>(args[3]), 0.1m, 0.3m);
             Assert.InRange(Assert.IsType<double>(args[4]), 0.1, 0.3);
             Assert.InRange(Assert.IsType<float>(args[5]), 1f, 2f);
+            Assert.True(args[6] is null or 1 or 2);
+            Assert.Equal(1, Assert.IsType<DateOnly>(args[7]).Month);
         }
     }
 
@@ -318,16 +332,36 @@ public class SharedParameterStrategyResolverTests
         }
     }
 
+    [Fact]
+    public void Resolve_StrategyRegexWithFullUnicode_UsesIt()
+    {
+        var parameters = ParamsOf(nameof(FullRegex));
+
+        var texts = Enumerable.Range(0, 50).Select(i => (string)SharedParameterStrategyResolver.Resolve(parameters, MakeData((ulong)i))[0]).ToList();
+
+        Assert.All(texts, static s => Assert.Matches(@"^\d$", s));
+        Assert.Contains(texts, static s => s[0] > '9');
+    }
+
+    [Fact]
+    public void Resolve_ProviderThrows_SaysSoWithoutAnExample()
+    {
+        var ex = Assert.Throws<ConjectureException>(() => SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(FromBroken)), MakeData()));
+
+        Assert.StartsWith("Parameter 'n' has no strategy. ", ex.Message);
+        Assert.IsType<ArgumentOutOfRangeException>(ex.InnerException);
+    }
+
     [Theory]
-    [InlineData(nameof(RangeOnString), "[StrategyRange] needs a number, but parameter 's' has type 'String'.")]
-    [InlineData(nameof(RangeOnEnum), "[StrategyRange] needs a number, but parameter 'day' has type 'DayOfWeek'.")]
-    [InlineData(nameof(LengthOnInt), "[StrategyStringLength] needs a string, but parameter 'n' has type 'Int32'.")]
-    [InlineData(nameof(RegexOnInt), "[StrategyRegex] needs a string, but parameter 'n' has type 'Int32'.")]
+    [InlineData(nameof(RangeOnString), "Parameter 's' has no strategy. [StrategyRange] needs a number, date or time, but the parameter is string.")]
+    [InlineData(nameof(RangeOnEnum), "Parameter 'day' has no strategy. [StrategyRange] needs a number, date or time, but the parameter is DayOfWeek.")]
+    [InlineData(nameof(LengthOnInt), "Parameter 'n' has no strategy. [StrategyStringLength] needs a string, but the parameter is int.")]
+    [InlineData(nameof(RegexOnInt), "Parameter 'n' has no strategy. [StrategyRegex] needs a string, but the parameter is int.")]
     public void Resolve_LimitOnOtherType_ThrowsClearError(string method, string message)
     {
         var parameters = ParamsOf(method);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => SharedParameterStrategyResolver.Resolve(parameters, MakeData()));
+        var ex = Assert.Throws<ConjectureException>(() => SharedParameterStrategyResolver.Resolve(parameters, MakeData()));
 
         Assert.Equal(message, ex.Message);
     }

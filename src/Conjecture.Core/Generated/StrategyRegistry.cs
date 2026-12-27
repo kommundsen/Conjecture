@@ -100,6 +100,15 @@ public static class StrategyRegistry
         ResetStrategies();
     }
 
+    /// <summary>The strategy for a member with <c>[StrategyRange]</c>. Called by source-generated providers.</summary>
+    /// <param name="min">The inclusive lower bound, as the attribute has it.</param>
+    /// <param name="max">The inclusive upper bound, as the attribute has it.</param>
+    public static Strategy<T> InRange<T>(object min, object max)
+    {
+        return (Strategy<T>?)RangeStrategies.For(typeof(T), min, max)
+            ?? throw new NotSupportedException($"[StrategyRange] doesn't work for {TypeName.Of(typeof(T))}.");
+    }
+
     /// <summary>Gets the context that generated partial constructors draw their values from.</summary>
     /// <exception cref="InvalidOperationException">Thrown when no scope is active.</exception>
     public static IGenerationContext CurrentContext =>

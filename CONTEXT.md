@@ -67,7 +67,7 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 ### Adapters
 
 - **`[PropertyTest]`** — per-framework test attribute (Xunit.V3, NUnit, MSTest). All take the same settings. _Avoid:_ `[Property]`, `[Conjecture]`, `[Test]`, `[Theory]`, `[Fact]`.
-- **`[Sample]`** — attribute supplying pre-canned inputs that become Examples when run (e.g. `[Sample(1, 2, 3)]`). _Avoid:_ `[Example]`, `[InlineData]`, `[TestCase]`.
+- **`[Example]`** — attribute supplying pre-canned inputs that become Examples when run (e.g. `[Example(1, 2, 3)]`). _Avoid:_ `[Sample]`, `[InlineData]`, `[TestCase]`.
 
 ### Internals
 
@@ -107,7 +107,7 @@ Names that are `internal` to `Conjecture.Core`. Use only when discussing impleme
 
 - **"Conjecture"** — both the project name and the engine name. Disambiguate as _the project_, _the engine_, or _the IR_. Never use bare "Conjecture" to mean the algorithm.
 - **"reduce" vs "shrink"** — shrink-pass class names use `Minimize`/`Reduce`; the verb in conversation, comments, public API, issues, and PRs is **shrink**.
-- **"example"** — refers to a *complete* run with a Status, not the raw drawn value. Use "drawn value" or "input" for the pre-execution value. _Carve-out:_ the `[Sample(args)]` attribute supplies pre-execution inputs that become Examples when run; `[Sample]` is the only place the avoid-listed word "sample" is allowed.
+- **"example"** — refers to a *complete* run with a Status, not the raw drawn value. Use "drawn value" or "input" for the pre-execution value. The `[Example(args)]` attribute supplies the inputs of examples, which become Examples when run.
 - **"provider"** — means `IStrategyProvider<T>` (source-gen artifact). It is *not* the Hypothesis-Python "provider" concept (alternative backend for the IR engine). If the latter ever lands, rename one of them first.
 - **"generator"** — banned in prose, code, and public API. The C# port standardised on **Strategy** for both the generic type (`Strategy<T>`) and the factory (`Strategy.Integers()` etc.). The only remaining use of "generator" in the repo is the `Conjecture.Generators` source-generator project — that is now unambiguous since the `Generate` static class no longer exists.
 

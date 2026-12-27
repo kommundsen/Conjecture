@@ -3,8 +3,6 @@
 
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
-using System.Numerics;
 using System.Reflection;
 
 namespace Conjecture.Internal;
@@ -14,10 +12,6 @@ internal static class SharedParameterStrategyResolver
     private static readonly Type OpenFromAttribute = typeof(FromAttribute<>).GetGenericTypeDefinition();
     private static readonly ConcurrentDictionary<ParameterInfo, IGeneratableStrategy?> Limited = new();
     private static readonly Type OpenStrategyProvider = typeof(IStrategyProvider<>);
-    private static readonly MethodInfo GenerateFromProviderOpenMethod =
-        typeof(SharedParameterStrategyResolver)
-            .GetMethod(nameof(GenerateFromProvider), BindingFlags.NonPublic | BindingFlags.Static)!;
-
     [RequiresUnreferencedCode("Accesses parameter type metadata via reflection; not trim-safe.")]
     [RequiresDynamicCode("Uses MakeGenericMethod for typed strategy dispatch; not NativeAOT-safe.")]
     internal static object[] Resolve(ParameterInfo[] parameters, ConjectureData data)
@@ -26,116 +20,101 @@ internal static class SharedParameterStrategyResolver
         for (var i = 0; i < parameters.Length; i++)
         {
             data.StartArgument();
-            var found = TryGenerateFromAttribute(parameters[i], data, out var value)
-                || TryGenerateFromMethod(parameters[i], data, out value);
-            var strategy = found ? null : Limited.GetOrAdd(parameters[i], FromLimits) ?? TypeStrategies.For(parameters[i].ParameterType);
-            args[i] = (strategy is null ? value : strategy.GenerateBoxed(data))!;
+            args[i] = FindStrategy(parameters[i]).GenerateBoxed(data)!;
             data.EndArgument(parameters[i].Name!, args[i]);
         }
         return args;
     }
 
+    /// <summary>Finds the strategy for a parameter. If there is none, the test is wrong, and no example is to blame.</summary>
+    [RequiresUnreferencedCode("Accesses parameter type metadata via reflection; not trim-safe.")]
+    [RequiresDynamicCode("Uses MakeGenericMethod for typed strategy dispatch; not NativeAOT-safe.")]
+    private static IGeneratableStrategy FindStrategy(ParameterInfo parameter)
+    {
+        try
+        {
+            return FromProvider(parameter)
+                ?? FromMethod(parameter)
+                ?? Limited.GetOrAdd(parameter, FromLimits)
+                ?? TypeStrategies.For(parameter.ParameterType);
+        }
+        catch (Exception ex) when (ex is not (ConjectureException or UnsatisfiedAssumptionException))
+        {
+            // Generated code has its strategies in static fields.
+            var cause = ex is TypeInitializationException { InnerException: { } inner } ? inner : ex;
+            throw new ConjectureException($"Parameter '{parameter.Name}' has no strategy. {cause.Message}", cause);
+        }
+    }
+
     [RequiresUnreferencedCode("Accesses provider type interfaces via reflection.")]
     [RequiresDynamicCode("Calls MakeGenericMethod to construct typed generate helper.")]
-    private static bool TryGenerateFromAttribute(ParameterInfo parameter, ConjectureData data, out object? value)
+    private static IGeneratableStrategy? FromProvider(ParameterInfo parameter)
     {
-        foreach (var attr in parameter.GetCustomAttributes())
+        var attribute = parameter.GetCustomAttributes()
+            .Select(static a => a.GetType())
+            .FirstOrDefault(static t => t.IsGenericType && t.GetGenericTypeDefinition() == OpenFromAttribute);
+        if (attribute is null)
         {
-            var attrType = attr.GetType();
-            if (!attrType.IsGenericType || attrType.GetGenericTypeDefinition() != OpenFromAttribute)
-            {
-                continue;
-            }
-
-            var providerType = attrType.GetGenericArguments()[0];
-            var providerInterface = providerType.GetInterfaces()
-                .FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == OpenStrategyProvider);
-
-            if (providerInterface is null)
-            {
-                throw new InvalidOperationException(
-                    $"Provider '{providerType.Name}' does not implement IStrategyProvider<T>.");
-            }
-
-            var strategyValueType = providerInterface.GetGenericArguments()[0];
-            if (strategyValueType != parameter.ParameterType)
-            {
-                throw new InvalidOperationException(
-                    $"Provider '{providerType.Name}' generates '{strategyValueType.Name}' " +
-                    $"but parameter '{parameter.Name}' has type '{parameter.ParameterType.Name}'.");
-            }
-
-            var drawMethod = GenerateFromProviderOpenMethod.MakeGenericMethod(providerType, strategyValueType);
-            value = InvokeStatic(drawMethod, data);
-            return true;
+            return null;
         }
 
-        value = null;
-        return false;
+        var providerType = attribute.GetGenericArguments()[0];
+        var name = $"[From<{TypeName.Of(providerType)}>]";
+        var given = providerType.GetInterfaces()
+            .Where(static i => i.IsGenericType && i.GetGenericTypeDefinition() == OpenStrategyProvider)
+            .Select(static i => i.GetGenericArguments()[0])
+            .ToList();
+        return given.Count == 0 ? throw new InvalidOperationException($"{name} doesn't implement IStrategyProvider<T>.")
+            : !given.Contains(parameter.ParameterType) ? throw new InvalidOperationException(
+                $"{name} gives {TypeName.Of(given[0])}, but the parameter is {TypeName.Of(parameter.ParameterType)}.")
+            : (IGeneratableStrategy?)InvokeStatic(
+                typeof(SharedParameterStrategyResolver)
+                    .GetMethod(nameof(CreateFromProvider), BindingFlags.NonPublic | BindingFlags.Static)!
+                    .MakeGenericMethod(providerType, parameter.ParameterType))
+                ?? throw new InvalidOperationException($"{name} gives null instead of a strategy.");
     }
 
     [RequiresUnreferencedCode("Accesses declaring type methods via reflection.")]
-    [RequiresDynamicCode("Calls MakeGenericMethod to construct typed generate helper.")]
-    private static bool TryGenerateFromMethod(ParameterInfo parameter, ConjectureData data, out object? value)
+    [RequiresDynamicCode("Calls MakeGenericType to know the type of the strategy.")]
+    private static IGeneratableStrategy? FromMethod(ParameterInfo parameter)
     {
-        var attr = parameter.GetCustomAttribute<FromMethodAttribute>();
-        if (attr is null)
+        if (parameter.GetCustomAttribute<FromMethodAttribute>() is not { } attribute)
         {
-            value = null;
-            return false;
+            return null;
         }
 
+        var name = $"[FromMethod(\"{attribute.MethodName}\")]";
         var declaringType = parameter.Member.DeclaringType
-            ?? throw new InvalidOperationException(
-                $"[FromMethod] on parameter '{parameter.Name}' could not resolve its declaring type.");
-
+            ?? throw new InvalidOperationException($"{name} needs a parameter of a method in a class.");
         var method = declaringType.GetMethod(
-            attr.MethodName,
+            attribute.MethodName,
             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance);
 
-        if (method is null)
-        {
-            throw new InvalidOperationException(
-                $"Method '{attr.MethodName}' not found on '{declaringType.Name}'.");
-        }
-
-        if (!method.IsStatic)
-        {
-            throw new InvalidOperationException(
-                $"Method '{attr.MethodName}' on '{declaringType.Name}' must be static.");
-        }
-
-        var expectedStrategyType = typeof(Strategy<>).MakeGenericType(parameter.ParameterType);
-        if (!method.ReturnType.IsAssignableTo(expectedStrategyType))
-        {
-            throw new InvalidOperationException(
-                $"Method '{attr.MethodName}' returns '{method.ReturnType.Name}' " +
-                $"but must return Strategy<{parameter.ParameterType.Name}>.");
-        }
-
-        var drawMethod = typeof(SharedParameterStrategyResolver)
-            .GetMethod(nameof(GenerateFromMethod), BindingFlags.NonPublic | BindingFlags.Static)!
-            .MakeGenericMethod(parameter.ParameterType);
-
-        value = InvokeStatic(drawMethod, method, data);
-        return true;
+        return method is null ? throw new InvalidOperationException($"{name} needs a method with that name in {TypeName.Of(declaringType)}.")
+            : !method.IsStatic ? throw new InvalidOperationException($"{name} needs a static method.")
+            : method.GetParameters().Length > 0 || method.IsGenericMethod ? throw new InvalidOperationException($"{name} needs a method without parameters.")
+            : !method.ReturnType.IsAssignableTo(typeof(Strategy<>).MakeGenericType(parameter.ParameterType)) ? throw new InvalidOperationException(
+                $"{name} gives {TypeName.Of(method.ReturnType)}, but the parameter needs Strategy<{TypeName.Of(parameter.ParameterType)}>.")
+            : (IGeneratableStrategy?)InvokeStatic(method)
+                ?? throw new InvalidOperationException($"{name} gives null instead of a strategy.");
     }
 
     /// <summary>
     /// The strategy for a parameter with <c>[StrategyRange]</c>, <c>[StrategyStringLength]</c> or <c>[StrategyRegex]</c>.
     /// <c>StrategyEmitter</c> does the same for the members of a type with <c>[GenerateStrategy]</c>.
     /// </summary>
+    [RequiresDynamicCode("Calls MakeGenericMethod for a nullable type.")]
     private static IGeneratableStrategy? FromLimits(ParameterInfo parameter)
     {
         var type = parameter.ParameterType;
         if (parameter.GetCustomAttribute<StrategyRangeAttribute>() is { } range)
         {
-            return FromRange(type, range.Min, range.Max) ?? throw WrongType("StrategyRange", "a number");
+            return FromRange(type, range.Min, range.Max) ?? throw WrongType("StrategyRange", "a number, date or time");
         }
 
         if (parameter.GetCustomAttribute<StrategyRegexAttribute>() is { } regex)
         {
-            return type == typeof(string) ? Strategy.Matching(regex.Pattern) : throw WrongType("StrategyRegex", "a string");
+            return type == typeof(string) ? Strategy.Matching(regex.Pattern, new() { UnicodeCoverage = regex.UnicodeCoverage }) : throw WrongType("StrategyRegex", "a string");
         }
 
         if (parameter.GetCustomAttribute<StrategyStringLengthAttribute>() is { } length)
@@ -149,40 +128,22 @@ internal static class SharedParameterStrategyResolver
 
         InvalidOperationException WrongType(string attribute, string expected)
         {
-            return new($"[{attribute}] needs {expected}, but parameter '{parameter.Name}' has type '{type.Name}'.");
+            return new($"[{attribute}] needs {expected}, but the parameter is {TypeName.Of(type)}.");
         }
     }
 
-    private static IGeneratableStrategy? FromRange(Type type, double min, double max)
+    [RequiresDynamicCode("Calls MakeGenericMethod for a nullable type.")]
+    private static IGeneratableStrategy? FromRange(Type type, object min, object max)
     {
-        return Type.GetTypeCode(type) switch
-        {
-            _ when type.IsEnum => null,
-            TypeCode.SByte => Integers<sbyte>(),
-            TypeCode.Byte => Integers<byte>(),
-            TypeCode.Int16 => Integers<short>(),
-            TypeCode.UInt16 => Integers<ushort>(),
-            TypeCode.Int32 => Integers<int>(),
-            TypeCode.UInt32 => Integers<uint>(),
-            TypeCode.Int64 => Integers<long>(),
-            TypeCode.UInt64 => Integers<ulong>(),
-            TypeCode.Single => Strategy.Floats((float)min, (float)max),
-            TypeCode.Double => Strategy.Doubles(min, max),
-            TypeCode.Decimal => Strategy.Decimals(ToDecimal(min), ToDecimal(max)),
-            _ => null,
-        };
-
-        IGeneratableStrategy Integers<T>()
-            where T : IBinaryInteger<T>, IMinMaxValue<T>
-        {
-            return Strategy.Integers(T.CreateSaturating(Math.Ceiling(min)), T.CreateSaturating(Math.Floor(max)));
-        }
-
-        // A cast rounds to 15 digits.
-        static decimal ToDecimal(double value)
-        {
-            return decimal.Parse(value.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);
-        }
+        return Nullable.GetUnderlyingType(type) is { } underlying
+            ? RangeStrategies.For(underlying, min, max) is { } strategy
+                ? (IGeneratableStrategy)InvokeStatic(
+                    typeof(SharedParameterStrategyResolver)
+                        .GetMethod(nameof(OrNull), BindingFlags.NonPublic | BindingFlags.Static)!
+                        .MakeGenericMethod(underlying),
+                    strategy)!
+                : null
+            : RangeStrategies.For(type, min, max);
     }
 
     // Keeps the exception type, because the runner tells a rejected example from a failed one by it.
@@ -191,17 +152,15 @@ internal static class SharedParameterStrategyResolver
         return method.Invoke(null, BindingFlags.DoNotWrapExceptions, null, args, null);
     }
 
-    private static object GenerateFromMethod<T>(MethodInfo method, ConjectureData data)
+    private static Strategy<T?> OrNull<T>(IGeneratableStrategy strategy)
+        where T : struct
     {
-        var strategy = (Strategy<T>)InvokeStatic(method)!;
-        return strategy.Generate(data)!;
+        return ((Strategy<T>)strategy).OrNull();
     }
 
-    private static object GenerateFromProvider<TProvider, T>(ConjectureData data)
+    private static Strategy<T> CreateFromProvider<TProvider, T>()
         where TProvider : IStrategyProvider<T>, new()
     {
-        TProvider provider = new();
-        var strategy = provider.Create();
-        return strategy.Generate(data)!;
+        return new TProvider().Create();
     }
 }

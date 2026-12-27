@@ -92,7 +92,7 @@ All adapters support the same `[PropertyTest]` properties:
 | `ReproductionPath` | `string` | `.conjecture/repros/` | Output directory for reproduction files |
 
 All adapters also support:
-- `[Sample(...)]` — explicit test cases
+- `[Example(...)]` — explicit test cases
 - `[From<T>]` — custom strategy providers
 - `[FromMethod("Method")]` — factory methods
 - `Property.Assume(condition)` — filtering

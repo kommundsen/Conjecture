@@ -73,29 +73,19 @@ internal sealed class PropertyTestRunner : XunitTestRunnerBase<XunitTestRunnerCo
 
         var methodParams = methodInfo.GetParameters();
 
-        var sampleAttrs = methodInfo
-            .GetCustomAttributes(typeof(SampleAttribute), inherit: false)
-            .Cast<SampleAttribute>()
-            .ToArray();
-
-        foreach (var sa in sampleAttrs)
-        {
-            TestCaseHelper.ValidateSampleArgs(sa, methodParams);
-        }
-
         var explicitCount = 0;
 
-        foreach (var sa in sampleAttrs)
+        foreach (var arguments in AttributeValue.GetExamples(methodInfo))
         {
             try
             {
-                using var sample = CurrentExample.StartSample();
-                await TestCaseHelper.InvokeAsync(methodInfo, instance, sa.Arguments!);
+                using var scope = CurrentExample.StartExplicit();
+                await TestCaseHelper.InvokeAsync(methodInfo, instance, arguments);
                 explicitCount++;
             }
             catch (Exception ex) when (context.GetSkipReason(ex) is null)
             {
-                throw new PropertyFailedException(TestCaseHelper.BuildSampleFailureMessage(sa, methodParams, ex), ex);
+                throw PropertyFailedException.InPlaceOf(ex, TestCaseHelper.BuildExampleFailureMessage(arguments, methodParams, ex));
             }
         }
 
@@ -122,7 +112,7 @@ internal sealed class PropertyTestRunner : XunitTestRunnerBase<XunitTestRunnerCo
         {
             ReproFileBuilder.Export(result, settings, context.Test.TestMethod.TestClass.Class, methodInfo, TestFramework.Xunit);
 
-            throw new PropertyFailedException(TestCaseHelper.BuildFailureMessage(result, methodParams, withStackTrace: false), result.Failure!);
+            throw PropertyFailedException.InPlaceOf(result.Failure!, TestCaseHelper.BuildFailureMessage(result, methodParams, withStackTrace: false));
         }
     }
 }

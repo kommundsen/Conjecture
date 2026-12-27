@@ -28,16 +28,6 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
         var testInstance = context.TestObject;
         var methodParams = methodInfo.GetParameters();
 
-        var sampleAttrs = methodInfo
-            .GetCustomAttributes(typeof(SampleAttribute), inherit: false)
-            .Cast<SampleAttribute>()
-            .ToArray();
-
-        foreach (var sa in sampleAttrs)
-        {
-            TestCaseHelper.ValidateSampleArgs(sa, methodParams);
-        }
-
         var logger = TestOutputLogger.FromWriteLine(msg => TestContext.Out.WriteLine(msg));
         var settings = SettingsResolver.Resolve(methodInfo, overrides, logger);
 
@@ -48,18 +38,18 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
             var explicitCount = 0;
             Exception? explicitFailure = null;
 
-            foreach (var sa in sampleAttrs)
+            foreach (var arguments in AttributeValue.GetExamples(methodInfo))
             {
                 try
                 {
-                    using var sample = CurrentExample.StartSample();
-                    RunTask(RunExample(methodInfo, testInstance, sa.Arguments!));
+                    using var scope = CurrentExample.StartExplicit();
+                    RunTask(RunExample(methodInfo, testInstance, arguments));
                     explicitCount++;
                 }
                 catch (Exception ex) when (ex is not TestStoppedException)
                 {
                     explicitFailure = new Exception(
-                        TestCaseHelper.BuildSampleFailureMessage(sa, methodParams, ex),
+                        TestCaseHelper.BuildExampleFailureMessage(arguments, methodParams, ex),
                         ex);
                     break;
                 }
@@ -117,7 +107,7 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
     /// <see cref="Property.Assume"/>, and <c>Assert.Ignore</c> ends the whole test.
     /// </summary>
     [RequiresUnreferencedCode("Awaits ValueTask<T> results via reflection; not trim-safe.")]
-    private static async Task RunExample(MethodInfo method, object? instance, object[] args)
+    private static async Task RunExample(MethodInfo method, object? instance, object?[] args)
     {
         // NUnit adds up the failed assertions of a test. Keep those of other examples out of this one's message.
         var testOutput = TestExecutionContext.CurrentContext.CurrentResult.OutWriter;

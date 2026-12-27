@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Globalization;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -330,9 +331,9 @@ internal static class TypeModelExtractor
             }
 
             (var rMin, var rMax, var sMin, var sMax) = ReadConstraints(param, containingType);
-            var pattern = ReadRegexPattern(param, containingType);
+            var (pattern, usesUnicode) = ReadRegex(param, containingType);
 
-            builder.Add(new(param.Name, typeName, kind, innerFqn, rMin, rMax, sMin, sMax, pattern));
+            builder.Add(new(param.Name, typeName, kind, innerFqn, rMin, rMax, sMin, sMax, pattern, usesUnicode));
         }
 
         return builder.ToImmutable();
@@ -378,19 +379,19 @@ internal static class TypeModelExtractor
             }
 
             (var rMin, var rMax, var sMin, var sMax) = ReadConstraints(prop);
-            var pattern = ReadRegexPattern(prop, symbol);
+            var (pattern, usesUnicode) = ReadRegex(prop, symbol);
 
-            builder.Add(new(prop.Name, typeName, kind, innerFqn, rMin, rMax, sMin, sMax, pattern));
+            builder.Add(new(prop.Name, typeName, kind, innerFqn, rMin, rMax, sMin, sMax, pattern, usesUnicode));
         }
 
         return builder.ToImmutable();
     }
 
-    private static (double? RangeMin, double? RangeMax, int? StringMinLength, int? StringMaxLength)
+    private static (string? RangeMin, string? RangeMax, int? StringMinLength, int? StringMaxLength)
         ReadConstraints(ISymbol memberSymbol, INamedTypeSymbol? containingType = null)
     {
-        double? rangeMin = null;
-        double? rangeMax = null;
+        string? rangeMin = null;
+        string? rangeMax = null;
         int? strMin = null;
         int? strMax = null;
 
@@ -432,22 +433,29 @@ internal static class TypeModelExtractor
         return null;
     }
 
-    private static string? ReadRegexPattern(ISymbol memberSymbol, INamedTypeSymbol containingType)
+    private static (string? Pattern, bool UsesUnicode) ReadRegex(ISymbol memberSymbol, INamedTypeSymbol containingType)
     {
-        return FindRegexPattern(memberSymbol)
+        return FindRegex(memberSymbol)
             ?? (memberSymbol is IParameterSymbol && FindProperty(containingType, memberSymbol.Name) is { } property
-                ? FindRegexPattern(property)
-                : null);
+                ? FindRegex(property)
+                : null)
+            ?? (null, false);
     }
 
-    private static string? FindRegexPattern(ISymbol symbol)
+    private static (string? Pattern, bool UsesUnicode)? FindRegex(ISymbol symbol)
     {
         foreach (var attribute in symbol.GetAttributes())
         {
             if (attribute.AttributeClass?.ToDisplayString() == "Conjecture.StrategyRegexAttribute"
                 && attribute.ConstructorArguments.Length == 1)
             {
-                return attribute.ConstructorArguments[0].Value as string;
+                var usesUnicode = false;
+                foreach (var argument in attribute.NamedArguments)
+                {
+                    usesUnicode |= argument is { Key: "UnicodeCoverage", Value.Value: 1 };
+                }
+
+                return (attribute.ConstructorArguments[0].Value as string, usesUnicode);
             }
         }
 
@@ -456,7 +464,7 @@ internal static class TypeModelExtractor
 
     private static void ApplyAttributeConstraints(
         ImmutableArray<AttributeData> attrs,
-        ref double? rangeMin, ref double? rangeMax,
+        ref string? rangeMin, ref string? rangeMax,
         ref int? strMin, ref int? strMax,
         ref bool hasStrategyRange, ref bool hasStrategyStringLength)
     {
@@ -475,8 +483,8 @@ internal static class TypeModelExtractor
             {
                 if (!hasStrategyRange && attr.ConstructorArguments.Length >= 2)
                 {
-                    rangeMin = Convert.ToDouble(attr.ConstructorArguments[0].Value);
-                    rangeMax = Convert.ToDouble(attr.ConstructorArguments[1].Value);
+                    rangeMin = ToLiteral(attr.ConstructorArguments[0].Value);
+                    rangeMax = ToLiteral(attr.ConstructorArguments[1].Value);
                     hasStrategyRange = true;
                 }
             }
@@ -495,13 +503,10 @@ internal static class TypeModelExtractor
             {
                 if (attr.ConstructorArguments.Length >= 2)
                 {
-                    var arg0 = attr.ConstructorArguments[0];
-                    var arg1 = attr.ConstructorArguments[1];
-                    if (arg0.Value is not null && arg1.Value is not null)
-                    {
-                        rangeMin = Convert.ToDouble(arg0.Value);
-                        rangeMax = Convert.ToDouble(arg1.Value);
-                    }
+                    // [Range(typeof(decimal), "0.1", "0.2")] has the type first.
+                    var first = attr.ConstructorArguments.Length - 2;
+                    rangeMin = ToLiteral(attr.ConstructorArguments[first].Value);
+                    rangeMax = ToLiteral(attr.ConstructorArguments[first + 1].Value);
                 }
                 else if (attrFqn is null)
                 {
@@ -533,6 +538,21 @@ internal static class TypeModelExtractor
                 }
             }
         }
+    }
+
+    /// <summary>C# code for a limit that an attribute has, with the same type and exact value.</summary>
+    private static string? ToLiteral(object? value)
+    {
+        return value switch
+        {
+            string text => SymbolDisplay.FormatLiteral(text, quote: true),
+            int or long => Convert.ToInt64(value).ToString(CultureInfo.InvariantCulture) + "L",
+            ulong number => number.ToString(CultureInfo.InvariantCulture) + "UL",
+            double.PositiveInfinity => "double.PositiveInfinity",
+            double.NegativeInfinity => "double.NegativeInfinity",
+            double number => number.ToString("R", CultureInfo.InvariantCulture) + "D",
+            _ => null,
+        };
     }
 
     private static string GetAttributeShortName(AttributeData attr)
@@ -582,7 +602,7 @@ internal static class TypeModelExtractor
         }
     }
 
-    private static void TryReadRangeFromSyntax(AttributeData attr, ref double? rangeMin, ref double? rangeMax)
+    private static void TryReadRangeFromSyntax(AttributeData attr, ref string? rangeMin, ref string? rangeMax)
     {
         if (attr.ApplicationSyntaxReference?.GetSyntax() is not AttributeSyntax syntax
             || syntax.ArgumentList is null)
@@ -595,8 +615,8 @@ internal static class TypeModelExtractor
             && TryParseDoubleLiteral(args[0].Expression, out var minVal)
             && TryParseDoubleLiteral(args[1].Expression, out var maxVal))
         {
-            rangeMin = minVal;
-            rangeMax = maxVal;
+            rangeMin = ToLiteral(minVal);
+            rangeMax = ToLiteral(maxVal);
         }
     }
 

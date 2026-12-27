@@ -148,7 +148,7 @@ function showSmallest(card, { smallest, failingExamples }) {
         values.append(element('dt', '', name), cell);
     }
     card.append(element('p', 'verdict', smallest.foundAfter === null
-        ? 'Not always true. These values from [Sample] break it:'
+        ? 'Not always true. These values from [Example] break it:'
         : 'Not always true. The simplest example that Conjecture found:'), values);
     if (smallest.remark) {
         card.append(element('p', '', smallest.remark));

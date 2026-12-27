@@ -45,8 +45,8 @@ public class XunitV3PropertyExecutionTests
     }
 
     [PropertyTest(MaxExamples = 5, Seed = 1)]
-    [Sample(0, 0)]
-    public void SampleAttribute_ExplicitCaseRunsAlongGenerated(int a, int b)
+    [Example(0, 0)]
+    public void ExampleAttribute_ExplicitCaseRunsAlongGenerated(int a, int b)
     {
         _ = a;
         _ = b;

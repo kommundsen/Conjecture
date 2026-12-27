@@ -192,13 +192,13 @@ public void Sorting_preserves_length(List<int> items)
 
 ## Explicit Examples
 
-Use `[Sample]` to add specific cases that always run before generated ones:
+Use `[Example]` to add specific cases that always run before generated ones:
 
 ```csharp
 [PropertyTest]
-[Sample(0)]
-[Sample(int.MaxValue)]
-[Sample(-int.MaxValue)]
+[Example(0)]
+[Example(int.MaxValue)]
+[Example(-int.MaxValue)]
 public bool Abs_doesnt_throw_for(int value)
 {
     Property.Assume(value != int.MinValue);

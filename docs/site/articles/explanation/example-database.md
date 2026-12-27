@@ -4,7 +4,7 @@
 
 Property tests run differently every time: each run generates fresh random inputs. This is good for exploration, but bad for regression detection. A test that fails with input `[2, 1]` on Monday might not rediscover that same failure on Tuesday — random generation might take thousands of runs to hit the same region again.
 
-Traditional unit tests have no equivalent problem: you write the failing case as an `[Sample]`, and it runs forever. Property tests need something analogous.
+Traditional unit tests have no equivalent problem: you write the failing case as an `[Example]`, and it runs forever. Property tests need something analogous.
 
 ## What is saved
 
@@ -25,7 +25,7 @@ Saving the choices instead of the value has an advantage: it works for every typ
 2. If it still fails, the test fails immediately, and Conjecture tries to shrink the example further
 3. If it passes, because you fixed the bug, Conjecture deletes the file and generates new examples
 
-A file therefore means that a failure is still open. To guard against a bug that comes back, add its input as a [`[Sample]`](../reference/attributes.md#sample), which runs every time.
+A file therefore means that a failure is still open. To guard against a bug that comes back, add its input as an [`[Example]`](../reference/attributes.md#example), which runs every time.
 
 ## Why text files next to the tests
 

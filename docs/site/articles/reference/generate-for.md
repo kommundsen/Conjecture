@@ -49,16 +49,23 @@ Constraint attributes are applied to constructor parameters or `init` properties
 
 ```csharp
 [AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Property)]
-public sealed class StrategyRangeAttribute(double min, double max) : Attribute
+public sealed class StrategyRangeAttribute : Attribute
+{
+    public StrategyRangeAttribute(long min, long max);
+    public StrategyRangeAttribute(ulong min, ulong max);
+    public StrategyRangeAttribute(double min, double max);
+    public StrategyRangeAttribute(string min, string max);
+}
 ```
 
-Constrains the generated range for a numeric parameter to [`min`, `max`]. Applies to `int`, `long`, `short`, `byte`, `uint`, `ulong`, `ushort`, `sbyte`, `float`, `double`, and `decimal`.
+Limits a number, date or time to [`min`, `max`]. Applies to all number types of .NET, `DateOnly`, `TimeOnly`, `DateTime`, `DateTimeOffset` and `TimeSpan`. Write dates, times and exact decimals as text, because an attribute can't hold them. Text is read the same way on every machine.
 
 ```csharp
 [GenerateStrategy]
 public partial record Product(
     [StrategyRange(0.01, 9_999.99)] decimal Price,
-    [StrategyRange(1, 500)] int Quantity);
+    [StrategyRange(1, 500)] int Quantity,
+    [StrategyRange("2026-01-01", "2026-12-31")] DateOnly Released);
 ```
 
 ### `[StrategyStringLength]`
@@ -82,9 +89,12 @@ public partial record Customer(
 ```csharp
 [AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Property)]
 public sealed class StrategyRegexAttribute(string pattern) : Attribute
+{
+    public UnicodeCoverage UnicodeCoverage { get; init; } = UnicodeCoverage.Ascii;
+}
 ```
 
-Constrains generated strings to match `pattern`.
+Constrains generated strings to match `pattern`. With [`UnicodeCoverage.Full`](regex-strategies.md#unicodecoverage), escapes such as `\d` also give characters outside ASCII.
 
 ```csharp
 [GenerateStrategy]

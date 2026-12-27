@@ -8,6 +8,8 @@ namespace Conjecture.Internal;
 internal abstract class TickRangeStrategy<T>(long minTicks, long maxTicks) : Strategy<T>
     where T : notnull
 {
+    private readonly ZeroFirst<long> numbers = new(minTicks, maxTicks);
+
     /// <summary>How to describe a limit between two values.</summary>
     protected virtual NumberKind Kind => NumberKind.Moment;
 
@@ -22,13 +24,11 @@ internal abstract class TickRangeStrategy<T>(long minTicks, long maxTicks) : Str
 
     private T Draw(ConjectureData data)
     {
-        var rangeMinus1 = unchecked((ulong)(maxTicks - minTicks));
         var edge = data.TryChooseConstant(this, static (strategy, constants) => strategy.FindConstants(constants), out var constant) ? constant
             : data.EdgeCaseRandom is { } random ? ChooseEdgeCase(random, minTicks, maxTicks)
             : null;
-        var chosen = edge >= minTicks && edge <= maxTicks ? unchecked((ulong)(edge.Value - minTicks)) : (ulong?)null;
-        var raw = data.NextInteger(0UL, rangeMinus1, chosen);
-        return FromTicks(minTicks + (long)raw);
+        var chosen = edge >= minTicks && edge <= maxTicks ? (ulong)numbers.ToNumber(edge.Value) : (ulong?)null;
+        return FromTicks(numbers.FromNumber(data.NextInteger(0UL, (ulong)numbers.Last, chosen)));
     }
 
     /// <summary>The values in the code and the ones next to them.</summary>

@@ -6,6 +6,6 @@ namespace Conjecture;
 /// <summary>Options controlling how <c>Strategy.Matching</c> generates strings.</summary>
 public sealed class RegexStrategyOptions
 {
-    /// <summary>Gets whether to sample from ASCII or the full BMP for Unicode categories.</summary>
+    /// <summary>Gets whether escapes such as <c>\d</c>, and characters that the pattern doesn't name, are ASCII or from all of Unicode.</summary>
     public UnicodeCoverage UnicodeCoverage { get; init; } = UnicodeCoverage.Ascii;
 }

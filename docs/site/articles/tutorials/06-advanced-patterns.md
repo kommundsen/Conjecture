@@ -50,6 +50,9 @@ Roslyn analyzers are bundled in `Conjecture.Core` and active automatically. Diag
 | CON111 | `Property.Maximize`/`Minimize` outside `[PropertyTest]` method |
 | CON112 | `Property.ForAll` is not awaited |
 | CON113 | Suggest named method (`.Positive()`, `.NonEmpty()`) instead of `.Where()` |
+| CON114 | MSTest can't run this property |
+| CON115 | `[From<T>]` or `[FromMethod]` doesn't fit the parameter |
+| CON116 | `[Example]` doesn't fit the parameters |
 
 ## The Example Database
 
@@ -62,7 +65,7 @@ Each example is a small text file next to its test, such as `StackTests.Push_the
 1. Test fails → failing example saved in a file
 2. You fix the bug
 3. The next run replays the example, sees that it passes, and deletes the file
-4. Add the input as a `[Sample]` if you want to keep testing it
+4. Add the input as an `[Example]` if you want to keep testing it
 
 ### CI Considerations
 
@@ -83,13 +86,13 @@ Per-test `[PropertyTest]` attributes take precedence over assembly-level setting
 
 ## Explicit Examples
 
-`[Sample]` runs specific inputs before generated ones:
+`[Example]` runs specific inputs before generated ones:
 
 ```csharp
 [PropertyTest]
-[Sample("")]
-[Sample("  ")]
-[Sample("normal input")]
+[Example("")]
+[Example("  ")]
+[Example("normal input")]
 public bool Trim_handles_edge_cases(string input)
 {
     var trimmed = input.Trim();

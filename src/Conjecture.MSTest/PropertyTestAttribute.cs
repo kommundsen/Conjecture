@@ -123,15 +123,7 @@ public sealed class PropertyTestAttribute(
         var methodInfo = testMethod.MethodInfo;
         var methodParams = testMethod.ParameterTypes;
 
-        var sampleAttrs = methodInfo
-            .GetCustomAttributes(typeof(SampleAttribute), inherit: false)
-            .Cast<SampleAttribute>()
-            .ToArray();
-
-        foreach (var sa in sampleAttrs)
-        {
-            TestCaseHelper.ValidateSampleArgs(sa, methodParams);
-        }
+        var examples = AttributeValue.GetExamples(methodInfo);
 
         var settings = SettingsResolver.Resolve(methodInfo, Overrides, logger);
 
@@ -140,13 +132,12 @@ public sealed class PropertyTestAttribute(
         var explicitCount = 0;
         Exception? explicitFailure = null;
 
-        foreach (var sa in sampleAttrs)
+        foreach (var arguments in examples)
         {
-            var sampleArgs = Array.ConvertAll(sa.Arguments, a => a!);
             TestResult invResult;
-            using (CurrentExample.StartSample())
+            using (CurrentExample.StartExplicit())
             {
-                invResult = await testMethod.InvokeAsync(sampleArgs);
+                invResult = await testMethod.InvokeAsync(arguments!);
             }
 
             if (invResult.Outcome != UnitTestOutcome.Passed)
@@ -156,8 +147,8 @@ public sealed class PropertyTestAttribute(
                     return [invResult];
                 }
 
-                var failure = Unwrap(invResult.TestFailureException) ?? new Exception($"Sample failed with outcome: {invResult.Outcome}");
-                explicitFailure = new AssertFailedException(TestCaseHelper.BuildSampleFailureMessage(sa, methodParams, failure), failure);
+                var failure = Unwrap(invResult.TestFailureException) ?? new Exception($"The example failed with outcome: {invResult.Outcome}");
+                explicitFailure = new AssertFailedException(TestCaseHelper.BuildExampleFailureMessage(arguments, methodParams, failure), failure);
                 break;
             }
 

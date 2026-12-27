@@ -3,12 +3,12 @@
 
 namespace Conjecture;
 
-/// <summary>Controls the Unicode character range used when generating Unicode category escapes.</summary>
+/// <summary>Which characters to use where a pattern allows many, such as <c>.</c>, <c>[^a]</c>, <c>\d</c>, <c>\W</c> and <c>\p{L}</c>. Characters that the pattern names are always used.</summary>
 public enum UnicodeCoverage
 {
-    /// <summary>Sample only ASCII characters matching the category.</summary>
+    /// <summary>Printable ASCII, unless only other characters match.</summary>
     Ascii = 0,
 
-    /// <summary>Sample from the full BMP (U+0000 to U+FFFF).</summary>
+    /// <summary>All characters up to U+FFFF. Half of the strings are still ASCII, and none has half of a surrogate pair.</summary>
     Full = 1,
 }

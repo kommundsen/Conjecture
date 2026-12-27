@@ -5,26 +5,26 @@ using Conjecture;
 
 namespace Conjecture.Core.Tests;
 
-public class SampleAttributeTests
+public class ExampleAttributeTests
 {
     private enum Color { Red, Green, Blue }
 
     [Fact]
-    public void SampleAttribute_IsSealed()
+    public void ExampleAttribute_IsSealed()
     {
-        Assert.True(typeof(SampleAttribute).IsSealed);
+        Assert.True(typeof(ExampleAttribute).IsSealed);
     }
 
     [Fact]
-    public void SampleAttribute_IsAttribute()
+    public void ExampleAttribute_IsAttribute()
     {
-        Assert.True(typeof(SampleAttribute).IsSubclassOf(typeof(Attribute)));
+        Assert.True(typeof(ExampleAttribute).IsSubclassOf(typeof(Attribute)));
     }
 
     [Fact]
-    public void SampleAttribute_AllowsMultipleOnMethod()
+    public void ExampleAttribute_AllowsMultipleOnMethod()
     {
-        var usage = typeof(SampleAttribute)
+        var usage = typeof(ExampleAttribute)
             .GetCustomAttributes(typeof(AttributeUsageAttribute), inherit: false)
             .Cast<AttributeUsageAttribute>()
             .Single();
@@ -36,7 +36,7 @@ public class SampleAttributeTests
     [Fact]
     public void Constructor_TwoInts_ArgumentsStored()
     {
-        SampleAttribute attr = new(1, 2);
+        ExampleAttribute attr = new(1, 2);
 
         Assert.Equal(new object?[] { 1, 2 }, attr.Arguments);
     }
@@ -44,7 +44,7 @@ public class SampleAttributeTests
     [Fact]
     public void Constructor_SingleString_ArgumentStored()
     {
-        SampleAttribute attr = new("hello");
+        ExampleAttribute attr = new("hello");
 
         Assert.Equal(new object?[] { "hello" }, attr.Arguments);
     }
@@ -52,7 +52,7 @@ public class SampleAttributeTests
     [Fact]
     public void Constructor_Bool_ArgumentStored()
     {
-        SampleAttribute attr = new(true);
+        ExampleAttribute attr = new(true);
 
         Assert.Equal(new object?[] { true }, attr.Arguments);
     }
@@ -60,7 +60,7 @@ public class SampleAttributeTests
     [Fact]
     public void Constructor_Null_ArgumentStored()
     {
-        SampleAttribute attr = new((object?)null);
+        ExampleAttribute attr = new((object?)null);
 
         Assert.Equal(new object?[] { null }, attr.Arguments);
     }
@@ -68,7 +68,7 @@ public class SampleAttributeTests
     [Fact]
     public void Constructor_Enum_ArgumentStored()
     {
-        SampleAttribute attr = new(Color.Green);
+        ExampleAttribute attr = new(Color.Green);
 
         Assert.Equal(new object?[] { Color.Green }, attr.Arguments);
     }
@@ -76,7 +76,7 @@ public class SampleAttributeTests
     [Fact]
     public void Constructor_Type_ArgumentStored()
     {
-        SampleAttribute attr = new(typeof(int));
+        ExampleAttribute attr = new(typeof(int));
 
         Assert.Equal(new object?[] { typeof(int) }, attr.Arguments);
     }
@@ -84,12 +84,12 @@ public class SampleAttributeTests
     [Fact]
     public void MultipleAttributes_OnMethod_AllRecorded()
     {
-        var method = typeof(SampleAttributeTests)
+        var method = typeof(ExampleAttributeTests)
             .GetMethod(nameof(AnnotatedMethod), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
 
         var attrs = method
-            .GetCustomAttributes(typeof(SampleAttribute), inherit: false)
-            .Cast<SampleAttribute>()
+            .GetCustomAttributes(typeof(ExampleAttribute), inherit: false)
+            .Cast<ExampleAttribute>()
             .ToArray();
 
         Assert.Equal(3, attrs.Length);
@@ -98,12 +98,12 @@ public class SampleAttributeTests
     [Fact]
     public void MultipleAttributes_OnMethod_ArgumentsMatchDeclarationOrder()
     {
-        var method = typeof(SampleAttributeTests)
+        var method = typeof(ExampleAttributeTests)
             .GetMethod(nameof(AnnotatedMethod), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
 
         var attrs = method
-            .GetCustomAttributes(typeof(SampleAttribute), inherit: false)
-            .Cast<SampleAttribute>()
+            .GetCustomAttributes(typeof(ExampleAttribute), inherit: false)
+            .Cast<ExampleAttribute>()
             .OrderBy(a => (int)a.Arguments[0]!)
             .ToArray();
 
@@ -115,7 +115,7 @@ public class SampleAttributeTests
     [Fact]
     public void Constructor_NoArgs_ArgumentsIsEmpty()
     {
-        SampleAttribute attr = new();
+        ExampleAttribute attr = new();
 
         Assert.Empty(attr.Arguments);
     }
@@ -123,13 +123,13 @@ public class SampleAttributeTests
     [Fact]
     public void Arguments_ReturnsSameInstance()
     {
-        SampleAttribute attr = new(1, 2);
+        ExampleAttribute attr = new(1, 2);
 
         Assert.Same(attr.Arguments, attr.Arguments);
     }
 
-    [Sample(1, 2)]
-    [Sample(3, 4)]
-    [Sample(5, 6)]
+    [Example(1, 2)]
+    [Example(3, 4)]
+    [Example(5, 6)]
     private static void AnnotatedMethod() { }
 }

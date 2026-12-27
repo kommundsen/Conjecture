@@ -6,10 +6,13 @@
 
 namespace Conjecture;
 
-/// <summary>Thrown when a run stops early: a deadline passed, or assumptions rejected too many examples.</summary>
+/// <summary>
+/// Thrown when a run stops early: a deadline passed, assumptions rejected too many examples, or the test is set up wrong, such as
+/// with a <c>[FromMethod]</c> that names no method.
+/// </summary>
 public sealed class ConjectureException : Exception
 {
-    internal ConjectureException(string message) : base(message)
+    internal ConjectureException(string message, Exception? innerException = null) : base(message, innerException)
     {
     }
 }

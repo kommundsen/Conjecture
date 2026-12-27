@@ -130,10 +130,10 @@ const tests = {
         await page.locator('.shrink input').press('End');
         assert.equal(await page.innerText('.step'), 'numbers = [1000]');
     },
-    async 'tries the values in [Sample] first'() {
+    async 'tries the values in [Example] first'() {
         const page = await open('/');
-        const code = 'public class T { [PropertyTest] [Sample(42)] public bool Other(int n) => n != 42; }';
-        assert.match(await run(page, code), /These values from \[Sample\] break it:\s+n\s+42[^]*Explicit example failed:\n\s*n = 42/);
+        const code = 'public class T { [PropertyTest] [Example(42)] public bool Other(int n) => n != 42; }';
+        assert.match(await run(page, code), /These values from \[Example\] break it:\s+n\s+42[^]*Explicit example failed:\n\s*n = 42/);
     },
     async 'shows compiler errors'() {
         const page = await open('/');

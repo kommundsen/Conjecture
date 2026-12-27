@@ -93,10 +93,10 @@ public class OrderTests
         next: 'Fix Split so that somebody pays the cents that are left over, and run it again.',
         code: `public class BillTests
 {
-    // Besides random values, always tries the ones in [Sample].
+    // Besides random values, always tries the ones in [Example].
     [PropertyTest]
-    [Sample(900, 3)]
-    [Sample(0, 1)]
+    [Example(900, 3)]
+    [Example(0, 1)]
     public bool Shares_add_up_to_the_total(
         [StrategyRange(0, 100000)] int totalCents,
         [StrategyRange(1, 10)] int people)

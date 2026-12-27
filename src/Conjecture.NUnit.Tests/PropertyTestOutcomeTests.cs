@@ -121,13 +121,13 @@ public class PropertyTestOutcomeTests
             TestContext.Out.WriteLine($"from the example {x}");
         }
 
-        [Sample(1)]
+        [Example(1)]
         public void HasLabel(int x)
         {
             Property.Label("positive", x > 0);
         }
 
-        [Sample(1)]
+        [Example(1)]
         public void Maximizes(int x)
         {
             Property.Maximize(x);

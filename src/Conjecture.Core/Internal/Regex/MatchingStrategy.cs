@@ -2,9 +2,7 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -14,12 +12,11 @@ internal sealed class MatchingStrategy(
     RegexNode root,
     Regex regex,
     RegexOptions regexOptions,
-    RegexStrategyOptions genOptions) : Strategy<string>
+    UnicodeCoverage coverage) : Strategy<string>
 {
     private readonly bool ignoreCase = (regexOptions & RegexOptions.IgnoreCase) != 0;
-    private readonly bool singleline = (regexOptions & RegexOptions.Singleline) != 0;
     private readonly bool hasLookaround = ContainsLookaround(root);
-    private readonly ConcurrentDictionary<CharClass, IReadOnlyList<CharRange>> allowedCharacters = new();
+    private readonly RegexCharacters characters = new(regexOptions, coverage);
 
     private static bool ContainsLookaround(RegexNode node)
     {
@@ -92,8 +89,8 @@ internal sealed class MatchingStrategy(
                 GenerateLiteral(ctx, lit.Ch, sb);
                 break;
 
-            case CharClass cc:
-                GenerateCharClass(ctx, cc, sb);
+            case CharClass or Dot or UnicodeCategory:
+                sb.Append(CharRangeHelpers.SampleFromRanges(characters.For(node), ctx));
                 break;
 
             case Quantifier q:
@@ -131,14 +128,6 @@ internal sealed class MatchingStrategy(
 
             case Anchor:
                 // Anchors produce no output; the match validator checks position.
-                break;
-
-            case Dot:
-                GenerateDot(ctx, sb);
-                break;
-
-            case UnicodeCategory uc:
-                GenerateUnicodeCategory(ctx, uc, sb);
                 break;
 
             case Backreference br:
@@ -180,7 +169,7 @@ internal sealed class MatchingStrategy(
                 if (reqs.Count > 0)
                 {
                     // Prepend a char that satisfies the lookbehind requirement.
-                    var prefix = CharRangeHelpers.SampleFromRanges(reqs, ctx);
+                    var prefix = CharRangeHelpers.SampleFromRanges(characters.Simplest(reqs), ctx);
                     sb.Append(prefix);
                 }
 
@@ -232,7 +221,7 @@ internal sealed class MatchingStrategy(
         // Post-process: splice in any missing required chars for positive lookaheads.
         if (positiveReqs.Count > 0)
         {
-            LookaroundStrategy.SatisfyPositiveRequirements(ctx, sb, positiveReqs, firstCharConstrained);
+            LookaroundStrategy.SatisfyPositiveRequirements(ctx, characters, sb, positiveReqs, firstCharConstrained);
         }
     }
 
@@ -324,7 +313,7 @@ internal sealed class MatchingStrategy(
         StringBuilder sb,
         List<CharRange> forbidden)
     {
-        var allowed = AllowedCharacters(cc);
+        var allowed = characters.For(cc);
         var filtered = LookaroundStrategy.ExcludeForbidden(allowed, forbidden);
         if (filtered.Count == 0)
         {
@@ -349,89 +338,6 @@ internal sealed class MatchingStrategy(
         }
     }
 
-    private void GenerateCharClass(IGenerationContext ctx, CharClass cc, StringBuilder sb)
-    {
-        sb.Append(CharRangeHelpers.SampleFromRanges(AllowedCharacters(cc), ctx));
-    }
-
-    private IReadOnlyList<CharRange> AllowedCharacters(CharClass characters)
-    {
-        // With all of Unicode there can be hundreds of ranges, too many to work out for every character.
-        return allowedCharacters.GetOrAdd(characters, cc =>
-        {
-            var ranges = ignoreCase ? ExpandCaseInsensitive(cc.Ranges) : cc.Ranges;
-            return cc.Negated ? CharRangeHelpers.ComplementRanges(ranges, '\u0000', '\uFFFF') : ranges;
-        });
-    }
-
-    private static IReadOnlyList<CharRange> ExpandCaseInsensitive(IReadOnlyList<CharRange> ranges)
-    {
-        List<CharRange> expanded = [.. ranges];
-        foreach (var r in ranges)
-        {
-            // If this is a uniform-case letter range, emit the paired case as a single range.
-            var lo = (char)r.Low;
-            var hi = (char)r.High;
-            if (lo == hi)
-            {
-                // Singleton — expand individually.
-                if (char.IsLower(lo))
-                {
-                    expanded.Add(new CharRange(char.ToUpper(lo), char.ToUpper(lo)));
-                }
-                else if (char.IsUpper(lo))
-                {
-                    expanded.Add(new CharRange(char.ToLower(lo), char.ToLower(lo)));
-                }
-            }
-            else if (char.IsAsciiLetterLower(lo) && char.IsAsciiLetterLower(hi))
-            {
-                // Contiguous lowercase range → add the paired uppercase range.
-                expanded.Add(new CharRange(char.ToUpper(lo), char.ToUpper(hi)));
-            }
-            else if (char.IsAsciiLetterUpper(lo) && char.IsAsciiLetterUpper(hi))
-            {
-                // Contiguous uppercase range → add the paired lowercase range.
-                expanded.Add(new CharRange(char.ToLower(lo), char.ToLower(hi)));
-            }
-            else
-            {
-                // Mixed / partial / non-letter range — expand char by char but coalesce.
-                List<char> extras = [];
-                for (int cp = r.Low; cp <= r.High; cp++)
-                {
-                    var c = (char)cp;
-                    if (char.IsLower(c))
-                    {
-                        extras.Add(char.ToUpper(c));
-                    }
-                    else if (char.IsUpper(c))
-                    {
-                        extras.Add(char.ToLower(c));
-                    }
-                }
-
-                // Coalesce adjacent extras into ranges.
-                extras.Sort();
-                for (var i = 0; i < extras.Count;)
-                {
-                    var start = extras[i];
-                    var end = start;
-                    while (i + 1 < extras.Count && extras[i + 1] == end + 1)
-                    {
-                        i++;
-                        end = extras[i];
-                    }
-
-                    expanded.Add(new CharRange(start, end));
-                    i++;
-                }
-            }
-        }
-
-        return expanded;
-    }
-
     private void GenerateQuantifier(
         IGenerationContext ctx,
         Quantifier q,
@@ -446,67 +352,5 @@ internal sealed class MatchingStrategy(
         {
             GenerateNode(ctx, q.Inner, sb, captures, namedCaptures);
         }
-    }
-
-    private void GenerateDot(IGenerationContext ctx, StringBuilder sb)
-    {
-        if (singleline)
-        {
-            // Singleline: dot matches any char including newline.
-            // Sample [0x00..0xFF] so '\n' appears with sufficient probability for fixed-seed tests.
-            var c = (char)ctx.Generate(Conjecture.Strategy.Integers<int>(0x00, 0xFF));
-            sb.Append(c);
-        }
-        else
-        {
-            // Non-singleline: dot matches any char except '\n'; sample full BMP then shift if needed.
-            var cp = ctx.Generate(Conjecture.Strategy.Integers<int>(0x00, 0xFFFF));
-            if (cp == '\n')
-            {
-                // Shift deterministically: move to next codepoint, wrapping away from '\n'.
-                cp = cp == 0xFFFF ? 0xFFFE : cp + 1;
-            }
-
-            sb.Append((char)cp);
-        }
-    }
-
-    private void GenerateUnicodeCategory(IGenerationContext ctx, UnicodeCategory uc, StringBuilder sb)
-    {
-        if (genOptions.UnicodeCoverage == UnicodeCoverage.Ascii)
-        {
-            var candidates = BuildAsciiCandidatesForGroup(uc.Category, uc.Negated);
-            if (candidates.Length == 0)
-            {
-                sb.Append('a');
-                return;
-            }
-
-            var picked = ctx.Generate(Conjecture.Strategy.ElementOf(candidates));
-            sb.Append(picked);
-        }
-        else
-        {
-            RegexNodeGenerator.GenerateUnicodeCategory(ctx, uc, sb);
-        }
-    }
-
-    private static char[] BuildAsciiCandidatesForGroup(string category, bool negated)
-    {
-        var targetCats = RegexNodeGenerator.MapCategoryGroup(category);
-        List<char> result = [];
-        for (var i = 0; i < 128; i++)
-        {
-            var c = (char)i;
-            var charCat = CharUnicodeInfo.GetUnicodeCategory(c);
-            var inGroup = targetCats.Contains(charCat);
-            var matches = negated ? !inGroup : inGroup;
-            if (matches)
-            {
-                result.Add(c);
-            }
-        }
-
-        return [.. result];
     }
 }

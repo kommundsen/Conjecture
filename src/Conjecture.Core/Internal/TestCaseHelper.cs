@@ -43,19 +43,9 @@ internal static class TestCaseHelper
             (p.Name!, (Func<ConjectureData, object?>)(data => SharedParameterStrategyResolver.Resolve([p], data)[0]))));
     }
 
-    internal static void ValidateSampleArgs(SampleAttribute sample, ParameterInfo[] parameters)
+    internal static string BuildExampleFailureMessage(object?[] arguments, ParameterInfo[] parameters, Exception failure)
     {
-        if (sample.Arguments.Length != parameters.Length)
-        {
-            throw new ArgumentException(
-                $"[Sample] provides {sample.Arguments.Length} argument(s) but the method expects {parameters.Length}.");
-        }
-    }
-
-    internal static string BuildSampleFailureMessage(SampleAttribute sample, ParameterInfo[] parameters, Exception failure)
-    {
-        IEnumerable<(string name, object? value)> pairs = parameters.Zip(sample.Arguments, (p, a) => (p.Name!, a));
-        return CounterexampleFormatter.FormatExplicit(pairs, failure);
+        return CounterexampleFormatter.FormatExplicit(parameters.Zip(arguments, static (p, a) => (p.Name!, a)), failure);
     }
 
     internal static bool IsAsyncReturnType(Type returnType)
@@ -75,7 +65,7 @@ internal static class TestCaseHelper
 
     /// <summary>Invokes a sync or async property and throws if it throws or its result is <see langword="false"/>.</summary>
     [RequiresUnreferencedCode("Awaits ValueTask<T> results via reflection; not trim-safe.")]
-    internal static async Task InvokeAsync(MethodInfo method, object? instance, object[] args)
+    internal static async Task InvokeAsync(MethodInfo method, object? instance, object?[] args)
     {
         var returnVal = InvokeUnwrapped(method, instance, args);
         switch (returnVal)
@@ -101,7 +91,7 @@ internal static class TestCaseHelper
         }
     }
 
-    private static object? InvokeUnwrapped(MethodInfo method, object? instance, object[] args)
+    private static object? InvokeUnwrapped(MethodInfo method, object? instance, object?[] args)
     {
         try
         {

@@ -36,8 +36,8 @@ public class ConjectureSettingsExtendedTests
     }
 
     [PropertyTest]
-    [Sample(-1)]
-    [Sample(int.MinValue)]
+    [Example(-1)]
+    [Example(int.MinValue)]
     public void MaxUnsatisfiedRatio_NegativeValue_Throws(int value)
     {
         Property.Assume(value < 0);

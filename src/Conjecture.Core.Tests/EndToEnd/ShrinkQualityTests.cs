@@ -32,9 +32,9 @@ public class ShrinkQualityTests
     }
 
     [PropertyTest]
-    [Sample(1UL)]
-    [Sample(7UL)]
-    [Sample(42UL)]
+    [Example(1UL)]
+    [Example(7UL)]
+    [Example(42UL)]
     public async Task Integer_ShrinksToThreshold_AcrossSeeds(ulong seed)
     {
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = seed };

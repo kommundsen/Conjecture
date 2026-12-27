@@ -75,9 +75,9 @@ public class ExprTreeTests
     }
 
     [PropertyTest]
-    [Sample(0)]
-    [Sample(1)]
-    [Sample(5)]
+    [Example(0)]
+    [Example(1)]
+    [Example(5)]
     public void ExprTree_AllGeneratedTrees_HaveDepthAtMostMaxDepth([From<Depths>] int maxDepth)
     {
         var strategy = ExprStrategy(maxDepth);
