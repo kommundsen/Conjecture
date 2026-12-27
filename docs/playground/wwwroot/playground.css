@@ -50,3 +50,17 @@ pre { margin: .5rem 0 0; overflow-x: auto; white-space: pre-wrap; overflow-wrap:
 @media (pointer: coarse) {
     .editor textarea, .editor pre { font-size: 1rem; }
 }
+#about { margin: 0 0 .75rem; }
+.next { margin-top: 1rem; padding: 1rem; border: 1px solid var(--accent); border-radius: 8px; }
+.next h2 { margin: 0; font-size: 1.05rem; }
+.next p { margin: .25rem 0 0; }
+.next p + h2 { margin-top: .75rem; }
+.property h3 { margin: 1.25rem 0 0; font-size: 1rem; }
+.property p { margin: .25rem 0; }
+.property .verdict { margin: .25rem 0 .75rem; }
+.property details { margin-top: .75rem; }
+.values { display: grid; grid-template-columns: auto 1fr; gap: .4rem 1.25rem; margin: 0 0 .75rem; padding: .75rem; border-left: 3px solid var(--fail); border-radius: 0 6px 6px 0; background: var(--panel); font-family: var(--mono); }
+.values dd { margin: 0; font-weight: 700; white-space: pre-wrap; overflow-wrap: anywhere; }
+.values .lines { font-weight: 400; font-size: .875rem; }
+.remark { margin-left: 1rem; font: .875rem 'Space Grotesk', system-ui, sans-serif; }
+.property .time { margin-top: .75rem; font-size: .875rem; opacity: .75; }

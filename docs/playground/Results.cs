@@ -7,11 +7,17 @@ internal sealed record CompileError(int Line, int Column, string Id, string Mess
 
 internal sealed record CompileResult(IReadOnlyList<CompileError> Errors, IReadOnlyList<string> Properties);
 
+internal sealed record FailingValue(string Name, string Value, string? Remark);
+
+/// <summary>The smallest failing example, and why it fails. <c>FoundAfter</c> is null for a <c>[Sample]</c>.</summary>
+internal sealed record FailingExample(IReadOnlyList<FailingValue> Values, string? Remark, string Reason, int? FoundAfter);
+
 internal sealed record PropertyResult(
     string Name,
     bool Passed,
     int ExampleCount,
     IReadOnlyList<string> FailingExamples,
+    FailingExample? Smallest,
     string? Message,
     string Output,
     double Milliseconds);

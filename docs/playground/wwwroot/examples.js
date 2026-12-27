@@ -1,6 +1,9 @@
 export const examples = [
     {
         title: 'Run-length encoding loses data',
+        about: 'Encoding stores a text as letters and how often each is repeated. Decoding should give the same text back, whatever the text is.',
+        missed: 'Texts such as aaabb pass. It takes a letter that comes back after another one.',
+        next: 'Make Encode look at the last run only, and run it again.',
         code: `public class RunLengthTests
 {
     [PropertyTest]
@@ -38,6 +41,9 @@ export const examples = [
     },
     {
         title: 'Numbers and their edge cases',
+        about: 'Three claims about whole numbers. One always holds, one only fails for large numbers, and one is plainly wrong, to show how a long list gets simpler.',
+        missed: 'The middle of 2 and 10 is right, like that of most pairs people write down. It takes a sum above 2,147,483,647.',
+        next: 'A well-known fix for the middle is low + (high - low) / 2. Try it: is it right for negative numbers too? Then try (int)(((long)low + high) / 2).',
         code: `public class NumberTests
 {
     [PropertyTest]
@@ -64,6 +70,9 @@ export const examples = [
     },
     {
         title: 'Your own types',
+        about: 'The total of an order should never be negative. Conjecture makes the orders, from the types of their fields.',
+        missed: 'People write down orders with sensible prices, so nobody notices that the type also allows a negative one.',
+        next: 'Nothing says that a price can\'t be negative. Put [property: StrategyRange(0, 1000)] before Price, like the range of Quantity, and run it again.',
         code: `[GenerateStrategy]
 public partial record Order(string Customer, [property: StrategyRange(1, 100)] int Quantity, decimal Price);
 
@@ -79,6 +88,9 @@ public class OrderTests
     },
     {
         title: 'Splitting a bill',
+        about: 'Whatever the bill and however many people share it, the shares should add up to the bill.',
+        missed: 'People like round numbers, and 900 cents for 3 people works out. It takes a bill that leaves cents over.',
+        next: 'Fix Split so that somebody pays the cents that are left over, and run it again.',
         code: `public class BillTests
 {
     // Besides random values, always tries the ones in [Sample].
@@ -102,6 +114,9 @@ public class OrderTests
     },
     {
         title: 'Dates and months',
+        about: 'Going some months ahead and the same number back should end on the day where you started.',
+        missed: 'Most days pass. It takes one of the last days of a month, and then a shorter month.',
+        next: 'Here the claim is wrong, not the code. Start the property with Property.Assume(day.Day <= 28) to skip the end of the month, and run it again.',
         code: `public class SubscriptionTests
 {
     static Strategy<DateOnly> Days()
@@ -122,6 +137,9 @@ public class OrderTests
     },
     {
         title: 'JSON that loses data',
+        about: 'A pin that is written to JSON and read back should be the same pin.',
+        missed: 'A pin at (0, 0) passes, because the lost numbers become 0 as well.',
+        next: 'The serializer skips the fields of a tuple. Pass new JsonSerializerOptions { IncludeFields = true } to both calls, and run it again.',
         code: `using System.Text.Json;
 
 public record Pin(string Name, (int X, int Y) Position);
@@ -141,6 +159,9 @@ public class JsonTests
     },
     {
         title: 'Text that matches a pattern',
+        about: 'Sorting version numbers as text should give the same order as sorting them as versions.',
+        missed: '1.2 and 1.3 are in the right order as text. It takes a version such as 10.0 next to 2.0.',
+        next: 'Compare first.PadLeft(4) with second.PadLeft(4) as text, and run it again.',
         code: `public class VersionTests
 {
     [PropertyTest]
@@ -158,6 +179,9 @@ public class JsonTests
     },
     {
         title: 'Values from your own strategy',
+        about: 'Two meetings overlap when they share an hour. Overlap should agree with a slow check of every hour of the day.',
+        missed: 'Meetings that overlap partly pass, and so does a short second meeting within a long first one. It only fails the other way around.',
+        next: 'Let Overlap return first.Start < second.End && second.Start < first.End, and run it again.',
         code: `public record Meeting(int Start, int End);
 
 public class CalendarTests
@@ -197,6 +221,8 @@ public class CalendarTests
     },
     {
         title: 'Nested values',
+        about: 'Simplifying an expression should never change its result. Conjecture makes expressions within expressions to check it.',
+        next: 'Return new Number(0) on the line with the bug, and run it again.',
         code: `public abstract record Expression;
 public record Number(int Value) : Expression;
 public record Add(Expression Left, Expression Right) : Expression;
@@ -249,6 +275,9 @@ public class SimplifierTests
     },
     {
         title: 'A sequence of commands',
+        about: 'This queue should work just like a plain list. Conjecture makes up sequences of commands, and compares the two after each command.',
+        missed: 'Adding and removing one or two items works. It takes a queue that is exactly full.',
+        next: 'Give the queue one more place than it needs, with new int[Capacity + 1], and run it again.',
         code: `// A queue with a fixed size, which starts again at the front of its array.
 public record RingQueue(int[] Items, int Head, int Tail)
 {
@@ -339,6 +368,9 @@ public class QueueTests
     },
     {
         title: 'Steering the search',
+        about: 'A bridge should never shake too hard. It only does so close to one frequency, and Property.Maximize leads the search there.',
+        missed: 'Only 5 of the 50,001 frequencies fail. Even random values rarely hit one of them without help.',
+        next: 'Remove the line with Property.Maximize and run it again. It usually passes, although nothing is fixed: a pass is evidence, not proof.',
         code: `public class BridgeTests
 {
     // The bridge only shakes hard close to one frequency, which random values rarely hit.
@@ -363,6 +395,9 @@ public class QueueTests
 export const threadExamples = [
     {
         title: 'Two threads and one counter',
+        about: 'Two threads add to the same counter. No addition should get lost.',
+        missed: 'With only a few additions, one thread is usually done before the other starts, and nothing gets lost.',
+        next: 'Replace count++ with Interlocked.Increment(ref count), and run it again.',
         code: `public class CounterTests
 {
     // Two threads add to the same counter. Fails when an update gets lost.
@@ -393,6 +428,9 @@ export const threadExamples = [
     },
     {
         title: 'Random commands on two threads',
+        about: 'Two threads use the same stock. Their answers should be possible when the commands run one at a time, in some order.',
+        missed: 'A test with one thread always passes, because every answer is right when the commands run one at a time.',
+        next: 'Put the code of TryReserve inside lock (this) { }, and run it again.',
         code: `public class Stock(int count)
 {
     public int Count => count;
