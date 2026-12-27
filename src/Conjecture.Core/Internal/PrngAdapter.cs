@@ -10,9 +10,10 @@ internal static class PrngAdapter
         if (max == 0UL) { return 0UL; }
         if (max == ulong.MaxValue) { return rng.NextUInt64(); }
 
-        var threshold = (ulong.MaxValue - max) % (max + 1);
+        // Rejects the highest numbers and not the lowest, because a buffer that has ended only gives zeros.
+        var limit = ulong.MaxValue - ((ulong.MaxValue - max) % (max + 1));
         ulong x;
-        do { x = rng.NextUInt64(); } while (x < threshold);
+        do { x = rng.NextUInt64(); } while (x > limit);
         return x % (max + 1);
     }
 }
