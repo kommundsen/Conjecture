@@ -52,7 +52,7 @@ Roslyn analyzers are bundled in `Conjecture.Core` and active automatically. Diag
 | CON113 | Suggest named method (`.Positive()`, `.NonEmpty()`) instead of `.Where()` |
 | CON114 | MSTest can't run this property |
 | CON115 | `[From<T>]` or `[FromMethod]` doesn't fit the parameter |
-| CON116 | `[Example]` doesn't fit the parameters |
+| CON116 | `[Example]` or `[ExamplesFromMethod]` doesn't fit the parameters |
 | CON117 | `[StrategyRange]` doesn't fit the type |
 
 ## The Example Database
@@ -101,7 +101,17 @@ public bool Trim_handles_edge_cases(string input)
 }
 ```
 
-Use this for:
+An attribute can't hold a record. Put such examples in a method, and name it with [`[ExamplesFromMethod]`](../reference/attributes.md#examplesfrommethod):
+
+```csharp
+[PropertyTest]
+[ExamplesFromMethod(nameof(PastFailures))]
+public void Total_is_never_negative(Order order) { ... }
+
+private static IEnumerable<Order> PastFailures() => [new Order("A1", Total: 0)];
+```
+
+Use explicit examples for:
 - Known edge cases (empty, null, boundary values)
 - Regression tests from past failures
 - Documentation by example

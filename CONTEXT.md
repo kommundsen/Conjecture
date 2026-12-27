@@ -68,6 +68,7 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 
 - **`[PropertyTest]`** — per-framework test attribute (Xunit.V3, NUnit, MSTest). All take the same settings. _Avoid:_ `[Property]`, `[Conjecture]`, `[Test]`, `[Theory]`, `[Fact]`.
 - **`[Example]`** — attribute supplying pre-canned inputs that become Examples when run (e.g. `[Example(1, 2, 3)]`). _Avoid:_ `[Sample]`, `[InlineData]`, `[TestCase]`.
+- **`[ExamplesFromMethod]`** — attribute naming a static method that returns such inputs, for types that an attribute can't hold. _Avoid:_ `[MemberData]`, `[TestCaseSource]`, `[DynamicData]`, `[ExamplesFrom]`.
 
 ### Internals
 

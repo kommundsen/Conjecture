@@ -18,7 +18,7 @@ The name is longer when the file doesn't have the name of the test class, or whe
 
 The file is there only while the test fails. Fix the bug, run the test, and Conjecture deletes it. You can also delete it yourself.
 
-To keep an input as a permanent regression test, add it as an [`[Example]`](../reference/attributes.md#example).
+To keep an input as a permanent regression test, add it as an [`[Example]`](../reference/attributes.md#example). For a record, use [`[ExamplesFromMethod]`](../reference/attributes.md#examplesfrommethod).
 
 ## Commit the examples or ignore them
 

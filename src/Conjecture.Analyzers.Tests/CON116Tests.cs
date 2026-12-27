@@ -26,7 +26,7 @@ public sealed class CON116Tests
     [InlineData("1, 2", "List<string> x", "has an item that can't be made into string")]
     public async Task DoesNotFit_EmitsCon116(string arguments, string parameters, string problem)
     {
-        await VerifyAsync($"{{|#0:Example({arguments})|}}", parameters, new DiagnosticResult(CON116Analyzer.Rule).WithLocation(0).WithArguments(problem));
+        await VerifyAsync($"{{|#0:Example({arguments})|}}", parameters, new DiagnosticResult(CON116Analyzer.Rule).WithLocation(0).WithArguments("Example", problem));
     }
 
     // AttributeValueTests has the same cases for when the test runs.
@@ -50,7 +50,57 @@ public sealed class CON116Tests
         await VerifyAsync($"Example({arguments})", parameters);
     }
 
+    [Theory]
+    [InlineData("IEnumerable<Order>", "Order x")]
+    [InlineData("Order[]", "Order x")]
+    [InlineData("List<Order>", "object x")]
+    [InlineData("IEnumerable<int>", "int? x")]
+    [InlineData("IEnumerable<string>", "string? x")]
+    [InlineData("IEnumerable<List<int>>", "IReadOnlyList<int> x")]
+    [InlineData("IEnumerable<(Order, int)>", "Order x, int? y")]
+    [InlineData("IEnumerable<(Order First, int Second)>", "(Order, int) x")]
+    [InlineData("IEnumerable<(int, int, int, int, int, int, int, int, Order)>", "int a, int b, int c, int d, int e, int f, int g, int h, Order i")]
+    public async Task MethodFits_NoDiagnostic(string returned, string parameters)
+    {
+        await VerifyAsync("ExamplesFromMethod(nameof(Values))", parameters, $"private static {returned} Values() => throw new Exception();");
+    }
+
+    [Theory]
+    [InlineData("static IEnumerable<int> Values()", "Order x", "'Values' returns IEnumerable<int> and not IEnumerable<Order>")]
+    [InlineData("static IEnumerable<int> Values()", "long x", "'Values' returns IEnumerable<int> and not IEnumerable<long>")]
+    [InlineData("static IEnumerable<int?> Values()", "int x", "'Values' returns IEnumerable<int?> and not IEnumerable<int>")]
+    [InlineData("static Order Values()", "Order x", "'Values' returns Order and not IEnumerable<Order>")]
+    [InlineData("static IEnumerable<object[]> Values()", "Order x, int y", "'Values' returns IEnumerable<object[]> and not IEnumerable<(Order x, int y)>")]
+    [InlineData("static IEnumerable<(int, Order)> Values()", "Order x, int y", "'Values' returns IEnumerable<(int, Order)> and not IEnumerable<(Order x, int y)>")]
+    [InlineData("static IEnumerable<(Order, int)> Values()", "Order x", "'Values' returns IEnumerable<(Order, int)> and not IEnumerable<Order>")]
+    [InlineData("static IEnumerable<Order> Values(int count)", "Order x", "'Values' has parameters")]
+    [InlineData("IEnumerable<Order> Values()", "Order x", "'Values' isn't static")]
+    [InlineData("static IEnumerable<Order> Other()", "Order x", "'Tests' has no method 'Values'")]
+    public async Task MethodDoesNotFit_EmitsCon116(string method, string parameters, string problem)
+    {
+        await VerifyAsync(
+            "{|#0:ExamplesFromMethod(\"Values\")|}",
+            parameters,
+            $"private {method} => throw new Exception();",
+            new DiagnosticResult(CON116Analyzer.Rule).WithLocation(0).WithArguments("ExamplesFromMethod", $"can't be used, because {problem}"));
+    }
+
+    [Fact]
+    public async Task MethodForNoParameters_EmitsCon116()
+    {
+        await VerifyAsync(
+            "{|#0:ExamplesFromMethod(\"Values\")|}",
+            "",
+            "private static IEnumerable<int> Values() => throw new Exception();",
+            new DiagnosticResult(CON116Analyzer.Rule).WithLocation(0).WithArguments("ExamplesFromMethod", "needs a property with parameters"));
+    }
+
     private static Task VerifyAsync(string attribute, string parameters, params DiagnosticResult[] expected)
+    {
+        return VerifyAsync(attribute, parameters, "", expected);
+    }
+
+    private static Task VerifyAsync(string attribute, string parameters, string member, params DiagnosticResult[] expected)
     {
         CSharpAnalyzerTest<CON116Analyzer, DefaultVerifier> test = new()
         {
@@ -60,7 +110,7 @@ public sealed class CON116Tests
                 using System.Collections.Generic;
                 using Conjecture;
                 public record Order(int Id);
-                public class Tests { [{{attribute}}] public void P({{parameters}}) { } }
+                public class Tests { [{{attribute}}] public void P({{parameters}}) { } {{member}} }
                 """,
             ReferenceAssemblies = TestHelpers.EmptyNet10,
         };

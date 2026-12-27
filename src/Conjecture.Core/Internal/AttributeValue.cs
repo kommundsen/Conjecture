@@ -15,14 +15,19 @@ namespace Conjecture.Internal;
 /// </summary>
 internal static class AttributeValue
 {
-    /// <summary>The arguments that each <c>[Example]</c> on a property gives.</summary>
+    /// <summary>The arguments that each <c>[Example]</c> and <c>[ExamplesFromMethod]</c> on a property gives, in the order of the code.</summary>
     /// <exception cref="ConjectureException">Thrown when one of them doesn't fit.</exception>
     [RequiresUnreferencedCode("Looks for the interfaces of a type, which may be trimmed.")]
     [RequiresDynamicCode("Uses MakeGenericMethod to make values of a type.")]
     internal static List<object?[]> GetExamples(MethodInfo method)
     {
         var parameters = method.GetParameters();
-        return [.. method.GetCustomAttributes<ExampleAttribute>(inherit: false).Select(example => GetArguments(example, parameters))];
+        return [.. method.GetCustomAttributes(inherit: false).SelectMany(IEnumerable<object?[]> (attribute) => attribute switch
+        {
+            ExampleAttribute example => [GetArguments(example, parameters)],
+            ExamplesFromMethodAttribute examples => ExampleMethod.GetExamples(examples, method),
+            _ => [],
+        })];
     }
 
     /// <summary>The arguments for <paramref name="parameters"/> that an <c>[Example]</c> gives.</summary>

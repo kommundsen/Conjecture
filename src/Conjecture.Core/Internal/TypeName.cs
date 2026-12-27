@@ -51,6 +51,6 @@ internal static class TypeName
 
         var baseName = type.Name.Split('`')[0];
         var args = string.Join(", ", type.GetGenericArguments().Select(Of));
-        return $"{baseName}<{args}>";
+        return type.IsValueType && baseName == "ValueTuple" && type.GetGenericArguments().Length is > 1 and < 8 ? $"({args})" : $"{baseName}<{args}>";
     }
 }

@@ -10,6 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Added
 
+- `[ExamplesFromMethod(nameof(Orders))]` runs the examples that a static method returns, so records and other types that an attribute can't hold can be examples too. For several parameters, the method returns tuples. The build reports a method that doesn't fit as error CON116
 - With xUnit v3 and NUnit, the test output says when setup and cleanup take most of a property's time, and how to run the slow part once
 - The documentation says what an update can change from 1.0 on, and how long a seed works: [Versions and compatibility](https://ommundsen.dev/Conjecture/articles/reference/versions.html)
 - The build reports a `[StrategyRange]` that doesn't fit its type as error CON117

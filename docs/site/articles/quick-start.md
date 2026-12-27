@@ -208,6 +208,8 @@ public bool Abs_doesnt_throw_for(int value)
 }
 ```
 
+For records and other types that an attribute can't hold, use [`[ExamplesFromMethod]`](reference/attributes.md#examplesfrommethod).
+
 ## Custom Strategies
 
 Control how parameters are generated with `[From<T>]`:
