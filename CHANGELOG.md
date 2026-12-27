@@ -20,6 +20,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Fixed
 
+- CON101 no longer warns about filters that keep about half of the values, such as `n % 2 == 0`
 - `Property.ForAllSizes` could fail fast code when its input was spread out in memory. Large inputs like that take longer for each item, because they don't fit in the cache of the processor. An input four times as large now has to confirm such a result
 - A failing test with a collection inside a collection, such as a `List<string>`, shows its failing example and seed again. In 0.39.0 and 0.39.1 it often showed only `ArgumentException: Offset and length were out of bounds`
 - An error inside Conjecture while it simplifies or explains an example no longer hides the failing example and its seed. The message shows the smallest example found so far, and asks you to report the error
