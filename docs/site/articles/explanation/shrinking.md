@@ -41,8 +41,10 @@ After finding a failing example, Conjecture runs shrink passes in three groups. 
 | DeleteElements | Removes elements from lists, strings, sets and dictionaries, and steps from stateful test sequences: all at once, then half, down to single ones |
 | ZeroBlocks | Sets values to their minimum, also starting with all at once |
 | SplitWideCharacters | Replaces emoji and other characters that take two `char`s with two simple ones |
+| ReplaceWideCharacters | Replaces an emoji everywhere at once with another character, for bugs that need one that repeats |
 | **Second group** | |
 | FloatSimplification | Looks for floating-point numbers with fewer decimals, closer to zero |
+| CloseValues | Lowers two values by the same amount, for bugs that need them close together, such as overlapping periods |
 | IntegerReduction | Finds the smallest number that still fails, by bisection |
 | EqualValues | Lowers equal values together, for bugs that need two of them |
 | BlockSwapping | Sorts neighbors to get the smaller ones first, many at once and then in pairs |

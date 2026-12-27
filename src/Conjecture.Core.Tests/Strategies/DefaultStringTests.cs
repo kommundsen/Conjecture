@@ -86,6 +86,36 @@ public sealed class DefaultStringTests
         Assert.Contains("value = \"é\"", await Fail(Strategy.Strings(), static s => s.All(char.IsAscii)));
     }
 
+    /// <summary>The simplest character has another role in these, so the emoji can't just become that one.</summary>
+    [Fact]
+    public async Task Strings_RepeatedEmoji_ShrinkToAscii()
+    {
+        for (var seed = 1UL; seed <= 40; seed++)
+        {
+            var visible = await Fail(Strategy.Strings(), static s => IsDistinct(s.EnumerateRunes().Where(static r => !Rune.IsWhiteSpace(r))), seed);
+            Assert.Contains("value = \"!!\"", visible);
+
+            var apart = await Fail(Strategy.Strings(), static s => !RepeatsWithAnotherBetween([.. s.EnumerateRunes()]), seed);
+            Assert.True(apart.Contains("value = \"! !\"") || apart.Contains("value = \" ! \""), apart);
+        }
+
+        static bool IsDistinct(IEnumerable<Rune> runes)
+        {
+            return runes.Distinct().Count() == runes.Count();
+        }
+
+        static bool RepeatsWithAnotherBetween(Rune[] runes)
+        {
+            return Enumerable.Range(0, Math.Max(0, runes.Length - 2)).Any(i => runes[i] == runes[i + 2] && runes[i] != runes[i + 1]);
+        }
+    }
+
+    [Fact]
+    public async Task Strings_BugThatNeedsTwoEmoji_KeepsThem()
+    {
+        Assert.Contains("value = \"😀😀\"", await Fail(Strategy.Strings(), static s => s.EnumerateRunes().Count(static r => r.Value > 0xFFFF) < 2));
+    }
+
     [Theory]
     [InlineData(300, 0x0)]
     [InlineData(301, 0x10000)]
@@ -108,9 +138,9 @@ public sealed class DefaultStringTests
         Assert.InRange(runs, 1, 5_000);
     }
 
-    private static async Task<string> Fail(Strategy<string> strategy, Func<string, bool> property)
+    private static async Task<string> Fail(Strategy<string> strategy, Func<string, bool> property, ulong seed = 1)
     {
-        var failure = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(strategy, property, Settings, TestContext.Current.CancellationToken));
+        var failure = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(strategy, property, Settings with { Seed = seed }, TestContext.Current.CancellationToken));
         return failure.Message;
     }
 }

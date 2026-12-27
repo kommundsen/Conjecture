@@ -41,14 +41,45 @@ internal sealed class DecimalRangeStrategy(decimal min, decimal max) : Strategy<
             return Math.Clamp((start * (1 - part)) + (end * part), min, max);
         }
 
-        var scale = (int)data.NextInteger(0UL, (ulong)maxScale.Value, hasConstant ? (ulong)constant.Scale : null);
+        var earlier = hasConstant ? null : FindEarlier(data, end, maxScale.Value);
+        var scale = (int)data.NextInteger(0UL, (ulong)maxScale.Value, hasConstant ? (ulong)constant.Scale : (ulong?)earlier?.Scale);
         var step = new decimal(1, 0, 0, goesDown, (byte)scale);
 
         // One step too many reaches a limit that is between two steps.
-        var steps = (ulong)Math.Ceiling(decimal.Abs(end - start) * PowerOfTen(scale));
-        var chosen = hasConstant ? constant.Count : (ulong?)EdgeCases.Number(data.EdgeCaseRandom, steps, [0, 1, steps - 1, steps]);
+        var steps = StepsTo(end, scale);
+        var chosen = hasConstant ? constant.Count : earlier?.Count ?? (ulong?)EdgeCases.Number(data.EdgeCaseRandom, steps, [0, 1, steps - 1, steps]);
         var count = data.NextInteger(0UL, steps, chosen);
         return count == steps ? end : start + (count * step);
+    }
+
+    /// <summary>Sometimes a number that was drawn before on the same side of the start, or the one next to it with as many decimal places.</summary>
+    private (int Scale, ulong Count)? FindEarlier(ConjectureData data, decimal end, int maxScale)
+    {
+        if (data.ChooseEarlier(IRNodeKind.Integer, 0, (ulong)maxScale) is not { } index || index + 1 >= data.NodeCount)
+        {
+            return null;
+        }
+
+        // Another strategy can have drawn a number with the same limits, but not also the next one.
+        var scale = (int)data.IRNodes[index].Value;
+        var count = data.IRNodes[index + 1];
+        var steps = StepsTo(end, scale);
+        if (count.Kind != IRNodeKind.Integer || count.Min != 0 || count.Max != steps)
+        {
+            return null;
+        }
+
+        return (scale, data.EdgeCaseRandom!.Below(4) switch
+        {
+            0 when count.Value > 0 => count.Value - 1,
+            1 when count.Value < steps => count.Value + 1,
+            _ => count.Value,
+        });
+    }
+
+    private ulong StepsTo(decimal end, int scale)
+    {
+        return (ulong)Math.Ceiling(decimal.Abs(end - start) * PowerOfTen(scale));
     }
 
     private IEnumerable<Constant<Constant>> FindConstants(CodeConstants constants)

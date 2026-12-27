@@ -498,7 +498,7 @@ internal sealed class CodeReader
                 case decimal number:
                     constants.Decimals.TryAdd(number, depth);
                     break;
-                case string text when !string.IsNullOrWhiteSpace(text):
+                case string text when text.Length > 0:
                     constants.Strings.TryAdd(text, depth);
                     break;
                 case DateTime moment:

@@ -80,11 +80,25 @@ internal sealed class CodeConstants
     {
         var choice = random.NextUInt64();
         chosen = default;
-        if (choice % Rarity != 0)
-        {
-            return false;
-        }
+        return choice % Rarity == 0 && TryChoose(choice / Rarity, strategy, find, out chosen);
+    }
 
+    /// <summary>Chooses a constant every time, if there is one. Always takes one number from <paramref name="random"/>.</summary>
+    /// <param name="random">Where to choose with.</param>
+    /// <param name="strategy">What asks. It must always give the same <paramref name="find"/>.</param>
+    /// <param name="find">Finds the constants that the strategy can make.</param>
+    /// <param name="chosen">The constant, if there is one.</param>
+    internal bool TryChooseAlways<TStrategy, T>(
+        IRandom random, TStrategy strategy, Func<TStrategy, CodeConstants, IEnumerable<Constant<T>>> find, [MaybeNullWhen(false)] out T chosen)
+        where TStrategy : class
+    {
+        return TryChoose(random.NextUInt64(), strategy, find, out chosen);
+    }
+
+    private bool TryChoose<TStrategy, T>(
+        ulong choice, TStrategy strategy, Func<TStrategy, CodeConstants, IEnumerable<Constant<T>>> find, [MaybeNullWhen(false)] out T chosen)
+        where TStrategy : class
+    {
         if (!pools.TryGetValue(strategy, out var pool))
         {
             // Tests that run at the same time can share a strategy. They would make the same pool.
@@ -92,7 +106,7 @@ internal sealed class CodeConstants
             pools.AddOrUpdate(strategy, pool);
         }
 
-        return ((Pool<T>)pool).TryChoose(choice / Rarity, out chosen);
+        return ((Pool<T>)pool).TryChoose(choice, out chosen);
     }
 
     private sealed class Pool<T>

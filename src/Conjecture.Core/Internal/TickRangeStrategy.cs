@@ -26,11 +26,17 @@ internal abstract class TickRangeStrategy<T>(long minTicks, long maxTicks) : Str
 
     private T Draw(ConjectureData data)
     {
-        var edge = data.TryChooseConstant(this, static (strategy, constants) => strategy.FindConstants(constants), out var constant) ? constant
-            : data.EdgeCaseRandom is { } random ? ChooseEdgeCase(random, minTicks, maxTicks)
-            : null;
-        var chosen = edge >= minTicks && edge <= maxTicks ? (ulong)numbers.ToNumber(edge.Value) : (ulong?)null;
-        return FromTicks(numbers.FromNumber(data.NextInteger(0UL, (ulong)numbers.Last, chosen)));
+        var last = (ulong)numbers.Last;
+        var chosen = data.TryChooseConstant(this, static (strategy, constants) => strategy.FindConstants(constants), out var constant)
+            ? ToNumber(constant)
+            : EdgeCases.NearEarlier(data, last, numbers.HasBothSides, Units)
+                ?? (data.EdgeCaseRandom is { } random ? ToNumber(ChooseEdgeCase(random, minTicks, maxTicks)) : null);
+        return FromTicks(numbers.FromNumber(data.NextInteger(0UL, last, chosen)));
+    }
+
+    private ulong? ToNumber(long? ticks)
+    {
+        return ticks >= minTicks && ticks <= maxTicks ? (ulong)numbers.ToNumber(ticks.Value) : null;
     }
 
     /// <summary>The values in the code and the ones next to them.</summary>

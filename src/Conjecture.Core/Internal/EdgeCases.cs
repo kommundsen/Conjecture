@@ -15,6 +15,9 @@ internal static class EdgeCases
     // A small range is covered without help.
     internal const int SmallRange = 16;
 
+    // How many units a value can be away from an earlier one that it is close to.
+    private const int MaxSteps = 63;
+
     /// <summary>
     /// Chooses a number from 0 to <paramref name="range"/>: one of <paramref name="edges"/>, a number near a power of two,
     /// or a small number. About half of the time it leaves the choice to chance.
@@ -34,6 +37,39 @@ internal static class EdgeCases
             _ => null,
         };
         return number <= range ? number : null;
+    }
+
+    /// <summary>
+    /// Sometimes chooses a number close to one that was drawn before with the same limits, because random values are almost
+    /// never equal or next to each other when they can be far apart. Some bugs need that, such as ones with overlapping periods.
+    /// </summary>
+    /// <param name="data">The example, with the numbers that were drawn before.</param>
+    /// <param name="last">The last number. The first one is 0.</param>
+    /// <param name="hasBothSides">Whether the numbers stand for 0, -1, 1, -2, 2, ... as in <see cref="ZeroFirst{T}"/>.</param>
+    /// <param name="units">Steps between values that people use, such as an hour for a time. The last one is 1.</param>
+    internal static ulong? NearEarlier(ConjectureData data, ulong last, bool hasBothSides, IReadOnlyList<BigInteger> units)
+    {
+        if (last < SmallRange || data.ChooseEarlier(IRNodeKind.Integer, 0, last) is not { } earlier)
+        {
+            return null;
+        }
+
+        var random = data.EdgeCaseRandom!;
+        var number = data.IRNodes[earlier].Value;
+        var choice = random.Below(16);
+        if (choice < 5)
+        {
+            return number;
+        }
+
+        // The number next to it stands for the same distance from zero on the other side.
+        var isOpposite = hasBothSides && choice == 5;
+        var distance = isOpposite ? 1
+            : (UInt128)units[random.Below(units.Count)] * (1 + SmallNumber(random, MaxSteps)) * (hasBothSides ? 2u : 1u);
+        var isUp = isOpposite ? ulong.IsOddInteger(number) : random.Below(2) == 0;
+        return isUp ? distance <= last - number ? number + (ulong)distance : null
+            : distance <= number ? number - (ulong)distance
+            : null;
     }
 
     /// <summary>Chooses the size of something that holds from 0 to <paramref name="range"/> more items than it must.</summary>

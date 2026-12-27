@@ -19,9 +19,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - The summary of a passing test shows what is in records, tuples and other objects, such as `order.Quantity: 1 to 1000`, and the first and last date or time
 - A failing record or tuple says which of its parts matter: `// Quantity: fails from 101 up; Id, Day: every value tried fails`
 - `Strategy.Strings(StringCharacters.WithControl)` gives strings with line breaks, tabs, `\0` and other control characters, and `StringCharacters.PrintableAscii` gives ASCII only
+- Properties find more bugs that need two values to fit each other, such as overlapping periods, two equal amounts, or names that differ only in case. In half of the examples, many values are equal or close to an earlier one. [Values close to earlier ones](https://ommundsen.dev/Conjecture/articles/reference/strategies.html#values-close-to-earlier-ones) has the details
+- Some strings have texts and characters from the code under test between others, such as `a<b,>`. Before, only a whole string could be a text from the code
 
 ### Changed
 
+- **Seeds give other examples than before,** so a test can find a bug that it missed. Saved examples of default strings can stand for another text, and are deleted if that one passes
 - `Strategy.Strings` has a separate overload for an alphabet: `Strategy.Strings("abc", minLength: 1)`. `Strategy.Strings(alphabet: "abc")` still works. An alphabet together with `minCodePoint` or `maxCodePoint` no longer compiles. The code points were ignored
 - `Strategy.Sets` gives `HashSet<T>` and `Strategy.Dictionaries` gives `Dictionary<TKey, TValue>`, as `Strategy.Lists` gives `List<T>`. In tests with `var` nothing changes. Otherwise change `Strategy<IReadOnlySet<T>>` to `Strategy<HashSet<T>>`, and `Strategy<IReadOnlyDictionary<TKey, TValue>>` to `Strategy<Dictionary<TKey, TValue>>`
 - The `Near…` methods for dates and times keep the limits of their strategy: `Strategy.DateOnlyValues(from, to).NearLeapDay()` stays between `from` and `to`. It could give a day in the year 2112. They throw an `ArgumentException` if nothing within the limits is near. Seeds give other values
@@ -50,6 +53,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Fixed
 
+- A repeated emoji in a failing string shrinks to plain characters when the bug doesn't need the emoji, such as `"! !"` instead of `"😀 😀"`
+- Values that must stay close to each other shrink together. Two overlapping dates took thousands of runs, and now about a hundred
 - `Strategy.DateTimeOffsets(min, max)` keeps its limits when they have an offset from UTC
 - An override for a collection member with an interface type, such as `IReadOnlyList<int>`, no longer throws an `InvalidCastException`
 - `Strategy.Matching` and `Strategy.RecurringEvents` throw an `ArgumentNullException` for `null`. It was a `NullReferenceException`, sometimes later
