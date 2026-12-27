@@ -1,55 +1,44 @@
 # How to test DateTime.Kind safety
 
-`DateTime.Kind` silently changes how a value is interpreted. ORMs, JSON serialisers, and HTTP clients that assume `Kind == Utc` produce incorrect results when passed a `Local` or `Unspecified` value — and these bugs are invisible at the call site.
+`DateTime.Kind` says how to read a value: as UTC, as local time, or unknown. Many serializers and database libraries change it or lose it. `==` ignores the kind, so an ordinary test doesn't notice.
 
-## Fuzz all three kinds
+## Generate all three kinds
 
-`.WithKinds()` generates each `DateTime` value paired with a randomly chosen `DateTimeKind`, covering `Utc`, `Local`, and `Unspecified` uniformly:
+`.WithKinds()` pairs each `DateTime` with its kind, and picks `Utc`, `Local` and `Unspecified` equally often:
 
 ```csharp
+using System.Globalization;
 using Conjecture;
 
-[PropertyTest]
-public bool Serializer_PreservesKind(int x)
+public class TimestampTests
 {
-    (DateTime value, DateTimeKind kind) = Strategy.DateTimes().WithKinds().Sample();
+    private static Strategy<(DateTime Value, DateTimeKind Kind)> Timestamps()
+    {
+        return Strategy.DateTimes().WithKinds();
+    }
 
-    string json = JsonSerializer.Serialize(new { Timestamp = value });
-    DateTime roundtripped = JsonSerializer.Deserialize<TimestampDto>(json)!.Timestamp;
-    return roundtripped.Kind == kind;
+    [PropertyTest]
+    public void Timestamp_KeepsItsKind([FromMethod(nameof(Timestamps))] (DateTime Value, DateTimeKind Kind) timestamp)
+    {
+        var text = timestamp.Value.ToString("s", CultureInfo.InvariantCulture);
+
+        var copy = DateTime.Parse(text, CultureInfo.InvariantCulture);
+
+        Assert.Equal(timestamp.Kind, copy.Kind);
+    }
 }
 ```
 
-The strategy shrinks toward `Kind == Utc` and the earliest dates, so a failure simplifies to the minimal `Kind` variant that triggers the bug.
+This test fails, because the format `s` doesn't write the kind. The format `O` does, if you also parse with `DateTimeStyles.RoundtripKind`. Replace the two lines in the middle with your own serializer or repository.
 
-## Catch silent Kind coercion
+A failure shrinks toward `Utc` and the earliest date. When the message shows another kind, UTC values work and that kind doesn't.
 
-Many ORMs coerce `Unspecified` to `Utc` without warning. A property that exposes this:
+To test one kind only, change the values instead of filtering them:
 
 ```csharp
-[PropertyTest]
-public bool DbContext_DoesNotSilentlyCoerceKind(int x)
-{
-    (DateTime value, DateTimeKind kind) = Strategy.DateTimes().WithKinds().Sample();
-
-    using TestDbContext db = new();
-    db.Events.Add(new Event { OccurredAt = value });
-    db.SaveChanges();
-    db.ChangeTracker.Clear();
-
-    DateTime stored = db.Events.Single().OccurredAt;
-    return stored.Kind == kind;
-}
+Strategy<DateTime> unspecified = Strategy.DateTimes()
+    .Select(value => DateTime.SpecifyKind(value, DateTimeKind.Unspecified));
 ```
-
-When this fails, Conjecture will shrink to the minimal `DateTimeKind` and simplest date that exposes the coercion.
-
-> [!TIP]
-> If you only care about one kind, filter with `Where`:
-> ```csharp
-> Strategy.DateTimes().WithKinds()
->     .Where(static t => t.Kind == DateTimeKind.Unspecified)
-> ```
 
 ## See also
 

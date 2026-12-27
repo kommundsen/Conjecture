@@ -7,7 +7,7 @@ When a property test fails, Conjecture doesn't just report the first counterexam
 Suppose your property fails on:
 
 ```text
-List<int> { 847, -29341, 0, 5, 1024, -7, 42, 331, 0, -88, 16 }
+items = [847, -29341, 0, 5, 1024, -7, 42, 331, 0, -88, 16]
 ```
 
 Which elements matter? Is the length important? The sign? Without shrinking you'd spend time investigating red herrings.
@@ -15,25 +15,25 @@ Which elements matter? Is the length important? The sign? Without shrinking you'
 With shrinking, Conjecture reduces this to something like:
 
 ```text
-List<int> { 1 }
+items = [0]
 ```
 
-Now the bug is obvious — the code fails on any single-element list.
+Now the bug is obvious — the code fails on a list with a single element.
 
-## How byte-stream shrinking works
+## How shrinking works
 
-Conjecture's engine is built around a key insight: instead of generating values directly, every generated value is read from a **byte buffer**. The strategy for `int` reads some bytes and interprets them as an integer. The strategy for `List<int>` reads a length, then reads that many integers. The strategy for a custom type composed with `Strategy.Compose` reads bytes in whatever order the factory function draws them.
+A strategy doesn't make a value directly. It asks for a series of simple choices, such as "a number from 0 to 100" or "`true` or `false`", and builds the value from the answers. The strategy for `int` asks for one number. The strategy for `List<int>` asks before each element whether there is another one, and then for the element. A strategy made with `Strategy.Compose` asks for whatever the strategies in it ask for, one after another.
 
-This means:
-- Every generated value has a corresponding byte buffer
-- The same buffer, replayed through the same strategy, always produces the same value
-- A shorter or lexicographically smaller buffer often produces a simpler value
+So:
+- Behind every generated value is a list of choices
+- The same choices, given to the same strategy, always make the same value
+- A shorter list, or one with smaller numbers, nearly always makes a simpler value
 
-Shrinking operates on the buffer, not the value. The shrinker doesn't need to know anything about the type being generated — it just tries to find a smaller buffer that still produces a failing input.
+Shrinking changes the choices, not the value. It doesn't need to know anything about the type. It looks for fewer and smaller choices that still make the test fail.
 
 ## The shrink passes
 
-After finding a failing buffer, Conjecture runs shrink passes in three groups. When a group makes progress it starts over with the first one, so the passes that remove the most always get the next try. It ends when no pass finds anything.
+After finding a failing example, Conjecture runs shrink passes in three groups. When a group makes progress it starts over with the first one, so the passes that remove the most always get the next try. It ends when no pass finds anything.
 
 | Pass | What it does |
 |---|---|
@@ -41,7 +41,6 @@ After finding a failing buffer, Conjecture runs shrink passes in three groups. W
 | DeleteElements | Removes elements from lists, strings, sets and dictionaries, and steps from stateful test sequences: all at once, then half, down to single ones |
 | ZeroBlocks | Sets values to their minimum, also starting with all at once |
 | SplitWideCharacters | Replaces emoji and other characters that take two `char`s with two simple ones |
-| CommandSequence | Removes the last steps of stateful test sequences |
 | **Second group** | |
 | FloatSimplification | Looks for floating-point numbers with fewer decimals, closer to zero |
 | IntegerReduction | Finds the smallest number that still fails, by bisection |
@@ -104,7 +103,7 @@ Earlier property testing frameworks (QuickCheck, FsCheck) use type-directed shri
 
 This works well for simple types but breaks down for complex ones. If you build a custom generator by composing simpler generators, you have to write a custom shrinker that understands your composition — and the composition of shrinkers is fragile.
 
-Conjecture avoids this entirely. Because shrinking operates on the byte buffer, any value that can be generated can be shrunk — including types composed with `Strategy.Compose`, types involving `SelectMany`, and custom `IStrategyProvider<T>` implementations. The quality of shrinking depends only on how well the byte passes reduce the buffer, not on the complexity of the type.
+Conjecture avoids this entirely. Because shrinking works on the choices, any value that can be generated can be shrunk — including types composed with `Strategy.Compose`, types involving `SelectMany`, and custom `IStrategyProvider<T>` implementations. The quality of shrinking depends only on how well the passes reduce the choices, not on the complexity of the type.
 
 The practical result: a deeply nested custom object type built from a `Strategy.Compose` factory shrinks just as well as a plain integer.
 
@@ -121,7 +120,7 @@ For common types:
 
 ## Seed and reproducibility
 
-Every failure is tied to a seed — the initial state of the PRNG that produced the failing byte buffer. The seed is reported in every failure message:
+Every failure is tied to a seed — the start of the random numbers that led to the failing example. The message of a new failure has it:
 
 ```text
 Falsifying example found after 47 examples (shrunk 31 times)
@@ -138,6 +137,8 @@ The message shows the smallest failing example, what it throws, and the example 
 [PropertyTest(Seed = 0xDEADBEEF12345678)]
 public bool My_property(int value) => ...;
 ```
+
+A seed gives the same examples only with the same version of Conjecture and the same test. See [Seeds](../reference/versions.md#seeds).
 
 ## Further reading
 

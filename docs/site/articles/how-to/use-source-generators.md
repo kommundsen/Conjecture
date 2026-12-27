@@ -15,7 +15,7 @@ The generator emits a `PersonStrategyProvider` class that implements `IStrategyP
 
 ```csharp
 // Auto-generated
-public sealed class PersonStrategyProvider : IStrategyProvider<Person>
+internal sealed class PersonStrategyProvider : IStrategyProvider<Person>
 {
     public Strategy<Person> Create() =>
         Strategy.Compose<Person>(ctx =>
@@ -31,16 +31,18 @@ public sealed class PersonStrategyProvider : IStrategyProvider<Person>
 
 ```csharp
 [PropertyTest]
-public bool People_have_names(Person person)
+public void Person_SurvivesARoundTrip(Person person)
 {
-    return person.Name is not null;
+    string json = JsonSerializer.Serialize(person);
+
+    Assert.Equal(person, JsonSerializer.Deserialize<Person>(json));
 }
 ```
 
 ## Requirements
 
 - The type must be `partial` (the generator emits companion code alongside it)
-- Must have at least one accessible constructor
+- Must have a public constructor. With several, the one with the most parameters is used
 - Every constructor parameter must have a [supported type](../reference/generate-for.md#supported-types)
 
 ## Nested types
@@ -89,9 +91,11 @@ A type can contain itself directly, such as `Node? Next`. A type that contains a
 | CON201 | Error | Type is not `partial` |
 | CON202 | Warning | Parameter type has no strategy, so none is generated for this type either |
 
+[Reference: Analyzers](../reference/analyzers.md#source-generator-diagnostics) lists the others.
+
 ## See also
 
 - [How to use Strategy.For&lt;T&gt;()](use-generate-for.md) — overrides, constraint attributes, recursive types
 - [Reference: Strategy.For&lt;T&gt;()](../reference/generate-for.md) — attribute table, primitive mapping, diagnostics
-- [Reference: Analyzers](../reference/analyzers.md) — runtime analyzer rules (CON101–CON116)
+- [Reference: Analyzers](../reference/analyzers.md) — all rules, CON101–CON313
 - [Reference: Attributes](../reference/attributes.md) — `[GenerateStrategy]`, `[From<T>]` full reference

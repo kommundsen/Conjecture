@@ -11,6 +11,7 @@ dotnet add package Conjecture.NUnit
 ## Usage
 
 ```csharp
+using Conjecture;
 using NUnit.Framework;
 
 [TestFixture]
@@ -25,8 +26,6 @@ public class SortTests
     }
 }
 ```
-
-NUnit has its own `[PropertyTest]` attribute, so the `using` alias picks the one from Conjecture.
 
 Run with `dotnet test`. Conjecture executes the property 100 times against random `List<int>` inputs; on failure, it shrinks to the minimal failing list and reports a reproducible seed.
 

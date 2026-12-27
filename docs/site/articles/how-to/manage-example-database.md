@@ -14,6 +14,8 @@ StackTests.cs
 StackTests.Push_then_pop.conjecture.txt
 ```
 
+The name is longer when the file doesn't have the name of the test class, or when the class has several tests with the same name. It then starts with the name of the source file, so editors can still nest it, and ends with a short code: `UnitTest1.StackTests.Push_then_pop-c5f540e3.conjecture.txt`.
+
 The file is there only while the test fails. Fix the bug, run the test, and Conjecture deletes it. You can also delete it yourself.
 
 To keep an input as a permanent regression test, add it as an [`[Example]`](../reference/attributes.md#example).

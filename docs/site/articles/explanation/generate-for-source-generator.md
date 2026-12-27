@@ -18,7 +18,7 @@ Reflection works — but it has three costs that source generation avoids:
 
 When the Roslyn incremental generator sees `[GenerateStrategy]` on a `partial` type, it performs three steps at build time:
 
-**1. Type model extraction.** The generator reads the type's constructor — primary constructor for records, most-accessible constructor for classes and structs. It maps each parameter to a strategy expression using the primitive mapping table, respecting `[StrategyRange]`, `[StrategyStringLength]`, `[StrategyRegex]`, and `[StrategyMaxDepth]` attributes.
+**1. Type model extraction.** The generator reads the type's constructor — the public constructor with the most parameters. It maps each parameter to a strategy expression using the primitive mapping table, respecting `[StrategyRange]`, `[StrategyStringLength]`, `[StrategyRegex]`, and `[StrategyMaxDepth]` attributes.
 
 **2. Code emission.** The generator emits two things alongside the type:
 - An `IStrategyProvider<T>` implementation (e.g. `OrderStrategyProvider`) that calls `Strategy.Compose` with the resolved strategies.
@@ -87,7 +87,7 @@ Strategy<StateMachineRun<ShopState>> runs =
 For `[PropertyTest]` parameters, `[From<OrderStrategyProvider>]` is the idiomatic shorthand — it passes `new OrderStrategyProvider().Create()` as the parameter strategy. `Strategy.For<T>()` gives you the same strategy as an expression when you need to compose it or pass it around.
 
 > [!NOTE]
-> CON105 fires when a `[PropertyTest]` parameter's type has a `[GenerateStrategy]` provider but `[From<T>]` is absent. The analyzer nudges you toward the declarative style, but there is no behavioral difference between `[From<OrderStrategyProvider>]` and building the strategy manually with `Strategy.For<Order>()`.
+> A parameter of type `Order` uses the same strategy without `[From<OrderStrategyProvider>]`. CON105, an info, suggests writing it out, but it changes nothing.
 
 ## The registry and AOT
 

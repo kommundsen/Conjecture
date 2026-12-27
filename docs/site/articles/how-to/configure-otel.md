@@ -45,48 +45,72 @@ meterListener.SetMeasurementEventCallback<double>((instrument, value, _, _) =>
 meterListener.Start();
 ```
 
-Dispose both listeners when done — typically in a `[CollectionDefinition]` fixture or `IDisposable` teardown.
-
-> [!TIP]
-> For tests that assert on specific metric values, use `[Collection("Sequential")]` and `parallelizeTestCollections: false` in `xunit.runner.json` to prevent cross-test listener bleed. See [configure-logging](configure-logging.md) for the pattern.
-
-## Using .NET Aspire
-
-Aspire's `IDistributedApplicationBuilder` auto-discovers `ActivitySource` and `Meter` registrations. In your `AppHost`:
-
-```csharp
-builder.Services.AddOpenTelemetry()
-    .WithTracing(tracing => tracing.AddSource("Conjecture.Core"))
-    .WithMetrics(metrics => metrics.AddMeter("Conjecture.Core"));
-```
-
-Conjecture spans then appear in the Aspire dashboard alongside your service traces.
+Dispose both listeners after the last test. They hear every property that runs in the process, also those of other test classes that run at the same time.
 
 ## Using the OpenTelemetry SDK
 
-Install the OTel .NET SDK in your test project:
+Install the SDK and an exporter in your test project:
 
 ```bash
-dotnet add package OpenTelemetry.Extensions.Hosting
+dotnet add package OpenTelemetry
 dotnet add package OpenTelemetry.Exporter.OpenTelemetryProtocol
 ```
 
-Then configure in your test setup:
+Start it before the first test, and dispose it after the last one, which also sends what is left:
+
+# [xUnit v3](#tab/xunit-v3)
 
 ```csharp
 using OpenTelemetry;
-using OpenTelemetry.Trace;
 using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
 
-TracerProvider tracerProvider = Sdk.CreateTracerProviderBuilder()
-    .AddSource("Conjecture.Core")
-    .AddOtlpExporter()
-    .Build();
+[assembly: AssemblyFixture(typeof(Telemetry))]
 
-MeterProvider meterProvider = Sdk.CreateMeterProviderBuilder()
-    .AddMeter("Conjecture.Core")
-    .AddOtlpExporter()
-    .Build();
+public sealed class Telemetry : IDisposable
+{
+    private readonly TracerProvider tracing = Sdk.CreateTracerProviderBuilder()
+        .AddSource("Conjecture.Core")
+        .AddOtlpExporter()
+        .Build();
+
+    private readonly MeterProvider metrics = Sdk.CreateMeterProviderBuilder()
+        .AddMeter("Conjecture.Core")
+        .AddOtlpExporter()
+        .Build();
+
+    public void Dispose()
+    {
+        tracing.Dispose();
+        metrics.Dispose();
+    }
+}
+```
+
+# [NUnit](#tab/nunit)
+
+Build the two providers in the `[OneTimeSetUp]` method of a `[SetUpFixture]` class without a namespace, and dispose them in `[OneTimeTearDown]`:
+
+```csharp
+tracing = Sdk.CreateTracerProviderBuilder().AddSource("Conjecture.Core").AddOtlpExporter().Build();
+metrics = Sdk.CreateMeterProviderBuilder().AddMeter("Conjecture.Core").AddOtlpExporter().Build();
+```
+
+# [MSTest](#tab/mstest)
+
+Build the two providers in the `[AssemblyInitialize]` method, and dispose them in `[AssemblyCleanup]`:
+
+```csharp
+tracing = Sdk.CreateTracerProviderBuilder().AddSource("Conjecture.Core").AddOtlpExporter().Build();
+metrics = Sdk.CreateMeterProviderBuilder().AddMeter("Conjecture.Core").AddOtlpExporter().Build();
+```
+
+***
+
+The exporter sends to `http://localhost:4317` by default. The Aspire dashboard is one way to look at the result on your own machine. It runs without an Aspire project:
+
+```bash
+docker run --rm -p 18888:18888 -p 4317:18889 mcr.microsoft.com/dotnet/aspire-dashboard:latest
 ```
 
 ## Exporting to an OTLP collector in CI
@@ -103,7 +127,7 @@ GitHub Actions example:
 - name: Run property tests
   env:
     OTEL_EXPORTER_OTLP_ENDPOINT: ${{ vars.OTEL_COLLECTOR_ENDPOINT }}
-  run: dotnet test --filter "Category=Property"
+  run: dotnet test
 ```
 
 ## Test names in traces

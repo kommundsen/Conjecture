@@ -15,7 +15,7 @@ When a property test fails, Conjecture saves the smallest failing example it fou
 Integer 12 0 4294967295
 ```
 
-The file doesn't contain the value itself. It contains the choices that the engine made to generate the value: here the number 12, from the range 0 to 4,294,967,295. The strategy turns that into the `int` 6. The same choices always give the same value, as long as the strategy stays the same.
+The file doesn't contain the value itself. It contains the choices that the engine made to generate the value: here the number 12, from the range 0 to 4,294,967,295. The strategy turns that into the `int` 6. The same choices always give the same value, as long as the strategy and the version of Conjecture stay the same.
 
 Saving the choices instead of the value has an advantage: it works for every type, also for types that can't be serialized.
 
@@ -26,6 +26,8 @@ Saving the choices instead of the value has an advantage: it works for every typ
 3. If it passes, because you fixed the bug, Conjecture deletes the file and generates new examples
 
 A file therefore means that a failure is still open. To guard against a bug that comes back, add its input as an [`[Example]`](../reference/attributes.md#example), which runs every time.
+
+After an update of Conjecture, or a change to the strategy, the choices can stand for another value. If that value passes, the file is deleted although the bug may still be there. Conjecture then has to find it again, so add an `[Example]` for a failure that you can't fix right away.
 
 ## Why text files next to the tests
 

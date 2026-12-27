@@ -36,7 +36,7 @@ src/
 
 ## Architecture
 
-- **Core engine** (`Conjecture.Core`): byte-stream-backed test case generation and shrinking. Strategies generate values by consuming bytes from `ConjectureData`. Shrinking minimizes the byte buffer.
+- **Core engine** (`Conjecture.Core`): generation and shrinking. Strategies draw choices, such as an integer in a range, from `ConjectureData`, which records them as `IRNode`s. Shrinking makes these simpler.
 - **Framework adapters**: thin layers that integrate `[PropertyTest]` with each test framework's discovery and execution pipeline. They share `SharedParameterStrategyResolver` for parameter resolution.
 - **Source generator**: incremental Roslyn generator that creates `IStrategyProvider<T>` implementations from `[GenerateStrategy]`-annotated types.
 - **Analyzers**: Roslyn analyzers that catch common mistakes at compile time.

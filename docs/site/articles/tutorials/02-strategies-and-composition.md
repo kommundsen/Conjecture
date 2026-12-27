@@ -52,8 +52,8 @@ Strategies compose with LINQ extension methods from `StrategyExtensions`:
 ### `Select` — Transform Values
 
 ```csharp
-// Map ints to their absolute values
-Strategy<int> absInts = Strategy.Integers<int>().Select(Math.Abs);
+// Prices in steps of 0.05
+Strategy<decimal> prices = Strategy.Integers<int>(1, 2_000).Select(n => n * 0.05m);
 ```
 
 ### `Where` — Filter Values
@@ -102,7 +102,7 @@ Strategy<int?> maybeInt = Strategy.Integers<int>().OrNull();
 Strategy<int> ages = Strategy.Integers<int>(0, 150).WithLabel("age");
 ```
 
-Labels appear in failure output, making counterexamples easier to read.
+The failure message of `Property.ForAll` then says `age = 18` instead of `value = 18`. In a `[PropertyTest]`, the names of the parameters are used.
 
 ## Query Syntax
 
@@ -138,6 +138,7 @@ var bstStrategy = Strategy.Compose<BinarySearchTree>(ctx =>
 `IGenerationContext` provides:
 - `ctx.Generate(strategy)` — draw a value from a strategy
 - `ctx.Assume(condition)` — reject the current example if `false`
+- `ctx.Maximize(number)` and `ctx.Minimize(number)` — steer later examples, see [How to use targeted testing](../how-to/use-targeted-testing.md)
 
 ## Using Custom Strategies in Tests
 

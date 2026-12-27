@@ -12,9 +12,9 @@ Pure random generation will eventually find these bugs, but "eventually" might m
 
 Targeted testing in Conjecture runs in two phases within the same test run:
 
-**Generation phase** — the engine generates `(1 − TargetingProportion) × MaxExamples` random examples. For each example, it records the score you report alongside the byte buffer that produced it. The highest-scoring buffer per label is retained.
+**Generation phase** — the engine generates `(1 − TargetingProportion) × MaxExamples` random examples. For each example, it notes the score you report. The best example of each label is kept.
 
-**Hill-climbing phase** — for each label, the engine takes the best buffer from the generation phase and mutates it. It moves one drawn number at a time, up or down, in steps that double as long as the score improves and then get smaller again. When no single number helps any more, it tries random changes, to escape local maxima.
+**Hill-climbing phase** — for each label, the engine takes the best example of the first phase and changes it. It moves one drawn number at a time, up or down, in steps that double as long as the score improves and then get smaller again. When no single number helps any more, it tries random changes, to escape local maxima.
 
 The two phases together use at most `MaxExamples` test cases. The default split is 50/50.
 
@@ -57,7 +57,7 @@ Property.Maximize(NodeCount(graph), "nodes");
 Property.Maximize(EdgeCount(graph), "edges");
 ```
 
-The targeting budget is divided evenly across all labels. Each label runs its own independent hill-climbing phase. This means you get good exploration in each dimension at the cost of fewer examples per dimension.
+The labels take turns, one example each, and each climbs on its own. This means you get good exploration in each dimension at the cost of fewer examples per dimension.
 
 For tightly coupled dimensions (e.g., a graph where more nodes implies more edges), a single composite score often works better than two independent labels.
 

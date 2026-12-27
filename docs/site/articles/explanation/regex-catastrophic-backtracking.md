@@ -6,7 +6,7 @@ it happens explains why `Strategy.ReDoSStrings` generates the strings it does.
 
 ## How backtracking engines work
 
-Most regex engines — including .NET's default NFA engine — work by trying a path through the
+Most regex engines — including .NET's default one — work by trying a path through the
 pattern and backtracking if it fails. For simple patterns this is fast, but for patterns with
 ambiguous repetition the engine must explore exponentially many paths before it can declare no
 match.
@@ -30,8 +30,7 @@ and the `$` anchor fails, it must try every partition before concluding the stri
 match — 2^(n-1) attempts in total.
 
 With n=30 (thirty `a`s followed by `!`), that is over 500 million backtrack steps. On a modern
-CPU this takes several seconds to minutes; with n=50 the heat death of the universe is a more
-realistic estimate.
+CPU this takes seconds to minutes. With n=50 it takes a million times longer.
 
 ## The alternation case
 
@@ -56,20 +55,19 @@ of the pattern, which is hard to reason about directly.
    paths rather than returning on first match.
 4. **Feeding timing signals** back to Conjecture's hill-climbing loop, steering the engine toward
    progressively slower inputs.
-5. **Shrinking** via the standard IR-native passes, converging to the shortest string that still
-   triggers the slowdown.
+5. **Shrinking** via the [usual passes](shrinking.md#the-shrink-passes), down to about the shortest string that
+   still triggers the slowdown.
 
-The result is a minimal, reproducible pathological input — typically found in tens of seconds,
-not hours of manual analysis.
+The result is a minimal, reproducible pathological input — found in seconds.
 
 ## How to protect against catastrophic backtracking
 
 | Fix | When to use |
 |---|---|
-| `RegexOptions.NonBacktracking` | Drop-in replacement for patterns where full NFA semantics are not required. The NFA engine cannot exhibit catastrophic backtracking by design. |
-| Possessive quantifiers / atomic groups | Prevent the engine from reconsidering already-matched characters. Useful when `NonBacktracking` changes match semantics. |
+| `RegexOptions.NonBacktracking` | For patterns without lookarounds, backreferences and atomic groups. This engine reads the text once and never backtracks. |
+| Atomic groups, such as `(?>a+)` | Prevent the engine from reconsidering already-matched characters. For patterns that `NonBacktracking` doesn't support. |
 | Rewrite the pattern | Remove the ambiguity. `(a+)+$` can be rewritten as `a+$` — single quantifier, no ambiguity. |
-| Timeout + retry limit | `MatchTimeout` on the `Regex` instance provides a safety net but is not a fix — it just limits the damage. |
+| Timeout | `MatchTimeout` on the `Regex` instance provides a safety net but is not a fix — it just limits the damage. |
 
 ## See also
 

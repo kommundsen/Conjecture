@@ -21,3 +21,5 @@ items:
     href: regex-strategies.md
   - name: Telemetry
     href: telemetry.md
+  - name: Versions and compatibility
+    href: versions.md

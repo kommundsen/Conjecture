@@ -111,7 +111,7 @@ public bool Good([From<GuidStrategy>] Guid id) => id != Guid.Empty;
 ### CON108: Redundant `Property.Assume` given strategy constraint
 
 **Severity:** Warning  
-**Target:** `Property.Assume(condition)` where the condition is always satisfied by a known built-in strategy (`PositiveInts`, `NegativeInts`, `NonNegativeInts`).
+**Target:** `Property.Assume(condition)` where the condition is always true because of the parameter's provider. The analyzer goes by the provider's name, so it knows only your own providers named `PositiveInts`, `NegativeInts` or `NonNegativeInts`.
 
 ```csharp
 // Triggers CON108:
@@ -262,13 +262,15 @@ public void Bad(int x, int y) { }
 
 The `[GenerateStrategy]` source generator reports its own set of diagnostics:
 
-### Concrete type diagnostics (CON200–CON202)
+### Concrete type diagnostics (CON200–CON204)
 
 | ID | Severity | Description |
 |---|---|---|
 | CON200 | Error | No accessible constructor found on `[GenerateStrategy]` type, or its only properties have a `set` accessor and would keep their default values |
 | CON201 | Error | `[GenerateStrategy]` type is not `partial` |
 | CON202 | Warning | Constructor parameter type has no strategy, so none is generated for this type either |
+| CON203 | Error | Type has more than one `partial` constructor |
+| CON204 | Error | Type has both a primary constructor and a `partial` one |
 
 ### `Strategy.For<T>()` call-site diagnostics (CON310–CON313)
 

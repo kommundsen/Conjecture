@@ -1,6 +1,6 @@
 # String strategies reference
 
-All string generation factory methods on `Generate`.
+The strategies for strings on `Strategy`. For strings that match a pattern, see [Regex strategies](regex-strategies.md).
 
 ## `Strategy.Strings`
 
@@ -68,7 +68,7 @@ Strategy.IdentifierStrings()           // e.g. "abc123", "x9", "hello4567"
 Strategy.IdentifierStrings(1, 3, 1, 2) // e.g. "ab12", "z7"
 ```
 
-The numeric suffix shrinks toward smaller numbers, and the prefix shrinks toward shorter strings — so failing identifiers reduce to minimal forms like `"a1"`.
+The numeric suffix shrinks toward smaller numbers, and the prefix shrinks toward shorter strings — so failing identifiers reduce to minimal forms like `"a0"`.
 
 ## `Strategy.NumericStrings`
 
@@ -120,7 +120,7 @@ Strategy.VersionStrings()            // e.g. "1.2.3", "0.0.1", "9.4.0"
 Strategy.VersionStrings(99, 99, 99)  // e.g. "12.0.47"
 ```
 
-Each component shrinks independently toward zero. Failing cases reduce to `"0.0.1"` or similar minimal forms.
+Each component shrinks independently toward zero. The smallest one is `"0.0.0"`.
 
 ## `Strategy.Runes`
 
@@ -148,3 +148,4 @@ Shrinks toward U+0000 (or `min` when 0 is not in range). Use this when a propert
 | IDs, invoice numbers, codes | `Strategy.NumericStrings(prefix: "INV-")` |
 | Version fields, semver parsing | `Strategy.VersionStrings()` |
 | Single Unicode scalar (full range) | `Strategy.Runes()` |
+| Text in a format of your own | `Strategy.Matching(pattern)` |

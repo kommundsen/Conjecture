@@ -1,6 +1,6 @@
 # How to install Conjecture
 
-Conjecture requires **.NET 10** or later.
+Conjecture requires **.NET 10** or later. [Versions and compatibility](../reference/versions.md) says what an update can change.
 
 ## Install the adapter package
 

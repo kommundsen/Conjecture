@@ -1,88 +1,84 @@
 # How to test recurring event schedules across DST
 
-Recurring jobs (daily reports, billing cycles, cron tasks) fail silently across DST transitions: a job scheduled for 2:30 AM either skips that slot during spring-forward or fires twice during fall-back. `Strategy.RecurringEvents` lets you verify these invariants without a scheduling library dependency.
+A job at 02:30 local time has a problem twice a year: in spring that time doesn't exist, and in autumn it happens twice. `Strategy.RecurringEvents` runs your schedule over a random period, and `.NearDstTransition()` moves the period to a change of the clock.
 
-## Define a recurrence delegate
+## Describe the schedule
 
-`Strategy.RecurringEvents` accepts a `Func<DateTimeOffset, DateTimeOffset?> nextOccurrence` delegate. It must return the next firing time strictly after the given instant, or `null` to signal no further occurrences:
+Write a function that returns the next time after a given moment, or `null` when there is none. This one runs every day at 02:30 local time, and moves a time that doesn't exist one hour ahead:
 
 ```csharp
-using Conjecture;
-
-static DateTimeOffset? NextDailyAt2Am(DateTimeOffset after)
+public static class DailyReport
 {
-    // Next 02:00 in UTC — replace with your scheduler's logic
-    DateTimeOffset candidate = after.UtcDateTime.Date.AddDays(1).AddHours(2);
-    return candidate > after ? candidate : candidate.AddDays(1);
+    public static DateTimeOffset? Next(DateTimeOffset after, TimeZoneInfo zone)
+    {
+        var day = TimeZoneInfo.ConvertTime(after, zone).Date;
+        while (true)
+        {
+            var local = day.AddHours(2.5);
+            local = zone.IsInvalidTime(local) ? local.AddHours(1) : local;
+            DateTimeOffset next = new(local, zone.GetUtcOffset(local));
+            if (next > after)
+            {
+                return next;
+            }
+
+            day = day.AddDays(1);
+        }
+    }
 }
 ```
 
 > [!WARNING]
-> `nextOccurrence` must always return a value strictly after its input. After 10,000 non-advancing calls `Strategy.RecurringEvents` throws `InvalidOperationException` as a safeguard against infinite loops.
+> The function must return a time after its input. `Strategy.RecurringEvents` throws an `InvalidOperationException` after 10,000 steps.
 
-## Write a DST-invariant property
-
-`Strategy.RecurringEvents` generates a `RecurringEventSeries` containing the window boundaries, all occurrences within it, the zone, and the delegate — ready for invariant assertions:
+## Test it around the changes
 
 ```csharp
-[PropertyTest]
-public bool DailyJob_FiringCountIsReasonable(int x)
-{
-    TimeZoneInfo zone = Strategy.TimeZone(preferDst: true).Sample();
-    RecurringEventSeries sample = Strategy.RecurringEvents(NextDailyAt2Am, zone, window: TimeSpan.FromDays(7)).Sample();
+using Conjecture;
 
-    // A daily job should fire 6–8 times in a 7-day window (DST may add or remove one)
-    return sample.Occurrences.Count is >= 6 and <= 8;
+public class DailyReportTests
+{
+    private static readonly TimeZoneInfo Oslo = TimeZoneInfo.FindSystemTimeZoneById("Europe/Oslo");
+
+    private static Strategy<RecurringEventSeries> Weeks()
+    {
+        return Strategy.RecurringEvents(after => DailyReport.Next(after, Oslo), Oslo, TimeSpan.FromDays(7))
+            .NearDstTransition();
+    }
+
+    [PropertyTest]
+    public void Report_RunsOncePerDay([FromMethod(nameof(Weeks))] RecurringEventSeries week)
+    {
+        var days = week.Occurrences
+            .Select(time => TimeZoneInfo.ConvertTime(time, week.Zone).Date)
+            .ToList();
+
+        Assert.InRange(days.Count, 6, 8);
+        Assert.Equal(days.Distinct(), days);
+    }
 }
 ```
 
-## Bias toward DST transition windows
+A `RecurringEventSeries` has the period (`WindowStart` and `WindowEnd`), the `Occurrences` in it, the `Zone` and the function.
 
-`.NearDstTransition()` on `Strategy<RecurringEventSeries>` shifts the window start to just before a real DST transition in the zone — the most adversarial region for recurring events:
+A schedule that adds 24 hours to the last run passes most tests of this kind, but drifts to 01:30 or 03:30 after a change. To find that, also check the local time of each occurrence.
 
-```csharp
-[PropertyTest]
-public bool DailyJob_FiresAtLeastOnceAcrossTransition(int x)
-{
-    TimeZoneInfo zone = Strategy.TimeZone(preferDst: true).Sample();
-    RecurringEventSeries sample = Strategy.RecurringEvents(NextDailyAt2Am, zone, window: TimeSpan.FromDays(2))
-            .NearDstTransition().Sample();
+## Use a scheduling library
 
-    // Even if the spring-forward gap swallows exactly one 2 AM slot, the job must fire
-    // at least once across a 2-day window around the transition
-    return sample.Occurrences.Count >= 1;
-}
-```
-
-## Integrate with NCrontab or other schedulers
-
-Because the delegate is a plain `Func`, you can wrap any scheduling library:
+The function can call any library. With NCrontab, for example, pass it the local time and convert the result back:
 
 ```csharp
 using NCrontab;
 
-CrontabSchedule cron = CrontabSchedule.Parse("30 2 * * *"); // 02:30 daily
-
-static DateTimeOffset? NextOccurrence(DateTimeOffset after) =>
-    new DateTimeOffset?(cron.GetNextOccurrence(after.UtcDateTime));
-
-[PropertyTest]
-public bool CronJob_NoDoubleFireInFallBack(int x)
+public static class CronReport
 {
-    TimeZoneInfo eastern = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
-    RecurringEventSeries sample = Strategy.RecurringEvents(NextOccurrence, eastern, window: TimeSpan.FromDays(1))
-            .NearDstTransition().Sample();
+    private static readonly CrontabSchedule Schedule = CrontabSchedule.Parse("30 2 * * *");
 
-    // No two occurrences within the same logical slot (less than 23 hours apart)
-    for (int i = 1; i < sample.Occurrences.Count; i++)
+    public static DateTimeOffset? Next(DateTimeOffset after, TimeZoneInfo zone)
     {
-        if (sample.Occurrences[i] - sample.Occurrences[i - 1] < TimeSpan.FromHours(23))
-        {
-            return false;
-        }
+        var next = Schedule.GetNextOccurrence(TimeZoneInfo.ConvertTime(after, zone).DateTime);
+        return new DateTimeOffset(next, zone.GetUtcOffset(next));
     }
-
-    return true;
 }
 ```
 

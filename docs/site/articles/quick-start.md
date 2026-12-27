@@ -144,9 +144,11 @@ public bool All_ints_are_small(int value)
 }
 ```
 
+With MSTest, make it `void` and write `Assert.IsTrue(value < 1000);`. The same goes for the samples below that return `bool`.
+
 Run it, and Conjecture will find a counterexample and shrink it down to `1000` — the smallest integer that violates the property.
 
-It also saves that example in a file next to the test's source file, such as `MathTests.All_ints_are_small.conjecture.txt`, and tries it first on the next run. When the test passes again, the file is deleted. See [How to manage saved examples](how-to/manage-example-database.md) for whether to commit these files.
+It also saves that example in a file next to the test's source file, such as `UnitTest1.MathTests.All_ints_are_small-c5f540e3.conjecture.txt`, and tries it first on the next run. When the test passes again, the file is deleted. See [How to manage saved examples](how-to/manage-example-database.md) for whether to commit these files.
 
 ## Return Types
 
@@ -228,3 +230,4 @@ public bool Positive_ints_are_positive([From<PositiveInts>] int value)
 - [Reference: Settings](reference/settings.md) — tune `MaxExamples`, deadlines, seeds
 - [Tutorials](tutorials/01-your-first-property-test.md) — full tutorial series
 - [Porting Guide](porting-guide.md) — coming from Python Hypothesis?
+- [Versions and compatibility](reference/versions.md) — what an update can change

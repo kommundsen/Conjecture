@@ -10,7 +10,10 @@ This guide maps Python Hypothesis concepts to their Conjecture equivalents. If y
 | `@example(1, "foo")` | `[Example(1, "foo")]` | Explicit cases run before generated ones |
 | `@settings(max_examples=500)` | `[PropertyTest(MaxExamples = 500)]` | Attribute properties or `ConjectureSettings` record |
 | `assume(x > 0)` | `Property.Assume(x > 0)` | Skips the example |
-| `note(message)` | *Not yet implemented* | |
+| `event("empty")` | `Property.Label("empty", items.Count == 0)` | Can also [require a share](how-to/see-what-was-tested.md#require-a-share) |
+| `target(score)` | `Property.Maximize(score)`, `Property.Minimize(score)` | See [targeted testing](how-to/use-targeted-testing.md) |
+| `RuleBasedStateMachine` | `IStateMachine<TState, TCommand>` | See [stateful systems](how-to/test-stateful-systems.md) |
+| `note(message)` | None | Write to the output of your test framework |
 
 ## Strategies
 
@@ -20,17 +23,17 @@ This guide maps Python Hypothesis concepts to their Conjecture equivalents. If y
 | `st.integers(min_value=0, max_value=100)` | `Strategy.Integers<int>(0, 100)` | |
 | `st.floats()` | `Strategy.Doubles()` / `Strategy.Floats()` | Separate methods for `double` and `float` |
 | `st.booleans()` | `Strategy.Booleans()` | |
-| `st.text()` | `Strategy.Strings()` | `.NET uses `string`, not `text` |
+| `st.text()` | `Strategy.Strings()` | |
 | `st.text(min_size=1, max_size=50)` | `Strategy.Strings(minLength: 1, maxLength: 50)` | `size` → `length` |
 | `st.binary(min_size=a, max_size=b)` | `Strategy.Arrays<byte>(Strategy.Integers<byte>(), a, b)` | Generic array factory, any element strategy |
 | `st.just(value)` | `Strategy.Constant(value)` | |
 | `st.sampled_from([a, b, c])` | `Strategy.ElementOf([a, b, c])` | Accepts `IReadOnlyList<T>` |
 | `st.from_type(MyEnum)` | `Strategy.Enums<MyEnum>()` | |
-| `st.none_of()` | `strategy.OrNull()` | About 10% of the values are `null` |
+| `st.none() \| strategy` | `strategy.OrNull()` | About 10% of the values are `null` |
 | `st.tuples(st.integers(), st.text())` | `Strategy.Tuples(Strategy.Integers<int>(), Strategy.Strings())` | Up to 4 elements |
 | `st.lists(st.integers())` | `Strategy.Lists(Strategy.Integers<int>())` | Returns `Strategy<List<T>>` |
 | `st.lists(st.integers(), min_size=1, max_size=10)` | `Strategy.Lists(Strategy.Integers<int>(), minSize: 1, maxSize: 10)` | |
-| `np.array(...)` / `T[]` | `Strategy.Arrays(Strategy.Integers<int>(), minSize: 0, maxSize: 100)` | Returns `Strategy<T[]>` |
+| `arrays(...)` for NumPy | `Strategy.Arrays(Strategy.Integers<int>(), minSize: 0, maxSize: 100)` | Returns `Strategy<T[]>` |
 | `st.frozensets(st.integers())` | `Strategy.Sets(Strategy.Integers<int>())` | Returns `Strategy<IReadOnlySet<T>>` |
 | `st.dictionaries(st.text(), st.integers())` | `Strategy.Dictionaries(Strategy.Strings(), Strategy.Integers<int>())` | Returns `Strategy<IReadOnlyDictionary<TKey, TValue>>` |
 | `st.one_of(st_a, st_b)` | `Strategy.OneOf(stratA, stratB)` | |
@@ -47,7 +50,7 @@ Hypothesis uses method names; Conjecture uses LINQ conventions:
 | `strategy.flatmap(f)` | `strategy.SelectMany(f)` | `from ... in ...` |
 | — | `strategy.Zip(other)` | Pairs two strategies |
 | — | `strategy.OrNull()` | Wraps `T` in `T?` |
-| — | `strategy.WithLabel("name")` | Labels for counterexample output |
+| — | `strategy.WithLabel("name")` | Name of the value in the failure message of `Property.ForAll` |
 
 ### LINQ Query Syntax
 
@@ -82,7 +85,7 @@ var personStrategy = Strategy.Compose<Person>(ctx =>
 |---|---|---|
 | `max_examples=100` | `MaxExamples = 100` | 100 |
 | `database=...` | `SaveExamples = true` | `true` |
-| `deadline=timedelta(ms=200)` | `DeadlineMilliseconds = 200` | no deadline |
+| `deadline=timedelta(milliseconds=200)` | `DeadlineMilliseconds = 200` | no deadline |
 | — | `Seed = 42UL` | random |
 | — | `MaxUnsatisfiedRatio = 200` | 200 |
 | — | `ExamplesPath = "examples/"` | next to the test's source file |
@@ -110,7 +113,7 @@ Python Hypothesis uses `settings.register_profile()`. In Conjecture, use the ass
 
 ## Key Differences
 
-1. **Shrinking is byte-level.** Like Hypothesis, Conjecture uses a byte-stream engine — shrinking operates on the underlying byte buffer, not on the generated values directly. You never write shrink functions.
+1. **Shrinking works the same way.** Like Hypothesis, Conjecture shrinks the choices behind a value, not the value itself. You never write shrink functions.
 
 2. **Strategies are resolved from types.** In Hypothesis you must pass strategies to `@given()`. In Conjecture, `[PropertyTest]` auto-resolves strategies for `int`, `string`, `List<T>`, etc. Use `[From<T>]` only when you need a custom strategy.
 

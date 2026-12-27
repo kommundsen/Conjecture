@@ -11,7 +11,7 @@ Twice a year, most time zones perform a Daylight Saving Time (DST) adjustment:
 
 The impact is concrete: a nightly billing job scheduled for 02:30 local time will skip its execution during spring-forward and run twice during fall-back. A cron-based reminder will fire at the wrong UTC time for all users in the affected zone.
 
-Standard unit tests almost never cover this because developers write tests against `DateTime.UtcNow` and specific dates, not against the ±1-hour window around the transition. Conjecture's `.NearDstTransition()` and `Strategy.TimeZone(preferDst: true)` target exactly this region.
+Standard unit tests almost never cover this because developers write tests against `DateTime.UtcNow` and specific dates, not against the ±1-hour window around the transition. Conjecture's `.NearDstTransition()` makes values in exactly this region.
 
 ## `DateTime.Kind` silently redefines semantics
 
@@ -31,10 +31,10 @@ The gap between what .NET stores in a `DateTimeOffset` and what the database ret
 
 | Scenario | What happens |
 |---|---|
-| SQL Server `datetime2(3)` | Rounds sub-millisecond ticks; your 100 ns precision is silently lost |
-| Most providers (EF Core default) | Strips the UTC offset; reconstructed value is always `Offset = Zero` |
-| SQLite text storage | Rounds to seconds |
-| PostgreSQL `timestamp` (no tz) | Drops offset; value stored as naive local time |
+| SQL Server `datetime2(3)` | Rounds to milliseconds |
+| SQL Server `datetime` | Rounds to about 3 milliseconds, and has no offset |
+| PostgreSQL `timestamptz` | Rounds to microseconds, and stores the moment without its offset |
+| MySQL `datetime` without a precision | Rounds to seconds, and has no offset |
 
 The bug manifests as a roundtrip inequality: `original != db.Reload().Timestamp`. Because this inequality only involves sub-millisecond precision or the offset value, it is invisible to any test that asserts only on the date and time components.
 
@@ -67,9 +67,11 @@ The most direct demonstration is month arithmetic. `DateTime.AddMonths(d, 1)` ad
 
 `Strategy.CulturesNonGregorian()` and `Strategy.CulturesByCalendar<TCalendar>()` make these calendars first-class inputs. Compose them with `Strategy.DateTimes()` and assert the property in two passes — once asserting the call succeeds within `MinSupportedDateTime..MaxSupportedDateTime`, and once asserting Gregorian-only equivalence (`culture.Calendar.AddMonths(d, n)` ticks-equal `d.AddMonths(n)`) holds **only** when `culture.Calendar.GetType() == typeof(GregorianCalendar)`. Inverting the property — assuming agreement holds for everyone — is what creates the original bug.
 
-## Historical note on scope
+## What the strategies don't cover
 
-Conjecture's time strategies target the BCL types: `DateTimeOffset`, `DateOnly`, `TimeOnly`, `TimeZoneInfo`, `DateTimeKind`. Historical timezone data (pre-1970 DST rule changes, the 1883 US railroad standardisation, the 2011 Samoa date line change) is not in scope — the strategies use the current OS tzdata, which does not include historical adjustments. For historically accurate coverage, use the future NodaTime adapter.
+The time strategies use the types of .NET: `DateTimeOffset`, `DateTime`, `DateOnly`, `TimeOnly` and `TimeZoneInfo`. There are none for NodaTime, but you can make its types from these with `Select`.
+
+`.NearDstTransition()` uses the changes between 2020 and 2030. For older rules, or for a day that a country skipped, such as 30 December 2011 in Samoa, use `Strategy.DateTimeOffsets(min, max)` around that date.
 
 ## See also
 

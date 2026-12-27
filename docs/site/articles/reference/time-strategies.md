@@ -65,20 +65,28 @@ Strategy<(TClock Clock, IReadOnlyList<TimeSpan> Advances)> Strategy.ClocksWithAd
 Creates a clock and `advanceCount` steps to move it by, each at most `maxJump`. The clock isn't moved yet:
 
 ```csharp
-[PropertyTest]
-public bool TokenRefresh_HandlesClockJumps(int x)
+public class TokenServiceTests
 {
-    var (clock, advances) = Strategy.ClocksWithAdvances(
-        advanceCount: 5, maxJump: TimeSpan.FromMinutes(10), start => new FakeTimeProvider(start)).Sample();
-
-    TokenService service = new(clock);
-    foreach (var advance in advances)
+    private static Strategy<(FakeTimeProvider Clock, IReadOnlyList<TimeSpan> Advances)> JumpingClocks()
     {
-        clock.Advance(advance);
-        service.RefreshIfNeeded();
+        return Strategy.ClocksWithAdvances(
+            advanceCount: 5, maxJump: TimeSpan.FromMinutes(10), start => new FakeTimeProvider(start));
     }
 
-    return service.Token.IsValid;
+    [PropertyTest]
+    public void Token_StaysValidWhenTheClockJumps(
+        [FromMethod(nameof(JumpingClocks))] (FakeTimeProvider Clock, IReadOnlyList<TimeSpan> Advances) example)
+    {
+        TokenService service = new(example.Clock);
+
+        foreach (var advance in example.Advances)
+        {
+            example.Clock.Advance(advance);
+            service.RefreshIfNeeded();
+
+            Assert.True(service.Token.IsValid);
+        }
+    }
 }
 ```
 

@@ -49,7 +49,7 @@ See [Quick Start](../quick-start.md) for the commands that make a new test proje
 public bool Should_be_fast(List<int> items) => ...;
 ```
 
-**Enable logging** to see rejection counts — adapters auto-wire test output. Check for `unsatisfied` counts in the generation summary.
+**Enable logging** to see rejection counts — adapters auto-wire test output. The summary says how many examples were rejected, such as `Tested 100 examples, and rejected 250 more.` See [How to see what a property tested](see-what-was-tested.md#read-the-summary).
 
 ## How do I reproduce a failure?
 
@@ -60,16 +60,16 @@ See [How to reproduce a failure](reproduce-a-failure.md).
 Check:
 
 - The type must be `partial`
-- Must have at least one accessible constructor
-- All constructor parameter types must be auto-resolvable (primitives, strings, collections, enums, or other `[GenerateStrategy]` types)
+- It must have a public constructor
+- All constructor parameter types must be [supported types](../reference/generate-for.md#supported-types)
 
 The source generator reports diagnostics when requirements aren't met:
 
 | ID | Description |
 |---|---|
-| CON200 | No accessible constructor |
+| CON200 | No public constructor |
 | CON201 | Type is not `partial` |
-| CON202 | Parameter type has no resolvable strategy |
+| CON202 | Parameter type has no strategy |
 
 See [How to use source generators](use-source-generators.md) for full requirements.
 
@@ -77,7 +77,7 @@ See [How to use source generators](use-source-generators.md) for full requiremen
 
 Check:
 
-- Correct adapter package installed (`Conjecture.Xunit.V3`, `Conjecture.NUnit`, etc.)
+- Correct adapter package installed (`Conjecture.Xunit.V3`, `Conjecture.NUnit` or `Conjecture.MSTest`)
 - Correct `using` namespace (`using Conjecture;`)
 - `[PropertyTest]` attribute applied to the method
 - Test class is `public`

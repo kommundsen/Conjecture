@@ -1,127 +1,61 @@
 # How to audit a regex for catastrophic backtracking
 
-Use `Strategy.ReDoSStrings` to generate adversarial strings that expose
-[catastrophic backtracking](../explanation/regex-catastrophic-backtracking.md) in a regex — then
-shrink the failure to the smallest possible pathological input.
+`Strategy.ReDoSStrings` makes texts that are hard for a regex, to find out if it suffers from [catastrophic backtracking](../explanation/regex-catastrophic-backtracking.md). A failure shrinks to a short text that is still slow.
 
 ## Write the property
 
-Wrap `Strategy.ReDoSStrings` in a property that measures how long the regex takes on each
-generated string:
+Give the regex a timeout. The test then fails with a `RegexMatchTimeoutException` when a match takes too long:
 
 ```csharp
-using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Conjecture;
 
-[PropertyTest]
-public bool UserInputPattern_DoesNotBacktrackCatastrophically()
+public class NamePatternTests
 {
-    string input = Strategy.ReDoSStrings(@"(a+)+$", maxMatchMilliseconds: 50).Sample();
+    private static readonly TimeSpan Limit = TimeSpan.FromMilliseconds(50);
+    private static readonly Regex Name = new(@"^(\w+\s?)+$", RegexOptions.None, Limit);
 
-    Stopwatch sw = Stopwatch.StartNew();
-    Regex.IsMatch(input, @"(a+)+$");
-    sw.Stop();
+    private static Strategy<string> HardNames()
+    {
+        return Strategy.ReDoSStrings(Name, maxMatchMilliseconds: 50);
+    }
 
-    return sw.ElapsedMilliseconds < 50;
+    [PropertyTest]
+    public void Name_IsMatchedInTime([FromMethod(nameof(HardNames))] string text)
+    {
+        Name.IsMatch(text);
+    }
 }
 ```
 
-Conjecture generates strings adversarially biased toward inputs that exhaust the backtracking
-engine. When the property fails, the shrunk counterexample is the shortest string that still
-causes the slowdown.
+> [!WARNING]
+> Don't measure a regex without a timeout. A match can take hours, and the test then doesn't end.
 
-## Choose a `maxMatchMilliseconds` budget
+If the regex in your code has no timeout, make one with the same pattern and options for the test: `new Regex(regex.ToString(), regex.Options, limit)`.
 
-`maxMatchMilliseconds` controls the internal engine-level timeout used to confirm whether a candidate is
-genuinely pathological:
+## Choose the limits
 
-| Scenario | Recommended value |
-|---|---|
-| Tight CI budget (fast feedback) | `5`–`10` ms |
-| Standard CI | `25`–`50` ms (default: `5`) |
-| Noisy environment / low-frequency audit | `100`–`200` ms |
+The strategy tries each text with its own timeout, `maxMatchMilliseconds`, and measures the time to steer toward slower ones. Use the same value for both limits, or a lower one for the strategy.
 
-The value should be lower than the threshold you assert in your property — the strategy uses it
-internally to identify slow candidates, not to gate the property itself.
+On a busy machine a harmless regex can take a few milliseconds. Use 50 ms or more in CI. Texts that cause catastrophic backtracking take far longer than that.
 
-> [!TIP]
-> Start with `maxMatchMilliseconds: 5`. If you see false positives on a loaded CI machine, increase to
-> `25` or `50`. The built-in confirmation logic (3 trials, ≥ 2 hits) already guards against
-> spurious single-run timeouts.
+## Read the failure
 
-## Interpret a failure
-
-When the property fails, the counterexample output will show something like:
-
-```
-Falsified after 12 tests
-Counterexample: "aaaaaaaaaa\0"
-Shrunk from: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\0"
+```text
+Falsifying example found after 1 examples (shrunk 97 times)
+text = "aaaaaaaaaaaaaaaaaa\0"
+System.Text.RegularExpressions.RegexMatchTimeoutException: The Regex engine has timed out ...
 ```
 
-The `\0` suffix is appended by the strategy to force the trailing `$` anchor to fail — this is
-what triggers catastrophic backtracking. The shrunk string is the minimal input where the pattern
-exceeds your timing budget.
+The strategy ends each text with `\0`, so that the pattern almost matches and the engine has to try every other way. The text is about as short as it can be for this limit, so it depends on the machine. Each further character makes it about twice as slow.
 
-To reproduce the failure manually:
+## Fix the regex
 
-```csharp
-Regex r = new(@"(a+)+$", RegexOptions.None, TimeSpan.FromMilliseconds(50));
-r.IsMatch("aaaaaaaaaa\0"); // throws RegexMatchTimeoutException
-```
+- Use `RegexOptions.NonBacktracking`, which never does this. It doesn't support lookarounds and backreferences.
+- Or rewrite the pattern so that there is only one way to match a text, such as `^\w+(\s\w+)*\s?$`.
+- Set a timeout in your code in any case, if the text comes from outside.
 
-## Verify the pattern is genuinely vulnerable
-
-Not every slow regex is catastrophically vulnerable. Check the shrunk counterexample:
-
-1. **Length** — a genuinely vulnerable pattern slows down super-linearly. If the failure
-   disappears when you double the string length (by repeating the example), it is likely a
-   coincidence.
-2. **Structure** — the shrunk string will usually look like `aaa...\0` or similar, tracing the
-   ambiguous repetition structure of the pattern.
-3. **Fix** — switch to `RegexOptions.NonBacktracking` to confirm the pattern is safe there:
-
-```csharp
-// Safe: NonBacktracking engine cannot exhibit catastrophic backtracking
-Regex safe = new(@"(a+)+$", RegexOptions.NonBacktracking);
-safe.IsMatch("aaaaaaaaaa\0"); // returns quickly
-```
-
-## Audit a regex used in production
-
-Pass a compiled `Regex` instance to share the same options:
-
-```csharp
-[GeneratedRegex(@"^([a-zA-Z0-9_]+\.)*[a-zA-Z0-9_]+$")]
-private static partial Regex HostnamePattern();
-
-[PropertyTest]
-public bool HostnamePattern_IsNotVulnerableToReDoS()
-{
-    string input = Strategy.ReDoSStrings(HostnamePattern(), maxMatchMilliseconds: 25).Sample();
-
-    Stopwatch sw = Stopwatch.StartNew();
-    HostnamePattern().IsMatch(input);
-    sw.Stop();
-
-    return sw.ElapsedMilliseconds < 25;
-}
-```
-
-## Handle `RegexOptions.NonBacktracking`
-
-When the regex uses `RegexOptions.NonBacktracking`, `Strategy.ReDoSStrings` automatically falls
-back to `Strategy.Matching` with the diagnostic label `"redos:non-backtracking"`. The property
-will still run but will never find a catastrophic input — which is the correct result, since the
-NFA engine cannot exhibit catastrophic backtracking by design:
-
-```csharp
-Regex safe = new(@"(a+)+$", RegexOptions.NonBacktracking);
-Strategy<string> strategy = Strategy.ReDoSStrings(safe, maxMatchMilliseconds: 5);
-
-Console.WriteLine(strategy.Label); // "redos:non-backtracking"
-```
+Run the test again after the fix. When the pattern has no repetition inside another one, or the regex uses `NonBacktracking`, the strategy gives ordinary matching texts, and its `Label` says why: `redos:no-nested-quantifiers` or `redos:non-backtracking`.
 
 ## See also
 
