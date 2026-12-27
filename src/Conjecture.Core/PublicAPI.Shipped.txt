@@ -335,3 +335,88 @@ Conjecture.ConjectureSettings.SaveExamples.get -> bool
 Conjecture.ConjectureSettings.SaveExamples.init -> void
 Conjecture.ConjectureSettingsAttribute.SaveExamples.get -> bool
 Conjecture.ConjectureSettingsAttribute.SaveExamples.init -> void
+Conjecture.ConjectureSettings.ConjectureSettings() -> void
+Conjecture.ConjectureSettings.ConjectureSettings(Conjecture.ConjectureSettings! original) -> void
+Conjecture.ExecutedStep<TState>.Deconstruct(out TState State, out string! CommandLabel) -> void
+Conjecture.ExecutedStep<TState>.Equals(Conjecture.ExecutedStep<TState> other) -> bool
+Conjecture.Interactive.ShrinkStep<T>.Deconstruct(out T Value) -> void
+Conjecture.Interactive.ShrinkStep<T>.Equals(Conjecture.Interactive.ShrinkStep<T> other) -> bool
+Conjecture.RecurringEventSeries.<Clone>$() -> Conjecture.RecurringEventSeries!
+Conjecture.RecurringEventSeries.Deconstruct(out System.DateTimeOffset WindowStart, out System.DateTimeOffset WindowEnd, out System.Collections.Generic.IReadOnlyList<System.DateTimeOffset>! Occurrences, out System.TimeZoneInfo! Zone, out System.Func<System.DateTimeOffset, System.DateTimeOffset?>! NextOccurrence) -> void
+Conjecture.RecurringEventSeries.Equals(Conjecture.RecurringEventSeries? other) -> bool
+Conjecture.SeededStrategy<T>.Deconstruct(out Conjecture.Strategy<T>! Strategy, out ulong Seed) -> void
+Conjecture.SeededStrategy<T>.Equals(Conjecture.SeededStrategy<T> other) -> bool
+override Conjecture.ConjectureSettings.Equals(object? obj) -> bool
+override Conjecture.ConjectureSettings.GetHashCode() -> int
+override Conjecture.ConjectureSettings.ToString() -> string!
+override Conjecture.ExecutedStep<TState>.GetHashCode() -> int
+override Conjecture.Interactive.ShrinkStep<T>.GetHashCode() -> int
+override Conjecture.RecurringEventSeries.Equals(object? obj) -> bool
+override Conjecture.RecurringEventSeries.GetHashCode() -> int
+override Conjecture.RecurringEventSeries.ToString() -> string!
+override Conjecture.SeededStrategy<T>.GetHashCode() -> int
+static Conjecture.ConjectureSettings.operator !=(Conjecture.ConjectureSettings? left, Conjecture.ConjectureSettings? right) -> bool
+static Conjecture.ConjectureSettings.operator ==(Conjecture.ConjectureSettings? left, Conjecture.ConjectureSettings? right) -> bool
+static Conjecture.DateOnlyExtensions.NearLeapDay(this Conjecture.Strategy<System.DateOnly>! s) -> Conjecture.Strategy<System.DateOnly>!
+static Conjecture.DateOnlyExtensions.NearMonthBoundary(this Conjecture.Strategy<System.DateOnly>! s) -> Conjecture.Strategy<System.DateOnly>!
+static Conjecture.DateTimeExtensions.WithKinds(this Conjecture.Strategy<System.DateTime>! s) -> Conjecture.Strategy<(System.DateTime Value, System.DateTimeKind Kind)>!
+static Conjecture.DateTimeOffsetExtensions.NearDstTransition(this Conjecture.Strategy<System.DateTimeOffset>! s, System.TimeZoneInfo? zone = null) -> Conjecture.Strategy<System.DateTimeOffset>!
+static Conjecture.DateTimeOffsetExtensions.NearEpoch(this Conjecture.Strategy<System.DateTimeOffset>! s) -> Conjecture.Strategy<System.DateTimeOffset>!
+static Conjecture.DateTimeOffsetExtensions.NearLeapDay(this Conjecture.Strategy<System.DateTimeOffset>! s) -> Conjecture.Strategy<System.DateTimeOffset>!
+static Conjecture.DateTimeOffsetExtensions.NearMidnight(this Conjecture.Strategy<System.DateTimeOffset>! s) -> Conjecture.Strategy<System.DateTimeOffset>!
+static Conjecture.DateTimeOffsetExtensions.WithPrecision(this Conjecture.Strategy<System.DateTimeOffset>! s, System.TimeSpan precision) -> Conjecture.Strategy<System.DateTimeOffset>!
+static Conjecture.DateTimeOffsetExtensions.WithStrippedOffset(this Conjecture.Strategy<System.DateTimeOffset>! s) -> Conjecture.Strategy<(System.DateTimeOffset Original, System.DateTimeOffset Stripped)>!
+static Conjecture.ExecutedStep<TState>.operator !=(Conjecture.ExecutedStep<TState> left, Conjecture.ExecutedStep<TState> right) -> bool
+static Conjecture.ExecutedStep<TState>.operator ==(Conjecture.ExecutedStep<TState> left, Conjecture.ExecutedStep<TState> right) -> bool
+static Conjecture.Interactive.ShrinkStep<T>.operator !=(Conjecture.Interactive.ShrinkStep<T> left, Conjecture.Interactive.ShrinkStep<T> right) -> bool
+static Conjecture.Interactive.ShrinkStep<T>.operator ==(Conjecture.Interactive.ShrinkStep<T> left, Conjecture.Interactive.ShrinkStep<T> right) -> bool
+static Conjecture.Interactive.StrategyExtensionsInteractive.Histogram<T>(this Conjecture.Strategy<T>! strategy, System.Func<T, double>! selector, int sampleSize = 1000, int bucketCount = 20, ulong? seed = null) -> string!
+static Conjecture.Interactive.StrategyExtensionsInteractive.Histogram<T>(this Conjecture.Strategy<T>! strategy, int sampleSize = 1000, int bucketCount = 20, ulong? seed = null) -> string!
+static Conjecture.Interactive.StrategyExtensionsInteractive.Preview<T>(this Conjecture.Strategy<T>! strategy, int count = 20, ulong? seed = null) -> string!
+static Conjecture.Interactive.StrategyExtensionsInteractive.SampleTable<T>(this Conjecture.Strategy<T>! strategy, int count = 10, ulong? seed = null) -> string!
+static Conjecture.Interactive.StrategyExtensionsInteractive.ShrinkTrace<T>(this Conjecture.Strategy<T>! strategy, ulong seed, System.Func<T, bool>! failingProperty) -> Conjecture.Interactive.ShrinkTraceResult<T>!
+static Conjecture.RecurringEventExtensions.NearDstTransition(this Conjecture.Strategy<Conjecture.RecurringEventSeries!>! s) -> Conjecture.Strategy<Conjecture.RecurringEventSeries!>!
+static Conjecture.RecurringEventSeries.operator !=(Conjecture.RecurringEventSeries? left, Conjecture.RecurringEventSeries? right) -> bool
+static Conjecture.RecurringEventSeries.operator ==(Conjecture.RecurringEventSeries? left, Conjecture.RecurringEventSeries? right) -> bool
+static Conjecture.SeededStrategy<T>.operator !=(Conjecture.SeededStrategy<T> left, Conjecture.SeededStrategy<T> right) -> bool
+static Conjecture.SeededStrategy<T>.operator ==(Conjecture.SeededStrategy<T> left, Conjecture.SeededStrategy<T> right) -> bool
+static Conjecture.StrategyExtensions.OrNull<T>(this Conjecture.Strategy<T>! source) -> Conjecture.Strategy<T?>!
+static Conjecture.StrategyExtensions.Select<T, TResult>(this Conjecture.Strategy<T>! source, System.Func<T, TResult>! selector) -> Conjecture.Strategy<TResult>!
+static Conjecture.StrategyExtensions.SelectMany<T, TCollection, TResult>(this Conjecture.Strategy<T>! source, System.Func<T, Conjecture.Strategy<TCollection>!>! collectionSelector, System.Func<T, TCollection, TResult>! resultSelector) -> Conjecture.Strategy<TResult>!
+static Conjecture.StrategyExtensions.SelectMany<T, TResult>(this Conjecture.Strategy<T>! source, System.Func<T, Conjecture.Strategy<TResult>!>! selector) -> Conjecture.Strategy<TResult>!
+static Conjecture.StrategyExtensions.Where<T>(this Conjecture.Strategy<T>! source, System.Func<T, bool>! predicate) -> Conjecture.Strategy<T>!
+static Conjecture.StrategyExtensions.WithLabel<T>(this Conjecture.Strategy<T>! source, string! label) -> Conjecture.Strategy<T>!
+static Conjecture.StrategyExtensions.Zip<T, TSecond, TResult>(this Conjecture.Strategy<T>! source, Conjecture.Strategy<TSecond>! second, System.Func<T, TSecond, TResult>! resultSelector) -> Conjecture.Strategy<TResult>!
+static Conjecture.StrategyExtensions.Zip<T, TSecond>(this Conjecture.Strategy<T>! source, Conjecture.Strategy<TSecond>! second) -> Conjecture.Strategy<(T, TSecond)>!
+static Conjecture.StrategyFilterExtensions.Negative<T>(this Conjecture.Strategy<T>! source) -> Conjecture.Strategy<T>!
+static Conjecture.StrategyFilterExtensions.NonEmpty(this Conjecture.Strategy<string!>! source) -> Conjecture.Strategy<string!>!
+static Conjecture.StrategyFilterExtensions.NonEmpty<T>(this Conjecture.Strategy<System.Collections.Generic.IReadOnlySet<T>!>! source) -> Conjecture.Strategy<System.Collections.Generic.IReadOnlySet<T>!>!
+static Conjecture.StrategyFilterExtensions.NonEmpty<T>(this Conjecture.Strategy<System.Collections.Generic.List<T>!>! source) -> Conjecture.Strategy<System.Collections.Generic.List<T>!>!
+static Conjecture.StrategyFilterExtensions.NonEmpty<T>(this Conjecture.Strategy<T[]!>! source) -> Conjecture.Strategy<T[]!>!
+static Conjecture.StrategyFilterExtensions.NonEmpty<TKey, TValue>(this Conjecture.Strategy<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>! source) -> Conjecture.Strategy<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
+static Conjecture.StrategyFilterExtensions.NonZero<T>(this Conjecture.Strategy<T>! source) -> Conjecture.Strategy<T>!
+static Conjecture.StrategyFilterExtensions.Positive<T>(this Conjecture.Strategy<T>! source) -> Conjecture.Strategy<T>!
+static Conjecture.StrategyFilterExtensions.op_BitwiseOr<T>(Conjecture.Strategy<T>! left, Conjecture.Strategy<T>! right) -> Conjecture.Strategy<T>!
+static Conjecture.StrategyReferenceExtensions.OrNull<T>(this Conjecture.Strategy<T!>! source) -> Conjecture.Strategy<T?>!
+static Conjecture.StrategySamplingExtensions.Sample<T>(this Conjecture.SeededStrategy<T> seeded) -> T
+static Conjecture.StrategySamplingExtensions.Sample<T>(this Conjecture.SeededStrategy<T> seeded, int count) -> System.Collections.Generic.IReadOnlyList<T>!
+static Conjecture.StrategySamplingExtensions.Sample<T>(this Conjecture.Strategy<T>! strategy) -> T
+static Conjecture.StrategySamplingExtensions.Sample<T>(this Conjecture.Strategy<T>! strategy, int count) -> System.Collections.Generic.IReadOnlyList<T>!
+static Conjecture.StrategySamplingExtensions.Stream<T>(this Conjecture.SeededStrategy<T> seeded) -> System.Collections.Generic.IEnumerable<T>!
+static Conjecture.StrategySamplingExtensions.Stream<T>(this Conjecture.SeededStrategy<T> seeded, int count) -> System.Collections.Generic.IEnumerable<T>!
+static Conjecture.StrategySamplingExtensions.Stream<T>(this Conjecture.Strategy<T>! strategy) -> System.Collections.Generic.IEnumerable<T>!
+static Conjecture.StrategySamplingExtensions.Stream<T>(this Conjecture.Strategy<T>! strategy, int count) -> System.Collections.Generic.IEnumerable<T>!
+static Conjecture.StrategySamplingExtensions.WithSeed<T>(this Conjecture.Strategy<T>! strategy, ulong seed) -> Conjecture.SeededStrategy<T>
+static Conjecture.TimeOnlyExtensions.NearEndOfDay(this Conjecture.Strategy<System.TimeOnly>! s) -> Conjecture.Strategy<System.TimeOnly>!
+static Conjecture.TimeOnlyExtensions.NearMidnight(this Conjecture.Strategy<System.TimeOnly>! s) -> Conjecture.Strategy<System.TimeOnly>!
+static Conjecture.TimeOnlyExtensions.NearNoon(this Conjecture.Strategy<System.TimeOnly>! s) -> Conjecture.Strategy<System.TimeOnly>!
+virtual Conjecture.ConjectureSettings.<Clone>$() -> Conjecture.ConjectureSettings!
+virtual Conjecture.ConjectureSettings.EqualityContract.get -> System.Type!
+virtual Conjecture.ConjectureSettings.Equals(Conjecture.ConjectureSettings? other) -> bool
+virtual Conjecture.ConjectureSettings.PrintMembers(System.Text.StringBuilder! builder) -> bool
+~override Conjecture.ExecutedStep<TState>.Equals(object obj) -> bool
+~override Conjecture.ExecutedStep<TState>.ToString() -> string
+~override Conjecture.Interactive.ShrinkStep<T>.Equals(object obj) -> bool
+~override Conjecture.Interactive.ShrinkStep<T>.ToString() -> string
+~override Conjecture.SeededStrategy<T>.Equals(object obj) -> bool
+~override Conjecture.SeededStrategy<T>.ToString() -> string

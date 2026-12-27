@@ -19,6 +19,9 @@ updates:
       - dependency-name: Microsoft.CodeAnalysis.CSharp
       - dependency-name: Microsoft.CodeAnalysis.CSharp.Workspaces
       - dependency-name: Microsoft.CodeAnalysis.Workspaces.Common
+      # Core depends on this one, so a new major version would force it on every user on .NET 10.
+      - dependency-name: Microsoft.Extensions.Logging.Abstractions
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
