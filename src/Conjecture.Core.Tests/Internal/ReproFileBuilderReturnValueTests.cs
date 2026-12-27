@@ -17,8 +17,6 @@ public class ReproFileBuilderReturnValueTests
             TestCaseHelper.IsAsyncReturnType(returnType),
             [("x", 1000, typeof(int))],
             1UL,
-            1,
-            1,
             framework,
             DateTimeOffset.UnixEpoch,
             TestCaseHelper.ReturnsBool(returnType));

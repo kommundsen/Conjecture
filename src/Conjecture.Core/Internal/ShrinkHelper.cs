@@ -16,10 +16,6 @@ internal static class ShrinkHelper
         {
             Add((ulong)nodes[i].Kind);
             Add(nodes[i].Value);
-            foreach (var part in nodes[i].RawBytes ?? [])
-            {
-                Add(part);
-            }
         }
 
         return new(upper, lower);

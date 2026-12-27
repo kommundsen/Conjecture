@@ -91,7 +91,7 @@ public class FormatterRegistryBenchmarks
 [SimpleJob]
 public class ExampleDatabaseBenchmarks
 {
-    private static readonly IRNode[] Nodes = [IRNode.ForInteger(5, 0, 100), IRNode.ForBytes(64)];
+    private static readonly IRNode[] Nodes = [IRNode.ForInteger(5, 0, 100), IRNode.ForBoolean(true)];
 
     private string directory = null!;
     private ExampleDatabase db = null!;

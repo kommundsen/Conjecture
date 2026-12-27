@@ -8,38 +8,6 @@ namespace Conjecture.Core.Tests.Internal;
 public class IRNodeKindExtendedTests
 {
     [Fact]
-    public void IRNodeKind_Float64_HasValue3()
-    {
-        Assert.Equal(3, (int)IRNodeKind.Float64);
-    }
-
-    [Fact]
-    public void IRNodeKind_Float32_HasValue4()
-    {
-        Assert.Equal(4, (int)IRNodeKind.Float32);
-    }
-
-    [Fact]
-    public void IRNodeKind_StringLength_HasValue5()
-    {
-        Assert.Equal(5, (int)IRNodeKind.StringLength);
-    }
-
-    [Fact]
-    public void IRNodeKind_StringChar_HasValue6()
-    {
-        Assert.Equal(6, (int)IRNodeKind.StringChar);
-    }
-
-    [Fact]
-    public void IRNodeKind_ExistingKinds_Unchanged()
-    {
-        Assert.Equal(0, (int)IRNodeKind.Integer);
-        Assert.Equal(1, (int)IRNodeKind.Boolean);
-        Assert.Equal(2, (int)IRNodeKind.Bytes);
-    }
-
-    [Fact]
     public void ForFloat64_SetsKindValueMinMax()
     {
         var node = IRNode.ForFloat64(42UL, 0UL, 100UL);

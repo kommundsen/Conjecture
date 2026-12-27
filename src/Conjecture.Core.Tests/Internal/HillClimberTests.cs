@@ -50,7 +50,7 @@ public class HillClimberTests
         var nodes = new List<IRNode>
         {
             IRNode.ForBoolean(false),
-            IRNode.ForBytes(4),
+            IRNode.ForCommandStart(),
         };
         const string label = "score";
 

@@ -43,16 +43,6 @@ public class CoreGenerationBenchmarks
         return data.NextBoolean();
     }
 
-    [Params(8, 64)]
-    public int ByteLength { get; set; }
-
-    [Benchmark]
-    public byte[] NextBytes()
-    {
-        var data = ConjectureData.ForGeneration(rng.Split());
-        return data.NextBytes(ByteLength);
-    }
-
     // --- Strategy<T> generation ---
 
     [Benchmark]

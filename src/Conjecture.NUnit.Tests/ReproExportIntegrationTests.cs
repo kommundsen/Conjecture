@@ -1,30 +1,21 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System.Reflection;
-
 using Conjecture;
-using Conjecture.Internal;
 
 using NUnit.Framework;
+using NUnit.Framework.Interfaces;
+using NUnit.Framework.Internal;
+using NUnit.Framework.Internal.Commands;
 
+#pragma warning disable IDE0060 // Properties must have a parameter.
 
 namespace Conjecture.NUnit.Tests;
 
+/// <summary>Runs failing properties through the adapter and reads the reproduction file.</summary>
 [TestFixture]
 public class ReproExportIntegrationTests
 {
-#pragma warning disable IDE0060
-    private static void IntProperty(int x) { }
-#pragma warning restore IDE0060
-
-    private static ParameterInfo[] Params(string methodName)
-    {
-        return typeof(ReproExportIntegrationTests)
-            .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!
-            .GetParameters();
-    }
-
     [Test]
     public void PropertyTestAttribute_ExportReproduction_DefaultIsFalse()
     {
@@ -40,51 +31,63 @@ public class ReproExportIntegrationTests
     }
 
     [Test]
-    public async Task ExportReproductionTrue_FailingProperty_WritesCsFile()
+    public void FailingProperty_WritesATestWithItsValues()
     {
-        var tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-        Directory.CreateDirectory(tempDir);
+        var file = Export(nameof(Fixture.Fails));
+
+        Assert.That(file, Does.Contain("[Test]").And.Contain("    int x = 6;"));
+        Assert.That(file, Does.Contain("    Assert.That(new Fixture().Fails(x), Is.True);"));
+    }
+
+    [Test]
+    public void StrategyThrows_WritesTheValuesAsComments()
+    {
+        var file = Export(nameof(Fixture.CannotGenerate));
+
+        Assert.That(file, Does.Contain("//   first = 0").And.Contain("//   second = <InvalidOperationException>"));
+        Assert.That(file, Does.Contain("// System.InvalidOperationException: broken strategy"));
+        Assert.That(file, Does.Not.Contain("[Test]"));
+    }
+
+    private static string Export(string methodName)
+    {
+        var folder = Directory.CreateTempSubdirectory("conjecture").FullName;
         try
         {
-            ConjectureSettings settings = new()
-            {
-                MaxExamples = 50,
-                Seed = 1UL,
-                ExportReproduction = true,
-                ReproductionPath = tempDir,
-            };
-            var parameters = Params(nameof(IntProperty));
+            PropertyTestAttribute attribute = new() { Seed = 1UL, ExportReproduction = true, ReproductionPath = folder };
+            var test = ((ITestBuilder)attribute).BuildFrom(new MethodWrapper(typeof(Fixture), methodName), null).Single();
+            using TestExecutionContext.IsolatedContext isolated = new();
+            var context = TestExecutionContext.CurrentContext;
+            context.CurrentTest = test;
+            context.CurrentResult = test.MakeTestResult();
+            context.TestObject = new Fixture();
+            ((ICommandWrapper)attribute).Wrap(new EmptyTestCommand(test)).Execute(context);
 
-            var result = await TestRunner.Run(settings, data =>
-            {
-                var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-                if ((int)args[0] > 5) { throw new Exception("fail"); }
-            });
-
-            Assert.That(result.Passed, Is.False);
-
-            var replay = ConjectureData.ForRecord(result.Counterexample!);
-            var shrunkArgs = SharedParameterStrategyResolver.Resolve(parameters, replay);
-            IEnumerable<(string Name, object? Value, Type Type)> paramTuples =
-                parameters.Select((p, i) => (p.Name!, (object?)shrunkArgs[i], p.ParameterType));
-            ReproContext context = new(
-                nameof(ReproExportIntegrationTests),
-                nameof(IntProperty),
-                false,
-                paramTuples,
-                result.Seed!.Value,
-                result.ExampleCount,
-                result.ShrinkCount,
-                TestFramework.NUnit,
-                DateTimeOffset.UtcNow);
-
-            ReproFileBuilder.WriteToFile(context, settings.ReproductionPath);
-            var files = Directory.GetFiles(tempDir, "*.cs");
-            Assert.That(files, Is.Not.Empty);
+            return File.ReadAllText(Directory.GetFiles(folder, "*.cs").Single());
         }
         finally
         {
-            Directory.Delete(tempDir, true);
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    private sealed class Fixture
+    {
+        public bool Fails(int x)
+        {
+            return x <= 5;
+        }
+
+        public void CannotGenerate(int first, [From<BrokenStrategy>] int second)
+        {
+        }
+    }
+
+    private sealed class BrokenStrategy : IStrategyProvider<int>
+    {
+        public Strategy<int> Create()
+        {
+            return Strategy.Integers<int>(0, 10).Select(static int (_) => throw new InvalidOperationException("broken strategy"));
         }
     }
 }

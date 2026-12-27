@@ -81,7 +81,7 @@ public class ZeroBlocksPassTests
     [Fact]
     public async Task TryReduce_NodesWithoutSmallerValue_IgnoredReturnsFalse()
     {
-        IRNode[] nodes = [IRNode.ForBytes(3), IRNode.ForCommandStart()];
+        IRNode[] nodes = [IRNode.ForInteger(0, 0, 5), IRNode.ForCommandStart()];
         var state = MakeState(nodes, AlwaysInteresting);
         ZeroBlocksPass pass = new();
 

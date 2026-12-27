@@ -4,27 +4,17 @@
 using System.Reflection;
 
 using Conjecture;
-using Conjecture.Internal;
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
+#pragma warning disable IDE0060 // Properties must have a parameter.
 
 namespace Conjecture.MSTest.Tests;
 
+/// <summary>Runs failing properties through the adapter and reads the reproduction file.</summary>
 [TestClass]
 public class ReproExportIntegrationTests
 {
-#pragma warning disable IDE0060
-    private static void IntProperty(int x) { }
-#pragma warning restore IDE0060
-
-    private static ParameterInfo[] Params(string methodName)
-    {
-        return typeof(ReproExportIntegrationTests)
-            .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!
-            .GetParameters();
-    }
-
     [TestMethod]
     public void PropertyTestAttribute_ExportReproduction_DefaultIsFalse()
     {
@@ -40,51 +30,92 @@ public class ReproExportIntegrationTests
     }
 
     [TestMethod]
-    public async Task ExportReproductionTrue_FailingProperty_WritesCsFile()
+    public async Task FailingProperty_WritesATestWithItsValues()
     {
-        var tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-        Directory.CreateDirectory(tempDir);
+        var file = await Export(nameof(Fixture.Fails));
+
+        Assert.Contains("[TestMethod]", file);
+        Assert.Contains("    int x = 6;", file);
+        Assert.Contains("    new Fixture().Fails(x);", file);
+    }
+
+    [TestMethod]
+    public async Task StrategyThrows_WritesTheValuesAsComments()
+    {
+        var file = await Export(nameof(Fixture.CannotGenerate));
+
+        Assert.Contains("//   first = 0", file);
+        Assert.Contains("//   second = <InvalidOperationException>", file);
+        Assert.Contains("// System.InvalidOperationException: broken strategy", file);
+        Assert.DoesNotContain("[TestMethod]", file);
+    }
+
+    private static async Task<string> Export(string methodName)
+    {
+        var folder = Directory.CreateTempSubdirectory("conjecture").FullName;
         try
         {
-            ConjectureSettings settings = new()
-            {
-                MaxExamples = 50,
-                Seed = 1UL,
-                ExportReproduction = true,
-                ReproductionPath = tempDir,
-            };
-            var parameters = Params(nameof(IntProperty));
-
-            var result = await TestRunner.Run(settings, data =>
-            {
-                var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-                if ((int)args[0] > 5) { throw new Exception("fail"); }
-            });
-
-            Assert.IsFalse(result.Passed);
-
-            var replay = ConjectureData.ForRecord(result.Counterexample!);
-            var shrunkArgs = SharedParameterStrategyResolver.Resolve(parameters, replay);
-            IEnumerable<(string Name, object? Value, Type Type)> paramTuples =
-                parameters.Select((p, i) => (p.Name!, (object?)shrunkArgs[i], p.ParameterType));
-            ReproContext context = new(
-                nameof(ReproExportIntegrationTests),
-                nameof(IntProperty),
-                false,
-                paramTuples,
-                result.Seed!.Value,
-                result.ExampleCount,
-                result.ShrinkCount,
-                TestFramework.MSTest,
-                DateTimeOffset.UtcNow);
-
-            ReproFileBuilder.WriteToFile(context, settings.ReproductionPath);
-            var files = Directory.GetFiles(tempDir, "*.cs");
-            Assert.IsTrue(files.Length > 0);
+            PropertyTestAttribute attribute = new() { Seed = 1UL, ExportReproduction = true, ReproductionPath = folder };
+            await attribute.ExecuteAsync(new FakeTestMethod(typeof(Fixture).GetMethod(methodName)!));
+            return await File.ReadAllTextAsync(Directory.GetFiles(folder, "*.cs").Single());
         }
         finally
         {
-            Directory.Delete(tempDir, true);
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    private sealed class Fixture
+    {
+        public void Fails(int x)
+        {
+            Assert.IsLessThanOrEqualTo(5, x);
+        }
+
+        public void CannotGenerate(int first, [From<BrokenStrategy>] int second)
+        {
+        }
+    }
+
+    private sealed class BrokenStrategy : IStrategyProvider<int>
+    {
+        public Strategy<int> Create()
+        {
+            return Strategy.Integers<int>(0, 10).Select(static int (_) => throw new InvalidOperationException("broken strategy"));
+        }
+    }
+
+    private sealed class FakeTestMethod(MethodInfo method) : ITestMethod
+    {
+        public string TestMethodName => method.Name;
+        public string TestClassName => nameof(Fixture);
+        public Type ReturnType => method.ReturnType;
+        public object?[]? Arguments => null;
+        public ParameterInfo[] ParameterTypes => method.GetParameters();
+        public MethodInfo MethodInfo => method;
+
+        public Attribute[]? GetAllAttributes()
+        {
+            return [];
+        }
+
+        public TAttribute[] GetAttributes<TAttribute>()
+            where TAttribute : Attribute
+        {
+            return [];
+        }
+
+        public Task<TestResult> InvokeAsync(object?[]? arguments)
+        {
+            try
+            {
+                method.Invoke(new Fixture(), arguments);
+                return Task.FromResult(new TestResult { Outcome = UnitTestOutcome.Passed });
+            }
+            catch (TargetInvocationException ex)
+            {
+                return Task.FromResult(new TestResult { Outcome = UnitTestOutcome.Failed, TestFailureException = ex.InnerException });
+            }
         }
     }
 }

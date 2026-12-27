@@ -34,8 +34,6 @@ public sealed class ExampleDatabaseTests : IDisposable
         [
             IRNode.ForInteger(5, 0, ulong.MaxValue),
             IRNode.ForBoolean(true),
-            IRNode.ForBytes(3, [1, 2, 255]),
-            IRNode.ForBytes(0, []),
             IRNode.ForFloat64(1, 0, 2),
             IRNode.ForFloat32(1, 0, 2),
             IRNode.ForStringLength(1, 0, 20),
@@ -49,7 +47,7 @@ public sealed class ExampleDatabaseTests : IDisposable
 
         static string Describe(IRNode node)
         {
-            return $"{node.Kind} {node.Value} {node.Min} {node.Max} {Convert.ToHexString(node.RawBytes ?? [])}";
+            return $"{node.Kind} {node.Value} {node.Min} {node.Max}";
         }
     }
 
@@ -74,18 +72,18 @@ public sealed class ExampleDatabaseTests : IDisposable
     [Fact]
     public void Save_WritesALinePerNode()
     {
-        db.Save("Tests/Test", [IRNode.ForInteger(5, 0, 10), IRNode.ForBytes(2, [1, 255])]);
+        db.Save("Tests/Test", [IRNode.ForInteger(5, 0, 10), IRNode.ForBoolean(true)]);
 
         var lines = File.ReadAllLines(Path.Combine(tempDir, ".conjecture", "examples", "Tests", "Test.conjecture.txt"));
 
         Assert.StartsWith("# ", lines[0]);
-        Assert.Equal(["Integer 5 0 10", "Bytes 01FF"], lines[1..]);
+        Assert.Equal(["Integer 5 0 10", "Boolean 1 0 1"], lines[1..]);
     }
 
     [Fact]
     public void Load_WindowsLineEndings_ReturnsTheNodes()
     {
-        db.Save("Tests/Test", [IRNode.ForInteger(5, 0, 10), IRNode.ForBytes(2, [1, 255])]);
+        db.Save("Tests/Test", [IRNode.ForInteger(5, 0, 10), IRNode.ForBoolean(true)]);
         var path = Path.Combine(tempDir, ".conjecture", "examples", "Tests", "Test.conjecture.txt");
         File.WriteAllText(path, File.ReadAllText(path).Replace("\n", "\r\n"));
 

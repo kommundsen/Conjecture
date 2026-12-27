@@ -32,18 +32,6 @@ public class ConjectureDataReplayTests
     }
 
     [Fact]
-    public void ForRecord_ReplayProducesSameBytes()
-    {
-        var gen = ConjectureData.ForGeneration(new SplittableRandom(3UL));
-        var original = gen.NextBytes(8);
-
-        var replay = ConjectureData.ForRecord(gen.IRNodes);
-        var replayed = replay.NextBytes(8);
-
-        Assert.Equal(original, replayed);
-    }
-
-    [Fact]
     public void ForRecord_Overrun_SetsStatusAndThrows()
     {
         var gen = ConjectureData.ForGeneration(new SplittableRandom(4UL));

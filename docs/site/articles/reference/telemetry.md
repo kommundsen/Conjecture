@@ -127,6 +127,6 @@ Number of shrunk counterexamples saved to the example database.
 
 ---
 
-## Schema URL
+## Schema
 
-The authoritative machine-readable schema is at `docs/telemetry-schema.json` in the repository. The schema URL is embedded as a tag on the `Meter` (`conjecture.schema.url`) for tooling integrations.
+The authoritative machine-readable schema is at [`docs/telemetry-schema.json`](https://github.com/kommundsen/Conjecture/blob/main/docs/telemetry-schema.json) in the repository.

@@ -238,9 +238,9 @@ public class ExampleTallyTests
     {
         List<string> lines = [];
         var parameters = test.Method.GetParameters();
-        var result = await TestRunner.Run(
+        var result = await TestRunner.RunAsync(
             new() { Seed = 1, Logger = LoggerTo(lines) },
-            data => TestCaseHelper.InvokeSync(test.Method, test.Target, SharedParameterStrategyResolver.Resolve(parameters, data)));
+            data => TestCaseHelper.InvokeAsync(test.Method, test.Target, SharedParameterStrategyResolver.Resolve(parameters, data)));
         Assert.True(result.Passed);
         return lines;
     }

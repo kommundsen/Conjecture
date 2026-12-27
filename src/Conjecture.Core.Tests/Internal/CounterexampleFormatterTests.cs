@@ -12,7 +12,7 @@ public class CounterexampleFormatterTests
     {
         var parameters = new[] { ("x", (object)6) };
 
-        var result = CounterexampleFormatter.Format(parameters, seed: 0UL);
+        var result = CounterexampleFormatter.Format(parameters, seed: 0UL, exampleCount: 1, shrinkCount: 0);
 
         Assert.Contains("x = 6", result);
     }
@@ -22,7 +22,7 @@ public class CounterexampleFormatterTests
     {
         var parameters = new[] { ("x", (object)6), ("y", (object)(-3)) };
 
-        var result = CounterexampleFormatter.Format(parameters, seed: 0UL);
+        var result = CounterexampleFormatter.Format(parameters, seed: 0UL, exampleCount: 1, shrinkCount: 0);
 
         Assert.Contains("x = 6", result);
         Assert.Contains("y = -3", result);
@@ -32,13 +32,13 @@ public class CounterexampleFormatterTests
     }
 
     [Fact]
-    public void Format_BoolParam_FormatsAsCSharpBoolString()
+    public void Format_BoolParam_FormatsLikeCSharp()
     {
         var parameters = new[] { ("flag", (object)true) };
 
-        var result = CounterexampleFormatter.Format(parameters, seed: 0UL);
+        var result = CounterexampleFormatter.Format(parameters, seed: 0UL, exampleCount: 1, shrinkCount: 0);
 
-        Assert.Contains("flag = True", result);
+        Assert.Contains("flag = true", result);
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public class CounterexampleFormatterTests
     {
         var parameters = new[] { ("x", (object)1) };
 
-        var result = CounterexampleFormatter.Format(parameters, seed: 0xDEADBEEFUL);
+        var result = CounterexampleFormatter.Format(parameters, seed: 0xDEADBEEFUL, exampleCount: 1, shrinkCount: 0);
 
         Assert.Contains("Reproduce with: [PropertyTest(Seed = 0xDEADBEEF)]", result);
     }
@@ -57,7 +57,7 @@ public class CounterexampleFormatterTests
         var custom = new CustomType("hello");
         var parameters = new[] { ("val", (object)custom) };
 
-        var result = CounterexampleFormatter.Format(parameters, seed: 0UL);
+        var result = CounterexampleFormatter.Format(parameters, seed: 0UL, exampleCount: 1, shrinkCount: 0);
 
         Assert.Contains("val = hello", result);
     }

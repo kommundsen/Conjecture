@@ -51,7 +51,7 @@ public class ShrinkStateTests
     }
 
     [Fact]
-    public void Hash_DependsOnKindValueAndBytes()
+    public void Hash_DependsOnKindAndValue()
     {
         UInt128[] hashes =
         [
@@ -62,8 +62,6 @@ public class ShrinkStateTests
             ShrinkHelper.Hash([Int(0), Int(1)]),
             ShrinkHelper.Hash([Int(1), Int(0)]),
             ShrinkHelper.Hash([IRNode.ForBoolean(true)]),
-            ShrinkHelper.Hash([IRNode.ForBytes(1, [1])]),
-            ShrinkHelper.Hash([IRNode.ForBytes(1, [2])]),
         ];
 
         Assert.Equal(hashes.Length, hashes.Distinct().Count());

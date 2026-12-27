@@ -12,15 +12,13 @@ internal readonly struct IRNode
     internal ulong Value { get; }
     internal ulong Min { get; }
     internal ulong Max { get; }
-    internal byte[]? RawBytes { get; }
 
-    private IRNode(IRNodeKind kind, ulong value, ulong min, ulong max, byte[]? rawBytes = null)
+    private IRNode(IRNodeKind kind, ulong value, ulong min, ulong max)
     {
         Kind = kind;
         Value = value;
         Min = min;
         Max = max;
-        RawBytes = rawBytes;
     }
 
     internal static IRNode For(IRNodeKind kind, ulong value, ulong min, ulong max) =>
@@ -31,9 +29,6 @@ internal readonly struct IRNode
 
     internal static IRNode ForBoolean(bool value) =>
         new(IRNodeKind.Boolean, value ? 1UL : 0UL, 0UL, 1UL);
-
-    internal static IRNode ForBytes(int length, byte[]? data = null) =>
-        new(IRNodeKind.Bytes, (ulong)length, 0UL, 0UL, data);
 
     internal static IRNode ForFloat64(ulong value, ulong min, ulong max) =>
         new(IRNodeKind.Float64, value, min, max);

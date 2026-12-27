@@ -25,7 +25,7 @@ Settings are resolved in this order (most specific wins):
 | `Logger` | `ILogger` | `NullLogger.Instance` | Structured logging sink. Adapters auto-wire framework output. |
 | `UseCodeConstants` | `bool` | `true` | Try the constants in the code that a test calls. See [Constants from your code](strategies.md#constants-from-your-code). |
 | `ExplainFailures` | `bool` | `true` | Say in the failure message which other values fail. See [Which other values fail](../explanation/shrinking.md#which-other-values-fail). |
-| `ExportReproduction` | `bool` | `false` | Write the shrunk counterexample byte buffer to a file on failure. |
+| `ExportReproduction` | `bool` | `false` | Write the shrunk counterexample to a `.cs` file when a `[PropertyTest]` fails. |
 | `ReproductionPath` | `string` | `".conjecture/repros/"` | Directory for exported repro files. A relative path starts at the working directory, which is the output folder with `dotnet test`. Used when `ExportReproduction = true`. |
 
 ## `[PropertyTest]` attribute properties

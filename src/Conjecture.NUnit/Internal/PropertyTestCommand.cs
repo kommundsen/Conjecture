@@ -42,7 +42,6 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
         var settings = SettingsResolver.Resolve(methodInfo, overrides, logger);
 
         var (exampleFolder, testId) = ExampleLocator.Locate(methodInfo, sourceFile, settings.ExamplesPath);
-        var isAsync = TestCaseHelper.IsAsyncReturnType(methodInfo.ReturnType);
 
         try
         {
@@ -53,6 +52,7 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
             {
                 try
                 {
+                    using var sample = CurrentExample.StartSample();
                     RunTask(RunExample(methodInfo, testInstance, sa.Arguments!));
                     explicitCount++;
                 }
@@ -94,33 +94,7 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
             }
             else
             {
-                if (settings.ExportReproduction && result.Counterexample is not null)
-                {
-                    try
-                    {
-                        var replay = ConjectureData.ForRecord(result.Counterexample);
-                        var values = SharedParameterStrategyResolver.Resolve(methodParams, replay);
-                        IEnumerable<(string Name, object? Value, Type Type)> reproParams = methodParams.Zip(values,
-                            static (p, v) => (p.Name!, (object?)v, p.ParameterType));
-                        ReproContext reproContext = new(
-                            methodInfo.DeclaringType?.Name ?? "UnknownClass",
-                            methodInfo.Name,
-                            isAsync,
-                            reproParams,
-                            result.Seed,
-                            result.ExampleCount,
-                            result.ShrinkCount,
-                            Conjecture.Internal.TestFramework.NUnit,
-                            DateTimeOffset.UtcNow,
-                            TestCaseHelper.ReturnsBool(methodInfo.ReturnType));
-                        ReproFileBuilder.WriteToFile(reproContext, settings.ReproductionPath);
-                    }
-                    catch (Exception)
-                    {
-                        // Repro export must not propagate.
-                    }
-                }
-
+                ReproFileBuilder.Export(result, settings, methodInfo.DeclaringType!.Name, methodInfo, TestFramework.NUnit);
                 context.CurrentResult.SetResult(
                     ResultState.Failure,
                     TestCaseHelper.BuildFailureMessage(result, methodParams));

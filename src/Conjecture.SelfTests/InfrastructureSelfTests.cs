@@ -30,14 +30,14 @@ public class InfrastructureSelfTests
     }
 
     [PropertyTest(MaxExamples = 30)]
-    public void DatabaseRoundTrip_SaveThenLoad_ReturnsSameBuffer([From<RandomBuffer>] byte[] buffer)
+    public void DatabaseRoundTrip_SaveThenLoad_ReturnsSameValues([From<RandomBuffer>] byte[] buffer)
     {
         var tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         try
         {
             ExampleDatabase db = new(tempDir);
-            db.Save("key", [IRNode.ForBytes(buffer.Length, buffer)]);
-            Assert.Equal(buffer, Assert.Single(db.Load("key")!).RawBytes);
+            db.Save("key", [.. buffer.Select(static value => IRNode.ForInteger(value, 0, 255))]);
+            Assert.Equal(buffer, db.Load("key")!.Select(static node => (byte)node.Value));
         }
         finally
         {
