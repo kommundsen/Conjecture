@@ -5,6 +5,14 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      # CodeFix.Testing needs the same version of Analyzer.Testing.
+      analyzer-testing:
+        patterns:
+          - Microsoft.CodeAnalysis.CSharp.*.Testing
+      mstest:
+        patterns:
+          - MSTest.*
     ignore:
       # The compiler skips our analyzers and source generator if they need a newer Roslyn than it has.
       # The oldest supported SDK, 10.0.1xx, has 5.0.
