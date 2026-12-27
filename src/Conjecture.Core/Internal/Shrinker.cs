@@ -20,7 +20,7 @@ internal static class Shrinker
         [new FloatSimplificationPass(), new IntegerReductionPass(), new EqualValuesPass(), new BlockSwappingPass()],
         [
             new IntervalDeletionPass(), new DeleteBlocksPass(), new RedistributionPass(), new LexMinimizePass(),
-            new StringAwarePass(), new NumericAwareShrinkPass(),
+            new StringAwarePass(), new NumericAwareShrinkPass(), new DeleteCommandPairsPass(),
         ],
     ];
 

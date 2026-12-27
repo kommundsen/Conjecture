@@ -38,9 +38,9 @@ After finding a failing buffer, Conjecture runs shrink passes in three groups. W
 | Pass | What it does |
 |---|---|
 | **First group** | |
-| DeleteElements | Removes elements from lists, strings, sets and dictionaries: all at once, then half, down to single ones |
+| DeleteElements | Removes elements from lists, strings, sets and dictionaries, and steps from stateful test sequences: all at once, then half, down to single ones |
 | ZeroBlocks | Sets values to their minimum, also starting with all at once |
-| CommandSequence | Removes steps from stateful test sequences |
+| CommandSequence | Removes the last steps of stateful test sequences |
 | **Second group** | |
 | FloatSimplification | Looks for floating-point numbers with fewer decimals, closer to zero |
 | IntegerReduction | Finds the smallest number that still fails, by bisection |
@@ -51,6 +51,7 @@ After finding a failing buffer, Conjecture runs shrink passes in three groups. W
 | Redistribution | Moves as much as possible from one number to the next, for bugs that depend on a sum |
 | LexMinimize | Lowers numbers in other steps, for bugs that only even numbers or multiples of 3 have |
 | StringAware, NumericAware | Try simpler characters, and lower the numbers inside a text |
+| DeleteCommandPairs | Removes two steps from stateful test sequences that only make sense together, such as opening and closing a file |
 
 The passes interact: a smaller number from IntegerReduction may allow DeleteElements to remove more.
 

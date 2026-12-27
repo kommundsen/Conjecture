@@ -218,7 +218,7 @@ internal sealed class ConjectureData
         ThrowIfNotActive();
         if (replayNodes is not null)
         {
-            nodes.Add(ConsumeReplayNode());
+            nodes.Add(ConsumeCommandStart());
         }
         else
         {
@@ -266,7 +266,22 @@ internal sealed class ConjectureData
             Status = Status.Overrun;
             throw new InvalidOperationException("Replay IR exhausted.");
         }
-        return replayNodes[cursor++];
+
+        // When a command needs more values than were recorded for it, the next command keeps its own.
+        return isShrinking && replayNodes[cursor].Kind == IRNodeKind.CommandStart ? replayNodes[cursor] : replayNodes[cursor++];
+    }
+
+    private IRNode ConsumeCommandStart()
+    {
+        // When a command needs fewer values than were recorded for it, the next command doesn't get the rest.
+        while (isShrinking && cursor < replayNodes!.Count && replayNodes[cursor].Kind != IRNodeKind.CommandStart)
+        {
+            cursor++;
+        }
+
+        var node = ConsumeReplayNode();
+        cursor += isShrinking ? 1 : 0;
+        return node;
     }
 
     private void ThrowIfNotActive()

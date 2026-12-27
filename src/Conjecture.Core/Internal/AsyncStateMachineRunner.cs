@@ -17,10 +17,12 @@ internal sealed class AsyncStateMachineRunner<TState, TCommand>(
     internal async Task Run(ConjectureData data)
     {
         List<string> steps = [];
+        int[]? starts = null;
         try
         {
             var state = await machine.InitialState(cancellationToken);
             var length = (int)data.NextInteger(0, (ulong)maxSteps);
+            starts = data.StartCollection(length);
             for (var i = 0; i < length; i++)
             {
                 Strategy<TCommand>[] commands = [.. machine.Commands(state)];
@@ -31,6 +33,7 @@ internal sealed class AsyncStateMachineRunner<TState, TCommand>(
 
                 data.InsertCommandStart();
                 var command = new OneOfStrategy<TCommand>(commands).Generate(data);
+                data.EndElement(starts, i);
                 var label = FormatterRegistry.Get<TCommand>()?.Format(command) ?? ValueDisplay.Format(command);
                 steps.Add(label);
                 state = await machine.RunCommand(state, command, cancellationToken);
@@ -42,6 +45,10 @@ internal sealed class AsyncStateMachineRunner<TState, TCommand>(
         {
             stepsByFailure.AddOrUpdate(ex, steps);
             throw;
+        }
+        finally
+        {
+            data.EndCollection(starts, steps.Count);
         }
     }
 

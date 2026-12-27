@@ -12,12 +12,27 @@ public class StateMachineStrategyTests
 {
     // ─── Machines ─────────────────────────────────────────────────────────────
 
-    private sealed class CounterMachine : IStateMachine<int, string>
+    private sealed class CounterMachine(int limit = int.MaxValue) : IStateMachine<int, string>
     {
+        public int Commands { get; private set; }
+
         public int InitialState() => 0;
-        public IEnumerable<Strategy<string>> Commands(int state) => [Strategy.Constant("inc")];
-        public int RunCommand(int state, string command) => state + 1;
-        public void Invariant(int state) { }
+
+        IEnumerable<Strategy<string>> IStateMachine<int, string>.Commands(int state) => [Strategy.Constant("inc")];
+
+        public int RunCommand(int state, string command)
+        {
+            Commands++;
+            return state + 1;
+        }
+
+        public void Invariant(int state)
+        {
+            if (state > limit)
+            {
+                throw new InvalidOperationException("over the limit");
+            }
+        }
     }
 
     private sealed class EmptyCommandMachine : IStateMachine<int, string>
@@ -74,11 +89,15 @@ public class StateMachineStrategyTests
     }
 
     [Fact]
-    public void Generate_WithAlwaysFailInvariant_ExceptionMessageContainsStepIndex()
+    public void Generate_InvariantFails_ThrowsItsExceptionAndRunsNothingAfterIt()
     {
-        StateMachineStrategy<int, string> strategy = new(new AlwaysFailMachine(), maxSteps: 10);
-        var ex = Assert.ThrowsAny<Exception>(() => strategy.Generate(MakeData()));
-        Assert.Contains("step", ex.Message, StringComparison.OrdinalIgnoreCase);
+        CounterMachine machine = new(limit: 1);
+        StateMachineStrategy<int, string> strategy = new(machine, maxSteps: 10);
+
+        var ex = Assert.Throws<InvalidOperationException>((Action)(() => strategy.Generate(MakeData())));
+
+        Assert.Equal("over the limit", ex.Message);
+        Assert.Equal(2, machine.Commands);
     }
 
     [Fact]

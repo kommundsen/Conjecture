@@ -6,35 +6,47 @@
 
 using System.Text;
 
+using Conjecture.Internal;
+
 namespace Conjecture;
 
-/// <summary>
-/// Formats a <see cref="StateMachineRun{TState}"/> counterexample as a human-readable
-/// step-sequence showing the exact commands that led to an invariant violation.
-/// </summary>
+/// <summary>Formats a <see cref="StateMachineRun{TState}"/> as a list of its steps, with the state after each one.</summary>
 /// <typeparam name="TState">The type representing the system's state.</typeparam>
 internal sealed class StateMachineFormatter<TState> : IValueFormatter<StateMachineRun<TState>>
 {
     /// <inheritdoc/>
     public string Format(StateMachineRun<TState> value)
     {
-        if (value.Passed)
+        return Format(value.Steps, unfinished: null, value.FailureStepIndex);
+    }
+
+    /// <summary>Formats a run that ended with an exception.</summary>
+    /// <param name="steps">The commands that returned a state.</param>
+    /// <param name="unfinished">The command that threw, or <see langword="null"/> if the invariant failed after the last step.</param>
+    internal static string FormatFailure(IReadOnlyList<ExecutedStep<TState>> steps, string? unfinished)
+    {
+        return Format(steps, unfinished, unfinished is null ? steps.Count - 1 : steps.Count);
+    }
+
+    private static string Format(IReadOnlyList<ExecutedStep<TState>> steps, string? unfinished, int? failedStep)
+    {
+        List<string> lines = [.. steps.Select(static step => $"{step.CommandLabel} → state={ValueDisplay.Format(step.State)}")];
+        if (unfinished is not null)
         {
-            return $"StateMachineRun (passed, {value.Steps.Count} steps)";
+            lines.Add(unfinished);
         }
 
-        var failAt = value.FailureStepIndex!.Value;
-        StringBuilder sb = new();
-        sb.AppendLine("state = InitialState();");
-        for (var i = 0; i < failAt && i < value.Steps.Count; i++)
+        if (lines.Count == 0)
         {
-            sb.AppendLine($"RunCommand(state, {value.Steps[i].CommandLabel});");
+            return "no steps";
         }
-        if (failAt < value.Steps.Count)
+
+        StringBuilder text = new(lines.Count == 1 ? "1 step" : $"{lines.Count} steps");
+        for (var i = 0; i < lines.Count; i++)
         {
-            sb.AppendLine($"RunCommand(state, {value.Steps[failAt].CommandLabel});");
+            text.AppendLine().Append($"{(i == failedStep ? " ✗" : "  ")}[{i}] {lines[i]}");
         }
-        sb.Append("Invariant(state); // \u2190 fails here");
-        return sb.ToString();
+
+        return text.ToString();
     }
 }

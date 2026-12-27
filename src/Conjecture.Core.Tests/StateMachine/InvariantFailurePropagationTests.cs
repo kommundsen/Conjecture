@@ -70,27 +70,4 @@ public class InvariantFailurePropagationTests
             data => _ = new StateMachineStrategy<int, string>(new FailAfterTenMachine(), maxSteps: 20).Generate(data));
         Assert.False(result.Passed);
     }
-
-    [Fact]
-    public async Task FailureExceptionMessage_ContainsStepInfo()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 10, SaveExamples = false };
-        string? failureStackTrace = null;
-        var result = await TestRunner.Run(settings,
-            data => _ = new StateMachineStrategy<int, string>(new AlwaysFailMachine(), maxSteps: 5).Generate(data));
-        _ = failureStackTrace;
-        // Replay the counterexample and capture the thrown exception message
-        Exception? thrown = null;
-        var replay = ConjectureData.ForRecord(result.Counterexample!);
-        try
-        {
-            new StateMachineStrategy<int, string>(new AlwaysFailMachine(), maxSteps: 5).Generate(replay);
-        }
-        catch (Exception ex)
-        {
-            thrown = ex;
-        }
-        Assert.NotNull(thrown);
-        Assert.Contains("step", thrown.Message, StringComparison.OrdinalIgnoreCase);
-    }
 }

@@ -12,6 +12,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 - `[GenerateStrategy]` works on records and classes without parameters, such as `record ReadCount : StockCommand`. They gave CON200, or generated code that didn't compile (#785)
 - `[GenerateStrategy]` works on an abstract type in the global namespace. The generated code didn't compile (#785)
+- The failure message of a state machine has a seed and lists the steps, also when a command or the test body fails. It had no seed, or only the number of steps
+- State machines shrink to far fewer steps when `Commands` depends on the state. A failure that needs 3 steps could end with 28
+- A state machine run stops at the first step that fails. The commands after it still ran, and an exception from one of those hid the first failure
+- When a strategy itself throws, the failure message shows the seed
+- Calls to `Property.ForAll` without a cancellation token no longer give xUnit warning xUnit1051
+
+### Changed
+
+- When the invariant of an `IStateMachine` fails, the inner exception of the failure is the one that it threw, not an `Exception` around it
 
 ---
 

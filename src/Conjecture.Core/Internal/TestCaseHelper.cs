@@ -29,9 +29,8 @@ internal static class TestCaseHelper
 
         IEnumerable<(string name, object value)> ResolvePairs(IReadOnlyList<IRNode> nodes)
         {
-            var replay = ConjectureData.ForRecord(nodes);
-            var values = SharedParameterStrategyResolver.Resolve(parameters, replay);
-            return parameters.Zip(values, (p, v) => (p.Name!, (object)v!));
+            return FailedValue.Replay(nodes, parameters.Select(static p =>
+                (p.Name!, (Func<ConjectureData, object?>)(data => SharedParameterStrategyResolver.Resolve([p], data)[0]))));
         }
     }
 
