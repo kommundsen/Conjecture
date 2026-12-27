@@ -4,4 +4,14 @@
 namespace Conjecture.Interactive;
 
 /// <summary>A single step in a shrink trace.</summary>
-public readonly record struct ShrinkStep<T>(T Value);
+public readonly record struct ShrinkStep<T>
+{
+    // Internal, and without a Deconstruct method, so that a step can get more properties later.
+    internal ShrinkStep(T value)
+    {
+        Value = value;
+    }
+
+    /// <summary>The value that still fails after this step.</summary>
+    public T Value { get; }
+}

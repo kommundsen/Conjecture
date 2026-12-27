@@ -28,7 +28,7 @@ public sealed class StrategyLimitTests
         ["Sets"] = static () => Strategy.Sets(Ints, 2, 1),
         ["Dictionaries"] = static () => Strategy.Dictionaries(Ints, Ints, 2, 1),
         ["Strings, length"] = static () => Strategy.Strings(2, 1),
-        ["Strings, length with alphabet"] = static () => Strategy.Strings(2, 1, alphabet: "a"),
+        ["Strings, length with alphabet"] = static () => Strategy.Strings("a", 2, 1),
         ["Strings, codepoints"] = static () => Strategy.Strings(minCodePoint: 2, maxCodePoint: 1),
         ["IdentifierStrings, prefix"] = static () => Strategy.IdentifierStrings(minPrefixLength: 2, maxPrefixLength: 1),
         ["IdentifierStrings, digits"] = static () => Strategy.IdentifierStrings(minDigits: 2, maxDigits: 1),

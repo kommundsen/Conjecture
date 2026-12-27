@@ -10,12 +10,12 @@ namespace Conjecture;
 
 internal sealed class DictionaryStrategy<TKey, TValue>(
     Strategy<TKey> keyStrategy, Strategy<TValue> valueStrategy, int minSize, int maxSize)
-    : Strategy<IReadOnlyDictionary<TKey, TValue>>
+    : Strategy<Dictionary<TKey, TValue>>
     where TKey : notnull
 {
     private const int MaxAttemptsPerElement = 200;
 
-    internal override IReadOnlyDictionary<TKey, TValue> Generate(ConjectureData data)
+    internal override Dictionary<TKey, TValue> Generate(ConjectureData data)
     {
         var size = CollectionElements.DrawSize(data, minSize, maxSize);
         var dict = new Dictionary<TKey, TValue>(size);

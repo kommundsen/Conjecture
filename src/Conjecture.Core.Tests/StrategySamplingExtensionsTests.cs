@@ -75,4 +75,13 @@ public class StrategySamplingExtensionsTests
         Assert.Equal(123UL, seeded.Seed);
         Assert.Same(strategy, seeded.Strategy);
     }
+
+    [Fact]
+    public void Sample_StrategyFindsNoValue_ThrowsConjectureException()
+    {
+        var never = Strategy.Integers(0, 9).Where(static _ => false);
+
+        Assert.StartsWith("The strategy found no value. ", Assert.Throws<ConjectureException>(() => never.Sample()).Message);
+        Assert.Throws<ConjectureException>(() => never.WithSeed(1).Sample(3));
+    }
 }

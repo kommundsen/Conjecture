@@ -48,9 +48,9 @@ public class FloatingPointRangeTests
     }
 
     [Fact]
-    public void Doubles_MinGreaterThanMax_ThrowsArgumentException()
+    public void Doubles_MinGreaterThanMax_ThrowsArgumentOutOfRangeException()
     {
-        Assert.Throws<ArgumentException>(() => Strategy.Doubles(1.0, 0.0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Strategy.Doubles(1.0, 0.0));
     }
 
     [Fact]
@@ -78,9 +78,9 @@ public class FloatingPointRangeTests
     }
 
     [Fact]
-    public void Floats_MinGreaterThanMax_ThrowsArgumentException()
+    public void Floats_MinGreaterThanMax_ThrowsArgumentOutOfRangeException()
     {
-        Assert.Throws<ArgumentException>(() => Strategy.Floats(1f, 0f));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Strategy.Floats(1f, 0f));
     }
 
     [Fact]

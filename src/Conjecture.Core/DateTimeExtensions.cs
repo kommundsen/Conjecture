@@ -8,7 +8,7 @@ namespace Conjecture;
 /// <summary>Extension methods on <see cref="Strategy{T}"/> for <see cref="DateTime"/> test value generation.</summary>
 public static class DateTimeExtensions
 {
-    extension(Strategy<DateTime> s)
+    extension(Strategy<DateTime> source)
     {
         /// <summary>
         /// Returns a strategy that pairs each generated <see cref="DateTime"/> with a randomly chosen <see cref="DateTimeKind"/>,
@@ -17,9 +17,9 @@ public static class DateTimeExtensions
         public Strategy<(DateTime Value, DateTimeKind Kind)> WithKinds()
         {
             return Strategy.OneOf(
-                s.Select(static dt => (DateTime.SpecifyKind(dt, DateTimeKind.Utc), DateTimeKind.Utc)),
-                s.Select(static dt => (DateTime.SpecifyKind(dt, DateTimeKind.Local), DateTimeKind.Local)),
-                s.Select(static dt => (DateTime.SpecifyKind(dt, DateTimeKind.Unspecified), DateTimeKind.Unspecified)));
+                source.Select(static dt => (DateTime.SpecifyKind(dt, DateTimeKind.Utc), DateTimeKind.Utc)),
+                source.Select(static dt => (DateTime.SpecifyKind(dt, DateTimeKind.Local), DateTimeKind.Local)),
+                source.Select(static dt => (DateTime.SpecifyKind(dt, DateTimeKind.Unspecified), DateTimeKind.Unspecified)));
         }
     }
 }

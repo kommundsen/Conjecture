@@ -284,13 +284,13 @@ internal static class TypeStrategies
     private static Strategy<TCollection> Sets<T, TCollection>()
     {
         var sets = Strategy.Sets(For<T>());
-        return sets as Strategy<TCollection> ?? sets.Select(set => (TCollection)set);
+        return sets as Strategy<TCollection> ?? sets.Select(set => (TCollection)(object)set);
     }
 
     private static Strategy<TCollection> Dictionaries<TKey, TValue, TCollection>() where TKey : notnull
     {
         var dictionaries = Strategy.Dictionaries(For<TKey>(), For<TValue>());
-        return dictionaries as Strategy<TCollection> ?? dictionaries.Select(dictionary => (TCollection)dictionary);
+        return dictionaries as Strategy<TCollection> ?? dictionaries.Select(dictionary => (TCollection)(object)dictionary);
     }
 
     private static Strategy<ImmutableArray<T>> ImmutableArrays<T>()

@@ -57,19 +57,19 @@ public static class StrategyFilterExtensions
         }
     }
 
-    extension<T>(Strategy<IReadOnlySet<T>> source)
+    extension<T>(Strategy<HashSet<T>> source)
     {
         /// <summary>Only generates sets that aren't empty.</summary>
-        public Strategy<IReadOnlySet<T>> NonEmpty()
+        public Strategy<HashSet<T>> NonEmpty()
         {
             return source.Where(static value => value.Count > 0);
         }
     }
 
-    extension<TKey, TValue>(Strategy<IReadOnlyDictionary<TKey, TValue>> source)
+    extension<TKey, TValue>(Strategy<Dictionary<TKey, TValue>> source) where TKey : notnull
     {
         /// <summary>Only generates dictionaries that aren't empty.</summary>
-        public Strategy<IReadOnlyDictionary<TKey, TValue>> NonEmpty()
+        public Strategy<Dictionary<TKey, TValue>> NonEmpty()
         {
             return source.Where(static value => value.Count > 0);
         }

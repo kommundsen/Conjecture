@@ -9,8 +9,12 @@ Strategy<string> Strategy.Strings(
     int minLength = 0,
     int maxLength = 20,
     int? minCodePoint = null,
-    int? maxCodePoint = null,
-    string? alphabet = null)
+    int? maxCodePoint = null)
+
+Strategy<string> Strategy.Strings(
+    string alphabet,
+    int minLength = 0,
+    int maxLength = 20)
 ```
 
 Generates strings with length in `[minLength, maxLength]`.
@@ -21,7 +25,7 @@ Generates strings with length in `[minLength, maxLength]`.
 | `maxLength` | `20` | Largest `string.Length`. |
 | `minCodePoint` | `null` | Minimum Unicode code point. When only `maxCodePoint` is given, it is 32 (space), or 0 if the maximum is lower. |
 | `maxCodePoint` | `null` | Maximum Unicode code point. When only `minCodePoint` is given, it is 126 (`~`), or 0x10FFFF if the minimum is higher. |
-| `alphabet` | `null` | If provided, characters are drawn from this string instead of the codepoint range. |
+| `alphabet` | | The characters that the strings can have. |
 
 Without a code point or an alphabet, about half of the strings are printable ASCII, and the others also have letters of other languages and emoji, such as `é`, `ß`, `Ж`, `中` and `😀`. They shrink to ASCII when the failure doesn't need the others.
 
@@ -36,7 +40,7 @@ Strategy.Strings(minLength: 1, maxLength: 50)
 Strategy.Strings(maxCodePoint: 126)
 
 // Letters only
-Strategy.Strings(alphabet: "abcdefghijklmnopqrstuvwxyz")
+Strategy.Strings("abcdefghijklmnopqrstuvwxyz")
 
 // Unicode range
 Strategy.Strings(minCodePoint: 0, maxCodePoint: 0x10FFFF)
@@ -143,7 +147,7 @@ Shrinks toward U+0000 (or `min` when 0 is not in range). Use this when a propert
 | Need | Strategy |
 |---|---|
 | Arbitrary text input | `Strategy.Strings()` |
-| Domain-specific character set | `Strategy.Strings(alphabet: "...")` |
+| Domain-specific character set | `Strategy.Strings("abc")` |
 | Code identifiers, variable names | `Strategy.IdentifierStrings()` |
 | IDs, invoice numbers, codes | `Strategy.NumericStrings(prefix: "INV-")` |
 | Version fields, semver parsing | `Strategy.VersionStrings()` |

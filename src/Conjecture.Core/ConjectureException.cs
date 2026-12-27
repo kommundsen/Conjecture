@@ -8,7 +8,7 @@ namespace Conjecture;
 
 /// <summary>
 /// Thrown when a run stops early: a deadline passed, assumptions rejected too many examples, or the test is set up wrong, such as
-/// with a <c>[FromMethod]</c> that names no method.
+/// with a <c>[FromMethod]</c> that names no method. <c>Sample</c> and <c>Stream</c> throw it when a strategy finds no value.
 /// </summary>
 public sealed class ConjectureException : Exception
 {

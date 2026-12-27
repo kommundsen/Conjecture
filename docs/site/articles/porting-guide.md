@@ -34,8 +34,8 @@ This guide maps Python Hypothesis concepts to their Conjecture equivalents. If y
 | `st.lists(st.integers())` | `Strategy.Lists(Strategy.Integers<int>())` | Returns `Strategy<List<T>>` |
 | `st.lists(st.integers(), min_size=1, max_size=10)` | `Strategy.Lists(Strategy.Integers<int>(), minSize: 1, maxSize: 10)` | |
 | `arrays(...)` for NumPy | `Strategy.Arrays(Strategy.Integers<int>(), minSize: 0, maxSize: 100)` | Returns `Strategy<T[]>` |
-| `st.frozensets(st.integers())` | `Strategy.Sets(Strategy.Integers<int>())` | Returns `Strategy<IReadOnlySet<T>>` |
-| `st.dictionaries(st.text(), st.integers())` | `Strategy.Dictionaries(Strategy.Strings(), Strategy.Integers<int>())` | Returns `Strategy<IReadOnlyDictionary<TKey, TValue>>` |
+| `st.frozensets(st.integers())` | `Strategy.Sets(Strategy.Integers<int>())` | Returns `Strategy<HashSet<T>>` |
+| `st.dictionaries(st.text(), st.integers())` | `Strategy.Dictionaries(Strategy.Strings(), Strategy.Integers<int>())` | Returns `Strategy<Dictionary<TKey, TValue>>` |
 | `st.one_of(st_a, st_b)` | `Strategy.OneOf(stratA, stratB)` | |
 | `st.builds(MyClass, ...)` | `[GenerateStrategy]` source generator | Compile-time code generation; see [Source Generators](how-to/use-source-generators.md) |
 

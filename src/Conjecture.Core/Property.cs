@@ -2,6 +2,7 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 using Conjecture.Internal;
@@ -12,6 +13,11 @@ namespace Conjecture;
 [SuppressMessage("ApiDesign", "RS0026", Justification = "The overloads differ in the type of the second argument.")]
 public static class Property
 {
+    // An async lambda fits both Task and ValueTask, and C# asks which one is meant. A lambda that calls a method that returns a
+    // ValueTask also fits Action, which would lose its failure. So Task comes first, then ValueTask, then the ones that don't wait.
+    private const int TaskPriority = 2;
+    private const int ValueTaskPriority = 1;
+
     /// <summary>Rejects the current example if <paramref name="condition"/> is <see langword="false"/>. Another example is tried instead.</summary>
     /// <param name="condition">What must be true for the example to make sense.</param>
     public static void Assume(bool condition)
@@ -137,6 +143,7 @@ public static class Property
     /// </param>
     /// <param name="cancellationToken">Stops the run when cancelled.</param>
     /// <exception cref="PropertyFailedException">Thrown when a falsifying example is found.</exception>
+    [OverloadResolutionPriority(TaskPriority)]
     public static Task ForAll<T>(
         Strategy<T> strategy,
         Func<T, Task> assertion,
@@ -165,9 +172,52 @@ public static class Property
     /// </param>
     /// <param name="cancellationToken">Stops the run when cancelled.</param>
     /// <exception cref="PropertyFailedException">Thrown when a falsifying example is found.</exception>
+    [OverloadResolutionPriority(TaskPriority)]
     public static Task ForAll<T>(
         Strategy<T> strategy,
         Func<T, Task<bool>> assertion,
+        ConjectureSettings? settings = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(assertion);
+        return Run(strategy, async value => TestCaseHelper.ThrowIfFalse(await assertion(value)), SettingsFor(assertion, settings), cancellationToken);
+    }
+
+    /// <summary>Checks that <paramref name="assertion"/> completes for generated values.</summary>
+    /// <typeparam name="T">The type of value under test.</typeparam>
+    /// <param name="strategy">Strategy used to generate test inputs.</param>
+    /// <param name="assertion">The property body. Throws to fail.</param>
+    /// <param name="settings">
+    /// Settings for this run. When <see langword="null"/>, <c>[assembly: ConjectureSettings]</c> of the assembly that has
+    /// <paramref name="assertion"/> applies, or else the defaults.
+    /// </param>
+    /// <param name="cancellationToken">Stops the run when cancelled.</param>
+    /// <exception cref="PropertyFailedException">Thrown when a falsifying example is found.</exception>
+    [OverloadResolutionPriority(ValueTaskPriority)]
+    public static Task ForAll<T>(
+        Strategy<T> strategy,
+        Func<T, ValueTask> assertion,
+        ConjectureSettings? settings = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(assertion);
+        return Run(strategy, value => assertion(value).AsTask(), SettingsFor(assertion, settings), cancellationToken);
+    }
+
+    /// <summary>Checks that <paramref name="assertion"/> returns <see langword="true"/> for generated values.</summary>
+    /// <typeparam name="T">The type of value under test.</typeparam>
+    /// <param name="strategy">Strategy used to generate test inputs.</param>
+    /// <param name="assertion">The property body. Returns <see langword="false"/> or throws to fail.</param>
+    /// <param name="settings">
+    /// Settings for this run. When <see langword="null"/>, <c>[assembly: ConjectureSettings]</c> of the assembly that has
+    /// <paramref name="assertion"/> applies, or else the defaults.
+    /// </param>
+    /// <param name="cancellationToken">Stops the run when cancelled.</param>
+    /// <exception cref="PropertyFailedException">Thrown when a falsifying example is found.</exception>
+    [OverloadResolutionPriority(ValueTaskPriority)]
+    public static Task ForAll<T>(
+        Strategy<T> strategy,
+        Func<T, ValueTask<bool>> assertion,
         ConjectureSettings? settings = null,
         CancellationToken cancellationToken = default)
     {

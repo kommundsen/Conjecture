@@ -15,7 +15,7 @@ namespace Conjecture;
 
 /// <summary>Marks a method as a Conjecture property-based test (NUnit).</summary>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
-public sealed class PropertyTestAttribute([CallerFilePath] string sourceFile = "") : global::NUnit.Framework.NUnitAttribute, ITestBuilder, IImplyFixture, IWrapTestMethod, IWrapSetUpTearDown, IPropertyTest, IReproductionExport
+public sealed class PropertyTestAttribute([CallerFilePath] string sourceFilePath = "") : global::NUnit.Framework.NUnitAttribute, ITestBuilder, IImplyFixture, IWrapTestMethod, IWrapSetUpTearDown, IPropertyTest, IReproductionExport
 {
     private static readonly ConditionalWeakTable<Test, ExampleCommand> Examples = [];
 
@@ -128,7 +128,7 @@ public sealed class PropertyTestAttribute([CallerFilePath] string sourceFile = "
         if (Examples.TryGetValue(command.Test, out _))
         {
             Examples.Remove(command.Test);
-            return new PropertyTestCommand(command, Overrides, sourceFile);
+            return new PropertyTestCommand(command, Overrides, sourceFilePath);
         }
 
         ExampleCommand example = new(command);

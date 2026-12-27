@@ -14,7 +14,7 @@ Conjecture.PropertyTestAttribute.ExportReproduction.get -> bool
 Conjecture.PropertyTestAttribute.ExportReproduction.set -> void
 Conjecture.PropertyTestAttribute.ReproductionPath.get -> string!
 Conjecture.PropertyTestAttribute.ReproductionPath.set -> void
-Conjecture.PropertyTestAttribute.PropertyTestAttribute(string! sourceFile = "") -> void
+Conjecture.PropertyTestAttribute.PropertyTestAttribute(string! sourceFilePath = "") -> void
 Conjecture.PropertyTestAttribute.SaveExamples.get -> bool
 Conjecture.PropertyTestAttribute.SaveExamples.set -> void
 Conjecture.PropertyTestAttribute.ExplainFailures.get -> bool

@@ -33,6 +33,11 @@ internal static class SharedParameterStrategyResolver
     {
         try
         {
+            if (!Limited.ContainsKey(parameter) && Choosers(parameter) is [var first, var second, ..])
+            {
+                throw new InvalidOperationException($"[{first}] and [{second}] both choose its values. Use one of them.");
+            }
+
             return FromProvider(parameter)
                 ?? FromMethod(parameter)
                 ?? Limited.GetOrAdd(parameter, FromLimits)
@@ -44,6 +49,18 @@ internal static class SharedParameterStrategyResolver
             var cause = ex is TypeInitializationException { InnerException: { } inner } ? inner : ex;
             throw new ConjectureException($"Parameter '{parameter.Name}' has no strategy. {cause.Message}", cause);
         }
+    }
+
+    /// <summary>The attributes that say which values a parameter gets. <c>CON115Analyzer</c> has the same list.</summary>
+    private static List<string> Choosers(ParameterInfo parameter)
+    {
+        return
+        [
+            .. parameter.GetCustomAttributes()
+                .Where(static a => a is FromMethodAttribute or StrategyRangeAttribute or StrategyRegexAttribute or StrategyStringLengthAttribute
+                    || (a.GetType().IsGenericType && a.GetType().GetGenericTypeDefinition() == OpenFromAttribute))
+                .Select(static a => a.GetType().Name.Split('`')[0].Replace("Attribute", "", StringComparison.Ordinal)),
+        ];
     }
 
     [RequiresUnreferencedCode("Accesses provider type interfaces via reflection.")]

@@ -12,6 +12,8 @@ internal sealed class WhereStrategy<T>(Strategy<T> source, Func<T, bool> predica
 {
     private const int MaxAttempts = 200;
 
+    internal override (T Min, T Max)? Limits => source.Limits;
+
     internal override T Generate(ConjectureData data)
     {
         for (var i = 0; i < MaxAttempts; i++)

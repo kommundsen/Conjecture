@@ -10,7 +10,10 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Conjecture.Analyzers;
 
-/// <summary>Reports a <c>[From]</c> or <c>[FromMethod]</c> that <c>SharedParameterStrategyResolver</c> refuses when the test runs.</summary>
+/// <summary>
+/// Reports a <c>[From]</c> or <c>[FromMethod]</c> that <c>SharedParameterStrategyResolver</c> refuses when the test runs, and two attributes
+/// that both choose the values of one parameter or property.
+/// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 internal sealed class CON115Analyzer : DiagnosticAnalyzer
 {
@@ -21,7 +24,10 @@ internal sealed class CON115Analyzer : DiagnosticAnalyzer
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "[From<TProvider>] needs a provider for the type of the parameter. [FromMethod] needs the name of a static method without parameters, in the same class, that returns a Strategy<T> for that type.");
+        description: "[From<TProvider>] needs a provider for the type of the parameter. [FromMethod] needs the name of a static method without parameters, in the same class, that returns a Strategy<T> for that type. Only one attribute can choose the values: [From<TProvider>], [FromMethod], [StrategyRange], [StrategyRegex] or [StrategyStringLength].");
+
+    private static readonly ImmutableHashSet<string> Choosers = ImmutableHashSet.Create(
+        "FromAttribute`1", "FromMethodAttribute", "StrategyRangeAttribute", "StrategyRegexAttribute", "StrategyStringLengthAttribute");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create(Rule);
@@ -31,6 +37,7 @@ internal sealed class CON115Analyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
         context.RegisterSymbolAction(AnalyzeMethod, SymbolKind.Method);
+        context.RegisterSymbolAction(static context => ReportSecondChooser(context, context.Symbol), SymbolKind.Property);
     }
 
     private static void AnalyzeMethod(SymbolAnalysisContext context)
@@ -38,6 +45,7 @@ internal sealed class CON115Analyzer : DiagnosticAnalyzer
         var method = (IMethodSymbol)context.Symbol;
         foreach (var parameter in method.Parameters)
         {
+            ReportSecondChooser(context, parameter);
             foreach (var attribute in parameter.GetAttributes())
             {
                 if (FindProblem(context.Compilation, method, parameter.Type, attribute) is { } problem)
@@ -50,6 +58,26 @@ internal sealed class CON115Analyzer : DiagnosticAnalyzer
                 }
             }
         }
+    }
+
+    private static void ReportSecondChooser(SymbolAnalysisContext context, ISymbol target)
+    {
+        var choosers = target.GetAttributes()
+            .Where(static a => a.AttributeClass is { } type && Choosers.Contains(type.MetadataName) && type.ContainingNamespace?.ToDisplayString() == "Conjecture")
+            .ToList();
+        if (choosers.Count > 1)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(
+                Rule,
+                choosers[1].ApplicationSyntaxReference?.GetSyntax(context.CancellationToken).GetLocation() ?? target.Locations[0],
+                target.Name,
+                $"[{ShowName(choosers[0])}] and [{ShowName(choosers[1])}] both choose its values"));
+        }
+    }
+
+    private static string ShowName(AttributeData attribute)
+    {
+        return attribute.AttributeClass!.Name.Replace("Attribute", "");
     }
 
     private static string? FindProblem(Compilation compilation, IMethodSymbol property, ITypeSymbol type, AttributeData attribute)

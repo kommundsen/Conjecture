@@ -1,6 +1,6 @@
 #nullable enable
 Conjecture.PropertyTestAttribute
-Conjecture.PropertyTestAttribute.PropertyTestAttribute(string! sourceFile = "", int sourceLine = -1) -> void
+Conjecture.PropertyTestAttribute.PropertyTestAttribute(string! sourceFilePath = "", int sourceLineNumber = -1) -> void
 Conjecture.PropertyTestAttribute.MaxExamples.get -> int
 Conjecture.PropertyTestAttribute.MaxExamples.set -> void
 Conjecture.PropertyTestAttribute.Seed.get -> ulong

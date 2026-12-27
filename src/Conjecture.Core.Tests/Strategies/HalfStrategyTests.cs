@@ -89,9 +89,9 @@ public class HalfStrategyTests
     }
 
     [Fact]
-    public void Halves_MinGreaterThanMax_ThrowsArgumentException()
+    public void Halves_MinGreaterThanMax_ThrowsArgumentOutOfRangeException()
     {
-        Assert.Throws<ArgumentException>(() => Strategy.Halves((Half)1f, (Half)0f));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Strategy.Halves((Half)1f, (Half)0f));
     }
 
     [Fact]

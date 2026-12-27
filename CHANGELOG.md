@@ -14,9 +14,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - The documentation says what an update can change from 1.0 on, and how long a seed works: [Versions and compatibility](https://ommundsen.dev/Conjecture/articles/reference/versions.html)
 - The build reports a `[StrategyRange]` that doesn't fit its type as error CON117
 - `[Example(new[] { "a", "b" })]` compiles, and gives one array
+- `Property.ForAll` takes an assertion that returns `ValueTask` or `ValueTask<bool>`, and awaits it. Before, a method that returns `ValueTask` could be passed, and **the property passed even when it failed**
 
 ### Changed
 
+- `Strategy.Strings` has a separate overload for an alphabet: `Strategy.Strings("abc", minLength: 1)`. `Strategy.Strings(alphabet: "abc")` still works. An alphabet together with `minCodePoint` or `maxCodePoint` no longer compiles. The code points were ignored
+- `Strategy.Sets` gives `HashSet<T>` and `Strategy.Dictionaries` gives `Dictionary<TKey, TValue>`, as `Strategy.Lists` gives `List<T>`. In tests with `var` nothing changes. Otherwise change `Strategy<IReadOnlySet<T>>` to `Strategy<HashSet<T>>`, and `Strategy<IReadOnlyDictionary<TKey, TValue>>` to `Strategy<Dictionary<TKey, TValue>>`
+- The `Near…` methods for dates and times keep the limits of their strategy: `Strategy.DateOnlyValues(from, to).NearLeapDay()` stays between `from` and `to`. It could give a day in the year 2112. They throw an `ArgumentException` if nothing within the limits is near. Seeds give other values
+- `.NearDstTransition(zone)` keeps the values as they are when the zone never changes its time. It gave values near 1970
+- Two attributes that both choose the values of a parameter, such as `[StrategyRegex]` and `[StrategyStringLength]`, are error CON115. One of them was ignored. Write the length in the pattern: `[a-z]{2,8}`
+- `Override` in `Strategy.For<T>(…)` takes a strategy of a more specific type, such as `Strategy.Lists(…)` for an `IReadOnlyList<int>`. Its second type parameter is new, so code that writes the types out needs both. A selector that isn't a property of the type throws an `ArgumentException` instead of an `InvalidOperationException`. That includes `x => x.Customer.Name`, which set another property or none
+- Wrong limits always throw an `ArgumentOutOfRangeException`, also for `Doubles`, `Floats`, `Halves` and `Integers` with `BigInteger`. They threw an `ArgumentException`
+- `Sample()` throws a `ConjectureException` when a strategy finds no value. It was an internal exception
+- `ExecutedStep`, `ShrinkStep`, `SeededStrategy` and `RecurringEventSeries` have no public constructor and can't be deconstructed, so they can get more properties later. Read their properties instead
+- `StrategyExtensionsInteractive` is now called `StrategyInteractiveExtensions`. Code that calls `strategy.Preview()` doesn't need to change
 - `[StrategyRange]` refuses a limit that the type doesn't have, such as 300 for a `byte` or 0.5 for an `int`. It moved the limit without saying so. `[Range]` still does, because it checks a value and doesn't make one
 - The build reports a number that the parameter can't have in an `[Example]` as error CON116, such as `"abc"` for a `decimal` or 300 for a `byte`. It only failed when the test ran
 - Failure messages show a character that comes 50 times or more in a row as `new string('a', 1000)`
@@ -35,6 +46,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Fixed
 
+- `Strategy.DateTimeOffsets(min, max)` keeps its limits when they have an offset from UTC
+- An override for a collection member with an interface type, such as `IReadOnlyList<int>`, no longer throws an `InvalidCastException`
+- `Strategy.Matching` and `Strategy.RecurringEvents` throw an `ArgumentNullException` for `null`. It was a `NullReferenceException`, sometimes later
 - With NUnit, a state machine or `Property.ForAll` that fails with an NUnit assertion shows only the smallest example. It listed the failures of every example that was tried while shrinking, which could be thousands of lines
 - The steps of a state machine show the state after each step, also when commands change the same state object. They all showed the last state
 - With MSTest, properties report how long they took

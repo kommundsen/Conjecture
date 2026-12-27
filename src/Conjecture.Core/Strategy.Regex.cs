@@ -30,6 +30,8 @@ public static partial class Strategy
     /// <summary>Returns a strategy that generates strings matching <paramref name="regex"/>.</summary>
     public static Strategy<string> Matching(Regex regex, RegexStrategyOptions? options = null)
     {
+        ArgumentNullException.ThrowIfNull(regex);
+
         // Most characters are far from ASCII, so without a strategy of its own a string with only ASCII would be rare.
         return options?.UnicodeCoverage == UnicodeCoverage.Full
             ? OneOf(Create(UnicodeCoverage.Ascii), Create(UnicodeCoverage.Full))
@@ -51,6 +53,7 @@ public static partial class Strategy
     /// <summary>Returns a strategy that generates strings that do not match <paramref name="regex"/>.</summary>
     public static Strategy<string> NotMatching(Regex regex, RegexStrategyOptions? options = null)
     {
+        ArgumentNullException.ThrowIfNull(regex);
         return new NotMatchingStrategy(regex, options);
     }
 
@@ -61,6 +64,7 @@ public static partial class Strategy
     /// <summary>Returns a strategy that generates strings that may take very long to match against <paramref name="regex"/>.</summary>
     public static Strategy<string> ReDoSStrings(Regex regex, int maxMatchMilliseconds = 5)
     {
+        ArgumentNullException.ThrowIfNull(regex);
         if (regex.Options.HasFlag(RegexOptions.NonBacktracking))
         {
             return Matching(regex).WithLabel("redos:non-backtracking");
@@ -115,6 +119,7 @@ public static partial class Strategy
 
     private static Regex GetOrAddRegex(string pattern)
     {
+        ArgumentNullException.ThrowIfNull(pattern);
         return RegexCache.GetOrAdd(pattern, static p =>
         {
             if (RegexCache.Count >= RegexCacheCapacity)

@@ -15,7 +15,7 @@ namespace Conjecture;
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
 [XunitTestCaseDiscovererAttribute(typeof(Internal.PropertyTestCaseDiscoverer))]
 public sealed class PropertyTestAttribute(
-    [CallerFilePath] string? sourceFilePath = null,
+    [CallerFilePath] string sourceFilePath = "",
     [CallerLineNumber] int sourceLineNumber = -1) : FactAttribute(sourceFilePath, sourceLineNumber), IPropertyTest, IReproductionExport
 {
     internal SettingsOverrides Overrides { get; } = new();

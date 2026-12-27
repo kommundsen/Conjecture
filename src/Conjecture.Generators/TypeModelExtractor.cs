@@ -832,9 +832,9 @@ internal static class TypeModelExtractor
             { IsTupleType: true } => names.Count is >= 2 and <= 4 ? (MemberGenerationKind.ValueTuple, string.Join("|", names)) : null,
             { Name: "Nullable" } => (MemberGenerationKind.NullableValue, names[0]),
             { Name: "List" or "IReadOnlyList" or "IList" } => (MemberGenerationKind.List, names[0]),
-            { Name: "IReadOnlySet" } => (MemberGenerationKind.Set, names[0]),
+            { Name: "HashSet" or "ISet" or "IReadOnlySet" } => (MemberGenerationKind.Set, names[0]),
             { Name: "ImmutableArray" } => (MemberGenerationKind.ImmutableArray, names[0]),
-            { Name: "IReadOnlyDictionary" } => (MemberGenerationKind.Dictionary, names[0] + "|" + names[1]),
+            { Name: "Dictionary" or "IDictionary" or "IReadOnlyDictionary" } => (MemberGenerationKind.Dictionary, names[0] + "|" + names[1]),
             _ => null,
         };
     }

@@ -164,6 +164,8 @@ Applied to the parameters of a `[PropertyTest]` method, or to constructor parame
 | `[StrategyRegex(pattern)]` | `string` parameters | Constrains generated strings to match the pattern |
 | `[StrategyMaxDepth(n)]` | The type itself | Caps recursive generation depth to `n` |
 
+A parameter can have one attribute that chooses its values: `[From<T>]`, `[FromMethod]`, `[StrategyRange]`, `[StrategyStringLength]` or `[StrategyRegex]`. Two of them are error [CON115](analyzers.md#con115-parameter-has-no-strategy-of-its-type). To limit the length of text that matches a pattern, write the length in the pattern: `[a-z]{2,8}`.
+
 ## `[assembly: ConjectureSettings]`
 
 Sets the defaults for every `[PropertyTest]` test and `Property.ForAll` call in the assembly. A value on the test's own `[PropertyTest]` wins, and so do settings passed to `ForAll`. See [Reference: Settings](settings.md) for all properties.

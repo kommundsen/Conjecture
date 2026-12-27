@@ -76,7 +76,7 @@ public sealed class StringStrategyUnicodeTests
     public void Strings_OnlyWideCharactersAndOddLength_Throws()
     {
         Assert.Throws<ArgumentException>(static () => Strategy.Strings(3, 3, 0x1F600, 0x1F64F));
-        Assert.Throws<ArgumentException>(static () => Strategy.Strings(3, 3, alphabet: "😀"));
+        Assert.Throws<ArgumentException>(static () => Strategy.Strings("😀", 3, 3));
     }
 
     [Fact]

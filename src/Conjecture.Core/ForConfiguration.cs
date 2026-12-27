@@ -18,17 +18,23 @@ public sealed class ForConfiguration<T>
     }
 
     /// <summary>Overrides the strategy for the property selected by <paramref name="selector"/>.</summary>
-    public ForConfiguration<T> Override<TProp>(Expression<Func<T, TProp>> selector, Strategy<TProp> strategy)
+    /// <typeparam name="TProperty">The type of the property.</typeparam>
+    /// <typeparam name="TValue">The type of the values, such as <c>List&lt;int&gt;</c> for a property of type <c>IReadOnlyList&lt;int&gt;</c>.</typeparam>
+    /// <param name="selector">Names one property of the type, such as <c>x => x.Name</c>.</param>
+    /// <param name="strategy">The strategy for its values.</param>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="selector"/> isn't a property of the type.</exception>
+    public ForConfiguration<T> Override<TProperty, TValue>(Expression<Func<T, TProperty>> selector, Strategy<TValue> strategy)
+        where TValue : TProperty
     {
         ArgumentNullException.ThrowIfNull(selector);
         ArgumentNullException.ThrowIfNull(strategy);
 
-        if (selector.Body is not MemberExpression memberExpr)
+        if (selector.Body is not MemberExpression { Expression: ParameterExpression } property)
         {
-            throw new InvalidOperationException("Selector must be a member expression.");
+            throw new ArgumentException($"Name one property of the type, such as x => x.Name, and not {selector}.", nameof(selector));
         }
 
-        overrides[memberExpr.Member.Name] = strategy;
+        overrides[property.Member.Name] = strategy as Strategy<TProperty> ?? strategy.Select(static value => (TProperty)value);
         return this;
     }
 

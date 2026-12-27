@@ -333,22 +333,22 @@ Generates `List<T>` with length in `[minSize, maxSize]`. `minSize` must be ≥ 0
 ### `Strategy.Sets<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)`
 
 ```csharp
-Strategy<IReadOnlySet<T>> Strategy.Sets<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)
+Strategy<HashSet<T>> Strategy.Sets<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)
 ```
 
-Generates `IReadOnlySet<T>` (backed by `HashSet<T>`) with cardinality in `[minSize, maxSize]`.
+Generates `HashSet<T>` with `minSize` to `maxSize` different elements.
 
 ### `Strategy.Dictionaries<TKey, TValue>(Strategy<TKey> keys, Strategy<TValue> values, int minSize = 0, int maxSize = 100)`
 
 ```csharp
-Strategy<IReadOnlyDictionary<TKey, TValue>> Strategy.Dictionaries<TKey, TValue>(
+Strategy<Dictionary<TKey, TValue>> Strategy.Dictionaries<TKey, TValue>(
     Strategy<TKey> keys,
     Strategy<TValue> values,
     int minSize = 0,
     int maxSize = 100)
 ```
 
-Generates `IReadOnlyDictionary<TKey, TValue>` with entry count in `[minSize, maxSize]`.
+Generates `Dictionary<TKey, TValue>` with entry count in `[minSize, maxSize]`.
 
 ## Choice strategies
 
@@ -440,7 +440,7 @@ See [How to test stateful systems](../how-to/test-stateful-systems.md).
 
 ## Test with a strategy
 
-`[PropertyTest]` picks a strategy for each parameter. To pass one yourself, such as in a `[Fact]` or for a state machine, use `Property.ForAll`:
+`[PropertyTest]` picks a strategy for each parameter. To pass one yourself, such as in a `[Fact]` or for a state machine, use `Property.ForAll`. The assertion can also return `bool`, `Task`, `Task<bool>`, `ValueTask` or `ValueTask<bool>`:
 
 ```csharp
 Task Property.ForAll<T>(Strategy<T> strategy, Action<T> assertion,

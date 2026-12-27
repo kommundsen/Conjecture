@@ -54,13 +54,14 @@ public class SharedParameterStrategyResolverTests
         [StrategyRange(1, 2)] int? nullable,
         [StrategyRange("2026-01-01", "2026-01-31")] DateOnly day)
     { }
-    private static void Texts([StrategyStringLength(2, 4)] string length, [StrategyRegex("^[ab]{3}$")][StrategyStringLength(9, 9)] string pattern) { }
+    private static void Texts([StrategyStringLength(2, 4)] string length, [StrategyRegex("^[ab]{3}$")] string pattern) { }
     private static void FullRegex([StrategyRegex(@"^\d$", UnicodeCoverage = UnicodeCoverage.Full)] string s) { }
     private static void FromBroken([From<BrokenProvider>] int n) { }
     private static void RangeOnString([StrategyRange(1, 2)] string s) { }
     private static void RangeOnEnum([StrategyRange(1, 2)] DayOfWeek day) { }
     private static void LengthOnInt([StrategyStringLength(1, 2)] int n) { }
     private static void RegexOnInt([StrategyRegex("a")] int n) { }
+    private static void TwoLimits([StrategyRegex("a+"), StrategyStringLength(1, 5)] string n) { }
     private static void BoolParamMethod(bool b) { }
     private static void StringParamMethod(string s) { }
     private static void FloatParamMethod(float f) { }
@@ -356,6 +357,7 @@ public class SharedParameterStrategyResolverTests
     [InlineData(nameof(RangeOnString), "Parameter 's' has no strategy. [StrategyRange] needs a number, date or time, but the parameter is string.")]
     [InlineData(nameof(RangeOnEnum), "Parameter 'day' has no strategy. [StrategyRange] needs a number, date or time, but the parameter is DayOfWeek.")]
     [InlineData(nameof(LengthOnInt), "Parameter 'n' has no strategy. [StrategyStringLength] needs a string, but the parameter is int.")]
+    [InlineData(nameof(TwoLimits), "Parameter 'n' has no strategy. [StrategyRegex] and [StrategyStringLength] both choose its values. Use one of them.")]
     [InlineData(nameof(RegexOnInt), "Parameter 'n' has no strategy. [StrategyRegex] needs a string, but the parameter is int.")]
     public void Resolve_LimitOnOtherType_ThrowsClearError(string method, string message)
     {

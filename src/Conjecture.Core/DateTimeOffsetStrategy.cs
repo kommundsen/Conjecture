@@ -7,7 +7,7 @@ namespace Conjecture;
 
 internal sealed class DateTimeOffsetStrategy : TickRangeStrategy<DateTimeOffset>
 {
-    internal DateTimeOffsetStrategy(DateTimeOffset min, DateTimeOffset max) : base(min.Ticks, max.Ticks)
+    internal DateTimeOffsetStrategy(DateTimeOffset min, DateTimeOffset max) : base(min.UtcTicks, max.UtcTicks)
     {
     }
 
@@ -15,7 +15,7 @@ internal sealed class DateTimeOffsetStrategy : TickRangeStrategy<DateTimeOffset>
 
     protected override long ToTicks(DateTimeOffset value)
     {
-        return value.Ticks;
+        return value.UtcTicks;
     }
 
     protected override long? ChooseEdgeCase(IRandom random, long min, long max)

@@ -110,6 +110,10 @@ public static partial class Strategy
         TimeZoneInfo zone,
         TimeSpan window)
     {
+        ArgumentNullException.ThrowIfNull(nextOccurrence);
+        ArgumentNullException.ThrowIfNull(zone);
+        ArgumentOutOfRangeException.ThrowIfLessThan(window, TimeSpan.Zero);
+
         return Compose<RecurringEventSeries>(ctx =>
         {
             var windowStart = ctx.Generate(ClockStarts());

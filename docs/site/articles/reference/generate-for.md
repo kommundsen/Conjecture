@@ -21,12 +21,13 @@ public static Strategy<T> For<T>(Action<ForConfiguration<T>> configure);
 
 Passed to the `configure` callback in `Strategy.For<T>(cfg => ...)`.
 
-### `Override<TProp>`
+### `Override<TProperty, TValue>`
 
 ```csharp
-public ForConfiguration<T> Override<TProp>(
-    Expression<Func<T, TProp>> selector,
-    Strategy<TProp> strategy);
+public ForConfiguration<T> Override<TProperty, TValue>(
+    Expression<Func<T, TProperty>> selector,
+    Strategy<TValue> strategy)
+    where TValue : TProperty;
 ```
 
 Replaces the strategy for the property identified by `selector` with `strategy`. Multiple overrides can be chained; all other properties use their generated defaults.
@@ -38,8 +39,8 @@ Strategy<Order> orders = Strategy.For<Order>(cfg => cfg
 ```
 
 **Constraints:**
-- `selector` must be a simple member-access expression (e.g., `o => o.Total`). Nested access and method calls are not supported.
-- The `TProp` of the override must match the property's declared type exactly.
+- `selector` must name a property of `T` itself, such as `o => o.Total`. Anything else, such as `o => o.Customer.Name`, throws an `ArgumentException`.
+- The strategy can give a more specific type than the property has. `Strategy.Lists(...)` works for an `IReadOnlyList<T>` property.
 
 ## Constraint attributes
 
