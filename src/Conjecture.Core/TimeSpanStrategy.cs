@@ -20,6 +20,8 @@ internal sealed class TimeSpanStrategy : TickRangeStrategy<TimeSpan>
 
     protected override NumberKind Kind => NumberKind.Fraction;
 
+    protected override DrawnKind DrawnKind => DrawnKind.Duration;
+
     protected override long? ChooseEdgeCase(IRandom random, long min, long max)
     {
         return TimeEdgeCases.Duration(random, min, max);

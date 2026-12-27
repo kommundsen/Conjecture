@@ -17,6 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Changed
 
 - `Property.ForAllSizes` runs the method on a thread with a large stack. A method that calls itself for each item no longer ends the test run with a stack overflow
+- Bugs where one period ends exactly when the next one starts are found much more often. With a date and a number of nights, 94% of the test runs find one instead of 39%. With a `DateTime` and a `TimeSpan`, it's 93% instead of 2%. Such failures also shrink to the shortest periods. A seed gives other examples than before
 
 ### Fixed
 

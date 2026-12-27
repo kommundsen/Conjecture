@@ -18,6 +18,9 @@ internal static class EdgeCases
     // How many units a value can be away from an earlier one that it is close to.
     private const int MaxSteps = 63;
 
+    // What an integer next to a time can count.
+    private static readonly long[] CountedUnits = [TimeSpan.TicksPerMinute, TimeSpan.TicksPerMinute, TimeSpan.TicksPerHour, TimeSpan.TicksPerDay, TimeSpan.TicksPerSecond];
+
     /// <summary>
     /// Chooses a number from 0 to <paramref name="range"/>: one of <paramref name="edges"/>, a number near a power of two,
     /// or a small number. About half of the time it leaves the choice to chance.
@@ -47,7 +50,8 @@ internal static class EdgeCases
     /// <param name="last">The last number. The first one is 0.</param>
     /// <param name="hasBothSides">Whether the numbers stand for 0, -1, 1, -2, 2, ... as in <see cref="ZeroFirst{T}"/>.</param>
     /// <param name="units">Steps between values that people use, such as an hour for a time. The last one is 1.</param>
-    internal static ulong? NearEarlier(ConjectureData data, ulong last, bool hasBothSides, IReadOnlyList<BigInteger> units)
+    /// <param name="toNumber">The number that stands for a value, or <see langword="null"/> if the value is outside of the limits.</param>
+    internal static ulong? NearEarlier(ConjectureData data, ulong last, bool hasBothSides, IReadOnlyList<BigInteger> units, Func<long, ulong?> toNumber)
     {
         if (last < SmallRange || data.ChooseEarlier(IRNodeKind.Integer, 0, last) is not { } earlier)
         {
@@ -62,6 +66,11 @@ internal static class EdgeCases
             return number;
         }
 
+        if (choice >= 11 && data.ChooseEnd(earlier, random) is { } end)
+        {
+            return toNumber(end);
+        }
+
         // The number next to it stands for the same distance from zero on the other side.
         var isOpposite = hasBothSides && choice == 5;
         var distance = isOpposite ? 1
@@ -70,6 +79,47 @@ internal static class EdgeCases
         return isUp ? distance <= last - number ? number + (ulong)distance : null
             : distance <= number ? number - (ulong)distance
             : null;
+    }
+
+    /// <summary>
+    /// The end of a period, where the next one can start: <paramref name="start"/> and <paramref name="other"/> together, or
+    /// <paramref name="other"/> if that is a later moment. <see langword="null"/> if they don't make a period.
+    /// </summary>
+    internal static long? EndOf(IRandom random, DrawnNumber start, DrawnNumber other)
+    {
+        var isLater = other.Kind == start.Kind && other.Value > start.Value;
+        long? length = (start.Kind, other.Kind) switch
+        {
+            // Two integers can be a start and an end, or a start and a length.
+            (DrawnKind.Count, DrawnKind.Count) when !isLater || random.Below(2) == 0 => other.Value,
+            (DrawnKind.Day, DrawnKind.Count) or (DrawnKind.Moment, DrawnKind.Duration) or (DrawnKind.Duration, DrawnKind.Duration) => other.Value,
+            (DrawnKind.Moment or DrawnKind.Duration, DrawnKind.Count) => Multiply(other.Value, CountedUnits[random.Below(CountedUnits.Length)]),
+            _ => null,
+        };
+        if (length is null)
+        {
+            return isLater ? other.Value : null;
+        }
+
+        if (length <= 0)
+        {
+            return null;
+        }
+
+        // Other bugs need a value inside of the period, or a gap or an overlap of one day.
+        Int128 distance = random.Below(8) switch
+        {
+            < 2 => Int128.Clamp((Int128)SmallNumber(random, (ulong)length.Value), 1, length.Value),
+            2 when start.Kind is DrawnKind.Count or DrawnKind.Day => length.Value + (random.Below(2) == 0 ? 1 : -1),
+            _ => length.Value,
+        };
+        var end = start.Value + distance;
+        return end <= long.MaxValue ? (long)end : null;
+    }
+
+    private static long? Multiply(long count, long unit)
+    {
+        return count > 0 && count <= long.MaxValue / unit ? count * unit : null;
     }
 
     /// <summary>Chooses the size of something that holds from 0 to <paramref name="range"/> more items than it must.</summary>

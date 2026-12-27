@@ -24,6 +24,7 @@ internal sealed class ConjectureData
     private readonly Dictionary<string, double> observations = [];
     private readonly bool isShrinking;
     private readonly List<CollectionSpan> collections = [];
+    private readonly List<DrawnNumber> numbers = [];
     private bool frozen;
     private bool? hasCloseValues;
     private int repeatCursor;
@@ -162,6 +163,34 @@ internal sealed class ConjectureData
         }
 
         return null;
+    }
+
+    /// <summary>Notes what the last node stands for, so that a later value can be the end of a period.</summary>
+    internal void NoteNumber(DrawnKind kind, long value)
+    {
+        if (!IsReplay && hasCloseValues != false)
+        {
+            numbers.Add(new(nodes.Count - 1, kind, value));
+        }
+    }
+
+    /// <summary>
+    /// Chooses the end of a period that starts with the number at <paramref name="node"/>. A number that was drawn right before
+    /// or after it is the end itself, or how long the period is.
+    /// </summary>
+    internal long? ChooseEnd(int node, IRandom random)
+    {
+        var index = numbers.Count - 1;
+        while (index >= 0 && numbers[index].Node > node)
+        {
+            index--;
+        }
+
+        // Most often, the start comes first and the rest right after it.
+        var other = index + (random.Below(4) switch { < 2 => 1, 2 => 2, _ => -1 });
+        return index >= 0 && numbers[index].Node == node && other >= 0 && other < numbers.Count
+            ? EdgeCases.EndOf(random, numbers[index], numbers[other])
+            : null;
     }
 
     /// <summary>
@@ -392,6 +421,7 @@ internal sealed class ConjectureData
         nodes.RemoveRange(length, nodes.Count - length);
         repeatEnd = Math.Min(repeatEnd, length);
         collections.RemoveAll(collection => collection.SizeNode >= length);
+        numbers.RemoveAll(number => number.Node >= length);
     }
 
     internal void MarkInvalid() => Status = Status.Invalid;

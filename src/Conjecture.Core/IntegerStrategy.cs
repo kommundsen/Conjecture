@@ -20,6 +20,7 @@ internal sealed class IntegerStrategy<T> : Strategy<T> where T : IBinaryInteger<
 
     private readonly ZeroFirst<T> numbers;
     private readonly UInt128[] edges;
+    private Func<long, ulong?>? toNumber;
 
     internal IntegerStrategy(T min, T max)
     {
@@ -47,9 +48,21 @@ internal sealed class IntegerStrategy<T> : Strategy<T> where T : IBinaryInteger<
         // The number is what shrinks. 0 is the simplest value: zero if it is inside the range, and the minimum otherwise.
         var chosen = range >= EdgeCases.SmallRange && data.TryChooseConstant(this, static (strategy, constants) => strategy.FindConstants(constants), out var constant)
             ? constant
-            : (range <= ulong.MaxValue ? EdgeCases.NearEarlier(data, (ulong)range, numbers.HasBothSides, Line.Units) : null)
+            : (range <= ulong.MaxValue ? EdgeCases.NearEarlier(data, (ulong)range, numbers.HasBothSides, Line.Units, toNumber ??= ToNumber) : null)
                 ?? EdgeCases.Number(data.EdgeCaseRandom, range, edges);
-        return numbers.FromNumber(DrawNumber(data, chosen));
+        var value = numbers.FromNumber(DrawNumber(data, chosen));
+        if (range <= ulong.MaxValue && value <= T.CreateSaturating(long.MaxValue) && value >= T.CreateSaturating(long.MinValue))
+        {
+            data.NoteNumber(DrawnKind.Count, long.CreateTruncating(value));
+        }
+
+        return value;
+    }
+
+    private ulong? ToNumber(long value)
+    {
+        var number = T.CreateTruncating(value);
+        return long.CreateTruncating(number) == value && number >= min && number <= max ? (ulong)numbers.ToNumber(number) : null;
     }
 
     /// <summary>The numbers in the code and the ones next to them, since many bugs are off by one.</summary>
