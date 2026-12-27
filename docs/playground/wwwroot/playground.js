@@ -1,10 +1,11 @@
 import { startEngine } from './engine.js';
 import { examples, threadExamples } from './examples.js';
+import { highlight } from './highlight.js';
 
 const threads = document.documentElement.hasAttribute('data-threads');
 const savedCode = threads ? 'conjecture-playground-threads' : 'conjecture-playground';
-const [code, picker, run, stop, status, results] =
-    ['code', 'example', 'run', 'stop', 'status', 'results'].map(id => document.getElementById(id));
+const [code, colors, picker, run, stop, status, results] =
+    ['code', 'colors', 'example', 'run', 'stop', 'status', 'results'].map(id => document.getElementById(id));
 
 let engine;
 let runNumber = 0;
@@ -201,14 +202,31 @@ code.onkeydown = event => {
         document.execCommand('insertText', false, `\n${indent}`);
     }
 };
-code.oninput = () => sessionStorage.setItem(savedCode, code.value);
+code.oninput = () => {
+    sessionStorage.setItem(savedCode, code.value);
+    showColors();
+};
+code.onscroll = alignColors;
+
+// The colored text lies behind the text box, whose own text is transparent.
+function showColors() {
+    // A <pre> doesn't show an empty last line.
+    colors.replaceChildren(...highlight(code.value), '\n');
+    alignColors();
+}
+
+function alignColors() {
+    colors.style.transform = `translate(${-code.scrollLeft}px, ${-code.scrollTop}px)`;
+}
 
 const available = threads ? threadExamples : examples;
 picker.append(...available.map(({ title }) => new Option(title)));
 picker.onchange = () => {
     code.value = available[picker.selectedIndex].code;
+    showColors();
     sessionStorage.removeItem(savedCode);
     results.replaceChildren();
 };
 code.value = sessionStorage.getItem(savedCode) ?? available[0].code;
+showColors();
 start();
