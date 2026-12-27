@@ -1,3 +1,1 @@
 #nullable enable
-*REMOVED*static Conjecture.Strategy.Strings(int minLength = 0, int maxLength = 20, int minCodepoint = 32, int maxCodepoint = 126, string? alphabet = null) -> Conjecture.Strategy<string!>!
-static Conjecture.Strategy.Strings(int minLength = 0, int maxLength = 20, int? minCodepoint = null, int? maxCodepoint = null, string? alphabet = null) -> Conjecture.Strategy<string!>!

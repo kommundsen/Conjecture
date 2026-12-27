@@ -95,7 +95,7 @@ static Conjecture.Strategy.Doubles() -> Conjecture.Strategy<double>!
 static Conjecture.Strategy.Doubles(double min, double max) -> Conjecture.Strategy<double>!
 static Conjecture.Strategy.Floats() -> Conjecture.Strategy<float>!
 static Conjecture.Strategy.Floats(float min, float max) -> Conjecture.Strategy<float>!
-static Conjecture.Strategy.Strings(int minLength = 0, int maxLength = 20, int minCodepoint = 32, int maxCodepoint = 126, string? alphabet = null) -> Conjecture.Strategy<string!>!
+static Conjecture.Strategy.Strings(int minLength = 0, int maxLength = 20, int? minCodepoint = null, int? maxCodepoint = null, string? alphabet = null) -> Conjecture.Strategy<string!>!
 static Conjecture.Strategy.Tuples<T1, T2>(Conjecture.Strategy<T1>! first, Conjecture.Strategy<T2>! second) -> Conjecture.Strategy<(T1, T2)>!
 static Conjecture.Strategy.Tuples<T1, T2, T3>(Conjecture.Strategy<T1>! first, Conjecture.Strategy<T2>! second, Conjecture.Strategy<T3>! third) -> Conjecture.Strategy<(T1, T2, T3)>!
 static Conjecture.Strategy.Tuples<T1, T2, T3, T4>(Conjecture.Strategy<T1>! first, Conjecture.Strategy<T2>! second, Conjecture.Strategy<T3>! third, Conjecture.Strategy<T4>! fourth) -> Conjecture.Strategy<(T1, T2, T3, T4)>!
