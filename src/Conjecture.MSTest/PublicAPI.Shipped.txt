@@ -20,3 +20,5 @@ Conjecture.PropertyTestAttribute.SaveExamples.get -> bool
 Conjecture.PropertyTestAttribute.SaveExamples.set -> void
 Conjecture.PropertyTestAttribute.ExplainFailures.get -> bool
 Conjecture.PropertyTestAttribute.ExplainFailures.set -> void
+Conjecture.PropertyTestAttribute.UseCodeConstants.get -> bool
+Conjecture.PropertyTestAttribute.UseCodeConstants.set -> void

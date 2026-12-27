@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+---
+
+## [0.36.0] — 2026-12-27
+
 ### Added
 
 - Tests try the constants in the code that they call, such as 4096 for `if (size == 4096)`, or `"REFUND"`. Conjecture reads them from the compiled projects of your solution. `UseCodeConstants = false` turns it off
@@ -23,6 +27,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Fixed
 
 - With MSTest, the output of a test has Conjecture's messages. They got lost
+- With MSTest, an error from Conjecture itself is a normal test failure. The message asked you to report it to the author of the attribute
 - `Property.Maximize` and `Property.Minimize` steer every number of a test. With two or more, usually only the first one moved, by 1 at a time
 
 ---
