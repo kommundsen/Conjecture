@@ -12,8 +12,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 - The documentation says what an update can change from 1.0 on, and how long a seed works: [Versions and compatibility](https://ommundsen.dev/Conjecture/articles/reference/versions.html)
 
+### Changed
+
+- With NUnit, a property's name no longer has default values in it: `Total_is_right` instead of `Total_is_right(0,null)`, which looked like the failing values
+- When an example takes longer than the deadline, the message shows its values and the seed
+
 ### Fixed
 
+- With NUnit, a state machine or `Property.ForAll` that fails with an NUnit assertion shows only the smallest example. It listed the failures of every example that was tried while shrinking, which could be thousands of lines
+- The steps of a state machine show the state after each step, also when commands change the same state object. They all showed the last state
+- With MSTest, properties report how long they took
+- Failure messages leave out the stack frames of NUnit and of Conjecture's own strategies
 - The documentation was checked against the code from start to end. Samples now compile and do what the text says, and outdated pages are corrected
 
 ---

@@ -13,10 +13,12 @@ internal sealed class AsyncStateMachineRunner<TState, TCommand>(
     CancellationToken cancellationToken)
 {
     private readonly ConditionalWeakTable<Exception, IReadOnlyList<string>> stepsByFailure = [];
+    private IReadOnlyList<string> lastSteps = [];
 
     internal async Task Run(ConjectureData data)
     {
         List<string> steps = [];
+        lastSteps = steps;
         int[]? starts = null;
         try
         {
@@ -52,20 +54,32 @@ internal sealed class AsyncStateMachineRunner<TState, TCommand>(
         }
     }
 
+    /// <summary>Lists the steps of the example that ran last. The last step can lack its state, because the command didn't finish.</summary>
+    internal string DescribeLastExample(ulong seed)
+    {
+        StringBuilder message = new();
+        AppendSteps(message, [.. lastSteps], failedStep: null);
+        CounterexampleFormatter.AppendReproduceLine(message, seed, hasAttribute: false);
+        return message.ToString();
+    }
+
     internal string FormatFailure(TestRunResult result)
     {
         var steps = result.Failure is { } failure && stepsByFailure.TryGetValue(failure, out var failedSteps) ? failedSteps : [];
         StringBuilder message = new();
         message.AppendLine($"State machine failed after {result.ExampleCount} examples (shrunk {result.ShrinkCount} times)");
-        message.AppendLine("Executed steps:");
-        for (var i = 0; i < steps.Count; i++)
-        {
-            var marker = i == steps.Count - 1 ? " ✗" : "  ";
-            message.AppendLine($"{marker}[{i}] {steps[i]}");
-        }
-
+        AppendSteps(message, steps, steps.Count - 1);
         CounterexampleFormatter.AppendReproduceLine(message, result.Seed, hasAttribute: false);
         CounterexampleFormatter.AppendFailure(message, result);
         return message.ToString();
+    }
+
+    private static void AppendSteps(StringBuilder message, IReadOnlyList<string> steps, int? failedStep)
+    {
+        message.AppendLine("Executed steps:");
+        for (var i = 0; i < steps.Count; i++)
+        {
+            message.AppendLine($"{(i == failedStep ? " ✗" : "  ")}[{i}] {steps[i]}");
+        }
     }
 }

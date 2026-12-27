@@ -28,6 +28,7 @@ internal sealed class StateMachineStrategy<TState, TCommand>(IStateMachine<TStat
         var formatter = FormatterRegistry.Get<TCommand>();
         List<ExecutedStep<TState>> steps = new(length);
         var starts = data.StartCollection(length);
+        List<string>? stateTexts = data.IsForMessage ? [] : null;
         string? unfinished = null;
 
         try
@@ -47,12 +48,13 @@ internal sealed class StateMachineStrategy<TState, TCommand>(IStateMachine<TStat
                 state = machine.RunCommand(state, command);
                 steps.Add(new(state, unfinished));
                 unfinished = null;
+                stateTexts?.Add(ValueDisplay.Format(state));
                 machine.Invariant(state);
             }
         }
         catch (Exception ex) when (ex is not UnsatisfiedAssumptionException && data.Status != Status.Overrun)
         {
-            FailedValue.Add(ex, () => StateMachineFormatter<TState>.FormatFailure(steps, unfinished));
+            FailedValue.Add(ex, () => StateMachineFormatter<TState>.FormatFailure(steps, stateTexts, unfinished));
             throw;
         }
         finally
@@ -60,6 +62,6 @@ internal sealed class StateMachineStrategy<TState, TCommand>(IStateMachine<TStat
             data.EndCollection(starts, steps.Count + (unfinished is null ? 0 : 1));
         }
 
-        return new(steps, initialState, failureStepIndex: null);
+        return new(steps, initialState, failureStepIndex: null) { StateTexts = stateTexts };
     }
 }

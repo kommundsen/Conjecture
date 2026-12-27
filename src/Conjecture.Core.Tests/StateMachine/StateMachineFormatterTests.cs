@@ -38,7 +38,7 @@ public class StateMachineFormatterTests
     {
         Assert.Equal(
             Lines("2 steps", "  [0] Push(1) → state=1", " ✗[1] Push(2) → state=2"),
-            StateMachineFormatter<int>.FormatFailure(Steps("Push(1)", "Push(2)"), unfinished: null));
+            StateMachineFormatter<int>.FormatFailure(Steps("Push(1)", "Push(2)"), stateTexts: null, unfinished: null));
     }
 
     [Fact]
@@ -46,6 +46,6 @@ public class StateMachineFormatterTests
     {
         Assert.Equal(
             Lines("2 steps", "  [0] Push(1) → state=1", " ✗[1] Pop"),
-            StateMachineFormatter<int>.FormatFailure(Steps("Push(1)"), unfinished: "Pop"));
+            StateMachineFormatter<int>.FormatFailure(Steps("Push(1)"), stateTexts: null, unfinished: "Pop"));
     }
 }

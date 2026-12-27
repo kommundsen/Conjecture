@@ -35,6 +35,13 @@ internal static class TestCaseHelper
         return sb.ToString();
     }
 
+    /// <summary>Shows the arguments of an example, and how to reproduce it.</summary>
+    [RequiresUnreferencedCode("Resolves parameter strategies by Type, which may be trimmed.")]
+    internal static string DescribeExample(IReadOnlyList<IRNode> nodes, ulong seed, ParameterInfo[] parameters)
+    {
+        return CounterexampleFormatter.FormatExample(Replay(nodes, parameters), seed);
+    }
+
     /// <summary>Generates the arguments of a failing example again.</summary>
     [RequiresUnreferencedCode("Resolves parameter strategies by Type, which may be trimmed.")]
     internal static List<(string Name, object Value)> Replay(IReadOnlyList<IRNode> nodes, ParameterInfo[] parameters)

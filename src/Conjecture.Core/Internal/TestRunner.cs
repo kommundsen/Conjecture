@@ -27,35 +27,43 @@ internal static class TestRunner
         ExampleDatabase db,
         string testId)
     {
-        return RunCore(settings, WrapSync(test), db, testId);
+        return RunCore(settings, WrapSync(test), db, testId, describe: null);
     }
 
     internal static Task<TestRunResult> Run(ConjectureSettings settings, Action<ConjectureData> test)
     {
-        return RunGenerationCore(settings, WrapSync(test), null);
+        return RunGenerationCore(settings, WrapSync(test), null, describe: null);
+    }
+
+    /// <param name="settings">How to run the test.</param>
+    /// <param name="test">Runs one example.</param>
+    /// <param name="db">Where failing examples are saved.</param>
+    /// <param name="testId">What the test is called in <paramref name="db"/>.</param>
+    /// <param name="describe">Shows an example that took too long, and how to reproduce it.</param>
+    internal static Task<TestRunResult> RunAsync(
+        ConjectureSettings settings,
+        Func<ConjectureData, Task> test,
+        ExampleDatabase db,
+        string testId,
+        Func<IReadOnlyList<IRNode>, ulong, string>? describe = null)
+    {
+        return RunCore(settings, test, db, testId, describe);
     }
 
     internal static Task<TestRunResult> RunAsync(
         ConjectureSettings settings,
         Func<ConjectureData, Task> test,
-        ExampleDatabase db,
-        string testId)
+        Func<IReadOnlyList<IRNode>, ulong, string>? describe = null)
     {
-        return RunCore(settings, test, db, testId);
-    }
-
-    internal static Task<TestRunResult> RunAsync(
-        ConjectureSettings settings,
-        Func<ConjectureData, Task> test)
-    {
-        return RunGenerationCore(settings, test, null);
+        return RunGenerationCore(settings, test, null, describe);
     }
 
     private static async Task<TestRunResult> RunCore(
         ConjectureSettings settings,
         Func<ConjectureData, Task> test,
         ExampleDatabase db,
-        string testId)
+        string testId,
+        Func<IReadOnlyList<IRNode>, ulong, string>? describe)
     {
         var useDb = settings.SaveExamples && settings.Seed is null;
 
@@ -86,13 +94,14 @@ internal static class TestRunner
         }
 
         DbContext? dbContext = useDb ? new(db, testId) : null;
-        return await RunGenerationCore(settings, test, dbContext);
+        return await RunGenerationCore(settings, test, dbContext, describe);
     }
 
     private static async Task<TestRunResult> RunGenerationCore(
         ConjectureSettings settings,
         Func<ConjectureData, Task> test,
-        DbContext? dbContext)
+        DbContext? dbContext,
+        Func<IReadOnlyList<IRNode>, ulong, string>? describe)
     {
         var rootActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest");
         var seedTag = settings.Seed.HasValue ? $"0x{settings.Seed.Value:X16}" : "random";
@@ -150,7 +159,7 @@ internal static class TestRunner
                 {
                     if (!await FinishesWithin(deadline, test(data)))
                     {
-                        throw DeadlineExceeded(deadline!.Value);
+                        throw DeadlineExceeded(deadline!.Value, describe?.Invoke([.. data.IRNodes], seed));
                     }
 
                     valid++;
@@ -166,7 +175,7 @@ internal static class TestRunner
 
                     if (exampleSw.Elapsed > deadline)
                     {
-                        throw DeadlineExceeded(deadline!.Value);
+                        throw DeadlineExceeded(deadline!.Value, describe?.Invoke([.. data.IRNodes], seed));
                     }
                 }
                 catch (UnsatisfiedAssumptionException rejection)
@@ -356,9 +365,10 @@ internal static class TestRunner
         }
     }
 
-    private static ConjectureException DeadlineExceeded(TimeSpan deadline)
+    private static ConjectureException DeadlineExceeded(TimeSpan deadline, string? example)
     {
-        return new($"An example took longer than the deadline of {deadline.TotalMilliseconds:0} ms.");
+        var message = $"An example took longer than the deadline of {deadline.TotalMilliseconds:0} ms.";
+        return new(example is null ? message : message + Environment.NewLine + example);
     }
 
     private static ConjectureException TooManyRejections(int rejected, int tested, string lastReason)

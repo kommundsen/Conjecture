@@ -43,7 +43,7 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
                 try
                 {
                     using var scope = CurrentExample.StartExplicit();
-                    RunTask(RunExample(methodInfo, testInstance, arguments));
+                    RunTask(RunExample(methodInfo, testInstance, () => arguments));
                     explicitCount++;
                 }
                 catch (Exception ex) when (ex is not TestStoppedException)
@@ -64,9 +64,8 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
             ExampleDatabase db = new(exampleFolder, settings.Logger);
             var runTask = TestRunner.RunAsync(settings, async data =>
             {
-                var args = SharedParameterStrategyResolver.Resolve(methodParams, data);
-                await RunExample(methodInfo, testInstance, args);
-            }, db, testId);
+                await RunExample(methodInfo, testInstance, () => SharedParameterStrategyResolver.Resolve(methodParams, data));
+            }, db, testId, (nodes, seed) => TestCaseHelper.DescribeExample(nodes, seed, methodParams));
 
             // NUnit constraint: DelegatingTestCommand.Execute() has no async override.
             // TODO: revisit when NUnit provides an async test command API.
@@ -103,11 +102,12 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
     }
 
     /// <summary>
-    /// Runs one example. <c>Assert.Pass</c> ends the example, <c>Assume.That</c> and <c>Assert.Inconclusive</c> reject it like
+    /// Generates the arguments of one example and runs it. The arguments can have assertions too, such as the invariant of a state machine.
+    /// <c>Assert.Pass</c> ends the example, <c>Assume.That</c> and <c>Assert.Inconclusive</c> reject it like
     /// <see cref="Property.Assume"/>, and <c>Assert.Ignore</c> ends the whole test.
     /// </summary>
     [RequiresUnreferencedCode("Awaits ValueTask<T> results via reflection; not trim-safe.")]
-    private static async Task RunExample(MethodInfo method, object? instance, object?[] args)
+    private static async Task RunExample(MethodInfo method, object? instance, Func<object?[]> getArguments)
     {
         // NUnit adds up the failed assertions of a test. Keep those of other examples out of this one's message.
         var testOutput = TestExecutionContext.CurrentContext.CurrentResult.OutWriter;
@@ -115,7 +115,7 @@ internal sealed class PropertyTestCommand(TestCommand innerCommand, SettingsOver
         var exampleResult = TestExecutionContext.CurrentContext.CurrentResult;
         try
         {
-            await TestCaseHelper.InvokeAsync(method, instance, args);
+            await TestCaseHelper.InvokeAsync(method, instance, getArguments());
         }
         catch (SuccessException)
         {

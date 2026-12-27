@@ -27,6 +27,9 @@ public sealed class StateMachineRun<TState>
     /// <summary>Gets the sequence of executed steps in the order they were applied.</summary>
     public IReadOnlyList<ExecutedStep<TState>> Steps { get; }
 
+    /// <summary>What the state looked like after each step, or <see langword="null"/> if nobody noted it. A command may change the state object of an earlier step.</summary>
+    internal IReadOnlyList<string>? StateTexts { get; init; }
+
     /// <summary>
     /// Gets the 0-based index of the step at which an invariant violation was detected,
     /// or <see langword="null"/> if the run completed without a violation.

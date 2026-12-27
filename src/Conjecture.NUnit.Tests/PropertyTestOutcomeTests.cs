@@ -44,6 +44,69 @@ public class PropertyTestOutcomeTests
     }
 
     [Test]
+    public void FailedInvariant_MessageHasOnlyTheSmallestExample()
+    {
+        var result = Run(nameof(Fixture.RunsMachine));
+
+        Assert.That(result.ResultState, Is.EqualTo(ResultState.Failure));
+        Assert.That(Regex.Count(result.Message, "But was:"), Is.EqualTo(1));
+        Assert.That(result.Message, Does.Contain("run = 3 steps").And.Not.Contain("Multiple failures"));
+        Assert.That(result.AssertionResults, Is.Empty);
+    }
+
+    [Test]
+    public void FailedAssertion_InForAll_MessageHasOnlyTheSmallestExample()
+    {
+        using TestExecutionContext.IsolatedContext isolated = new();
+
+        var failure = Assert.CatchAsync<PropertyFailedException>(
+            static () => Property.ForAll(Strategy.Integers<int>(), static x => Assert.That(x, Is.LessThan(100)), new() { Seed = 1 }))!;
+
+        Assert.That(Regex.Count(failure.Message, "But was:"), Is.EqualTo(1));
+        Assert.That(TestExecutionContext.CurrentContext.CurrentResult.AssertionResults, Is.Empty);
+    }
+
+    [Test]
+    public void FailedInvariant_InForAll_MessageHasOnlyTheSmallestExample()
+    {
+        using TestExecutionContext.IsolatedContext isolated = new();
+
+        var failure = Assert.CatchAsync<PropertyFailedException>(
+            static () => Property.ForAll(Machine(), static _ => { }, new() { Seed = 1 }))!;
+
+        Assert.That(Regex.Count(failure.Message, "But was:"), Is.EqualTo(1));
+        Assert.That(TestExecutionContext.CurrentContext.CurrentResult.AssertionResults, Is.Empty);
+    }
+
+    [Test]
+    public void ForAll_InAssertMultiple_KeepsTheFailedAssertions()
+    {
+        using TestExecutionContext.IsolatedContext isolated = new();
+
+        // Inside Assert.Multiple, a failed assertion doesn't throw, so the property can't see it.
+        Assert.CatchAsync<MultipleAssertException>(static () => Assert.MultipleAsync(
+            static () => Property.ForAll(Strategy.Constant(1), static x => Assert.That(x, Is.Zero), new() { MaxExamples = 1 })));
+    }
+
+    [Test]
+    public void SlowExample_MessageShowsItAndTheSeed()
+    {
+        var result = Run(nameof(Fixture.IsSlow));
+
+        Assert.That(result.ResultState.Status, Is.EqualTo(TestStatus.Failed));
+        Assert.That(result.Message, Does.Contain("deadline of 20 ms").And.Contain("x = ").And.Contain("[PropertyTest(Seed = 0x1)]"));
+    }
+
+    [Test]
+    public void TestName_HasNoArguments()
+    {
+        var test = ((ITestBuilder)new PropertyTestAttribute()).BuildFrom(new MethodWrapper(typeof(Fixture), nameof(Fixture.Fails)), null).Single();
+
+        Assert.That(test.Name, Is.EqualTo("Fails"));
+        Assert.That(test.FullName, Does.EndWith("Fixture.Fails"));
+    }
+
+    [Test]
     public void Output_OfTheExamples_IsKept()
     {
         var result = Run(nameof(Fixture.Writes));
@@ -98,7 +161,7 @@ public class PropertyTestOutcomeTests
 
     private static TestResult Run(string methodName)
     {
-        PropertyTestAttribute attribute = new() { Seed = 1UL, SaveExamples = false };
+        PropertyTestAttribute attribute = new() { Seed = 1UL, SaveExamples = false, DeadlineMilliseconds = methodName == nameof(Fixture.IsSlow) ? 20 : 0 };
         var test = ((ITestBuilder)attribute).BuildFrom(new MethodWrapper(typeof(Fixture), methodName), null).Single();
         using TestExecutionContext.IsolatedContext isolated = new();
         var context = TestExecutionContext.CurrentContext;
@@ -109,8 +172,53 @@ public class PropertyTestOutcomeTests
         return ((ICommandWrapper)attribute).Wrap(new EmptyTestCommand(test)).Execute(context);
     }
 
+    private static Strategy<StateMachineRun<int>> Machine()
+    {
+        return Strategy.StateMachineRuns(new CountingMachine());
+    }
+
+    private sealed class CountingMachine : IStateMachine<int, string>
+    {
+        public int InitialState()
+        {
+            return 0;
+        }
+
+        public IEnumerable<Strategy<string>> Commands(int state)
+        {
+            yield return Strategy.Constant("add");
+        }
+
+        public int RunCommand(int state, string command)
+        {
+            return state + 1;
+        }
+
+        public void Invariant(int state)
+        {
+            Assert.That(state, Is.LessThan(3));
+        }
+    }
+
+    private sealed class Machines : IStrategyProvider<StateMachineRun<int>>
+    {
+        public Strategy<StateMachineRun<int>> Create()
+        {
+            return Machine();
+        }
+    }
+
     private sealed class Fixture
     {
+        public void RunsMachine([From<Machines>] StateMachineRun<int> run)
+        {
+        }
+
+        public void IsSlow(int x)
+        {
+            Thread.Sleep(60);
+        }
+
         public void Fails(int x)
         {
             Assert.That(x, Is.LessThan(100));

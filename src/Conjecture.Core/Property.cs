@@ -198,7 +198,11 @@ public static class Property
         ArgumentOutOfRangeException.ThrowIfNegative(maxSteps);
 
         AsyncStateMachineRunner<TState, TCommand> runner = new(machine, maxSteps, cancellationToken);
-        var result = await RunExamples(runner.Run, (settings ?? SettingsResolver.Resolve(machine.GetType().Assembly)) with { Test = machine.GetType() }, cancellationToken);
+        var result = await RunExamples(
+            runner.Run,
+            (settings ?? SettingsResolver.Resolve(machine.GetType().Assembly)) with { Test = machine.GetType() },
+            (_, seed) => runner.DescribeLastExample(seed),
+            cancellationToken);
         if (!result.Passed)
         {
             throw new PropertyFailedException(runner.FormatFailure(result), result.Failure);
@@ -303,7 +307,7 @@ public static class Property
 
         // An example runs its commands many times, so the runner applies the deadline to each command instead.
         // A race doesn't show in every run, so one run can't tell which other values fail.
-        var result = await RunExamples(runner.Run, settings with { Deadline = null, ExplainFailures = false }, cancellationToken);
+        var result = await RunExamples(runner.Run, settings with { Deadline = null, ExplainFailures = false }, describe: null, cancellationToken);
         if (!result.Passed)
         {
             // The message says everything that the exception for a race does.
@@ -340,6 +344,7 @@ public static class Property
                 return assertion(value);
             },
             settings,
+            (nodes, seed) => CounterexampleFormatter.FormatExample(Replay(nodes, strategy), seed, hasAttribute: false),
             cancellationToken);
 
         if (!result.Passed)
@@ -351,6 +356,7 @@ public static class Property
     private static async Task<TestRunResult> RunExamples(
         Func<ConjectureData, Task> example,
         ConjectureSettings settings,
+        Func<IReadOnlyList<IRNode>, ulong, string>? describe,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -358,18 +364,33 @@ public static class Property
         var result = await TestRunner.RunAsync(settings, async data =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            await example(data);
-        });
+            var assertions = NUnitAssertions.Failed;
+            var assertionCount = assertions?.Count ?? 0;
+            try
+            {
+                await example(data);
+            }
+            catch
+            {
+                NUnitAssertions.TakeBack(assertions, assertionCount);
+                throw;
+            }
+        }, describe);
 
         // The runner counts a cancelled example as a failed one.
         cancellationToken.ThrowIfCancellationRequested();
         return result;
     }
 
+    private static List<(string Name, object Value)> Replay<T>(IReadOnlyList<IRNode> nodes, Strategy<T> strategy)
+    {
+        return FailedValue.Replay(nodes, [(strategy.Label ?? "value", data => strategy.Generate(data))]);
+    }
+
     private static string FormatFailure<T>(TestRunResult result, Strategy<T> strategy)
     {
         StringBuilder message = new(CounterexampleFormatter.Format(
-            FailedValue.Replay(result.Counterexample!, [(strategy.Label ?? "value", data => strategy.Generate(data))]),
+            Replay(result.Counterexample!, strategy),
             result.Seed,
             result.ExampleCount,
             result.ShrinkCount,

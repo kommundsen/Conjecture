@@ -102,7 +102,8 @@ public sealed class PropertyTestAttribute([CallerFilePath] string sourceFile = "
             var paramType = paramInfos[i].ParameterInfo.ParameterType;
             dummyArgs[i] = paramType.IsValueType ? Activator.CreateInstance(paramType) : null;
         }
-        TestCaseParameters parameters = new(dummyArgs);
+        // Without a name, NUnit shows the default args as if the test ran with them.
+        TestCaseParameters parameters = new(dummyArgs) { TestName = method.Name };
         if (ReturnsValue(method.ReturnType.Type))
         {
             // NUnit rejects a test that returns a value unless a result is expected.
