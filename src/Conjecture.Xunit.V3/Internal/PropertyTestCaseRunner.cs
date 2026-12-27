@@ -22,8 +22,8 @@ internal sealed class PropertyTestCaseRunner : XunitTestCaseRunnerBase<XunitTest
 
     protected override ValueTask<RunSummary> RunTest(XunitTestCaseRunnerContext ctxt, IXunitTest test)
     {
-        return PropertyTestRunner.Instance.Run(
+        return new PropertyTestRunner(ctxt.BeforeAfterTestAttributes).Run(
             test, ctxt.MessageBus, ctxt.ConstructorArguments, ctxt.ExplicitOption, ctxt.Aggregator.Clone(), ctxt.CancellationTokenSource,
-            ctxt.ParallelMode, ctxt.Scheduler, ctxt.BeforeAfterTestAttributes, ctxt.CaseFixtureMappings);
+            ctxt.ParallelMode, ctxt.Scheduler, ctxt.CaseFixtureMappings);
     }
 }

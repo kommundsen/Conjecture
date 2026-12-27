@@ -34,14 +34,14 @@ public class AssemblySettingsTests
         Fixture fixture = new();
         MethodWrapper method = new(typeof(Fixture), nameof(Fixture.Count));
         var test = ((ITestBuilder)attribute).BuildFrom(method, null).Single();
-        TestExecutionContext context = new()
-        {
-            CurrentTest = test,
-            CurrentResult = test.MakeTestResult(),
-            TestObject = fixture,
-        };
+        using TestExecutionContext.IsolatedContext isolated = new();
+        var context = TestExecutionContext.CurrentContext;
+        context.CurrentTest = test;
+        context.CurrentResult = test.MakeTestResult();
+        context.TestObject = fixture;
 
-        var result = ((ICommandWrapper)attribute).Wrap(new EmptyTestCommand(test)).Execute(context);
+        var wrapper = (ICommandWrapper)attribute;
+        var result = wrapper.Wrap(wrapper.Wrap(new EmptyTestCommand(test))).Execute(context);
 
         Assert.That(result.ResultState, Is.EqualTo(ResultState.Success));
         return fixture.Examples.Count;

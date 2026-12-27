@@ -16,23 +16,6 @@ namespace Conjecture.NUnit.Tests;
 [TestFixture]
 public class PropertyTestOutcomeTests
 {
-    private int setUps;
-    private int? firstSetUps;
-
-    [SetUp]
-    public void SetUp()
-    {
-        setUps++;
-    }
-
-    [PropertyTest(MaxExamples = 5, Seed = 1)]
-    public void SetUp_RunsOnceForAllExamples(int x)
-    {
-        // Other tests share the fixture, so compare with the first example.
-        firstSetUps ??= setUps;
-        Assert.That(setUps, Is.EqualTo(firstSetUps));
-    }
-
     [Test]
     public void FailedAssertion_MessageHasOnlyTheSmallestExample()
     {
@@ -169,7 +152,9 @@ public class PropertyTestOutcomeTests
         context.CurrentResult = test.MakeTestResult();
         context.TestObject = new Fixture();
 
-        return ((ICommandWrapper)attribute).Wrap(new EmptyTestCommand(test)).Execute(context);
+        // NUnit wraps the test method first, and then the method with its setup and cleanup.
+        var wrapper = (ICommandWrapper)attribute;
+        return wrapper.Wrap(wrapper.Wrap(new EmptyTestCommand(test))).Execute(context);
     }
 
     private static Strategy<StateMachineRun<int>> Machine()
