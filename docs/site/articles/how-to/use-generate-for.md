@@ -4,7 +4,7 @@ Use `Strategy.For<T>()` to get a `Strategy<T>` for any type decorated with `[Gen
 
 ## Prerequisites
 
-- Your type is a `partial` record, class, or struct with an accessible constructor
+- Your type is a `partial` record, class, or struct with a public constructor
 - All constructor parameters have auto-resolvable strategies (primitives, strings, collections, enums, or other `[GenerateStrategy]` types)
 
 See [How to use source generators](use-source-generators.md) for the full list of supported types.
@@ -20,44 +20,26 @@ using Conjecture;
 public partial record Order(Guid Id, string Customer, decimal Total, DateOnly PlacedOn);
 ```
 
-### 2. Use `Strategy.For<T>()` in a property test
+### 2. Use it in a property test
 
-# [xUnit v3](#tab/xunit-v3)
-
-```csharp
-[PropertyTest]
-public bool Orders_always_have_a_customer(Order order)
-{
-    Strategy<Order> orders = Strategy.For<Order>();
-    return order.Customer.Length > 0;
-}
-```
-
-# [NUnit](#tab/nunit)
+An `Order` parameter uses the generated strategy on its own:
 
 ```csharp
 [PropertyTest]
-public bool Orders_always_have_a_customer(Order order)
+public void Total_IsNeverNegativeAfterADiscount(Order order)
 {
-    Strategy<Order> orders = Strategy.For<Order>();
-    return order.Customer.Length > 0;
+    Assert.True(Discounts.Apply(order).Total >= 0);
 }
 ```
 
-# [MSTest](#tab/mstest)
+Use `Strategy.For<Order>()` to combine it with other strategies, such as a list of orders for one customer:
 
 ```csharp
-[PropertyTest]
-public bool Orders_always_have_a_customer(Order order)
-{
-    Strategy<Order> orders = Strategy.For<Order>();
-    return order.Customer.Length > 0;
-}
+Strategy<List<Order>> orders =
+    from customer in Strategy.Strings(minLength: 1)
+    from list in Strategy.Lists(Strategy.For<Order>(cfg => cfg.Override(o => o.Customer, Strategy.Constant(customer))))
+    select list;
 ```
-
-***
-
-`Strategy.For<Order>()` resolves the registered strategy. Use `[From<OrderStrategyProvider>]` on a parameter to feed generated `Order` values directly into the test.
 
 ## Override specific properties at the call site
 
@@ -68,7 +50,7 @@ Strategy<Order> highValueOrders = Strategy.For<Order>(cfg => cfg
     .Override(o => o.Total, Strategy.Decimals(1_000m, 100_000m))
     .Override(o => o.PlacedOn, Strategy.DateOnlyValues(
         new DateOnly(2020, 1, 1),
-        DateOnly.FromDateTime(DateTime.Today))));
+        new DateOnly(2026, 12, 31))));
 ```
 
 Overrides compose: the rest of the properties (`Id`, `Customer`) continue to use their generated defaults.
@@ -108,7 +90,7 @@ public partial record UkPostcode(
 
 ## Handle self-referential types
 
-For types that reference themselves, use `[StrategyMaxDepth]` to cap generation depth.
+A type that contains itself is at most 5 levels deep. Use `[StrategyMaxDepth]` for another limit:
 
 ```csharp
 [GenerateStrategy]
@@ -124,7 +106,7 @@ public partial class TreeNode
 
 The generator emits a depth-bounded strategy: at `maxDepth = 0` it generates a leaf node (nullable child parameters become `null`); at greater depths it recurses.
 
-Without `[StrategyMaxDepth]` on a self-referential type, the generator emits a **CON313** warning and uses a default depth of 5.
+Types that contain each other need the attribute on at least one of them. Without it, the generator gives a **CON313** warning.
 
 > [!TIP]
 > Deeper trees find more edge cases but slow down generation and shrinking. Start with `[StrategyMaxDepth(3)]` and increase only if you need deeper coverage.

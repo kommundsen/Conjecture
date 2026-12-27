@@ -91,10 +91,11 @@ That's it. The `[PropertyTest]` attribute tells Conjecture to:
 dotnet test
 ```
 
-You'll see output like:
+The test passes. Test Explorer and Rider also show what it tested, and so does `dotnet test` [when you ask for it](../how-to/see-what-was-tested.md#read-the-summary):
 
-```
-Passed StringUtilsTests.Reverse_twice_returns_original [100 examples]
+```text
+Tested 100 examples.
+  input: empty 6%, 1 character 9%, 2 to 5 characters 24%, more 61%
 ```
 
 ## Properties That Use Assertions
@@ -153,7 +154,15 @@ public bool Capitalize_starts_with_uppercase(string input)
 }
 ```
 
-Conjecture will find that inputs like `"1abc"` (starting with a digit) violate the property, and shrink to the minimal counterexample — likely a single-character non-letter string.
+With MSTest, return `void` and write `Assert.IsTrue(...)`, as before.
+
+The test fails for each text that starts with something other than a letter, such as `"1abc"`. Conjecture shrinks the text it found to a single space:
+
+```text
+input = " "
+```
+
+So either `Capitalize` or the property has to say what happens to texts that don't start with a letter.
 
 ## Filtering with `Assume`
 

@@ -1,6 +1,6 @@
 # How to configure logging
 
-Conjecture emits structured log events covering assumption rejection rates, shrink progress, timing, and failures. All four adapters auto-wire logging to their native test output with zero configuration.
+Conjecture emits structured log events covering assumption rejection rates, shrink progress, timing, and failures. With all three test frameworks, the log is in the output of the test.
 
 ## Auto-wired output
 
@@ -69,7 +69,7 @@ public class MyTests
 A passing run:
 
 ```text
-[info] Tested 100 examples.
+[Information] Tested 100 examples.
   xs: empty 10%, 1 item 11%, 2 to 5 items 24%, more 55%
 ```
 
@@ -78,16 +78,16 @@ See [How to see what a property tested](see-what-was-tested.md) for what it says
 A failing run:
 
 ```text
-[error] Property test failed after 23 example(s), seed=0xDEADBEEF
+[Error] Property test failed after 23 example(s), seed=0x00000000DEADBEEF
 ```
 
 A targeted run adds targeting events:
 
 ```text
-[info] Tested 50 examples.
+[Information] Tested 50 examples.
   xs: empty 8%, 1 item 14%, 2 to 5 items 20%, more 58%
-[info] Targeting started: labels=list_length
-[info] Targeting complete: labels=list_length, best=87.0
+[Information] Targeting started: labels=list_length
+[Information] Targeting complete: labels=list_length, best=list_length:87
 ```
 
 ## Supply a custom logger
@@ -115,7 +115,7 @@ ConjectureSettings settings = new() { Logger = NullLogger.Instance };
 
 ## Log event catalog
 
-All events are generated at compile time via `[LoggerMessage]` — no boxing, no runtime template parsing.
+The texts can change in any version. The IDs don't get another meaning.
 
 | EventId | Level | Message template |
 |---|---|---|
@@ -124,17 +124,14 @@ All events are generated at compile time via `[LoggerMessage]` — no boxing, no
 | 3 | Debug | `Shrinking complete: {NodeCount} nodes, {ShrinkCount} steps, elapsed={DurationMs}ms` |
 | 4 | Information | `Targeting started: labels={Labels}` |
 | 5 | Information | `Targeting complete: labels={Labels}, best={BestScores}` |
-| 6 | Information | `Replaying {BufferCount} stored example(s) from database` |
+| 6 | Information | `Replaying the saved example: testId={TestId}` |
 | 7 | Warning | `High assumption rejection: {Unsatisfied} unsatisfied vs {Valid} valid (limit={Limit})` |
 | 8 | Warning | `Database error: {ErrorMessage}` |
 | 9 | Error | `Property test failed after {ExampleCount} example(s), seed={Seed}` |
 | 10 | Debug | `Shrink pass {PassName}: progress={MadeProgress}` |
-| 11 | Debug | `Database saved: testId={TestIdHash}` |
+| 11 | Debug | `Database saved: testId={TestId}` |
 | 12 | Debug | `Targeting step: label={Label} improved to score={NewScore}` |
 | 13 | Information | `{Tested}`, the summary of what was tested |
 | 14 | Warning | `{Uncertainty}`, for a label that may be too rare |
 
 The test output leaves out the Debug events. To see them, pass your own logger to `Property.ForAll` and set its level to `LogLevel.Debug`.
-
-> [!NOTE]
-> `IsEnabled` guards are unconditional: when debug logging is disabled, the method body is skipped entirely with zero overhead.

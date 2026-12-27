@@ -30,6 +30,8 @@ Call `WithSeed` first:
 IReadOnlyList<int> reproducible = Strategy.Integers<int>(1, 1000).WithSeed(0xDEADBEEF).Sample(100);
 ```
 
+The values stay the same as long as you use the same version of Conjecture. Another version can give others, so save the data to a file if it must never change. See [Seeds](../reference/versions.md#seeds).
+
 ## Stream values lazily
 
 `Stream(count)` returns an `IEnumerable<T>` that generates values on demand:
@@ -76,7 +78,7 @@ await File.WriteAllLinesAsync("seed-data.jsonl", lines);
 
 ## Generate full-Unicode text
 
-ASCII-only fixtures hide bugs that surface only with surrogate pairs, supplementary planes, or emoji. `Strategy.Runes()` covers every Unicode scalar (U+0000..U+10FFFF, surrogates excluded). `Strategy.Strings()` has only a few letters and emoji outside ASCII. Build strings from runes when you need true full-Unicode coverage:
+About half of the texts of `Strategy.Strings()` have some letters of other languages or emoji. `Strategy.Runes()` covers every character of Unicode, so build strings from those when you need all of them:
 
 ```csharp
 using System.Text;

@@ -166,13 +166,12 @@ maximise the number of partial-match backtracks. A `\0` suffix is appended to ea
 force trailing anchors (`$`) to fail, ensuring the engine must exhaust all backtracking paths
 rather than returning on first match.
 
-Targeting (`ctx.Target`) feeds elapsed wall-time back to Conjecture's hill-climbing loop on
+Targeting (`ctx.Maximize`) feeds elapsed wall-time back to Conjecture's hill-climbing loop on
 every non-timeout run, steering the engine toward progressively slower inputs. A candidate is
 only marked interesting after ≥ 2 out of 3 timed trials result in a `RegexMatchTimeoutException`
 — this guards against spurious single-run timeouts in noisy environments.
 
-IR-native shrinking (no custom `IShrinkPass` required) then minimises the byte buffer, converging
-toward the shortest string that still triggers the timeout.
+Shrinking then removes characters until the text is about as short as it can be and still too slow.
 
 ### Strategy labels
 
@@ -182,7 +181,7 @@ The `Label` property reflects which code path was taken:
 |---|---|
 | `"redos:hunter"` | Adversarial synthesis active — nested quantifiers found. |
 | `"redos:no-nested-quantifiers"` | No nested quantifiers detected; falls back to `Strategy.Matching`. |
-| `"redos:non-backtracking"` | `RegexOptions.NonBacktracking` detected; falls back to `Strategy.Matching`. The NFA engine cannot exhibit catastrophic backtracking by design. |
+| `"redos:non-backtracking"` | `RegexOptions.NonBacktracking` detected; falls back to `Strategy.Matching`. This engine never backtracks. |
 
 ### `RegexOptions` handling
 
@@ -195,22 +194,27 @@ The `Label` property reflects which code path was taken:
 ### Example
 
 ```csharp
-using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Conjecture;
 
-[PropertyTest]
-public bool UserInput_RegexIsNotVulnerableToReDoS()
+public class UserInputTests
 {
-    string input = Strategy.ReDoSStrings(@"(a+)+$", maxMatchMilliseconds: 25).Sample();
+    private static readonly Regex Input = new("^(a+)+$", RegexOptions.None, TimeSpan.FromMilliseconds(50));
 
-    Stopwatch sw = Stopwatch.StartNew();
-    Regex.IsMatch(input, @"(a+)+$");
-    sw.Stop();
+    private static Strategy<string> HardInputs()
+    {
+        return Strategy.ReDoSStrings(Input, maxMatchMilliseconds: 50);
+    }
 
-    return sw.ElapsedMilliseconds < 25;
+    [PropertyTest]
+    public void Input_IsMatchedInTime([FromMethod(nameof(HardInputs))] string text)
+    {
+        Input.IsMatch(text);
+    }
 }
 ```
+
+The test fails with a `RegexMatchTimeoutException`. Always give the regex a timeout: without one, a match can take hours.
 
 ---
 

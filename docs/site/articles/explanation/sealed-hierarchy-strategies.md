@@ -1,18 +1,16 @@
 # Understanding sealed hierarchy strategies
 
-C# developers model discriminated union-like types with a sealed abstract base class and a closed set of concrete subtypes. Conjecture's source generator recognizes this pattern and derives a `Strategy.OneOf` strategy automatically.
+Before C# 15 had unions, an abstract base class with a fixed set of subclasses was the usual way to model a choice between a few types. Conjecture's source generator recognizes this pattern and derives a `Strategy.OneOf` strategy automatically.
 
 ## The pattern
 
-Before native union types arrived in C#, the idiomatic way to represent a fixed set of alternatives was:
+A fixed set of alternatives looks like this:
 
 ```csharp
 public abstract class Shape { }
-public class Circle : Shape { }
-public class Rectangle : Shape { }
+public sealed class Circle : Shape { }
+public sealed class Rectangle : Shape { }
 ```
-
-Pattern matching over such a hierarchy is exhaustive when the hierarchy is sealed — the compiler can verify you've handled every case. C# 14 formalized this with sealed class modifiers and `switch` exhaustiveness checks.
 
 When generating `Shape` values for property tests you want every subtype represented, not just one. `Strategy.OneOf` is the right combinator: it picks uniformly among a set of strategies. Writing this by hand is mechanical repetition — exactly what a source generator should eliminate.
 
@@ -27,7 +25,7 @@ When `[GenerateStrategy]` is applied to an abstract class, the generator switche
 The output for `Shape` / `Circle` / `Rectangle` looks like:
 
 ```csharp
-public sealed class ShapeStrategyProvider : IStrategyProvider<Shape>
+internal sealed class ShapeStrategyProvider : IStrategyProvider<Shape>
 {
     public Strategy<Shape> Create() =>
         Strategy.OneOf(
@@ -49,11 +47,9 @@ If you control an external subtype assembly and want it included, move the subty
 
 Concrete subtypes that exist in the compilation but lack `[GenerateStrategy]` trigger a **CON205** warning so you don't silently miss a case.
 
-## Relationship to C# 15 union types
+## C# 15 unions
 
-C# 15 is expected to introduce a first-class `union` keyword that eliminates the sealed-abstract-class boilerplate and gives the compiler direct knowledge of the case set. Conjecture tracks this in [issue #79](https://github.com/kommundsen/Conjecture/issues/79).
-
-The current `[GenerateStrategy]`-on-abstract-base pattern is designed to migrate cleanly: the generator already treats the abstract base as a discriminated union. When native unions land, the plan is to recognize the `union` syntax directly without requiring `[GenerateStrategy]` on each case — the decorated-abstract-class form will remain supported for backward compatibility.
+A `union` lists its cases, so the generator knows them without an attribute on each one. Conjecture supports it, see [Unions](../reference/generate-for.md#unions). Abstract base classes keep working, and suit cases that share members.
 
 ## Further reading
 

@@ -15,7 +15,7 @@ Settings are resolved in this order (most specific wins):
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `MaxExamples` | `int` | `100` | Number of generated examples per test. Must be > 0. |
-| `Seed` | `ulong?` | `null` | Fixed PRNG seed for reproducibility. `null` = random. On the attributes, leave it out for a random seed. |
+| `Seed` | `ulong?` | `null` | Fixed PRNG seed for reproducibility. `null` = random. On the attributes, leave it out for a random seed. Another version of Conjecture gives [other examples](versions.md#seeds) for the same seed. |
 | `SaveExamples` | `bool` | `true` | Persist and replay failing examples across runs. |
 | `ExamplesPath` | `string?` | `null` | Folder for the saved examples. A relative path starts at the project folder. By default, each example is next to the source file of its test. |
 | `Deadline` | `TimeSpan?` | `null` | Per-example timeout. `null` = no deadline. On the attributes, use `DeadlineMilliseconds` (int milliseconds; `0` = no deadline). |

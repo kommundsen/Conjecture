@@ -2,11 +2,7 @@
 
 ## Supported Versions
 
-Conjecture is pre-1.0. No version currently receives long-term security support.
-
-| Version | Supported |
-|---------|-----------|
-| < 1.0   | Best effort only |
+Only the newest version gets security fixes. A fix comes as a new version on NuGet.
 
 ## Reporting a Vulnerability
 

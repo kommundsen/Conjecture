@@ -115,7 +115,7 @@ foreach (Person person in stream)
 ## Key takeaways
 
 - `Sample(count)` generates a list, `Sample()` one value, and `Stream(count)` values on demand
-- `WithSeed(seed)` makes the output reproducible
+- `WithSeed(seed)` gives the same output each time, [with the same version of Conjecture](../reference/versions.md#seeds)
 - `System.Text.Json` writes generated data to files
 - Any `Strategy<T>` works — including composed, recursive, and `[GenerateStrategy]`-derived strategies
 

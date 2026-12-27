@@ -30,13 +30,15 @@ No hand-written test cases. Conjecture generates random lists, runs the property
 ## Features
 
 - **Automatic test generation** — generates random inputs from type-aware strategies
-- **Intelligent shrinking** — finds the smallest failing input via byte-stream minimization
+- **Intelligent shrinking** — finds the smallest input that fails, for every type, without any code from you
+- **Explained failures** — says which other values fail, such as `count = 1001  // fails from 1001 up`
+- **Constants from your code** — tries the numbers, texts and dates that the code under test compares with, such as `4096` for `if (size == 4096)`
 - **Shows what was tested** — a passing test says what kinds of values it got, and `Property.Label` can require a share of them
 - **LINQ composition** — build complex strategies with `Select`, `Where`, `SelectMany`
 - **Test frameworks** — xUnit v3, NUnit and MSTest
 - **Source generators** — derive strategies for your types with `[GenerateStrategy]`
 - **Roslyn analyzers** — catch common mistakes at compile time
-- **Stateful testing** — model systems as state machines and explore command sequences
+- **Stateful testing** — model systems as state machines, sync or async, and explore command sequences
 - **Race conditions** — run commands on two threads, and check that some order of them explains the answers
 - **Targeted testing** — steer generation toward extremes with `Property.Maximize` / `Property.Minimize`
 - **Recursive strategies** — generate bounded-depth trees and self-referential types
@@ -65,3 +67,4 @@ Version 0.31.0 cut Conjecture down to 4 packages: Core, Xunit.V3, NUnit and MSTe
 - [Tutorials](articles/tutorials/01-your-first-property-test.md) — learn property-based testing step by step
 - <xref:Conjecture?text=API+Reference> — auto-generated from source
 - [Porting Guide](articles/porting-guide.md) — coming from Python Hypothesis?
+- [Versions and compatibility](articles/reference/versions.md) — what an update can change, and how long a seed works

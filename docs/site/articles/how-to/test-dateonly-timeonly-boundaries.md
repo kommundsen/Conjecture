@@ -1,87 +1,66 @@
 # How to test DateOnly and TimeOnly boundary conditions
 
-Month-end rollovers, leap days, and midnight/noon transitions are persistent sources of date arithmetic bugs. Conjecture's extensions bias generation toward these values so a regular property test reliably hits them.
+The end of a month, 29 February, midnight and noon cause many bugs in date arithmetic. Default `DateOnly` and `TimeOnly` parameters already have some of these values. The extensions on this page give nothing else, for code where they matter.
 
-## DateOnly boundary extensions
+## Dates
 
-Chain extensions after `Strategy.DateOnlyValues()`.
+| Method | Generates |
+|---|---|
+| `.NearMonthBoundary()` | The first or last day of a month, from 2000 to 2099 |
+| `.NearLeapDay()` | 28 or 29 February or 1 March of a leap year, from 1970 to 2400 |
 
-### `.NearMonthBoundary()`
-
-Generates the first or last day of a random month (year 2000–2099). Targets off-by-one errors in month-spanning ranges:
+Chain them after `Strategy.DateOnlyValues()`:
 
 ```csharp
 using Conjecture;
 
-[PropertyTest]
-public bool BillingCycle_HasCorrectDayCount(int x)
+public class SubscriptionTests
 {
-    DateOnly start = Strategy.DateOnlyValues().NearMonthBoundary().Sample();
-    int days = BillingCycle.DaysInPeriod(start, start.AddMonths(1));
-    return days is >= 28 and <= 31;
+    private static Strategy<DateOnly> MonthBoundaries()
+    {
+        return Strategy.DateOnlyValues().NearMonthBoundary();
+    }
+
+    [PropertyTest]
+    public void Renewal_AfterTwoMonths_IsTheSameInOneOrTwoSteps([FromMethod(nameof(MonthBoundaries))] DateOnly start)
+    {
+        Assert.Equal(start.AddMonths(2), start.AddMonths(1).AddMonths(1));
+    }
 }
 ```
 
-### `.NearLeapDay()`
+This test fails for a start such as 31 January: one month later is 28 February, and another month later 28 March. Count the months from the first day instead.
 
-Generates dates within ±1 day of February 29 in a leap year (years 1970–2400). Targets leap-year-specific bugs:
+## Times
+
+| Method | Generates |
+|---|---|
+| `.NearMidnight()` | Times within 30 seconds of midnight, on both ends of the day |
+| `.NearNoon()` | Times within 30 seconds of 12:00 |
+| `.NearEndOfDay()` | Times in the last 30 seconds of the day |
+
+Chain them after `Strategy.TimeOnlyValues()`:
 
 ```csharp
-[PropertyTest]
-public bool AgeCalculator_HandlesLeapBirthdays(int x)
+public class NightShiftTests
 {
-    DateOnly birthday = Strategy.DateOnlyValues().NearLeapDay().Sample();
-    DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
-    int age = AgeCalculator.ComputeAge(birthday, today);
-    return age >= 0;
+    private static readonly TimeOnly Start = new(22, 0);
+    private static readonly TimeOnly End = new(6, 0);
+
+    private static Strategy<TimeOnly> AroundMidnight()
+    {
+        return Strategy.TimeOnlyValues().NearMidnight();
+    }
+
+    [PropertyTest]
+    public void NightShift_CoversMidnight([FromMethod(nameof(AroundMidnight))] TimeOnly time)
+    {
+        Assert.True(time.IsBetween(Start, End));
+    }
 }
 ```
 
-## TimeOnly boundary extensions
-
-Chain extensions after `Strategy.TimeOnlyValues()`.
-
-### `.NearMidnight()`
-
-Generates times within 30 seconds of midnight, covering both ends of the day: `[00:00:00, 00:00:30]` and `[23:59:30, 23:59:59.9999999]`:
-
-```csharp
-[PropertyTest]
-public bool Scheduler_HandlesNearMidnight(int x)
-{
-    TimeOnly trigger = Strategy.TimeOnlyValues().NearMidnight().Sample();
-    return Scheduler.IsValidTriggerTime(trigger);
-}
-```
-
-### `.NearNoon()`
-
-Generates times within 30 seconds of 12:00:00. Useful for systems that treat noon as a shift boundary or special aggregation point:
-
-```csharp
-[PropertyTest]
-public bool ShiftHandover_AtNoon_IsComplete(int x)
-{
-    TimeOnly handover = Strategy.TimeOnlyValues().NearNoon().Sample();
-    ShiftHandoverResult result = ShiftManager.ComputeHandover(handover);
-    return result is not null;
-}
-```
-
-### `.NearEndOfDay()`
-
-Generates times within 30 seconds of 23:59:59:
-
-```csharp
-[PropertyTest]
-public bool DailyReport_IncludesEndOfDayEntries(int x)
-{
-    TimeOnly entryTime = Strategy.TimeOnlyValues().NearEndOfDay().Sample();
-    DateOnly date = DateOnly.FromDateTime(DateTime.UtcNow);
-    DailyReport report = ReportBuilder.Build(date);
-    return report.Includes(date, entryTime);
-}
-```
+This one passes, because `IsBetween` handles a range that crosses midnight. `time >= Start && time <= End` doesn't, and fails.
 
 ## See also
 

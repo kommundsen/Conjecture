@@ -1,6 +1,6 @@
 # Conjecture.Core
 
-Property-based testing for .NET, inspired by [Hypothesis](https://github.com/HypothesisWorks/hypothesis). Generates random inputs from type-aware strategies, shrinks failing cases to a minimal counterexample, and persists failing seeds for automatic regression coverage.
+Property-based testing for .NET, inspired by [Hypothesis](https://github.com/HypothesisWorks/hypothesis). Generates random inputs from type-aware strategies, shrinks failing cases to a minimal counterexample, and saves failing examples to try them first in the next run.
 
 The package bundles Roslyn analyzers, code fixes, and a source generator — no extra packages required.
 

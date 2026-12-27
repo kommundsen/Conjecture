@@ -19,10 +19,10 @@ Root span — one per property test run.
 
 | Tag | Type | Description |
 |---|---|---|
-| `conjecture.seed` | `string` | Hex seed used for generation (e.g. `"0x00000000DEADBEEF"`), or `"random"` when no seed was pinned |
+| `conjecture.seed` | `string` | The seed that the test sets, such as `"0x00000000DEADBEEF"`, or `"random"` |
 | `conjecture.max_examples` | `int` | Value of `ConjectureSettings.MaxExamples` |
-| `test.name` | `string` | Test method name. Set by framework adapters; `null` for `Property.ForAll` |
-| `test.class.name` | `string` | Test class name. Set by framework adapters; `null` for `Property.ForAll` |
+| `test.name` | `string` | Test method name. Only with `[PropertyTest]` |
+| `test.class.name` | `string` | Test class name. Only with `[PropertyTest]` |
 | `test.status` | `string` | `"pass"` or `"fail"` — set immediately before the span is stopped |
 
 #### `PropertyTest.Generation`
@@ -66,14 +66,14 @@ Subscribe with `instrument.Meter.Name == "Conjecture.Core"` in your `MeterListen
 #### `conjecture.property.examples_total`
 
 **Type:** Counter (`long`)
-**Unit:** `{examples}`
+**Unit:** `examples`
 
 Total number of valid examples generated across all property test runs.
 
 #### `conjecture.property.failures_total`
 
 **Type:** Counter (`long`)
-**Unit:** `{failures}`
+**Unit:** `failures`
 
 Total number of failures found. One failure equals one failing property run, regardless of how many examples were generated.
 
@@ -82,26 +82,26 @@ Total number of failures found. One failure equals one failing property run, reg
 **Type:** Histogram (`double`)
 **Unit:** `s`
 
-End-to-end duration of each property test run, in seconds. Recorded once per run, after generation (and targeting if applicable) completes.
+How long each run took to generate and test examples, with shrinking if it failed. The targeting phase isn't part of it.
 
 #### `conjecture.generation.rejections_total`
 
 **Type:** Counter (`long`)
-**Unit:** `{rejections}`
+**Unit:** `rejections`
 
 Total number of examples rejected by `Property.Assume()`. High values relative to `examples_total` indicate an over-constrained strategy.
 
 #### `conjecture.shrink.passes_total`
 
 **Type:** Counter (`long`)
-**Unit:** `{passes}`
+**Unit:** `passes`
 
-Number of shrink pass invocations. Tagged by pass name (e.g. `"ZeroBlocks"`, `"DeleteBlocks"`, `"LexMin"`). Only incremented when shrinking runs.
+Number of shrink pass invocations. The tag `pass_name` has the name of the pass, such as `zero_blocks`, `delete_blocks` or `lex_minimize`. Only incremented when shrinking runs.
 
 #### `conjecture.shrink.reductions_total`
 
 **Type:** Counter (`long`)
-**Unit:** `{reductions}`
+**Unit:** `reductions`
 
 Total number of successful shrink reductions across all passes.
 
@@ -109,24 +109,22 @@ Total number of successful shrink reductions across all passes.
 
 **Type:** Histogram (`double`)
 
-Final best score per targeting label at the end of each targeting phase. Tagged by label name. Only recorded when targeting runs.
+The best score of each label at the end of the targeting phase. It isn't tagged with the label. Only recorded when targeting runs.
 
 #### `conjecture.database.replays_total`
 
 **Type:** Counter (`long`)
-**Unit:** `{replays}`
+**Unit:** `replays`
 
 Number of stored failing examples replayed from the example database at the start of a run.
 
 #### `conjecture.database.saves_total`
 
 **Type:** Counter (`long`)
-**Unit:** `{saves}`
+**Unit:** `saves`
 
 Number of shrunk counterexamples saved to the example database.
 
----
+## Changes between versions
 
-## Schema
-
-The authoritative machine-readable schema is at [`docs/telemetry-schema.json`](https://github.com/kommundsen/Conjecture/blob/main/docs/telemetry-schema.json) in the repository.
+A new version can add, rename or remove spans, tags and metrics. The [changelog](../changelog.md) says so. See [Versions and compatibility](versions.md).

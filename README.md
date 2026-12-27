@@ -46,7 +46,7 @@ Run with `dotnet test`. Conjecture generates random lists, runs the property 100
 ## Features
 
 - **Automatic test generation** — generates random inputs from type-aware strategies
-- **Intelligent shrinking** — finds the smallest failing input via byte-stream minimization
+- **Intelligent shrinking** — finds the smallest input that fails, for every type, without any code from you
 - **Explained failures** — says which other values fail, such as `count = 1001  // fails from 1001 up`
 - **Constants from your code** — tries the numbers, texts and dates that the code under test compares with, such as `4096` for `if (size == 4096)`
 - **Shows what was tested** — a passing test says what kinds of values it got, and `Property.Label` can require a share of them
@@ -83,6 +83,7 @@ Full documentation is at **[ommundsen.dev/Conjecture](https://ommundsen.dev/Conj
 - [Tutorials](https://ommundsen.dev/Conjecture/articles/tutorials/01-your-first-property-test.html) — learn property-based testing step by step
 - [API Reference](https://ommundsen.dev/Conjecture/api/) — auto-generated from source
 - [Porting Guide](https://ommundsen.dev/Conjecture/articles/porting-guide.html) — coming from Python Hypothesis?
+- [Versions and compatibility](https://ommundsen.dev/Conjecture/articles/reference/versions.html) — what an update can change, and how long a seed works
 - [Changelog](CHANGELOG.md)
 
 ## Credit

@@ -2,11 +2,19 @@
 
 All notable changes to Conjecture are documented here.
 
-Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning follows [SemVer](https://semver.org/) — API stability guarantees begin at v1.0.0.
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning follows [SemVer](https://semver.org/) — API stability guarantees begin at v1.0.0. [Versions and compatibility](https://ommundsen.dev/Conjecture/articles/reference/versions.html) says what they cover.
 
 ---
 
 ## [Unreleased]
+
+### Added
+
+- The documentation says what an update can change from 1.0 on, and how long a seed works: [Versions and compatibility](https://ommundsen.dev/Conjecture/articles/reference/versions.html)
+
+### Fixed
+
+- The documentation was checked against the code from start to end. Samples now compile and do what the text says, and outdated pages are corrected
 
 ---
 

@@ -1,6 +1,6 @@
 # Tutorial 5: Framework Adapters
 
-Conjecture works with xUnit v3, NUnit and MSTest. The `[PropertyTest]` attribute and core API are identical across all adapters — only the package name and attribute namespace differ.
+Conjecture works with xUnit v3, NUnit and MSTest. The `[PropertyTest]` attribute and core API are identical across all adapters — only the package name differs.
 
 ## Side-by-Side Comparison
 
@@ -97,7 +97,7 @@ All adapters also support:
 - `[FromMethod("Method")]` — factory methods
 - `Property.Assume(condition)` — filtering
 - Automatic strategy resolution from parameter types
-- Byte-stream shrinking
+- Shrinking
 
 ## Setup, Cleanup and Skipping
 

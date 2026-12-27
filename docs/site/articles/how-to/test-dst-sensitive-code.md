@@ -1,71 +1,63 @@
 # How to test DST-sensitive code
 
-DST transitions cause production incidents in recurring jobs (a 2:00 AM task that fires twice in autumn or not at all in spring), time-window queries, and any code that converts between UTC and local time.
-Conjecture's time strategies let you reproduce these conditions deterministically.
+When a time zone changes to or from daylight saving time (DST), one hour doesn't exist, or happens twice. A job at 02:30 then runs twice or not at all, and a local time can mean two moments. Conjecture's time strategies make values close to these changes, so an ordinary property finds the bugs.
 
-## Generate DST-heavy time zones
+## Generate moments near a change
 
-`Strategy.TimeZone(preferDst: true)` biases zone sampling toward zones with active DST rules:
+Pick a zone, then a moment within an hour of one of its changes:
 
 ```csharp
 using Conjecture;
 
-[PropertyTest]
-public bool DailyJob_FiresExactlyOnce(int x)
+public class LocalTimeTests
 {
-    TimeZoneInfo zone = Strategy.TimeZone(preferDst: true).Sample();
-    DateTimeOffset trigger = Strategy.DateTimeOffsets().NearDstTransition(zone).Sample();
+    private static Strategy<(TimeZoneInfo Zone, DateTimeOffset Moment)> NearChanges()
+    {
+        return from zone in Strategy.TimeZones(preferDst: true)
+               from moment in Strategy.DateTimeOffsets().NearDstTransition(zone)
+               select (zone, moment);
+    }
 
-    DailyJob job = new(zone);
-    int fires = job.CountFirings(trigger, trigger.AddDays(1));
-    return fires == 1;
+    [PropertyTest]
+    public void LocalTime_CanBeConvertedBack([FromMethod(nameof(NearChanges))] (TimeZoneInfo Zone, DateTimeOffset Moment) example)
+    {
+        var local = TimeZoneInfo.ConvertTime(example.Moment, example.Zone).DateTime;
+
+        var back = TimeZoneInfo.ConvertTimeToUtc(local, example.Zone);
+
+        Assert.Equal(example.Moment.UtcDateTime, back);
+    }
 }
 ```
 
-## Target DST transition windows
+This test fails, because `local` no longer says which of the two hours in autumn it was. Keep the `DateTimeOffset`, or the UTC time together with the zone.
 
-`.NearDstTransition(zone?)` constrains values to within ±1 hour of a real DST transition in `zone` — the window where ambiguous and invalid local times occur:
+`preferDst: true` picks only zones that have daylight saving time. Without a zone, `NearDstTransition()` uses a random one of these for each value. The changes are between 2020 and 2030, so a seed gives the same values every year.
+
+## Generate zone IDs
+
+Use IDs for code that stores or reads them. `Strategy.IanaTimeZoneIds()` picks from about 20 zones that exist on Windows, Linux and macOS, so a seed gives the same zone everywhere:
 
 ```csharp
-[PropertyTest]
-public bool LocalTimeConversion_Roundtrips(int x)
+private static Strategy<string> ZoneIds()
 {
-    TimeZoneInfo zone = Strategy.TimeZone(preferDst: true).Sample();
-    DateTimeOffset utc = Strategy.DateTimeOffsets().NearDstTransition(zone).Sample();
+    return Strategy.IanaTimeZoneIds();
+}
 
-    DateTimeOffset local = TimeZoneInfo.ConvertTime(utc, zone);
-    DateTimeOffset backToUtc = TimeZoneInfo.ConvertTimeToUtc(local.DateTime, zone);
-    return backToUtc == utc;
+[PropertyTest]
+public void ZoneId_GivesTheZone([FromMethod(nameof(ZoneIds))] string id)
+{
+    Assert.Equal(id, TimeZoneInfo.FindSystemTimeZoneById(id).Id);
 }
 ```
 
-If `zone` is `null`, each value uses a random zone with daylight saving time. The transitions are between 2020 and 2030, so a seed gives the same values every year.
-
-## Use IANA zone IDs for cross-platform tests
-
-`Strategy.IanaTimeZoneIds()` picks from about 20 zones that exist on Windows, Linux and macOS, so a seed gives the same zone everywhere:
-
-```csharp
-[PropertyTest]
-public bool ZoneConversion_WorksAcrossPlatforms(int x)
-{
-    string ianaId = Strategy.IanaTimeZoneIds().Sample();
-    TimeZoneInfo zone = TimeZoneInfo.FindSystemTimeZoneById(ianaId);
-    return zone is not null;
-}
-```
-
-For Windows timezone IDs, use `Strategy.WindowsTimeZoneIds()`. For DST-heavy IDs specifically, pass `preferDst: true`:
-
-```csharp
-string dstIanaId = Strategy.IanaTimeZoneIds(preferDst: true).Sample();
-```
+`Strategy.IanaTimeZoneIds(preferDst: true)` picks only zones with daylight saving time, and `Strategy.WindowsTimeZoneIds()` gives Windows IDs.
 
 > [!NOTE]
 > To try every zone on the machine, use `Strategy.ElementOf(TimeZoneInfo.GetSystemTimeZones())`. The list differs between operating systems, so a seed can give another zone elsewhere.
 
 ## See also
 
-- [Reference: Time strategies](../reference/time-strategies.md) — full API details
+- [Reference: Time strategies](../reference/time-strategies.md)
 - [How to test recurring event schedules across DST](test-recurring-events-across-dst.md)
 - [Explanation: Why time bugs are disproportionately dangerous](../explanation/time-bugs.md)

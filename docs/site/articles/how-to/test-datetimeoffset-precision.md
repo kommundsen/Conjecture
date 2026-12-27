@@ -1,68 +1,76 @@
 # How to test DB provider DateTimeOffset precision
 
-Database providers commonly transform `DateTimeOffset` values on write: SQL Server rounds to 100 ns, many providers strip the UTC offset entirely and store UTC. These silent transformations produce bugs that only appear in integration tests with real data round-tripped through the database.
+A `DateTimeOffset` counts in steps of 100 nanoseconds and has an offset from UTC. Many database columns keep less: `timestamptz` in PostgreSQL has microseconds and no offset, and `datetimeoffset(3)` in SQL Server has milliseconds. The value that you read back is then not the one that you wrote.
 
-## Test millisecond-precision roundtrips
+The examples use a small repository that stores milliseconds since 1970, which loses both. Replace it with your own:
 
-`.WithPrecision(TimeSpan precision)` truncates each generated value to the given precision, matching what the provider actually stores, so you can assert that the value survives a full roundtrip:
+```csharp
+public sealed class EventRepository
+{
+    private readonly Dictionary<Guid, long> rows = [];
+
+    public Guid Save(DateTimeOffset time)
+    {
+        var id = Guid.NewGuid();
+        rows[id] = time.ToUnixTimeMilliseconds();
+        return id;
+    }
+
+    public DateTimeOffset Load(Guid id)
+    {
+        return DateTimeOffset.FromUnixTimeMilliseconds(rows[id]);
+    }
+}
+```
+
+## Test the precision
+
+`.WithPrecision(...)` cuts each value to the precision that your column has. The value should then survive:
 
 ```csharp
 using Conjecture;
 
-[PropertyTest]
-public bool Repository_RoundtripsDateTimeOffset(int x)
+public class EventPrecisionTests
 {
-    DateTimeOffset value = Strategy.DateTimeOffsets().WithPrecision(TimeSpan.FromMilliseconds(1)).Sample();
+    private static Strategy<DateTimeOffset> Milliseconds()
+    {
+        return Strategy.DateTimeOffsets().WithPrecision(TimeSpan.FromMilliseconds(1));
+    }
 
-    using TestDbContext db = new();
-    db.Orders.Add(new Order { PlacedAt = value });
-    db.SaveChanges();
-    db.ChangeTracker.Clear();
+    [PropertyTest]
+    public void Event_KeepsItsTime([FromMethod(nameof(Milliseconds))] DateTimeOffset time)
+    {
+        EventRepository repository = new();
 
-    DateTimeOffset stored = db.Orders.Single().PlacedAt;
-    return stored == value;
+        Assert.Equal(time, repository.Load(repository.Save(time)));
+    }
 }
 ```
 
-> [!TIP]
-> Match precision to your provider:
-> - SQL Server `datetime2(7)` → `TimeSpan.FromTicks(1)` (100 ns)
-> - SQL Server `datetime2(3)` / most others → `TimeSpan.FromMilliseconds(1)`
-> - SQLite → `TimeSpan.FromSeconds(1)` (text storage, second precision by default)
+Without `WithPrecision`, the test fails, and the message shows what gets lost. Decide then if your code should cut the value before it saves it, or if the column needs more precision.
 
-## Test offset-stripping roundtrips
+## Test the offset
 
-`.WithStrippedOffset()` returns each value paired with a UTC-normalised copy (offset removed), modelling providers that store UTC and reconstruct the value without the original offset:
+`==` compares moments and ignores the offset, so the test above passes although the repository always returns UTC. If the offset matters to your code, compare it too. `.WithStrippedOffset()` gives each value with a random offset, together with the same clock time at offset zero, which is what a library returns that drops the offset without converting to UTC:
 
 ```csharp
-[PropertyTest]
-public bool AuditLog_PreservesUtcTimeAfterNormalisation(int x)
+public class EventOffsetTests
 {
-    (DateTimeOffset original, DateTimeOffset stripped) = Strategy.DateTimeOffsets().WithStrippedOffset().Sample();
+    private static Strategy<(DateTimeOffset Original, DateTimeOffset Stripped)> Times()
+    {
+        return Strategy.DateTimeOffsets().WithPrecision(TimeSpan.FromMilliseconds(1)).WithStrippedOffset();
+    }
 
-    // stripped == original converted to UTC (Offset = Zero, Ticks unchanged)
-    AuditEntry entry = AuditLog.Record(original);
-    AuditEntry loaded = AuditLog.Load(entry.Id);
+    [PropertyTest]
+    public void Event_IsConvertedToUtc([FromMethod(nameof(Times))] (DateTimeOffset Original, DateTimeOffset Stripped) time)
+    {
+        EventRepository repository = new();
 
-    return loaded.Timestamp.ToUniversalTime() == original.ToUniversalTime();
-}
-```
+        var loaded = repository.Load(repository.Save(time.Original));
 
-## Test near DST transitions
-
-`.NearDstTransition(zone?)` generates values within ±1 hour of a DST transition, which is when offset-stripping bugs are most likely to cause incorrect local-time reconstruction:
-
-```csharp
-[PropertyTest]
-public bool Cache_ReconstructsCorrectLocalTime_AroundDst(int x)
-{
-    TimeZoneInfo zone = Strategy.TimeZone(preferDst: true).Sample();
-    DateTimeOffset value = Strategy.DateTimeOffsets().NearDstTransition(zone).Sample();
-
-    CacheEntry cached = Cache.Store(value, zone);
-    DateTimeOffset reconstructed = Cache.Load(cached.Key, zone);
-
-    return reconstructed.ToUniversalTime() == value.ToUniversalTime();
+        Assert.Equal(time.Original, loaded);
+        Assert.True(time.Original.Offset == TimeSpan.Zero || loaded != time.Stripped);
+    }
 }
 ```
 

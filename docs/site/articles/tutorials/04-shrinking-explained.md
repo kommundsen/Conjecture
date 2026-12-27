@@ -6,28 +6,28 @@ When Conjecture finds a failing test input, it doesn't stop there. It automatica
 
 Suppose your property test fails with this counterexample:
 
-```
-List<int> { 847, -29341, 0, 5, 1024, -7, 42, 331, 0, -88, 16 }
+```text
+items = [847, -29341, 0, 5, 1024, -7, 42, 331, 0, -88, 16]
 ```
 
 Which elements matter? Is the length important? The sign? Without shrinking, you'd waste time investigating red herrings.
 
 With shrinking, Conjecture reduces this to something like:
 
-```
-List<int> { 1 }
+```text
+items = [0]
 ```
 
 Now the bug is obvious — the code fails on single-element lists.
 
 ## How It Works
 
-Conjecture uses **byte-stream shrinking**, the same approach as Python Hypothesis. Every generated value is backed by a byte buffer. Shrinking operates on the bytes, not the values:
+Conjecture works like Python's Hypothesis. A strategy builds each value from a series of simple choices, such as "a number from 0 to 100". Conjecture notes them, and shrinks the choices instead of the value:
 
 1. **Find a failure** — generate examples until one fails.
-2. **Minimize the byte buffer** — try making the buffer shorter and lexicographically smaller.
-3. **Replay through the strategy** — each candidate buffer produces a value via the same strategy.
-4. **Keep the smallest failing input** — if the value still fails the property, keep it.
+2. **Make the choices simpler** — leave some out, or take smaller numbers.
+3. **Build the value again** — the same strategy makes a value from the new choices.
+4. **Keep it if the test still fails** — and go on until nothing simpler fails.
 
 This means shrinking is **universal** — it works for any type, any strategy, with no custom shrinker code.
 
@@ -37,10 +37,10 @@ This means shrinking is **universal** — it works for any type, any strategy, w
 
 ```csharp
 [PropertyTest]
-public bool Ints_are_small(int value) => Math.Abs(value) < 100;
+public bool Ints_are_small(int value) => value is > -100 and < 100;
 ```
 
-Counterexample: `100` (or `-100`) — the smallest absolute value that violates the property.
+Counterexample: `-100`, one of the two values closest to zero that violate the property.
 
 ### Strings Shrink Toward Short and Simple
 
@@ -49,7 +49,7 @@ Counterexample: `100` (or `-100`) — the smallest absolute value that violates 
 public bool Strings_are_short(string value) => value.Length < 5;
 ```
 
-Counterexample: `"     "` (5 spaces) or similar — shortest string that violates the length check, using the simplest possible characters.
+Counterexample: `"     "` (5 spaces) — the shortest string that violates the length check, using the simplest possible characters.
 
 ### Collections Shrink by Removing Elements
 
@@ -63,24 +63,18 @@ public bool Lists_are_sorted(List<int> items)
 }
 ```
 
-Counterexample: `[1, 0]` — the shortest list that isn't sorted, with the smallest values.
+Counterexample: `[0, -1]` — the shortest list that isn't sorted, with values close to zero.
 
-## Labels Improve Readability
+## Which Other Values Fail
 
-Use `WithLabel` to name strategy outputs in failure messages:
+After shrinking, Conjecture tries other values around the smallest example, and says which of them fail too:
 
-```csharp
-var ageStrategy = Strategy.Integers<int>(0, 150).WithLabel("age");
-var nameStrategy = Strategy.Strings(minLength: 1).WithLabel("name");
+```text
+name = ""     // every value tried fails
+count = 1001  // fails from 1001 up
 ```
 
-When a failure occurs, the output shows which value is which:
-
-```
-Falsifying example:
-  age = 0
-  name = ""
-```
+So the name doesn't matter here, and the bug begins at 1001. See [Which other values fail](../explanation/shrinking.md#which-other-values-fail).
 
 ## What You Don't Need to Do
 

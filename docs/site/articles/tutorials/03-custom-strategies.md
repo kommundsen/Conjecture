@@ -6,12 +6,13 @@ This tutorial covers the different ways to provide custom strategies for `[Prope
 
 By default, Conjecture resolves strategies from parameter types. This works for:
 
-- All `IBinaryInteger<T>` types: `int`, `long`, `byte`, `short`, `uint`, etc.
-- `bool`, `double`, `float`, `string`
-- `T?` where `T : struct`
-- `List<T>`, `IReadOnlySet<T>`, `IReadOnlyDictionary<TKey, TValue>`
-- `(T1, T2)`, `(T1, T2, T3)`, `(T1, T2, T3, T4)` tuples
+- Numbers, `bool`, `char` and `string`
+- Dates and times, `Guid`, `Uri`, `Version` and a few more types of .NET
 - Enums
+- Lists, arrays, sets, dictionaries and tuples of these
+- Nullable value types, such as `int?`
+
+[Supported types](../reference/generate-for.md#supported-types) has the full list.
 
 For any type Conjecture can't auto-resolve, you need to provide a strategy.
 
@@ -74,7 +75,7 @@ public class PaymentTests
         select new Money(amount, currency);
 
     [PropertyTest]
-    public bool Payment_preserves_currency([FromMethod("PositiveMoney")] Money money)
+    public bool Payment_preserves_currency([FromMethod(nameof(PositiveMoney))] Money money)
     {
         var payment = new Payment(money);
         return payment.Amount.Currency == money.Currency;
@@ -93,15 +94,15 @@ For types you control, add `[GenerateStrategy]` to auto-derive a strategy at com
 public partial record Point(double X, double Y);
 ```
 
-The source generator creates a `PointStrategyProvider : IStrategyProvider<Point>` class. Use it with `[From<PointStrategyProvider>]`:
+The source generator writes a strategy for it, and `Point` parameters use it on their own:
 
 ```csharp
 [PropertyTest]
-public bool Distance_is_non_negative(
-    [From<PointStrategyProvider>] Point a,
-    [From<PointStrategyProvider>] Point b)
+public void Moving_a_point_there_and_back_changes_nothing(Point point)
 {
-    return Distance(a, b) >= 0;
+    Point moved = point with { X = -point.X };
+
+    Assert.Equal(point, moved with { X = -moved.X });
 }
 ```
 

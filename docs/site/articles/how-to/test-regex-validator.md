@@ -1,111 +1,97 @@
 # How to test a regex validator with property-based tests
 
-Use `Strategy.Matching` and `Strategy.NotMatching` to prove that a validator accepts
-every well-formed input and rejects every ill-formed one — without hand-writing examples.
+Use `Strategy.Matching` and `Strategy.NotMatching` to test that a validator accepts every valid text and rejects the others.
 
-## Write a positive property
-
-A positive property proves that the validator never rejects what the regex allows.
-
-Suppose you have a `ProductCode` DTO with a `[RegularExpression]` annotation:
+The examples test a record that checks its value with `[RegularExpression]`:
 
 ```csharp
 using System.ComponentModel.DataAnnotations;
 
-public record ProductCode([RegularExpression(@"^[A-Z]{3}-\d{4}$")] string Value);
+public record ProductCode([property: RegularExpression(@"^[A-Z]{3}-\d{4}$")] string Value)
+{
+    public bool IsValid()
+    {
+        return Validator.TryValidateObject(this, new ValidationContext(this), null, validateAllProperties: true);
+    }
+}
 ```
 
-Write a property that feeds only matching strings:
+## Test valid and invalid text
+
+`[StrategyRegex]` on a parameter gives text that matches a pattern. For text that doesn't, use `Strategy.NotMatching`:
 
 ```csharp
 using Conjecture;
-using System.ComponentModel.DataAnnotations;
 
-[PropertyTest]
-public bool ProductCode_AcceptsAllMatchingValues()
+public class ProductCodeTests
 {
-    string value = Strategy.Matching(@"^[A-Z]{3}-\d{4}$").Sample();
-    IList<ValidationResult> results = [];
-    bool isValid = Validator.TryValidateObject(
-        new ProductCode(value),
-        new ValidationContext(new ProductCode(value)),
-        results,
-        validateAllProperties: true);
-    return isValid;
+    private const string Pattern = @"^[A-Z]{3}-\d{4}$";
+
+    private static Strategy<string> WrongCodes()
+    {
+        return Strategy.NotMatching(Pattern).NonEmpty();
+    }
+
+    [PropertyTest]
+    public void ProductCode_MatchingText_IsValid([StrategyRegex(Pattern)] string code)
+    {
+        Assert.True(new ProductCode(code).IsValid());
+    }
+
+    [PropertyTest]
+    public void ProductCode_OtherText_IsNotValid([FromMethod(nameof(WrongCodes))] string code)
+    {
+        Assert.False(new ProductCode(code).IsValid());
+    }
 }
 ```
 
-Conjecture generates hundreds of matching strings per run — boundary lengths, all-uppercase,
-maximum digit values — and the property fails if the validator ever rejects one.
+`[RegularExpression]` accepts an empty text on purpose, so the strategy leaves it out. Add `[Required]` if your code must reject it.
 
-## Write a negative property
+Write the pattern in the test again, instead of using the one from your code. Otherwise a mistake in the pattern is in the test too, and nothing fails.
 
-A negative property proves the validator never accepts what the regex disallows:
+## Use a pattern from your code
 
-```csharp
-[PropertyTest]
-public bool ProductCode_RejectsAllNonMatchingValues()
-{
-    string value = Strategy.NotMatching(@"^[A-Z]{3}-\d{4}$").Sample();
-    IList<ValidationResult> results = [];
-    bool isValid = Validator.TryValidateObject(
-        new ProductCode(value),
-        new ValidationContext(new ProductCode(value)),
-        results,
-        validateAllProperties: true);
-    return !isValid;
-}
-```
-
-> [!TIP]
-> Run positive and negative properties in the same test class so a refactored validator
-> that accidentally widens or narrows its regex is caught on both sides simultaneously.
-
-## Use a compiled `Regex` for reuse
-
-If the same pattern appears in both production code and tests, share the compiled instance:
+To test code that *uses* a pattern, pass the `Regex` itself. Its options, such as `IgnoreCase`, then apply to the generated text too:
 
 ```csharp
 using System.Text.RegularExpressions;
+using Conjecture;
 
-// Shared, compiled regex — same object used by production code and tests
-[GeneratedRegex(@"^[A-Z]{3}-\d{4}$")]
-private static partial Regex ProductCodeRegex();
-
-[PropertyTest]
-public bool ProductCode_AcceptsMatchingValues()
+public static partial class OrderLine
 {
-    string value = Strategy.Matching(ProductCodeRegex()).Sample();
-    return ProductCodeRegex().IsMatch(value);
+    [GeneratedRegex(@"^(?<count>[1-9]\d{0,3})x (?<name>\w+)$")]
+    public static partial Regex Format();
+
+    public static (int Count, string Name) Parse(string line)
+    {
+        var match = Format().Match(line);
+        return (int.Parse(match.Groups["count"].Value), match.Groups["name"].Value);
+    }
+}
+
+public class OrderLineTests
+{
+    private static Strategy<string> Lines()
+    {
+        return Strategy.Matching(OrderLine.Format());
+    }
+
+    [PropertyTest]
+    public void Parse_ReadsEveryLineInTheFormat([FromMethod(nameof(Lines))] string line)
+    {
+        var (count, name) = OrderLine.Parse(line);
+
+        Assert.Equal(line, $"{count}x {name}");
+    }
 }
 ```
-
-Passing a `Regex` instance ensures that `RegexOptions` set on the compiled regex (such as
-`IgnoreCase`) are carried through to the generator automatically.
 
 ## Use known formats
 
-For common formats, skip the raw pattern and call the named factory method directly:
-
-```csharp
-[PropertyTest]
-public bool EmailService_SendsToMatchingAddresses()
-{
-    string address = Strategy.EmailAddressStrings().Sample();
-    return new MailAddress(address) is not null;
-}
-
-[PropertyTest]
-public bool OrderId_MustBeGuid()
-{
-    string id = Strategy.GuidStrings().Sample();
-    return Guid.TryParse(id, out _);
-}
-```
-
-See [the list of known formats](../reference/regex-strategies.md#known-formats). For text that isn't in a format, use `Strategy.NotMatching(KnownRegex.Email)`.
+For common formats there are strategies without a pattern, such as `Strategy.GuidStrings()` and `Strategy.EmailAddressStrings()`. See [the list of known formats](../reference/regex-strategies.md#known-formats). For text that isn't in a format, use `Strategy.NotMatching(KnownRegex.Email)`.
 
 ## See also
 
-- [Reference: Regex strategies](../reference/regex-strategies.md) — full API surface
-- [Explanation: How the regex strategies work](../explanation/regex-engine.md) — parser, shrinking, and lookaround
+- [Reference: Regex strategies](../reference/regex-strategies.md)
+- [Explanation: How the regex strategies work](../explanation/regex-engine.md)

@@ -1,20 +1,25 @@
 # How to property-test network code
 
-Use `Strategy.IPAddresses`, `Strategy.IPEndPoints`, `Strategy.Uris`, and `Strategy.EmailAddresses` to drive parsers, validators, and routing code with hundreds of address-shaped inputs per run — and let the shrinker hand you the smallest counterexample.
+Use `Strategy.IPAddresses`, `Strategy.IPEndPoints`, `Strategy.Uris` and `Strategy.EmailAddresses` to test parsers, validators and filters. Parameters of the types `IPAddress`, `IPEndPoint`, `Uri` and `MailAddress` use them on their own.
 
 ## Property-test a URL parser
 
-Suppose you have a custom parser that pulls the host out of an absolute URL:
+This method reads the host from an absolute URL:
 
 ```csharp
 public static class UrlInspector
 {
-    public static string GetHost(string url) =>
-        new Uri(url, UriKind.Absolute).Host;
+    public static string GetHost(string url)
+    {
+        string rest = url[(url.IndexOf("://") + 3)..];
+        int end = rest.IndexOfAny([':', '/']);
+
+        return end < 0 ? rest : rest[..end];
+    }
 }
 ```
 
-Write a property that proves the parser agrees with `Uri.Host` for any well-formed URL Conjecture can produce:
+The test compares it with .NET's own `Uri`. By default, the addresses are absolute and use `http` or `https`:
 
 ```csharp
 using Conjecture;
@@ -23,89 +28,100 @@ using Xunit;
 public class UrlInspectorTests
 {
     [PropertyTest]
-    public void GetHost_AgreesWithUri_ForGeneratedUrls(Uri url)
+    public void GetHost_AgreesWithUri(Uri url)
     {
-        // Strategy.For<Uri>() resolves to Strategy.Uris() — http/https absolute by default
         Assert.Equal(url.Host, UrlInspector.GetHost(url.OriginalString));
     }
 }
 ```
 
-`[PropertyTest]` runs the test ~100 times by default, each invocation receiving a fresh `Uri`. To restrict the URL shape, build the strategy explicitly:
+The test fails, and shows the kind of address that the method forgot:
+
+```text
+url = http://[::]/
+Expected: "[::]"
+Actual:   "["
+```
+
+To choose the kind of URL, write a method that returns the strategy, and name it in `[FromMethod]`:
 
 ```csharp
-[Fact]
-public async Task GetHost_AgreesWithUri_ForWebSocketUrls()
+public class WebSocketUrlTests
 {
-    Strategy<Uri> wsUrls = Strategy.Uris(schemes: ["ws", "wss"]);
-    await Property.ForAll(wsUrls, url =>
+    private static Strategy<Uri> WebSocketUrls()
+    {
+        return Strategy.Uris(schemes: ["ws", "wss"]);
+    }
+
+    [PropertyTest]
+    public void GetHost_AgreesWithUri([FromMethod(nameof(WebSocketUrls))] Uri url)
     {
         Assert.Equal(url.Host, UrlInspector.GetHost(url.OriginalString));
-    });
+    }
 }
 ```
 
 ## Property-test an IP filter
 
-A property test makes short work of "the implementation handles every IPv4-mapped IPv6 address" or "loopback always passes":
+This filter should find the private addresses that start with `10.`:
 
 ```csharp
+using System.Net;
+
 public static class IpFilter
 {
-    public static bool IsAllowed(IPAddress addr) =>
-        addr.AddressFamily switch
-        {
-            AddressFamily.InterNetwork => !IPAddress.IsLoopback(addr),
-            AddressFamily.InterNetworkV6 => addr.IsIPv6LinkLocal == false,
-            _ => false,
-        };
-}
-
-[PropertyTest]
-public void IpFilter_NeverThrows(IPAddress addr)
-{
-    // any IPv4 or IPv6 address — no exception expected
-    _ = IpFilter.IsAllowed(addr);
+    public static bool IsPrivate(IPAddress address)
+    {
+        byte[] bytes = address.GetAddressBytes();
+        return bytes.Length == 4 && bytes[0] == 10;
+    }
 }
 ```
 
-If `IsAllowed` ever throws, Conjecture shrinks the failing address toward `0.0.0.0` (V4) or `::` (V6) — pinpointing whether the bug is family-specific or applies to the all-zero edge.
-
-## Read a shrunk counterexample
-
-Suppose `IpFilter.IsAllowed` had a subtle bug: it dereferences `addr` after a null check that always passes. The first failing run might report:
-
-```
-Property failed after 47 examples
-Falsifying counterexample: 203.0.113.42
-Shrunk to: 0.0.0.0
-```
-
-Conjecture starts with whatever address triggered the failure (`203.0.113.42` here) and uses integer-byte minimisation to drive each octet to zero, stopping at the smallest address that still fails. The `0.0.0.0` you see in the report is your repro — paste it into a unit test if you want a fast regression guard:
+`Strategy.IPAddresses()` picks from all addresses, so a small range such as `10.0.0.0/8` or loopback comes up rarely. Mix in the addresses that matter to your code:
 
 ```csharp
-[Fact]
-public void IpFilter_AllowsAllZeroAddress() =>
-    Assert.True(IpFilter.IsAllowed(IPAddress.Parse("0.0.0.0")));
+using System.Net;
+using Conjecture;
+using Xunit;
+
+public class IpFilterTests
+{
+    private static Strategy<IPAddress> Addresses()
+    {
+        Strategy<IPAddress> privateAddresses = Strategy
+            .Arrays(Strategy.Integers<byte>(), minSize: 3, maxSize: 3)
+            .Select(rest => new IPAddress([10, .. rest]));
+
+        return privateAddresses | Strategy.IPAddresses(IPAddressKind.IPv4);
+    }
+
+    [PropertyTest]
+    public void MappedAddress_IsPrivateToo([FromMethod(nameof(Addresses))] IPAddress address)
+    {
+        Assert.Equal(IpFilter.IsPrivate(address), IpFilter.IsPrivate(address.MapToIPv6()));
+    }
+}
 ```
+
+The test fails for `10.0.0.0`: the filter lets private addresses through when they're written as IPv6, such as `::ffff:10.0.0.0`. Call `MapToIPv4()` first if `address.IsIPv4MappedToIPv6`.
 
 ## Property-test an email validator
 
-`Strategy.EmailAddresses` produces strings that round-trip through `new MailAddress(s)`. That is sufficient for stress-testing validators that delegate to `MailAddress` themselves:
+`Strategy.EmailAddresses` gives a `MailAddress`, and `Strategy.EmailAddressStrings` gives the text of one. Your validator should accept all of them:
 
 ```csharp
 [PropertyTest]
-public void Validator_AcceptsAllAddressesMailAddressAccepts(MailAddress address)
+public void Validator_AcceptsOrdinaryAddresses(MailAddress address)
 {
-    // If MailAddress could parse it, our validator should accept it.
     Assert.True(EmailValidator.IsValid(address.Address));
 }
 ```
 
-For the inverse direction (rejecting malformed input), pair this with a hand-written negative-case suite or a regex-based negative generator — `Strategy.EmailAddresses` is intentionally narrow and won't surface RFC 5322 quoted local-parts or comments.
+Both make ordinary addresses only, without quoted names or comments. For texts that aren't an address, use `Strategy.NotMatching(KnownRegex.Email)`.
 
 ## See also
 
-- [Network strategies reference](../reference/network-strategies.md) — full API surface
-- [How to reproduce a failure](reproduce-a-failure.md) — replaying counterexamples from logs
-- [Strategy.For&lt;T&gt;()](../reference/generate-for.md) — overriding the default resolver
+- [Network strategies reference](../reference/network-strategies.md)
+- [How to reproduce a failure](reproduce-a-failure.md)
+- [How to test a regex validator](test-regex-validator.md)

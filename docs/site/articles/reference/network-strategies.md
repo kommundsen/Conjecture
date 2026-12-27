@@ -10,7 +10,7 @@ Strategies for stdlib network and address-format primitives. All factories are i
 
 ```csharp
 [Flags]
-public enum IPAddressKind { V4 = 1, V6 = 2, Both = V4 | V6 }
+public enum IPAddressKind { IPv4 = 1, IPv6 = 2, Both = IPv4 | IPv6 }
 ```
 
 Selects the address family or families produced by `Strategy.IPAddresses`.
@@ -21,12 +21,12 @@ Selects the address family or families produced by `Strategy.IPAddresses`.
 Strategy<IPAddress> Strategy.IPAddresses(IPAddressKind kind = IPAddressKind.Both)
 ```
 
-Generates `IPAddress` values uniformly across the byte space of the requested family. V4 addresses are drawn from 4 random bytes; V6 from 16. With `IPAddressKind.Both`, each example flips a coin to pick the family. Shrinks toward the all-zero address (`0.0.0.0` / `::`).
+Generates `IPAddress` values uniformly across the byte space of the requested family. An IPv4 address is made from 4 random bytes, and an IPv6 address from 16. With `IPAddressKind.Both`, each example flips a coin to pick the family. Shrinks toward the all-zero address (`0.0.0.0` / `::`).
 
 ```csharp
-Strategy<IPAddress> any = Strategy.IPAddresses();                       // V4 or V6
-Strategy<IPAddress> v4 = Strategy.IPAddresses(IPAddressKind.IPv4);        // V4 only
-Strategy<IPAddress> v6 = Strategy.IPAddresses(IPAddressKind.IPv6);        // V6 only
+Strategy<IPAddress> any = Strategy.IPAddresses();                       // IPv4 or IPv6
+Strategy<IPAddress> v4 = Strategy.IPAddresses(IPAddressKind.IPv4);        // IPv4 only
+Strategy<IPAddress> v6 = Strategy.IPAddresses(IPAddressKind.IPv6);        // IPv6 only
 ```
 
 ### `Strategy.IPEndPoints(Strategy<IPAddress>? addresses = null, Strategy<int>? ports = null)`
@@ -97,7 +97,7 @@ Strategy<Uri> mixed = Strategy.Uris(UriKind.RelativeOrAbsolute);
 Strategy<MailAddress> Strategy.EmailAddresses()
 ```
 
-Generates `MailAddress` values with locally-generated user and host parts. The local part is an `Identifiers()`-shaped token; the host comes from `Strategy.HostNameStrings()` (so every address has a TLD-shaped final label). Aimed at inputs that `MailAddress` accepts — does not cover the full RFC 5322 grammar (no quoted local-parts, comments, or IDN).
+Generates `MailAddress` values with locally-generated user and host parts. The part before the `@` looks like those of `Strategy.IdentifierStrings()`; the host comes from `Strategy.HostNameStrings()` (so every address has a TLD-shaped final label). Aimed at inputs that `MailAddress` accepts — does not cover the full RFC 5322 grammar (no quoted local-parts, comments, or IDN).
 
 ### `Strategy.EmailAddressStrings()`
 

@@ -32,16 +32,21 @@ public bool Sorting_preserves_length(List<int> xs)
 }
 ```
 
-`Property.Minimize` negates the score — use it when smaller is harder to find:
+Use `Property.Minimize` for a number that should get smaller, such as the room that is left before a limit:
 
 ```csharp
 [PropertyTest]
-public bool Compression_never_expands_empty_input(byte[] data)
+public void Reserving_never_takes_more_than_the_stock(List<int> amounts)
 {
-    Property.Minimize(data.Length, "input_size");
+    Stock stock = new(100);
+    foreach (int amount in amounts)
+    {
+        stock.TryReserve(amount);
+    }
 
-    byte[] compressed = Compress(data);
-    return compressed.Length <= data.Length || data.Length == 0;
+    Property.Minimize(stock.Left, "left");
+
+    Assert.True(stock.Left >= 0);
 }
 ```
 
@@ -53,17 +58,16 @@ A single property can maximize multiple independent dimensions:
 
 ```csharp
 [PropertyTest]
-public bool Graph_traversal_visits_all_nodes(int[,] adjacency)
+public void Every_order_is_shipped(List<List<int>> orders)
 {
-    Property.Maximize(NodeCount(adjacency), "nodes");
-    Property.Maximize(EdgeCount(adjacency), "edges");
+    Property.Maximize(orders.Count, "orders");
+    Property.Maximize(orders.Sum(order => order.Count), "items");
 
-    IEnumerable<int> visited = BreadthFirst(adjacency, start: 0);
-    return NodeCount(adjacency) == visited.Count();
+    Assert.Equal(orders.Count, Warehouse.Ship(orders).Count);
 }
 ```
 
-The targeting budget is divided evenly across all labels observed during the generation phase.
+The labels take turns in the targeting phase, one example each.
 
 ## Use targeting inside `Strategy.Compose`
 
@@ -100,15 +104,16 @@ Setting `TargetingProportion = 0.0` disables targeting without removing the `Pro
 
 ## Read the output
 
-When a targeted run completes without failure, the final scores appear in the test output:
+The output of a test that passes has the best score of each label:
 
 ```text
-Passed 100 examples (50 generation + 50 targeting).
-Target scores:
-  list_length = 87.0000
+[Information] Tested 50 examples.
+  xs: empty 8%, 1 item 14%, 2 to 5 items 20%, more 58%
+[Information] Targeting started: labels=list_length
+[Information] Targeting complete: labels=list_length, best=list_length:87
 ```
 
-When targeting is enabled and a failure is found, the failure message includes both the counterexample and the scores recorded up to that point.
+[Read the summary](see-what-was-tested.md#read-the-summary) says how to see the output of tests that pass. When the test fails, the message also has the scores, under `Target scores:`.
 
 ## Best practices
 

@@ -111,7 +111,7 @@ When a member also has `[StrategyStringLength]`, the pattern wins.
 public sealed class StrategyMaxDepthAttribute(int maxDepth) : Attribute
 ```
 
-Applied to the **type** (not a parameter) to cap recursive generation depth. Required on self-referential or mutually recursive types; optional on non-recursive types.
+Applied to the **type** (not a parameter) to cap recursive generation depth. A type that contains itself is at most 5 deep without it. Types that contain each other give a [CON313](#con313--mutual-recursion-without-strategymaxdepth) warning without it.
 
 ```csharp
 [GenerateStrategy]
@@ -124,8 +124,6 @@ public partial class TreeNode
 
 At depth 0, nullable recursive parameters produce `null` (leaf nodes). At depth > 0, recursion continues up to the cap.
 
-Default depth when the attribute is absent: **5**.
-
 ## Supported types
 
 These work as a `[PropertyTest]` parameter, in `Strategy.For<T>()`, and as a member of a `[GenerateStrategy]` type, without any attribute on the parameter. They also work inside each other, such as `Dictionary<string, List<(int, Guid)>>`.
@@ -137,7 +135,7 @@ These work as a `[PropertyTest]` parameter, in `Strategy.For<T>()`, and as a mem
 | `Half`, `float` | `Strategy.Halves()`, `Strategy.Floats()` |
 | `double` | `Strategy.Doubles()` |
 | `decimal` | `Strategy.Decimals()` |
-| `string` | `Strategy.Strings()` (length 0–20, mostly ASCII) |
+| `string` | `Strategy.Strings()` (length 0–20, half of them ASCII only) |
 | `char` | `Strategy.Chars()` |
 | `Guid` | `Strategy.Guids()` |
 | `DateTime` | `Strategy.DateTimes()` |
@@ -257,5 +255,5 @@ public partial record Parent(Child? Child);
 
 - [How to use Strategy.For&lt;T&gt;()](../how-to/use-generate-for.md) — step-by-step recipes
 - [Understanding Strategy.For&lt;T&gt;() source generation](../explanation/generate-for-source-generator.md) — design rationale and registry mechanics
-- [Reference: Analyzers](analyzers.md) — CON200–CON202, CON205, CON300–CON302 (type-declaration diagnostics)
+- [Reference: Analyzers](analyzers.md) — CON200–CON205, CON300–CON302 (type-declaration diagnostics)
 - [Reference: Attributes](attributes.md) — `[GenerateStrategy]`, `[From<T>]`, `[FromMethod]`

@@ -125,6 +125,24 @@ Strategy<Half> Strategy.Halves(Half min, Half max)
 
 Generates `Half` values in `[min, max]`. Neither bound may be `NaN`.
 
+### `Strategy.Decimals()`
+
+```csharp
+Strategy<decimal> Strategy.Decimals()
+Strategy<decimal> Strategy.Decimals(decimal min, decimal max)
+Strategy<decimal> Strategy.Decimals(decimal min, decimal max, int scale)
+```
+
+Generates `decimal` values across the full range, or in `[min, max]`. With `scale`, they have at most that many decimal places, such as 2 for amounts of money.
+
+### `Strategy.RoundingModes()`
+
+```csharp
+Strategy<MidpointRounding> Strategy.RoundingModes()
+```
+
+Picks one of the five `MidpointRounding` modes. Shrinks toward `ToEven`, which .NET uses by default.
+
 ### `Strategy.Booleans()`
 
 ```csharp
@@ -135,9 +153,34 @@ Generates `true` and `false` with equal probability.
 
 ## String strategies
 
-See [String strategies reference](string-strategies.md) for `Strings`, `Identifiers`, `NumericStrings`, and `VersionStrings`.
+See [String strategies reference](string-strategies.md) for `Strings`, `IdentifierStrings`, `NumericStrings`, `VersionStrings` and `Runes`, and [Regex strategies reference](regex-strategies.md) for `Matching`, `NotMatching` and known formats such as `UrlStrings`.
+
+### `Strategy.Chars()`
+
+```csharp
+Strategy<char> Strategy.Chars()
+```
+
+Generates `char` values across the full range, also halves of a surrogate pair. For whole characters, use `Strategy.Runes()`.
+
+### `Strategy.Guids()`
+
+```csharp
+Strategy<Guid> Strategy.Guids()
+```
+
+Generates `Guid` values from random bytes, so their version bits are random too.
 
 ## Date and time strategies
+
+### `Strategy.DateTimes()`
+
+```csharp
+Strategy<DateTime> Strategy.DateTimes()
+Strategy<DateTime> Strategy.DateTimes(DateTime min, DateTime max)
+```
+
+Generates `DateTime` values across the full range, or in `[min, max]`. Without limits, their `Kind` is `Unspecified`. [`.WithKinds()`](time-strategies.md#withkinds) gives all three kinds.
 
 ### `Strategy.DateTimeOffsets()`
 
@@ -145,7 +188,7 @@ See [String strategies reference](string-strategies.md) for `Strings`, `Identifi
 Strategy<DateTimeOffset> Strategy.DateTimeOffsets()
 ```
 
-Generates `DateTimeOffset` values across the full range.
+Generates `DateTimeOffset` values across the full range, all with offset zero.
 
 ### `Strategy.DateTimeOffsets(DateTimeOffset min, DateTimeOffset max)`
 
@@ -267,7 +310,7 @@ For the string-shaped counterpart (e.g. `"1.2.3"`), see [`Strategy.VersionString
 
 ## Network and address-format strategies
 
-See [Network strategies reference](network-strategies.md) for `IPAddresses`, `IPEndPoints`, `Hosts`, `Uris`, `EmailAddresses`, `EmailAddressStrings`, and the `IPAddressKind` enum.
+See [Network strategies reference](network-strategies.md) for `IPAddresses`, `IPEndPoints`, `HostNameStrings`, `Uris`, `EmailAddresses`, `EmailAddressStrings`, and the `IPAddressKind` enum.
 
 ## Byte buffer strategies
 
@@ -395,7 +438,7 @@ var strategy = Strategy.Compose<Person>(ctx =>
 `IGenerationContext` members:
 - `T Generate<T>(Strategy<T> strategy)` — draw a value
 - `void Assume(bool condition)` — skip current example if false
-- `void Target(double observation, string label = "default")` — record a targeting score
+- `void Maximize(double observation, string label = "default")`, `void Minimize(...)` — steer later examples toward larger or smaller numbers, see [How to use targeted testing](../how-to/use-targeted-testing.md)
 
 ### `Strategy.Recursive<T>(Strategy<T> baseCase, Func<Strategy<T>, Strategy<T>> recursive, int maxDepth = 5)`
 
@@ -404,6 +447,21 @@ See [How to generate recursive structures](../how-to/generate-recursive-structur
 ### `Strategy.StateMachineRuns(IStateMachine<TState, TCommand> machine, int maxSteps = 50)`
 
 See [How to test stateful systems](../how-to/test-stateful-systems.md).
+
+## Test with a strategy
+
+`[PropertyTest]` picks a strategy for each parameter. To pass one yourself, such as in a `[Fact]` or for a state machine, use `Property.ForAll`:
+
+```csharp
+Task Property.ForAll<T>(Strategy<T> strategy, Action<T> assertion,
+    ConjectureSettings? settings = null, CancellationToken cancellationToken = default)
+Task Property.ForAll<TState, TCommand>(IStateMachineAsync<TState, TCommand> machine, int maxSteps = 50,
+    ConjectureSettings? settings = null, CancellationToken cancellationToken = default)
+```
+
+The assertion can also return a `bool`, a `Task` or a `Task<bool>`. Always `await` the call, or return it. A failure throws `PropertyFailedException`. Its message has the seed for `settings`, and the example isn't saved.
+
+For races between threads, `Property.ForAllParallel` runs commands at the same time. See [How to find race conditions](../how-to/find-race-conditions.md).
 
 ## LINQ combinators
 
@@ -460,7 +518,7 @@ Wraps the strategy to produce `null` approximately 10% of the time.
 Strategy<T> WithLabel<T>(this Strategy<T> source, string label)
 ```
 
-Tags generated values with `label` for failure output. Multiple strategies can be labelled independently.
+Names the value in the failure message of `Property.ForAll`, which otherwise says `value`. In a `[PropertyTest]`, the message uses the names of the parameters instead.
 
 ## Extension methods
 

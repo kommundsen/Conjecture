@@ -27,7 +27,7 @@ analyzer toolchain.
 ## Why IR-native shrinking works
 
 Conjecture shrinks counterexamples by manipulating the **choice-sequence IR** — the sequence of
-byte-level decisions that were made while generating a value — rather than by manipulating the
+choices that were made while generating a value — rather than by manipulating the
 generated value directly.
 
 For regex generation, this means:
@@ -46,7 +46,7 @@ characters in the leftmost alternation branch at the minimum repetition count �
 minimal form a developer wants to read when diagnosing a failure.
 
 This is the reason `Strategy.Strings().Where(r.IsMatch)` is an inferior alternative: the filter
-accepts or rejects strings but cannot steer the byte buffer toward the pattern, so the shrinker
+accepts or rejects strings but cannot steer the choices toward the pattern, so the shrinker
 cannot reduce the matching string at all. Shrinking with a filter-only approach produces output
 that is only as minimal as the original random sample happened to be.
 

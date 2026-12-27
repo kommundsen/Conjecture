@@ -11,8 +11,6 @@ items:
     href: targeted-testing.md
   - name: The example database
     href: example-database.md
-  - name: Allocation model
-    href: allocation-model.md
   - name: How the regex strategies work
     href: regex-engine.md
   - name: Why nested quantifiers cause catastrophic backtracking

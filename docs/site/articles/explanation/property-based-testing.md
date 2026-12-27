@@ -43,7 +43,7 @@ public bool Sort_output_is_ordered(List<int> items)
 }
 ```
 
-Conjecture generates hundreds of lists and checks both properties for each one. The inputs you'd never think to try — null-containing lists, duplicate values, lists with only negative numbers — are generated automatically.
+Conjecture generates hundreds of lists and checks both properties for each one. The inputs you'd never think to try — an empty list, duplicate values, `int.MinValue` — are generated automatically.
 
 ## Why generated inputs find bugs that examples miss
 
@@ -59,21 +59,21 @@ This is especially powerful for:
 
 The counterexample to a property might be a 500-element list when a 2-element list would expose the same bug. Without minimization, property-based testing would produce unreadable failures.
 
-Conjecture automatically **shrinks** every counterexample: after finding a failing input, it searches for a simpler version of the same failure. The result is the minimal input that still triggers the bug. A 500-element list becomes `[2, 1]`. A 200-character string becomes `"ab"`. A complex object becomes one with all fields at their simplest values.
+Conjecture automatically **shrinks** every counterexample: after finding a failing input, it searches for a simpler version of the same failure. The result is the minimal input that still triggers the bug. A 500-element list that a broken sort gets wrong becomes `[0, -1]`. A 200-character string that is too long for a limit of 4 becomes five spaces. A complex object becomes one with all fields at their simplest values.
 
 This happens without any code from you — see [Understanding shrinking](shrinking.md) for how it works.
 
 ## The Conjecture approach
 
-Conjecture is a direct port of the [Hypothesis](https://hypothesis.works/) engine for Python. Several design choices distinguish it from earlier property testing frameworks:
+Conjecture's engine is based on [Hypothesis](https://hypothesis.works/) for Python. Several design choices distinguish it from earlier property testing frameworks:
 
 **Strategies, not type classes.** Earlier frameworks like QuickCheck and FsCheck derive generators from type information (`Arbitrary<T>` type classes). Conjecture uses explicit `Strategy<T>` values — you compose them with LINQ, pass them to parameters, and build them from simpler parts. The tradeoff: more explicit, but also more flexible and easier to understand.
 
-**Byte-stream-backed generation.** Every generated value is backed by a raw byte buffer. The same buffer, replayed through the same strategy, always produces the same value. This is what makes shrinking universal — see [Understanding shrinking](shrinking.md).
+**Values made from choices.** Behind every generated value is a list of simple choices, such as a number in a range. The same choices, given to the same strategy, always make the same value. This is what makes shrinking universal — see [Understanding shrinking](shrinking.md).
 
 **Example database.** When a test fails, Conjecture saves the example in a text file next to the test. Future runs replay it before generating new ones. Once a bug is found, it's checked on every run until the test passes. See [Understanding the example database](example-database.md).
 
-**No shrink functions.** In QuickCheck and its descendants, every generator comes with a `shrink` function that produces smaller values. In Conjecture, shrinking operates on the underlying byte buffer — any value that can be generated can be shrunk, without any per-type code.
+**No shrink functions.** In QuickCheck and its descendants, every generator comes with a `shrink` function that produces smaller values. In Conjecture, shrinking works on the choices behind the value, so any value that can be generated can be shrunk, without any per-type code.
 
 ## When to use property-based testing
 
