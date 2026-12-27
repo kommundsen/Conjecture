@@ -40,6 +40,7 @@ public partial record Rectangle(double Width, double Height) : Shape
 
 The generator emits `ShapeStrategyProvider` that picks uniformly across all decorated subtypes:
 
+<!-- sample: not compiled, a simplified copy of what the generator writes -->
 ```csharp
 // Auto-generated
 internal sealed class ShapeStrategyProvider : IStrategyProvider<Shape>
@@ -71,6 +72,9 @@ If a concrete subtype exists but is not annotated with `[GenerateStrategy]`, Con
 ```csharp
 [GenerateStrategy]
 public abstract partial record Shape;
+
+[GenerateStrategy]
+public partial record Circle(double Radius) : Shape;
 
 public partial record Triangle : Shape;  // CON205: excluded from ShapeStrategyProvider
 ```

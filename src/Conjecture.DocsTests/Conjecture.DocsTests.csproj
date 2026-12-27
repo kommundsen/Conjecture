@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3.mtp-off" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <!-- Only used by the samples -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="MessagePack" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="MSTest.TestFramework" ExcludeAssets="build;buildTransitive" /> <!-- No implicit using -->
+    <PackageReference Include="NCrontab" />
+    <PackageReference Include="OpenTelemetry" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Conjecture.Analyzers\Conjecture.Analyzers.csproj" />
+    <ProjectReference Include="..\Conjecture.Core\Conjecture.Core.csproj" />
+    <ProjectReference Include="..\Conjecture.Generators\Conjecture.Generators.csproj" />
+    <ProjectReference Include="..\Conjecture.MSTest\Conjecture.MSTest.csproj" />
+    <ProjectReference Include="..\Conjecture.NUnit\Conjecture.NUnit.csproj" />
+    <ProjectReference Include="..\Conjecture.Xunit.V3\Conjecture.Xunit.V3.csproj" />
+  </ItemGroup>
+
+  <!-- What the samples leave out. Compiled together with them, not into this project. -->
+  <ItemGroup>
+    <Compile Remove="Context/**" />
+    <None Include="Context/**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!-- The samples are compiled against the same assemblies as this project. -->
+  <Target Name="_WriteSampleReferences" AfterTargets="CoreCompile">
+    <WriteLinesToFile File="$(OutDir)references.txt" Lines="@(ReferencePathWithRefAssemblies)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+</Project>

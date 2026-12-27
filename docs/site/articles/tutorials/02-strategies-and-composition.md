@@ -10,39 +10,39 @@ In [Tutorial 1](01-your-first-property-test.md), Conjecture auto-resolved strate
 using Conjecture;
 
 // Numeric types — generic over IBinaryInteger<T>
-Strategy.Integers<int>()              // full int range
-Strategy.Integers<int>(0, 100)        // [0, 100]
-Strategy.Integers<byte>()             // [0, 255]
-Strategy.Integers<long>(1, 1_000_000) // bounded long
+Strategy.Integers<int>();             // full int range
+Strategy.Integers<int>(0, 100);       // [0, 100]
+Strategy.Integers<byte>();            // [0, 255]
+Strategy.Integers<long>(1, 1_000_000); // bounded long
 
 // Floating point
-Strategy.Doubles()                    // any double (including NaN, +/-Inf)
-Strategy.Doubles(0.0, 1.0)           // [0.0, 1.0]
-Strategy.Floats()
+Strategy.Doubles();                   // any double (including NaN, +/-Inf)
+Strategy.Doubles(0.0, 1.0);          // [0.0, 1.0]
+Strategy.Floats();
 
 // Other primitives
-Strategy.Booleans()
-Strategy.Strings(minLength: 1, maxLength: 100)
-Strategy.Enums<DayOfWeek>()
+Strategy.Booleans();
+Strategy.Strings(minLength: 1, maxLength: 100);
+Strategy.Enums<DayOfWeek>();
 
 // Collections
-Strategy.Arrays<byte>(Strategy.Integers<byte>(), minSize: 16, maxSize: 16)  // fixed-size byte array
-Strategy.Lists(Strategy.Integers<int>(), minSize: 1, maxSize: 50)
-Strategy.Sets(Strategy.Strings())
-Strategy.Dictionaries(Strategy.Strings(), Strategy.Integers<int>())
+Strategy.Arrays<byte>(Strategy.Integers<byte>(), minSize: 16, maxSize: 16); // fixed-size byte array
+Strategy.Lists(Strategy.Integers<int>(), minSize: 1, maxSize: 50);
+Strategy.Sets(Strategy.Strings());
+Strategy.Dictionaries(Strategy.Strings(), Strategy.Integers<int>());
 
 // Fixed values
-Strategy.Constant(42)                     // always produces 42
-Strategy.ElementOf(new[] { "red", "green", "blue" })
+Strategy.Constant(42);                    // always produces 42
+Strategy.ElementOf(new[] { "red", "green", "blue" });
 
 // Alternatives
-Strategy.OneOf(strategyA, strategyB)  // picks one strategy per example
+Strategy.OneOf(strategyA, strategyB); // picks one strategy per example
 
 // Nullability
-Strategy.Integers<int>().OrNull() // int or null
+Strategy.Integers<int>().OrNull(); // int or null
 
 // Tuples
-Strategy.Tuples(Strategy.Strings(), Strategy.Integers<int>())
+Strategy.Tuples(Strategy.Strings(), Strategy.Integers<int>());
 ```
 
 ## LINQ Combinators
@@ -59,8 +59,8 @@ Strategy<decimal> prices = Strategy.Integers<int>(1, 2_000).Select(n => n * 0.05
 ### `Where` — Filter Values
 
 ```csharp
-// Only even numbers
-Strategy<int> evens = Strategy.Integers<int>(0, 1000).Where(n => n % 2 == 0);
+// Only odd numbers
+Strategy<int> odds = Strategy.Integers<int>(0, 1000).Where(n => n % 2 != 0);
 ```
 
 > **Warning:** Don't make `Where` predicates too restrictive. Conjecture gives up on an example when `Where` rejects too many values, and stops the test when that happens too often. Prefer constraining the input range instead.

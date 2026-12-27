@@ -136,11 +136,16 @@ public void Reverse_preserves_length(string input)
 
 ## A Failing Property
 
-Let's write a property that exposes a bug. Suppose someone wrote a broken `Capitalize` method:
+Let's write a property that exposes a bug. Suppose someone added a broken `Capitalize` method to `StringUtils`:
 
 ```csharp
-public static string Capitalize(string input) =>
-    input.Length > 0 ? char.ToUpper(input[0]) + input[1..] : input;
+public static class StringUtils
+{
+    // Reverse, as before
+
+    public static string Capitalize(string input) =>
+        input.Length > 0 ? char.ToUpper(input[0]) + input[1..] : input;
+}
 ```
 
 Test it:

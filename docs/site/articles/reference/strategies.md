@@ -67,7 +67,7 @@ public bool My_property(int value) => ...;
 
 ```csharp
 Strategy<T> Strategy.Integers<T>()
-    where T : IBinaryInteger<T>
+    where T : IBinaryInteger<T>, IMinMaxValue<T>
 ```
 
 Generates values across the full range of `T`. Works with `int`, `long`, `byte`, `short`, `uint`, `ulong`, `sbyte`, `ushort`, `nint`, `nuint`, `Int128`, and `UInt128`. `BigInteger` is not supported here because it has no `IMinMaxValue<>` bounds — use the ranged overload below.
@@ -358,6 +358,7 @@ Strategy<Dictionary<TKey, TValue>> Strategy.Dictionaries<TKey, TValue>(
     Strategy<TValue> values,
     int minSize = 0,
     int maxSize = 100)
+    where TKey : notnull
 ```
 
 Generates `Dictionary<TKey, TValue>` with entry count in `[minSize, maxSize]`.
@@ -412,21 +413,21 @@ Also generates `null`, for about 10% of the values. Works on strategies of value
 
 ```csharp
 Strategy<(T1, T2)> Strategy.Tuples<T1, T2>(Strategy<T1> first, Strategy<T2> second)
-Strategy<(T1, T2, T3)> Strategy.Tuples<T1, T2, T3>(Strategy<T1>, Strategy<T2>, Strategy<T3>)
-Strategy<(T1, T2, T3, T4)> Strategy.Tuples<T1, T2, T3, T4>(Strategy<T1>, Strategy<T2>, Strategy<T3>, Strategy<T4>)
+Strategy<(T1, T2, T3)> Strategy.Tuples<T1, T2, T3>(Strategy<T1> first, Strategy<T2> second, Strategy<T3> third)
+Strategy<(T1, T2, T3, T4)> Strategy.Tuples<T1, T2, T3, T4>(Strategy<T1> first, Strategy<T2> second, Strategy<T3> third, Strategy<T4> fourth)
 ```
 
 Generates value tuples from independent strategies. Each element is drawn independently.
 
 ## Composition strategies
 
-### `Strategy.Compose<T>(Func<IGenerationContext, T> factory)`
+### `Strategy.Compose<T>(Func<IGenerationContext, T> body)`
 
 ```csharp
-Strategy<T> Strategy.Compose<T>(Func<IGenerationContext, T> factory)
+Strategy<T> Strategy.Compose<T>(Func<IGenerationContext, T> body)
 ```
 
-Imperative strategy builder. The `factory` receives an `IGenerationContext` and calls `ctx.Generate(strategy)` to draw values.
+Imperative strategy builder. The `body` receives an `IGenerationContext` and calls `ctx.Generate(strategy)` to draw values.
 
 ```csharp
 var strategy = Strategy.Compose<Person>(ctx =>
@@ -484,7 +485,7 @@ Strategy<string> upperStrings = Strategy.Strings().Select(s => s.ToUpperInvarian
 Filters generated values. Use sparingly — see CON101.
 
 ```csharp
-Strategy<int> evens = Strategy.Integers<int>(0, 1000).Where(n => n % 2 == 0);
+Strategy<int> odds = Strategy.Integers<int>(0, 1000).Where(n => n % 2 != 0);
 ```
 
 ### `SelectMany<TSource, TResult>(Func<TSource, Strategy<TResult>> selector)`
@@ -501,8 +502,8 @@ Strategy<(List<int>, int)> listWithElement =
 ### `Zip<TFirst, TSecond>(Strategy<TSecond> second)`
 
 ```csharp
-Strategy<(TFirst, TSecond)> Zip<TFirst, TSecond>(this Strategy<TFirst> first, Strategy<TSecond> second)
-Strategy<TResult> Zip<TFirst, TSecond, TResult>(this Strategy<TFirst>, Strategy<TSecond>, Func<TFirst, TSecond, TResult>)
+Strategy<(T, TSecond)> Zip<T, TSecond>(this Strategy<T> source, Strategy<TSecond> second)
+Strategy<TResult> Zip<T, TSecond, TResult>(this Strategy<T> source, Strategy<TSecond> second, Func<T, TSecond, TResult> resultSelector)
 ```
 
 Generates a pair from two independent strategies.
@@ -520,6 +521,7 @@ Wraps the strategy to produce `null` approximately 10% of the time.
 
 ```csharp
 Strategy<T> WithLabel<T>(this Strategy<T> source, string label)
+    where T : notnull
 ```
 
 Names the value in the failure message of `Property.ForAll`, which otherwise says `value`. In a `[PropertyTest]`, the message uses the names of the parameters instead.
