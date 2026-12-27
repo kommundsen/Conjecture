@@ -24,4 +24,11 @@ public sealed class PropertyTestAttribute : Attribute
         get => Overrides.Seed ?? 0;
         set => Overrides.Seed = value;
     }
+
+    /// <summary>Whether to say in the failure message which other values fail.</summary>
+    public bool ExplainFailures
+    {
+        get => Overrides.ExplainFailures ?? true;
+        set => Overrides.ExplainFailures = value;
+    }
 }
