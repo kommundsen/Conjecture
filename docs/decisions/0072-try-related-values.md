@@ -12,6 +12,7 @@ In a realistic project, properties missed two planted bugs. A check for overlapp
 - **Repeat or stay close to an earlier value.** In half of the examples, every other value that has an earlier one with the same limits is equal or close to it. All numbers, dates, times and texts do this. The other half of the examples has no such values, so that bugs that need many different values are still found.
 - **Recognize earlier values by their recorded limits.** Strategies don't need to know each other, and nothing extra is stored. A value from another strategy with the same limits can be taken too, which does no harm.
 - **Mix parts from the code into texts.** In one of eight strings, a third of the characters start a text or a character that the code under test uses, such as `**` or `<`.
+- **Default strings have line breaks and tabs,** as three more characters next to the letters of other languages. Other control characters stay out, because text from people rarely has them.
 - **Shrink related values together.** A new pass lowers two numbers by the same amount. Without it, two overlapping bookings took 7,400 runs to shrink, and now 91.
 
 ## Consequences
@@ -28,11 +29,15 @@ In a realistic project, properties missed two planted bugs. A check for overlapp
 | Two texts that differ only in case | 1% | 95% |
 | A text that starts with the other one | 16% | 88% |
 | `**` twice in a text | 2% | 100% |
+| A CSV writer that forgets line breaks | 0% | 100% |
+| `Trim(' ')` instead of `Trim()` | 0% | 100% |
 
 - 24 bugs that need one special value are found as often as before, within 1%.
 - Some bugs that need unrelated values are found less often: a small number with one close to the maximum went from 44% to 35%, and a list of 20 or more different integers from 31% to 17%.
+- Tests for code that only takes one line of text have to ask for printable characters.
 
 ## Alternatives Considered
 
 - **A strategy for periods.** It only helps people who know that they need it.
 - **Related values in every example,** at half the rate. It finds the same bugs about as often, and hides more of those that need different values.
+- **All control characters by default.** They would make most failures hard to read, for bugs that are rare in practice.

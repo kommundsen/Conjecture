@@ -78,7 +78,7 @@ await File.WriteAllLinesAsync("seed-data.jsonl", lines);
 
 ## Generate full-Unicode text
 
-About half of the texts of `Strategy.Strings()` have some letters of other languages or emoji. `Strategy.Runes()` covers every character of Unicode, so build strings from those when you need all of them:
+About half of the texts of `Strategy.Strings()` have some letters of other languages, emoji, line breaks or tabs. `Strategy.Runes()` covers every character of Unicode, so build strings from those when you need all of them:
 
 ```csharp
 using System.Text;

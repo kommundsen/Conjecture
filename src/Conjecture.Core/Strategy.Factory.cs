@@ -111,8 +111,8 @@ public static partial class Strategy
     /// <summary>
     /// Returns a strategy that generates random strings. The lengths limit <see cref="string.Length"/>, so a character above U+FFFF,
     /// such as an emoji, counts twice. Surrogates in the range are skipped, so the strings are always valid.
-    /// By default they have printable ASCII, and half of them also some letters of other languages and emoji. For ASCII only, use
-    /// <see cref="StringCharacters.PrintableAscii"/>. With one of the code points, the other one is the end of printable ASCII, 32 or 126,
+    /// By default they have printable ASCII, and half of them also some letters of other languages, emoji, line breaks
+    /// and tabs. For other characters, use <see cref="StringCharacters"/>. With one of the code points, the other one is the end of printable ASCII, 32 or 126,
     /// or the end of Unicode when the given one is past that.
     /// </summary>
     public static Strategy<string> Strings(int minLength = 0, int maxLength = 20, int? minCodePoint = null, int? maxCodePoint = null)
@@ -156,9 +156,10 @@ public static partial class Strategy
         ThrowIfInvalidSize(minLength, maxLength);
         return characters switch
         {
-            StringCharacters.Printable => new StringStrategy(minLength, maxLength),
+            StringCharacters.Text => new StringStrategy(minLength, maxLength),
+            StringCharacters.Printable => new StringStrategy(minLength, maxLength, controlCharacters: ""),
             StringCharacters.PrintableAscii => new StringStrategy(minLength, maxLength, 32, 126),
-            StringCharacters.WithControl => new StringStrategy(minLength, maxLength, withControl: true),
+            StringCharacters.WithControl => new StringStrategy(minLength, maxLength, StringStrategy.ControlCharacters),
             _ => throw new ArgumentOutOfRangeException(nameof(characters), characters, "There are no such characters."),
         };
     }

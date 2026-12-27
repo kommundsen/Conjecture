@@ -18,7 +18,7 @@ public sealed class DefaultStringTests
         Assert.Contains(samples, static s => s.Any(static c => !char.IsAscii(c) && char.IsLetter(c)));
         Assert.Contains(samples, static s => s.EnumerateRunes().Any(static r => Rune.GetUnicodeCategory(r) == System.Globalization.UnicodeCategory.OtherSymbol));
         Assert.All(samples, static s => Assert.All(s.EnumerateRunes(), static r => Assert.True(
-            r != Rune.ReplacementChar && (r.Value is >= 32 and <= 126 || Rune.IsLetter(r) || r.Value > 0xFFFF))));
+            r != Rune.ReplacementChar && (r.Value is >= 32 and <= 126 or '\n' or '\r' or '\t' || Rune.IsLetter(r) || r.Value > 0xFFFF))));
         Assert.All(samples, static s => Assert.InRange(s.Length, 1, 20));
     }
 
@@ -49,6 +49,7 @@ public sealed class DefaultStringTests
         Assert.Contains(control, static s => s.Contains('\0'));
         Assert.Contains(control, static s => s.Contains('\n'));
         Assert.Contains(control, static s => s.Contains('é'));
+        Assert.Equal(Strategy.Strings().WithSeed(1).Sample(100), Strategy.Strings(StringCharacters.Text).WithSeed(1).Sample(100));
         Assert.DoesNotContain(Strategy.Strings(StringCharacters.Printable).WithSeed(1).Sample(500), static s => s.Any(char.IsControl));
         Assert.All(Strategy.Strings(StringCharacters.PrintableAscii, 3, 5).WithSeed(1).Sample(100), static s => Assert.Matches("^[ -~]{3,5}$", s));
         Assert.Throws<ArgumentOutOfRangeException>(static () => Strategy.Strings((StringCharacters)9));
@@ -84,6 +85,13 @@ public sealed class DefaultStringTests
     public async Task Strings_Default_ShrinkToTheSimplestLetter()
     {
         Assert.Contains("value = \"é\"", await Fail(Strategy.Strings(), static s => s.All(char.IsAscii)));
+    }
+
+    [Fact]
+    public async Task Strings_Default_FindCodeThatForgetsLineBreaks()
+    {
+        Assert.Contains("value = \"\\n\"", await Fail(Strategy.Strings(), static s => !s.Contains('\n')));
+        Assert.Contains("value = \"\\t\"", await Fail(Strategy.Strings(), static s => s.Trim(' ').Length == s.Trim().Length || !s.Contains('\t')));
     }
 
     /// <summary>The simplest character has another role in these, so the emoji can't just become that one.</summary>
