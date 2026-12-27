@@ -17,6 +17,7 @@ internal sealed record NumberPosition(BigInteger Value, NumberKind Kind, IReadOn
 /// <param name="Number">Where the value is among other numbers.</param>
 /// <param name="Parts">What the value was made of, in the order in which it was drawn.</param>
 /// <param name="Members">What the value has, with names. That is usually the same as <paramref name="Parts"/>, but in any order.</param>
+/// <param name="Names">The names of the items, if the argument is a tuple.</param>
 internal readonly record struct DrawnArgument(
     string Path,
     int Start,
@@ -24,7 +25,8 @@ internal readonly record struct DrawnArgument(
     object? Value,
     NumberPosition? Number,
     IReadOnlyList<DrawnArgument> Parts,
-    IReadOnlyList<(string Name, object? Value)> Members)
+    IReadOnlyList<ValuePart> Members,
+    TupleNames? Names = null)
 {
     // Read right away, because the test may change a collection.
     internal int? Size { get; } = Value switch
@@ -68,11 +70,11 @@ internal sealed class Experiment(IReadOnlyDictionary<string, int> redrawn, BigIn
     }
 
     /// <summary>Returns the recorded node to go on with, or <see langword="null"/> when the replay is there already.</summary>
-    internal int? EndArgument(object? value, int node)
+    internal int? EndArgument(object? value, TupleNames? names, int node)
     {
         int? next = IsRedrawing ? redrawn[path] : null;
         IsRedrawing = false;
-        arguments.Add(Describe(value, argumentStart, node));
+        arguments.Add(Describe(value, argumentStart, node) with { Names = names });
         return next;
     }
 

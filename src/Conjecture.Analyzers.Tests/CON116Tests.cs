@@ -24,6 +24,13 @@ public sealed class CON116Tests
     [InlineData("new[] { \"a\" }", "int[] x", "has {\"a\"} for parameter 'x', which can't be made into int[]")]
     [InlineData("new[] { \"a\", \"b\" }", "string x, string y", "has 1 argument, but the property has 2 parameters")]
     [InlineData("1, 2", "List<string> x", "has an item that can't be made into string")]
+    [InlineData("\"2026-02-30\"", "DateOnly x", "has \"2026-02-30\" for parameter 'x', which can't be made into DateOnly")]
+    [InlineData("\"2025-02-29\"", "DateTime? x", "has \"2025-02-29\" for parameter 'x', which can't be made into DateTime?")]
+    [InlineData("\"soon\"", "DateTimeOffset x", "has \"soon\" for parameter 'x', which can't be made into DateTimeOffset")]
+    [InlineData("\"25:00\"", "TimeOnly x", "has \"25:00\" for parameter 'x', which can't be made into TimeOnly")]
+    [InlineData("\"25:00\"", "TimeSpan x", "has \"25:00\" for parameter 'x', which can't be made into TimeSpan")]
+    [InlineData("\"1234\"", "Guid x", "has \"1234\" for parameter 'x', which can't be made into Guid")]
+    [InlineData("new[] { \"2026-01-01\", \"2026-13-01\" }", "DateOnly[] x", "has {\"2026-01-01\", \"2026-13-01\"} for parameter 'x', which can't be made into DateOnly[]")]
     public async Task DoesNotFit_EmitsCon116(string arguments, string parameters, string problem)
     {
         await VerifyAsync($"{{|#0:Example({arguments})|}}", parameters, new DiagnosticResult(CON116Analyzer.Rule).WithLocation(0).WithArguments("Example", problem));
@@ -45,6 +52,9 @@ public sealed class CON116Tests
     [InlineData("new[] { 1, 2 }", "object x")]
     [InlineData("1, 2, 3", "List<int> x")]
     [InlineData("typeof(int), true", "Type x, bool y")]
+    [InlineData("\"28 Feb 2026\", \"9:30 PM\", \"12:00:00.123456789\"", "DateOnly x, TimeOnly y, TimeOnly z")]
+    [InlineData("\"2026-02-28T12:00:00Z\", \"2026-02-28T12:00:00+01:00\"", "DateTime x, DateTimeOffset y")]
+    [InlineData("\"1.02:03:04\", \"{0f8fad5b-d9cb-469f-a165-70867728950e}\"", "TimeSpan x, Guid y")]
     public async Task Fits_NoDiagnostic(string arguments, string parameters)
     {
         await VerifyAsync($"Example({arguments})", parameters);

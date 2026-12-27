@@ -146,6 +146,35 @@ public class ExampleTallyTests
     }
 
     [Fact]
+    public async Task PassingRun_LogsTupleItemsWithTheirNames()
+    {
+        var lines = await LinesOf(static ((int Count, (bool IsPaid, int) Order) pair) => { });
+
+        Assert.Equal(["pair.Count", "pair.Order.IsPaid", "pair.Order.Item2"], NamesIn(lines));
+    }
+
+    // The names of this one are in an attribute on the property.
+    [Fact]
+    public async Task ForAll_LogsTupleItemsWithTheirNames()
+    {
+        List<string> lines = [];
+        var strategy = Strategy.Compose(static ctx => new Parcel(ctx.Generate(Strategy.Tuples(Strategy.Integers(1, 9), Strategy.Integers(1, 9)))));
+        await Property.ForAll(strategy, static _ => { }, new() { Logger = LoggerTo(lines) });
+        Assert.Equal(["value.Size.Width", "value.Size.Height"], NamesIn(lines));
+
+        lines.Clear();
+        await Property.ForAll(strategy.Select(static p => p.Size), static size => { }, new() { Logger = LoggerTo(lines) });
+        Assert.Equal(["value.Width", "value.Height"], NamesIn(lines));
+    }
+
+    private static IEnumerable<string> NamesIn(IEnumerable<string> lines)
+    {
+        return lines.SelectMany(static text => text.Split(Environment.NewLine)).Where(static line => line.StartsWith("  ", StringComparison.Ordinal)).Select(static line => line.Trim().Split(':')[0]);
+    }
+
+    private sealed record Parcel((int Width, int Height) Size);
+
+    [Fact]
     public async Task PassingRun_LogsLabelsAndRejections()
     {
         var lines = await LinesOf(static (int x) =>

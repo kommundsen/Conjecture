@@ -11,8 +11,8 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Conjecture.Analyzers;
 
 /// <summary>
-/// Reports an <c>[Example]</c> or <c>[ExamplesFromMethod]</c> that <c>Conjecture.Core</c> refuses when the test runs. Text that
-/// isn't a date is only found then.
+/// Reports an <c>[Example]</c> or <c>[ExamplesFromMethod]</c> that <c>Conjecture.Core</c> refuses when the test runs. Some
+/// text that isn't of the type is only found then, such as an address.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 internal sealed class CON116Analyzer : DiagnosticAnalyzer
@@ -167,7 +167,7 @@ internal sealed class CON116Analyzer : DiagnosticAnalyzer
             : IsSubtype(compilation.ClassifyConversion(given, target))
                 || (value is { Kind: TypedConstantKind.Primitive, Value: { } primitive } && primitive is not bool && NumberFit.IsNumber(target)
                     ? NumberFit.FindProblem(target, primitive) is null
-                    : HasConversion(given, target));
+                    : HasConversion(given, target) && !(value.Value is string text && TextFit.IsWrong(target, text)));
     }
 
     private static bool HasConversion(ITypeSymbol given, ITypeSymbol target)

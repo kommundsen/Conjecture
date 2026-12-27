@@ -11,6 +11,7 @@ internal static class SharedParameterStrategyResolver
 {
     private static readonly Type OpenFromAttribute = typeof(FromAttribute<>).GetGenericTypeDefinition();
     private static readonly ConcurrentDictionary<ParameterInfo, IGeneratableStrategy?> Limited = new();
+    private static readonly ConcurrentDictionary<ParameterInfo, TupleNames?> Names = new();
     private static readonly Type OpenStrategyProvider = typeof(IStrategyProvider<>);
     [RequiresUnreferencedCode("Accesses parameter type metadata via reflection; not trim-safe.")]
     [RequiresDynamicCode("Uses MakeGenericMethod for typed strategy dispatch; not NativeAOT-safe.")]
@@ -21,7 +22,7 @@ internal static class SharedParameterStrategyResolver
         {
             data.StartArgument();
             args[i] = FindStrategy(parameters[i]).GenerateBoxed(data)!;
-            data.EndArgument(parameters[i].Name!, args[i]);
+            data.EndArgument(parameters[i].Name!, args[i], Names.GetOrAdd(parameters[i], static p => TupleNames.Of(p, p.ParameterType)));
         }
         return args;
     }

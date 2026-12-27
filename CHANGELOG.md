@@ -8,14 +8,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
-### Fixed
+### Added
 
-- `Property.ForAllSizes` finds slow code that also does much work for each item, such as formatting a text before a slow lookup. It passed such code most of the time, above all as the first check of a test run. It now tries larger inputs when the result is unclear. A test takes a little longer: about 1 second, and up to 4
+- A failing object that was made with `from … select` or `Select` says which of its parts matter, such as `// Quantity: fails from 101 up`. Before, only `[GenerateStrategy]`, `Strategy.Compose`, `Strategy.Tuples` and `Zip` did
 
 ### Changed
 
 - A failure of `Property.ForAllSizes` shows a few items of the slow input. When one item is slow on its own, it shows that instead, such as `' ' repeated`. Before, it could say only `sorted items`
 - A failure of `Property.ForAll`, `ForAllParallel` or `ForAllSizes` shows once what the assertion threw. The message had it too, and test frameworks also show the inner exception. Code that reads only `PropertyFailedException.Message` finds it in `InnerException`
+- The summary of a passing test and the remarks of a failing one use the names of tuple items: `pair.Count` instead of `pair.Item1`
+- An impossible date, time or Guid in `[Example]`, such as `"2026-02-30"` for a `DateOnly`, is a build error (CON116). So is an impossible date or time in `[StrategyRange]` (CON117). They only failed when the test ran
+
+### Fixed
+
+- `Property.ForAllSizes` finds slow code that also does much work for each item, such as formatting a text before a slow lookup. It passed such code most of the time, above all as the first check of a test run. It now tries larger inputs when the result is unclear. A test takes a little longer: about 1 second, and up to 4
 
 ---
 

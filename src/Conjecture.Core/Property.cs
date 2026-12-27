@@ -2,6 +2,7 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
 
@@ -453,12 +454,13 @@ public static class Property
     {
         ArgumentNullException.ThrowIfNull(strategy);
 
+        var names = (settings.Test as MethodInfo)?.GetParameters() is [.., var parameter] && parameter.ParameterType == typeof(T) ? TupleNames.Of(parameter, typeof(T)) : null;
         var result = await RunExamples(
             data =>
             {
                 data.StartArgument();
                 var value = strategy.Generate(data);
-                data.EndArgument(strategy.Label ?? "value", value);
+                data.EndArgument(strategy.Label ?? "value", value, names);
                 return assertion(value);
             },
             settings,

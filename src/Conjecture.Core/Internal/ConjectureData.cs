@@ -337,27 +337,28 @@ internal sealed class ConjectureData
         Experiment?.StartArgument(nodes.Count);
     }
 
-    internal void EndArgument(string name, object? value)
+    internal void EndArgument(string name, object? value, TupleNames? names = null)
     {
         if (notesArguments)
         {
             // Right away, because the test may change a collection.
-            NoteKinds(name, value, 0);
+            NoteKinds(new(name, value, names), 0);
         }
 
-        cursor = Experiment?.EndArgument(value, nodes.Count) ?? cursor;
+        cursor = Experiment?.EndArgument(value, names, nodes.Count) ?? cursor;
     }
 
     /// <summary>Notes the kind of a value, and of the parts of one that is no kind itself, such as <c>order.Total</c>.</summary>
-    private void NoteKinds(string name, object? value, int depth)
+    private void NoteKinds(ValuePart whole, int depth)
     {
-        var kind = ValueKind.Of(value);
-        argumentKinds.Add((name, kind));
+        var kind = ValueKind.Of(whole.Value);
+        argumentKinds.Add((whole.Name, kind));
         if (kind == ValueKind.Other && depth < MaxPartDepth)
         {
-            foreach ((var partName, var part) in ValueParts.Of(value))
+            foreach (var part in ValueParts.Of(whole.Value))
             {
-                NoteKinds($"{name}.{partName}", part, depth + 1);
+                var renamed = part.Rename(whole.Names);
+                NoteKinds(renamed with { Name = $"{whole.Name}.{renamed.Name}" }, depth + 1);
             }
         }
     }
