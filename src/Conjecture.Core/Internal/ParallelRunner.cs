@@ -200,9 +200,9 @@ internal sealed class ParallelRunner<TSystem, TCommand>(
                 foreach (var step in steps)
                 {
                     step.IsRunning = true;
-                    step.Started = Stopwatch.GetTimestamp();
+                    step.Started = current.Now();
                     step.Answer = ParallelAnswer.Of(() => run(system, step.Command));
-                    step.Finished = Stopwatch.GetTimestamp();
+                    step.Finished = current.Now();
                     step.IsRunning = false;
                     current.ReportProgress();
                 }

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Diagnostics;
+
 namespace Conjecture.Internal;
 
 /// <summary>
@@ -18,6 +20,7 @@ internal sealed class ParallelThreads : IDisposable
     private readonly Worker[] lanes;
     private int ready;
     private long progress;
+    private long ticks;
 
     internal ParallelThreads()
     {
@@ -33,6 +36,15 @@ internal sealed class ParallelThreads : IDisposable
     internal void ReportProgress()
     {
         Interlocked.Increment(ref progress);
+    }
+
+    /// <summary>
+    /// The time, to tell which of two commands on different threads came first. In a browser, the clocks of two threads
+    /// differ a bit, so this counts there. Elsewhere, sharing a counter would only change the timing of the commands.
+    /// </summary>
+    internal long Now()
+    {
+        return OperatingSystem.IsBrowser() ? Interlocked.Increment(ref ticks) : Stopwatch.GetTimestamp();
     }
 
     /// <summary>Runs <paramref name="work"/> on the thread for examples, without blocking the caller.</summary>
