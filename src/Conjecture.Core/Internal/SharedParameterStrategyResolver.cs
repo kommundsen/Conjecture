@@ -101,16 +101,8 @@ internal static class SharedParameterStrategyResolver
         }
 
         var name = $"[FromMethod(\"{attribute.MethodName}\")]";
-        var declaringType = parameter.Member.DeclaringType
-            ?? throw new InvalidOperationException($"{name} needs a parameter of a method in a class.");
-        var method = declaringType.GetMethod(
-            attribute.MethodName,
-            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance);
-
-        return method is null ? throw new InvalidOperationException($"{name} needs a method with that name in {TypeName.Of(declaringType)}.")
-            : !method.IsStatic ? throw new InvalidOperationException($"{name} needs a static method.")
-            : method.GetParameters().Length > 0 || method.IsGenericMethod ? throw new InvalidOperationException($"{name} needs a method without parameters.")
-            : !method.ReturnType.IsAssignableTo(typeof(Strategy<>).MakeGenericType(parameter.ParameterType)) ? throw new InvalidOperationException(
+        var method = NamedMethod.Find(parameter.Member.DeclaringType, attribute.MethodName, name);
+        return !method.ReturnType.IsAssignableTo(typeof(Strategy<>).MakeGenericType(parameter.ParameterType)) ? throw new InvalidOperationException(
                 $"{name} gives {TypeName.Of(method.ReturnType)}, but the parameter needs Strategy<{TypeName.Of(parameter.ParameterType)}>.")
             : (IGeneratableStrategy?)InvokeStatic(method)
                 ?? throw new InvalidOperationException($"{name} gives null instead of a strategy.");

@@ -8,6 +8,7 @@ This guide maps Python Hypothesis concepts to their Conjecture equivalents. If y
 |---|---|---|
 | `@given(...)` | `[PropertyTest]` attribute | Attribute-driven; strategy resolved from parameter types |
 | `@example(1, "foo")` | `[Example(1, "foo")]` | Explicit cases run before generated ones |
+| `@example(Order("A1"))` | `[ExamplesFromMethod(nameof(Orders))]` | For values that an attribute can't hold. `Orders` returns them |
 | `@settings(max_examples=500)` | `[PropertyTest(MaxExamples = 500)]` | Attribute properties or `ConjectureSettings` record |
 | `assume(x > 0)` | `Property.Assume(x > 0)` | Skips the example |
 | `event("empty")` | `Property.Label("empty", items.Count == 0)` | Can also [require a share](how-to/see-what-was-tested.md#require-a-share) |

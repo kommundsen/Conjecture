@@ -76,6 +76,22 @@ public class PropertyTestOutcomeTests
     }
 
     [TestMethod]
+    public async Task FailedExampleFromMethod_ShowsItsArguments()
+    {
+        var result = await Run(static x => x == 9 ? new InvalidOperationException("wrong") : null, method: nameof(WithExamplesFromMethod));
+
+        Assert.Contains("x = 9", result.TestFailureException!.Message);
+        Assert.Contains("wrong", result.TestFailureException.Message);
+    }
+
+    [ExamplesFromMethod(nameof(Prices))]
+    [PropertyTest(MaxExamples = 5, Seed = 1)]
+    public void Records_FromMethod_ArePassed([FromMethod(nameof(NoPrice))] Price? price, int count)
+    {
+        Assert.AreEqual(price is null ? 0 : 1, price?.Amount ?? 0);
+    }
+
+    [TestMethod]
     public async Task PassedProperty_OutputSaysWhatItTested()
     {
         var result = await Run(static x =>
@@ -127,6 +143,26 @@ public class PropertyTestOutcomeTests
 
     [Example(7)]
     private static void WithSample(int x) { }
+
+    [ExamplesFromMethod(nameof(EightAndNine))]
+    private static void WithExamplesFromMethod(int x) { }
+
+    private static IEnumerable<int> EightAndNine()
+    {
+        return [8, 9];
+    }
+
+    private static IEnumerable<(Price, int)> Prices()
+    {
+        return [(new("NOK", 1), 1)];
+    }
+
+    private static Strategy<Price?> NoPrice()
+    {
+        return Strategy.Constant<Price?>(null);
+    }
+
+    public sealed record Price(string Currency, decimal Amount);
 
     private sealed class FakeTestMethod(string name, Func<int, TestResult> invoke) : ITestMethod
     {

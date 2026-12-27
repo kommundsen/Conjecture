@@ -104,18 +104,10 @@ internal sealed class CON115Analyzer : DiagnosticAnalyzer
 
     private static string? FindMethodProblem(Compilation compilation, ITypeSymbol type, INamedTypeSymbol testClass, string name)
     {
-        var methods = testClass.GetMembers(name).OfType<IMethodSymbol>().ToList();
-        if (methods.Count != 1)
-        {
-            return methods.Count == 0 ? $"'{testClass.Name}' has no method '{name}'" : $"'{testClass.Name}' has several methods '{name}'";
-        }
-
-        var method = methods[0];
-        return !method.IsStatic ? $"'{name}' isn't static"
-            : method.Parameters.Length > 0 || method.IsGenericMethod ? $"'{name}' has parameters"
-            : method.ReturnType.TypeKind != TypeKind.Error && !IsStrategyOf(compilation, method.ReturnType, type)
-                ? $"'{name}' returns {Show(method.ReturnType)} and not Strategy<{Show(type)}>"
-            : null;
+        var (method, problem) = NamedMethod.Find(testClass, name);
+        return method is not null && method.ReturnType.TypeKind != TypeKind.Error && !IsStrategyOf(compilation, method.ReturnType, type)
+            ? $"'{name}' returns {Show(method.ReturnType)} and not Strategy<{Show(type)}>"
+            : problem;
     }
 
     private static bool IsStrategyOf(Compilation compilation, ITypeSymbol returned, ITypeSymbol type)

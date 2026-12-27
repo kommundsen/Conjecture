@@ -116,6 +116,15 @@ public class PropertyTestOutcomeTests
     }
 
     [Test]
+    public void FailedExampleFromMethod_ShowsItsArguments()
+    {
+        var result = Run(nameof(Fixture.ExampleFromMethodFails));
+
+        Assert.That(result.ResultState.Status, Is.EqualTo(TestStatus.Failed));
+        Assert.That(result.Message, Does.Contain("price = Price { Currency = \"EUR\", Amount = 100 }"));
+    }
+
+    [Test]
     public void AssertPass_PassesTheExample()
     {
         Assert.That(Run(nameof(Fixture.CallsPass)).ResultState, Is.EqualTo(ResultState.Success));
@@ -193,8 +202,26 @@ public class PropertyTestOutcomeTests
         }
     }
 
+    private sealed record Price(string Currency, decimal Amount);
+
     private sealed class Fixture
     {
+        [ExamplesFromMethod(nameof(Prices))]
+        public void ExampleFromMethodFails([FromMethod(nameof(Cheap))] Price price)
+        {
+            Assert.That(price.Amount, Is.LessThan(100));
+        }
+
+        private static IEnumerable<Price> Prices()
+        {
+            return [new("NOK", 1), new("EUR", 100)];
+        }
+
+        private static Strategy<Price> Cheap()
+        {
+            return Strategy.Constant(new Price("NOK", 0));
+        }
+
         public void RunsMachine([From<Machines>] StateMachineRun<int> run)
         {
         }

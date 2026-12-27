@@ -131,7 +131,46 @@ Text is read the same way on every machine. A `DateTimeOffset` without an offset
 public void Total_is_positive(DateOnly date, decimal price, List<int> quantities) { ... }
 ```
 
-A record that has no `Parse` method can't be an example. Use its parts as parameters instead. An example that doesn't fit the parameters is a build error, [CON116](analyzers.md#con116-example-doesnt-fit-the-parameters).
+A record that has no `Parse` method can't be written like this. Use [`[ExamplesFromMethod]`](#examplesfrommethod) for it. An example that doesn't fit the parameters is a build error, [CON116](analyzers.md#con116-example-doesnt-fit-the-parameters).
+
+## `[ExamplesFromMethod]`
+
+Runs the examples that a method on the test class returns, before generated ones. Use it for values that `[Example]` can't hold, such as records, or to use the same examples for several properties. It does what `[MemberData]` does in xUnit, `[TestCaseSource]` in NUnit and `[DynamicData]` in MSTest.
+
+**Valid targets:** `[PropertyTest]` methods. Can be applied multiple times, also together with `[Example]`. They all run in the order they are written.
+
+```csharp
+[PropertyTest]
+[ExamplesFromMethod(nameof(PastFailures))]
+public void Total_is_never_negative(Order order)
+{
+    Assert.True(order.Total >= 0);
+}
+
+private static IEnumerable<Order> PastFailures() =>
+[
+    new Order("A1", []),
+    new Order("B2", [new Line("Book", Quantity: 0, Price: 9.99m)]),
+];
+```
+
+For a property with several parameters, return a tuple for each example:
+
+```csharp
+[PropertyTest]
+[ExamplesFromMethod(nameof(Discounts))]
+public void Discount_never_raises_the_total(Order order, decimal discount) { ... }
+
+private static IEnumerable<(Order, decimal)> Discounts() =>
+[
+    (new Order("A1", []), 0.5m),
+    (new Order("B2", []), 1m),
+];
+```
+
+The method must be `static`, take no parameters, and return an `IEnumerable<T>`, such as an array or a list. `T` must be the type of the parameter, or a tuple with the types of all parameters. Values are not converted as in `[Example]`, so an `int` doesn't fit a `long`. A method that doesn't fit is a build error, [CON116](analyzers.md#con116-example-doesnt-fit-the-parameters). The test fails if the method throws or returns no examples.
+
+The attribute only adds examples. The parameters still need a [strategy](generate-for.md#supported-types) for the generated ones, such as from `[GenerateStrategy]` on the record.
 
 ## `[GenerateStrategy]`
 

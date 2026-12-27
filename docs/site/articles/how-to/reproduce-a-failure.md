@@ -45,7 +45,7 @@ public bool My_property(int value) => ...;
 The test now runs the same inputs deterministically every time. Debugging, adding logging, and stepping through the property all work with the exact failing case.
 
 > [!NOTE]
-> A seed belongs to a version of Conjecture and to the test as it was. After an update, or after a change to the test's parameters, it gives [other inputs](../reference/versions.md#seeds). Some inputs are also [constants from your code](../reference/strategies.md#constants-from-your-code). So it can also change with the constants or calls in the code under test. To keep the failing case while you work on the fix, use `[Example(...)]` with the values from the message.
+> A seed belongs to a version of Conjecture and to the test as it was. After an update, or after a change to the test's parameters, it gives [other inputs](../reference/versions.md#seeds). Some inputs are also [constants from your code](../reference/strategies.md#constants-from-your-code). So it can also change with the constants or calls in the code under test. To keep the failing case while you work on the fix, use `[Example(...)]` with the values from the message, or [`[ExamplesFromMethod]`](../reference/attributes.md#examplesfrommethod) if they are records.
 
 ## Remove the seed once the bug is fixed
 

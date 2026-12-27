@@ -93,6 +93,7 @@ All adapters support the same `[PropertyTest]` properties:
 
 All adapters also support:
 - `[Example(...)]` — explicit test cases
+- `[ExamplesFromMethod("Method")]` — explicit test cases from a method, for records and other types that an attribute can't hold
 - `[From<T>]` — custom strategy providers
 - `[FromMethod("Method")]` — factory methods
 - `Property.Assume(condition)` — filtering

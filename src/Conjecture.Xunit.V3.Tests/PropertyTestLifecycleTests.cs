@@ -17,6 +17,8 @@ public sealed class PropertyTestLifecycleTests
 {
     private static readonly List<string> Events = [];
 
+    internal sealed record Price(string Currency, decimal Amount);
+
     // Not public, so that xUnit doesn't run these properties itself.
 #pragma warning disable xUnit1000, IDE0060
     internal sealed class Lifecycle : IAsyncLifetime, IDisposable
@@ -234,6 +236,23 @@ public sealed class PropertyTestLifecycleTests
             throw new InvalidOperationException("outer", new InvalidOperationException("cause"));
         }
 
+        [PropertyTest(Seed = 1)]
+        [ExamplesFromMethod(nameof(Prices))]
+        public void ExampleFromMethodFails([FromMethod(nameof(Cheap))] Price price, int count)
+        {
+            Assert.True(price.Amount < 100, $"{count} for {price.Amount} is too much");
+        }
+
+        private static IEnumerable<(Price, int)> Prices()
+        {
+            return [(new("NOK", 1), 1), (new("EUR", 100), 2)];
+        }
+
+        private static Strategy<Price> Cheap()
+        {
+            return Strategy.Constant(new Price("NOK", 0));
+        }
+
         [PropertyTest(MaxExamples = 5, Seed = 1)]
         [Trait("speed", "fast")]
         public void HasTrait(int x)
@@ -300,6 +319,16 @@ public sealed class PropertyTestLifecycleTests
         var failed = Assert.Single(messages.OfType<ITestFailed>());
         Assert.Contains("System.InvalidOperationException: outer", failed.Messages[0]);
         Assert.Equal(["cause"], failed.Messages[1..]);
+    }
+
+    [Fact]
+    public async Task FailingExampleFromMethod_ShowsItsArguments()
+    {
+        var messages = await Run<Context>(nameof(Context.ExampleFromMethodFails));
+
+        var message = Assert.Single(messages.OfType<ITestFailed>()).Messages[0];
+        Assert.Contains("price = Price { Currency = \"EUR\", Amount = 100 }", message);
+        Assert.Contains("2 for 100 is too much", message);
     }
 
     [Fact]

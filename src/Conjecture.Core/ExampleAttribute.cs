@@ -5,7 +5,8 @@ namespace Conjecture;
 
 /// <summary>
 /// Arguments to run a property with, before the generated ones. An attribute can't hold every type, so write a <see cref="decimal"/>
-/// as a number or text, a date or another type with a <c>Parse</c> method as text, and a collection as an array.
+/// as a number or text, a date or another type with a <c>Parse</c> method as text, and a collection as an array. For records, use
+/// <see cref="ExamplesFromMethodAttribute"/>.
 /// </summary>
 /// <example><code>[Example("2026-02-28", 9.99, new[] { 1, 2, 3 })]</code></example>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = true)]

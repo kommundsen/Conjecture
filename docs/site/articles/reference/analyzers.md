@@ -249,13 +249,19 @@ private static Strategy<int> Ages() => Strategy.Integers<int>(0, 120);
 ### CON116: `[Example]` doesn't fit the parameters
 
 **Severity:** Error  
-**Target:** `[Example]` with too few or too many arguments, or with one that [can't be converted](attributes.md#example) to the type of the parameter.
+**Target:** `[Example]` with too few or too many arguments, or with one that [can't be converted](attributes.md#example) to the type of the parameter. Also [`[ExamplesFromMethod]`](attributes.md#examplesfrommethod) with a method that doesn't exist, isn't static, has parameters, or returns other types than the property takes.
 
 ```csharp
 // Triggers CON116:
 [PropertyTest]
 [Example(1)]  // CON116
 public void Bad(int x, int y) { }
+
+[PropertyTest]
+[ExamplesFromMethod(nameof(Ages))]  // CON116: Ages gives int, not string
+public void Bad(string age) { }
+
+private static IEnumerable<int> Ages() => [0, 120];
 ```
 
 The rule checks numbers, also when they are text. Text that isn't a date is only found when the test runs.
