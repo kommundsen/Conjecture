@@ -73,6 +73,16 @@ public class NestedShrinkingTests
         Assert.All(smallest, static map => Assert.Equal("a", Assert.Single(map).Value));
     }
 
+    // The keys are between the values that have to move to one entry.
+    [Fact]
+    public async Task DictionaryWithSumOfValues_ShrinksToOneEntry()
+    {
+        var smallest = await ShrinkWithManySeeds(
+            Strategy.Dictionaries(Strategy.Strings(), Strategy.Integers(0, 100)), static map => map.Values.Sum() > 50);
+
+        Assert.All(smallest, static map => Assert.Equal(51, Assert.Single(map).Value));
+    }
+
     [Fact]
     public async Task NumberDecidesWhetherAnotherIsDrawn_ShrinksToSmallest()
     {

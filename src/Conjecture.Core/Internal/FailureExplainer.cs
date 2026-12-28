@@ -293,6 +293,8 @@ internal sealed class FailureExplainer
             ({ } l, { } h) when l.Fails.Position == h.Fails.Position =>
                 $"{Show(l.Passes)} and {Show(h.Passes)} {(l.Passes.Effect == Effect.Passes && h.Passes.Effect == Effect.Passes ? "pass" : "don't fail like this")}",
             ({ } l, { } h) => $"{Fails(l.Passes, h.Passes)} {From(l)} {(PassesIsRounder(h) ? "and " : PassesIsRounder(l) ? "and up " : "")}{To(h)}",
+            ({ } l, null) when l.Fails.Argument.Number!.IsHighest => $"only this value {Fails(l.Passes)}",
+            (null, { } h) when h.Fails.Argument.Number!.IsLowest => $"only this value {Fails(h.Passes)}",
             ({ } l, null) => $"{Fails(l.Passes)} {From(l)}{(PassesIsRounder(l) ? "" : isMoment ? " on" : " up")}",
             (null, { } h) => $"{Fails(h.Passes)} {(PassesIsRounder(h) ? "" : "up ")}{To(h)}",
             _ => null,

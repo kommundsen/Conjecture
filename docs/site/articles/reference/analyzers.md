@@ -344,6 +344,24 @@ await Property.ForAll(positions, position => Assert.InRange(position.index, 0, p
 
 A strategy with a seed, such as `strategy.WithSeed(1).Sample()`, gives the same values each time and gets no warning. The analyzer doesn't look into other methods that a property calls.
 
+### CON119: Setting that `ForAllSizes` ignores
+
+**Severity:** Warning  
+**Target:** `new ConjectureSettings { … }` or `settings with { … }`, passed to `Property.ForAllSizes`.
+
+`ForAllSizes` decides itself how many inputs it tries and for how long. It only uses `Seed` and `UseCodeConstants`, so another setting does nothing.
+
+```csharp
+// Triggers CON119:
+await Property.ForAllSizes(Strategy.Integers<int>(), numbers => Array.Sort(numbers),
+    settings: new() { MaxExamples = 1000 });  // CON119
+
+// Fix: leave it out
+await Property.ForAllSizes(Strategy.Integers<int>(), numbers => Array.Sort(numbers));
+```
+
+Settings from a variable or from `[assembly: ConjectureSettings]` get no warning, because other tests can use them too.
+
 ## Source generator diagnostics
 
 The `[GenerateStrategy]` source generator reports its own set of diagnostics:

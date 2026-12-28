@@ -29,7 +29,7 @@ internal static partial class ExampleLocator
         }
 
         return (
-            Path.Combine(FindProjectFolder(testClass.Assembly.Location), databasePath ?? DefaultFolder),
+            InProjectFolder(testClass, databasePath ?? DefaultFolder),
             $"{ToFileName(testClass.ToString(), 100)}/{ToFileName(testMethod.Name, 60)}-{Hash(testMethod, testClass)}");
     }
 
@@ -50,6 +50,12 @@ internal static partial class ExampleLocator
         return FoldersAbove(assemblyPath)
             .Select(folder => Path.Combine(folder, relativePath))
             .FirstOrDefault(File.Exists);
+    }
+
+    /// <summary>Makes a relative path from the settings start at the project folder of the tests.</summary>
+    internal static string InProjectFolder(Type testClass, string path)
+    {
+        return Path.Combine(FindProjectFolder(testClass.Assembly.Location), path);
     }
 
     /// <summary>The nearest folder above a test assembly that has a project file, or else the working directory.</summary>

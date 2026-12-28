@@ -26,7 +26,7 @@ Settings are resolved in this order (most specific wins):
 | `UseCodeConstants` | `bool` | `true` | Try the constants in the code that a test calls. See [Constants from your code](strategies.md#constants-from-your-code). |
 | `ExplainFailures` | `bool` | `true` | Say in the failure message which other values fail. See [Which other values fail](../explanation/shrinking.md#which-other-values-fail). |
 | `ExportReproduction` | `bool` | `false` | Write the shrunk counterexample to a `.cs` file when a `[PropertyTest]` fails. |
-| `ReproductionPath` | `string` | `".conjecture/repros/"` | Directory for exported repro files. A relative path starts at the working directory, which is the output folder with `dotnet test`. Used when `ExportReproduction = true`. |
+| `ReproductionPath` | `string` | `".conjecture/repros/"` | Folder for exported repro files. A relative path starts at the project folder. See [Configure the output path](../how-to/export-repros.md#configure-the-output-path). Used when `ExportReproduction = true`. |
 
 ## `[PropertyTest]` attribute properties
 
@@ -56,7 +56,7 @@ using Conjecture;
 [assembly: ConjectureSettings(MaxExamples = 500, SaveExamples = false)]
 ```
 
-A value on `[PropertyTest]` always wins, even when it equals the default. `Property.ForAll`, `Property.ForAllParallel` and `Property.ForAllSizes` use the assembly settings too, unless you pass a `ConjectureSettings`. For `ForAllSizes`, only `Seed` and `UseCodeConstants` matter. The overload without a strategy takes no settings, because nothing in it is random.
+A value on `[PropertyTest]` always wins, even when it equals the default. `Property.ForAll`, `Property.ForAllParallel` and `Property.ForAllSizes` use the assembly settings too, unless you pass a `ConjectureSettings`. For `ForAllSizes`, only `Seed` and `UseCodeConstants` matter, and [CON119](analyzers.md#con119-setting-that-forallsizes-ignores) warns about others. The overload without a strategy takes no settings, because nothing in it is random.
 
 ## Programmatic settings
 

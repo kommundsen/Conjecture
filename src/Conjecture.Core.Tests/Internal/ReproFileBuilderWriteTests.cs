@@ -65,6 +65,26 @@ public sealed class ReproFileBuilderWriteTests : IDisposable
     }
 
     [Fact]
+    public async Task Export_RelativePath_StartsAtTheProjectFolder()
+    {
+        var name = $".repros-{Guid.NewGuid():N}";
+        var projectFolder = ExampleLocator.FindProjectFolder(typeof(Fixture).Assembly.Location);
+        var method = typeof(Fixture).GetMethod(nameof(Fixture.Fails))!;
+        try
+        {
+            ReproFileBuilder.Export(
+                await Run(method), new() { ExportReproduction = true, ReproductionPath = name }, typeof(Fixture), method, TestFramework.Xunit);
+
+            Assert.True(File.Exists(Path.Combine(projectFolder, "Conjecture.Core.Tests.csproj")));
+            Assert.Single(Directory.GetFiles(Path.Combine(projectFolder, name)));
+        }
+        finally
+        {
+            Directory.Delete(Path.Combine(projectFolder, name), recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task Export_CannotWrite_OnlyLogs()
     {
         // A file where the folder should be.

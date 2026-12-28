@@ -57,6 +57,20 @@ namespace Conjecture.Core.Tests.Internal
             Assert.True(values.Distinct().Count() > 1);
         }
 
+        [Theory]
+        [InlineData(typeof(int[]))]
+        [InlineData(typeof(byte[]))]
+        [InlineData(typeof(string[]))]
+        [InlineData(typeof(DateOnly[]))]
+        [InlineData(typeof(List<int>))]
+        public void For_AnyCollection_HasUpTo100Items(Type type)
+        {
+            var sizes = Generate(TypeStrategies.For(type), 1000).Select(static value => ((System.Collections.ICollection)value!).Count).ToList();
+
+            Assert.Equal(0, sizes.Min());
+            Assert.Equal(100, sizes.Max());
+        }
+
         [Fact]
         public void For_Nullable_GivesNullAndValues()
         {

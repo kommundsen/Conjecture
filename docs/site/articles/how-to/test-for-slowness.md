@@ -44,7 +44,7 @@ public class NumbersTests
 - **`Growth.Linear`** is the default: twice as many items may take about twice as long. Sorting passes too.
 - **`Growth.Quadratic`** allows four times as long.
 
-A test usually takes 1 to 10 seconds, and more on a busy machine. After 10 seconds, it tries no more kinds of input. Conjecture tries random, sorted, reversed and equal items. It also searches for small inputs that are slow, and repeats a part of them.
+A test usually takes up to 10 seconds, sometimes a few seconds more, and longer on a busy machine. After 10 seconds, it tries no more kinds of input, but it still finishes the one that it measures. Conjecture tries random, sorted, reversed and equal items. It also searches for small inputs that are slow, and repeats a part of them.
 
 ## Read the failure
 
