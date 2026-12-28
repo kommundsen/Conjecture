@@ -39,7 +39,11 @@ internal sealed class DepthCheck<TInput>(Func<int, TInput, Action> prepare)
     /// <summary>Some code refuses input that is nested a few thousand levels deep, so a smaller input can't tell.</summary>
     private const int FewestItems = 4_096;
 
-    private const double LongEnough = 125_000_000;
+    /// <summary>The input doesn't get larger when the processor works longer than this for a run, in nanoseconds.</summary>
+    private const double LongestWork = 62_500_000;
+
+    /// <summary>The same for the time on the clock, for methods that wait. A busy machine can hold up a fast one for a tenth of a second.</summary>
+    private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(1);
 
     /// <summary>What <c>RuntimeHelpers.EnsureSufficientExecutionStack</c> wants to be left of the stack.</summary>
     private const int Sufficient = 128 * 1024;
@@ -90,10 +94,11 @@ internal sealed class DepthCheck<TInput>(Func<int, TInput, Action> prepare)
         for (size /= Factor; ; size = Math.Min(MostItems, size * Factor))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var started = Stopwatch.GetTimestamp();
 
             // The first run can still use code that .NET hasn't optimized, which needs more.
-            var bytes = Measure(shape, size) is { } first && Measure(shape, size) is { } second ? Math.Min(first, second) : -1;
+            var first = MeasureTimed(shape, size);
+            var second = first.Bytes is null ? default : MeasureTimed(shape, size);
+            var bytes = second.Bytes is { } again ? Math.Min(first.Bytes!.Value, again) : -1;
             if (bytes < 0)
             {
                 return null;
@@ -105,7 +110,7 @@ internal sealed class DepthCheck<TInput>(Func<int, TInput, Action> prepare)
                 break;
             }
 
-            if (size >= MostItems || (points.Count > 1 && Stopwatch.GetElapsedTime(started).TotalNanoseconds > LongEnough))
+            if (size >= MostItems || (points.Count > 1 && first.IsLong && second.IsLong))
             {
                 break;
             }
@@ -167,16 +172,33 @@ internal sealed class DepthCheck<TInput>(Func<int, TInput, Action> prepare)
         }
     }
 
+    /// <summary>Also tells whether the method itself took long. A thread with a large stack can take longer to start and end.</summary>
+    private (long? Bytes, bool IsLong) MeasureTimed(InputShape<TInput> shape, int size)
+    {
+        var isLong = false;
+        var bytes = Measure(
+            shape.Create(size),
+            size,
+            run => () =>
+            {
+                var (started, worked) = (Stopwatch.GetTimestamp(), ThreadClock.Nanoseconds);
+                run();
+                isLong = ThreadClock.Nanoseconds - worked > LongestWork || Stopwatch.GetElapsedTime(started) > LongestWait;
+            });
+        return (bytes, isLong);
+    }
+
     private long? Measure(InputShape<TInput> shape, int size)
     {
         return Measure(shape.Create(size), size);
     }
 
-    private long? Measure(TInput input, int size)
+    private long? Measure(TInput input, int size, Func<Action, Action>? wrap = null)
     {
         try
         {
-            return StackDepth.Measure(prepare(size, input));
+            var run = prepare(size, input);
+            return StackDepth.Measure(wrap is null ? run : wrap(run));
         }
         catch (RunFailedException)
         {
