@@ -75,5 +75,6 @@ To fix the seed for all tests during a debugging session:
 
 ## See also
 
+- [How to find the input that crashes or hangs a test](find-crashes-and-hangs.md)
 - [How to export repros to files](export-repros.md) — save shrunk counterexamples as artifacts
 - [Reference: Settings](../reference/settings.md) — `Seed` and other `[PropertyTest]` settings

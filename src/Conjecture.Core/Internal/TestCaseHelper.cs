@@ -54,7 +54,7 @@ internal static class TestCaseHelper
 
     /// <summary>Shows the arguments of an example, and how to reproduce it.</summary>
     [RequiresUnreferencedCode("Resolves parameter strategies by Type, which may be trimmed.")]
-    internal static string DescribeExample(IReadOnlyList<IRNode> nodes, ulong seed, ParameterInfo[] parameters)
+    internal static string DescribeExample(IReadOnlyList<IRNode> nodes, ulong? seed, ParameterInfo[] parameters)
     {
         return CounterexampleFormatter.FormatExample(Replay(nodes, parameters), seed);
     }

@@ -25,6 +25,8 @@ internal static class SharedParameterStrategyResolver
             args[i] = FindStrategy(parameters[i]).GenerateBoxed(data)!;
             data.EndArgument(parameters[i].Name!, args[i], Names.GetOrAdd(parameters[i], static p => TupleNames.Of(p, p.ParameterType)));
         }
+
+        data.NoteInput();
         return args;
     }
 

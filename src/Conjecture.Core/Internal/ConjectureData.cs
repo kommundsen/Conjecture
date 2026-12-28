@@ -5,6 +5,7 @@
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
 
 namespace Conjecture.Internal;
 
@@ -37,10 +38,15 @@ internal sealed class ConjectureData
     private readonly Lock knownBugsLock = new();
     private readonly HashSet<string> skippedBugs = [];
     private Dictionary<string, KnownBug>? knownBugs;
+    private ExampleNote? note;
+    private int notedNodes;
 
     internal Status Status { get; private set; } = Status.Valid;
     internal IReadOnlyList<IRNode> IRNodes => nodes;
     internal IReadOnlyDictionary<string, double> Observations => observations;
+
+    /// <summary>The seed of the run that this example is from, or <see langword="null"/> if its values come from somewhere else.</summary>
+    internal ulong? Seed { get; set; }
 
     /// <summary>Whether the test called <c>Property.ForAllSizes</c>, which takes seconds.</summary>
     internal bool MeasuresTime { get; set; }
@@ -531,6 +537,7 @@ internal sealed class ConjectureData
                 $"Cannot truncate to {length}; current node count is {nodes.Count}.");
         }
         nodes.RemoveRange(length, nodes.Count - length);
+        notedNodes = Math.Min(notedNodes, length);
         repeatEnd = Math.Min(repeatEnd, length);
         collections.RemoveAll(collection => collection.SizeNode >= length);
         numbers.RemoveAll(number => number.Node >= length);
@@ -540,6 +547,7 @@ internal sealed class ConjectureData
     internal void ReplaceInteger(int node, ulong value)
     {
         nodes[node] = nodes[node].WithValue(value);
+        notedNodes = Math.Min(notedNodes, node);
     }
 
     internal void MarkInvalid() => Status = Status.Invalid;
@@ -563,7 +571,41 @@ internal sealed class ConjectureData
     }
 
     internal void MarkInteresting() => Status = Status.Interesting;
-    internal void Freeze() => frozen = true;
+
+    internal void Freeze()
+    {
+        frozen = true;
+        note?.End();
+        note = null;
+    }
+
+    /// <summary>Keeps the input of this example in <paramref name="newNote"/> while it runs, in case that it ends the process.</summary>
+    internal void StartNote(ExampleNote newNote, ReadOnlySpan<byte> test)
+    {
+        note = newNote;
+        notedNodes = 0;
+        newNote.Start(test, Seed);
+    }
+
+    /// <summary>Notes all values, right before the test runs with them.</summary>
+    internal void NoteInput()
+    {
+        note?.ClearCommands();
+        NoteNodes();
+    }
+
+    /// <summary>Notes the command that runs next, and the values so far.</summary>
+    internal void NoteCommand(string command)
+    {
+        note?.AddCommand(command);
+        NoteNodes();
+    }
+
+    private void NoteNodes()
+    {
+        note?.Write(CollectionsMarshal.AsSpan(nodes), notedNodes);
+        notedNodes = nodes.Count;
+    }
 
     private IRNode ConsumeReplayNode()
     {

@@ -28,6 +28,10 @@ It's also thrown when the test itself can't run, such as when a parameter has no
 [assembly: ConjectureSettings(MaxUnsatisfiedRatio = 500)]
 ```
 
+## The test run crashes or never ends
+
+Run it again to see which input did it. See [How to find the input that crashes or hangs a test](find-crashes-and-hangs.md).
+
 ## `dotnet test` finds no tests
 
 - **xUnit:** the project uses xUnit v2, such as one from `dotnet new xunit`. Conjecture needs `xunit.v3` 4.x.

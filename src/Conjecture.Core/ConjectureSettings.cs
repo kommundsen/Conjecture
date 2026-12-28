@@ -139,6 +139,12 @@ public sealed record ConjectureSettings
     /// </summary>
     internal TimeSpan MeasuringTimeLimit { get; init; } = TimeSpan.FromSeconds(30);
 
+    /// <summary>How long an example may take that was running when an earlier test process ended.</summary>
+    internal TimeSpan HangTimeLimit { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>Where the examples are that ran when a test process ended.</summary>
+    internal UnfinishedExamples Unfinished { get; init; } = UnfinishedExamples.Shared;
+
     /// <summary>The test method or state machine type, which leads to the code under test.</summary>
     internal MemberInfo? Test { get; init; }
 

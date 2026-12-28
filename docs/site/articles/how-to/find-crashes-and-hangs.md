@@ -1,0 +1,105 @@
+# How to find the input that crashes or hangs a test
+
+Some bugs don't end with an exception. A method that never stops calling itself ends the whole process with a stack overflow, and a loop that never ends blocks the test run. Conjecture remembers the input of each running example, so you can still see which one did it.
+
+## When the process crashes
+
+This method should count the digits of a number, but forgets the negative ones:
+
+```csharp
+public static class Digits
+{
+    public static int Count(int number)
+    {
+        return number is >= 0 and < 10 ? 1 : 1 + Count(number / 10 == 0 ? number : number / 10);
+    }
+}
+
+public class DigitsTests
+{
+    [PropertyTest]
+    public void Count_IsAtLeastOne(int number)
+    {
+        Assert.True(Digits.Count(number) >= 1);
+    }
+}
+```
+
+The first run ends with `Stack overflow.` and a stack trace. **Run the tests again.** Conjecture tries the same input first, and shows it right before the crash:
+
+```text
+Conjecture: an earlier test process ended during an example of DigitsTests.Count_IsAtLeastOne. It runs again now. If the process ends again, this is the input:
+number = -1357514531
+Reproduce with: [PropertyTest(Seed = 0x2FFF47A783B15495)]
+Stack overflow.
+```
+
+When several tests ran at the same time, there can be more than one such message. The last one has the input that ended the process.
+
+Once the bug is fixed, the input is tried a last time and forgotten. To keep it, add it as an [`[Example]`](../reference/attributes.md).
+
+## When a test never ends
+
+This method counts the names in a text such as `Dear {name}`. When a `}` is missing, `IndexOf` returns -1, and the search starts again at 0:
+
+```csharp
+public static class Template
+{
+    public static int CountNames(string text)
+    {
+        var count = 0;
+        var start = 0;
+        while ((start = text.IndexOf('{', start)) >= 0)
+        {
+            count++;
+            start = text.IndexOf('}', start) + 1;
+        }
+
+        return count;
+    }
+}
+```
+
+Set a deadline for each example. The test then fails and shows the input, also when a loop never ends:
+
+```csharp
+[PropertyTest(DeadlineMilliseconds = 1000)]
+public void CountNames_Ends(string text)
+{
+    Template.CountNames(text);
+}
+```
+
+```text
+An example took longer than the deadline of 1000 ms.
+text = "{+{T"
+Reproduce with: [PropertyTest(Seed = 0x3143CE81F752D929)]
+```
+
+Without a deadline, stop the run, and start it again. Conjecture tries the input that was running, and fails the test when that takes longer than 30 seconds. An example that you stop earlier than that isn't tried again, unless the process was killed.
+
+.NET can't stop a loop. It goes on in the background until the test process ends, and keeps a processor busy. So fix this failure before others in the same run.
+
+## In CI
+
+A build server often starts with an empty folder, and then the second run can't know the input of the first. Run the tests a second time in the same job when they fail:
+
+```bash
+dotnet test || dotnet test
+```
+
+## Know the limits
+
+- **The input isn't shrunk,** because each try would crash the process. Limit the values of the strategy to get a smaller one.
+- **The input is in the output folder,** in `.conjecture/running/`. It is gone when you delete that folder, and a run in another configuration, such as `Release`, doesn't see it.
+- **After a change of the parameters or strategies,** the input can become another one, or not fit at all.
+- **It needs `SaveExamples`,** which is on by default.
+- **With a deadline, a synchronous test runs on a thread of its own.** Code that depends on the thread, such as a `[ThreadStatic]` field that the constructor of the test class sets, sees another one. A test on an STA thread of Windows stays there, so a deadline can't stop its loops.
+- **Nothing is remembered while a debugger is attached,** because stopping it kills the process. The deadline also can't stop a loop then.
+- **`Property.ForAllSizes` on its own remembers nothing.** It finds [deep input](test-for-slowness.md#find-crashes-from-nested-input) and [calls that never end](test-for-slowness.md#find-calls-that-never-end) by itself, but a method that never stops calling itself still ends the process.
+
+## See also
+
+- [How to reproduce a failure](reproduce-a-failure.md)
+- [How to test code for slowness](test-for-slowness.md)
+- [Reference: Settings](../reference/settings.md)
