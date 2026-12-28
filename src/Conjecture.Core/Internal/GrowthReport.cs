@@ -82,12 +82,12 @@ internal static class GrowthReport
         };
     }
 
-    /// <summary>The largest size, and up to three smaller ones that are at least four times as far apart, or all of an exponential one.</summary>
+    /// <summary>The largest size, and up to three smaller ones that are at least four times as far apart, or the last ones of an exponential one.</summary>
     private static List<(int Size, double Nanoseconds)> ChoosePoints<T>(GrowthResult<T> result)
     {
         if (result.IsExplosive)
         {
-            return [.. result.Points];
+            return [.. result.Points.TakeLast(MostPoints)];
         }
 
         var chosen = new List<(int Size, double Nanoseconds)> { result.Points[^1] };

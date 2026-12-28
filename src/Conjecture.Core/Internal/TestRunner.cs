@@ -135,6 +135,7 @@ internal static class TestRunner
         var deadline = settings.Deadline;
         Stopwatch exampleSw = new();
         var lastRejection = "";
+        var measuredEnough = false;
         Dictionary<string, (IReadOnlyList<IRNode> Nodes, double Score)> bestPerLabel = [];
 
         var generationActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest.Generation");
@@ -146,7 +147,7 @@ internal static class TestRunner
                 // Stop when we've reached the generation budget AND have observations to target,
                 // or when we've exhausted the full MaxExamples budget.
                 var atGenerationBudget = valid >= generationBudget && bestPerLabel.Count > 0;
-                if ((valid >= settings.MaxExamples || atGenerationBudget) && !tally.NeedsMore())
+                if ((valid >= settings.MaxExamples || atGenerationBudget || measuredEnough) && !tally.NeedsMore())
                 {
                     break;
                 }
@@ -164,6 +165,9 @@ internal static class TestRunner
 
                     valid++;
                     tally.Add(data);
+
+                    // Without drawn values, each example is the same search again.
+                    measuredEnough = data.MeasuresTime && data.IRNodes.Count == 0 && generationSw.Elapsed > settings.MeasuringTimeLimit;
                     Instruments.ExamplesTotal.Add(1);
                     foreach ((var label, var score) in data.Observations)
                     {
