@@ -28,7 +28,7 @@ internal sealed class DependentListStrategy<T>(Func<List<T>, Strategy<T>> create
                 }
 
                 // The attempts are gone, so a replay must not look for this item.
-                data.LowerInteger(sizeNode, (ulong)list.Count);
+                data.ReplaceInteger(sizeNode, (ulong)list.Count);
                 break;
             }
 

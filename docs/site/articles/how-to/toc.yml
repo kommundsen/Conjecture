@@ -9,6 +9,8 @@ items:
     href: export-repros.md
   - name: Test stateful systems
     href: test-stateful-systems.md
+  - name: Test chains of calls
+    href: test-chains-of-calls.md
   - name: Compare old and new code
     href: compare-old-and-new-code.md
   - name: Find race conditions

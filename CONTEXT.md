@@ -27,6 +27,8 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 - **Linked data** — generated items that refer to other generated items, such as orders of a customer. _Avoid:_ graph, entity graph, relational data.
 - **Parent** — item that a linked item belongs to, in `Strategy.ListsLinkedTo`. _Avoid:_ target, owner, principal.
 
+- **Call chain** — random calls that are each made on what the one before returned, from `Strategy.CallChains`. It is a value and runs when the test says so, unlike the **Commands** of a state machine. _Avoid:_ pipeline, query, call sequence, fluent chain.
+
 ### Execution
 
 - **Property** — a test method decorated with the framework-specific `[PropertyTest]` attribute. _Avoid:_ invariant, predicate, spec, theorem, law.
