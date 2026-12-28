@@ -39,8 +39,7 @@ internal sealed class SetStrategy<T, TSet>(Strategy<T> inner, Func<int, TSet> cr
                     break;
                 }
 
-                data.MarkInvalid();
-                throw new UnsatisfiedAssumptionException("Couldn't find enough distinct values for the set.");
+                throw data.Reject("Couldn't find enough distinct values for the set.");
             }
 
             data.EndElement(starts, i);

@@ -10,6 +10,9 @@ namespace Conjecture;
 
 internal sealed class GenerationContext(ConjectureData data) : IGenerationContext
 {
+    /// <summary>Whether an assumption failed, also when the factory caught that exception.</summary>
+    internal bool IsRejected { get; private set; }
+
     public T Generate<T>(Strategy<T> strategy) => data.DrawPart(strategy);
 
     // Does NOT call MarkInvalid — ComposeStrategy owns the retry budget.
@@ -17,6 +20,7 @@ internal sealed class GenerationContext(ConjectureData data) : IGenerationContex
     {
         if (!condition)
         {
+            IsRejected = true;
             throw new UnsatisfiedAssumptionException();
         }
     }
@@ -40,10 +44,30 @@ internal sealed class ComposeStrategy<T>(Func<IGenerationContext, T> factory) : 
     {
         for (var i = 0; i < MaxAttempts; i++)
         {
-            try { return data.Experiment is null ? factory(new GenerationContext(data)) : data.DrawObject(() => factory(new GenerationContext(data))); }
-            catch (UnsatisfiedAssumptionException) { }
+            GenerationContext context = new(data);
+            try
+            {
+                var value = data.Experiment is null ? factory(context) : DrawObject(data, context);
+                if (!context.IsRejected && data.Status != Status.Invalid)
+                {
+                    return value;
+                }
+            }
+            catch (Exception ex) when (ex is UnsatisfiedAssumptionException || context.IsRejected || data.Status == Status.Invalid)
+            {
+                // The factory can wrap the exception in another one.
+            }
+
+            // A strategy in the factory already tried often enough, and nothing can be drawn after it gave up.
+            data.ThrowIfRejected();
         }
-        data.MarkInvalid();
-        throw new UnsatisfiedAssumptionException("The assumptions in Compose() rejected too many values.");
+
+        throw data.Reject("The assumptions in Compose() rejected too many values.");
+    }
+
+    // On its own, because a lambda in Generate would cost memory for each example.
+    private T DrawObject(ConjectureData data, GenerationContext context)
+    {
+        return data.DrawObject(() => factory(context));
     }
 }

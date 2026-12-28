@@ -11,6 +11,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Fixed
 
 - In rare cases, `Property.ForAllSizes` called a fast method slow when a large input no longer fit in the cache of the processor. It now confirms the result with an even larger input
+- A test could fail with `<InvalidOperationException>` as its value when a `Where` filter in `Strategy.Compose` rejected 200 values in a row. The same happened to generated sets, dictionaries and linked data in `Strategy.Compose` that ran out of distinct values, and to `Strategy.NotMatching` and `Strategy.Matching`. That example is now skipped, also when the code in `Strategy.Compose` catches the exception
+- A value that was generated after a slow one from `Strategy.ReDoSStrings` made the test fail with `<InvalidOperationException>`
+- `Property.ForAllSizes` failed when its strategy found no value for one item. It now tries again
 
 ---
 

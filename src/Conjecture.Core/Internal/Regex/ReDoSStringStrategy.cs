@@ -17,7 +17,6 @@ internal sealed class ReDoSStringStrategy(
     private const int AdversarialCap = 32;
     private const int InnerCap = 4;
     private const int Trials = 3;
-    private const int HitsRequired = 2;
 
     private readonly Strategy<string>? fallback = BuildFallback(root, regex);
     private readonly RegexCharacters characters = new(regex.Options, UnicodeCoverage.Ascii);
@@ -46,7 +45,6 @@ internal sealed class ReDoSStringStrategy(
             sb.Append('\x00');
             var candidate = sb.ToString();
 
-            var hits = 0;
             Stopwatch sw = new();
             for (var trial = 0; trial < Trials; trial++)
             {
@@ -59,13 +57,8 @@ internal sealed class ReDoSStringStrategy(
                 }
                 catch (RegexMatchTimeoutException)
                 {
-                    hits++;
+                    // Without a time, because this one is as slow as it gets.
                 }
-            }
-
-            if (hits >= HitsRequired)
-            {
-                data.MarkInteresting();
             }
 
             return candidate;

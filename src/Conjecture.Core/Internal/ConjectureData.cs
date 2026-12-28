@@ -26,6 +26,7 @@ internal sealed class ConjectureData
     private readonly List<CollectionSpan> collections = [];
     private readonly List<DrawnNumber> numbers = [];
     private bool frozen;
+    private string? rejectionReason;
     private bool? hasCloseValues;
     private int repeatCursor;
     private int repeatEnd;
@@ -519,6 +520,25 @@ internal sealed class ConjectureData
     }
 
     internal void MarkInvalid() => Status = Status.Invalid;
+
+    /// <summary>Ends the example, because a strategy found no value. <paramref name="reason"/> says why.</summary>
+    /// <returns>The exception to throw. If code of the user catches it, the next draw throws it again.</returns>
+    internal UnsatisfiedAssumptionException Reject(string reason)
+    {
+        MarkInvalid();
+        rejectionReason = reason;
+        return new(reason);
+    }
+
+    /// <summary>Throws if a strategy found no value for this example, also when code of the user caught that exception.</summary>
+    internal void ThrowIfRejected()
+    {
+        if (Status == Status.Invalid)
+        {
+            throw rejectionReason is null ? new UnsatisfiedAssumptionException() : new UnsatisfiedAssumptionException(rejectionReason);
+        }
+    }
+
     internal void MarkInteresting() => Status = Status.Interesting;
     internal void Freeze() => frozen = true;
 
@@ -549,6 +569,11 @@ internal sealed class ConjectureData
 
     private void ThrowIfNotActive()
     {
+        if (!frozen)
+        {
+            ThrowIfRejected();
+        }
+
         if (frozen || Status != Status.Valid)
         {
             throw new InvalidOperationException("Cannot generate from a frozen or non-valid ConjectureData.");

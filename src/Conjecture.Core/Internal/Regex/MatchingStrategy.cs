@@ -63,8 +63,7 @@ internal sealed class MatchingStrategy(
                     }
                 }
 
-                data.MarkInvalid();
-                throw new UnsatisfiedAssumptionException("Couldn't find a string that matches the pattern.");
+                throw data.Reject("Couldn't find a string that matches the pattern.");
             }).Generate(data)
             : Conjecture.Strategy.Compose<string>(ctx =>
         {

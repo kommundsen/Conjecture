@@ -49,8 +49,7 @@ internal sealed class NotMatchingStrategy : Strategy<string>
                 }
             }
 
-            data.MarkInvalid();
-            throw new UnsatisfiedAssumptionException("Couldn't find a string that doesn't match the pattern.");
+            throw data.Reject("Couldn't find a string that doesn't match the pattern.");
         }).Generate(data);
     }
 
