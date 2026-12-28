@@ -49,18 +49,32 @@ public sealed class Faults
     /// <typeparam name="T">An interface, or <see cref="Stream"/>. For any other type, call <see cref="Point"/> in a fake.</typeparam>
     /// <param name="inner">The object that does the work, such as a fake.</param>
     /// <returns>An object that passes its calls on to <paramref name="inner"/>.</returns>
-    /// <exception cref="ArgumentException"><typeparamref name="T"/> is neither an interface nor <see cref="Stream"/>.</exception>
+    /// <exception cref="ArgumentException">
+    /// <typeparamref name="T"/> is neither an interface nor <see cref="Stream"/>, or it has a member that can't be wrapped: one with a
+    /// ref struct such as <see cref="Span{T}"/>, one that returns a reference, or a property with <c>init</c>.
+    /// </exception>
     [RequiresUnreferencedCode("Implements an interface while the test runs, and its members may be trimmed.")]
     [RequiresDynamicCode("Implements an interface while the test runs.")]
     public T Wrap<T>(T inner)
         where T : class
     {
         ArgumentNullException.ThrowIfNull(inner);
-        return FaultyObjects.CanWrap(typeof(T))
-            ? (T)objects.Wrap(typeof(T), inner)
-            : throw new ArgumentException(
+        if (!FaultyObjects.CanWrap(typeof(T)))
+        {
+            throw new ArgumentException(
                 $"{TypeName.Of(typeof(T))} is not an interface. Name one that it implements, as in faults.Wrap<IStore>(store), or call faults.Point in a fake.",
                 nameof(inner));
+        }
+
+        if (typeof(T).IsInterface && ProxyLimits.FindProblem(typeof(T)) is { } problem)
+        {
+            var name = TypeName.Of(typeof(T));
+            throw new ArgumentException(
+                $"{name} can't be wrapped, because {problem}. Write a class that implements {name}, and call faults.Point in its methods.",
+                nameof(inner));
+        }
+
+        return (T)objects.Wrap(typeof(T), inner);
     }
 
     /// <summary>Marks a place where something can go wrong, in a fake that can't be wrapped or in a function that the test passes.</summary>

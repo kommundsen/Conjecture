@@ -40,7 +40,7 @@ internal sealed class FaultyObjects(Faults faults)
     [RequiresDynamicCode("Implements an interface while the test runs.")]
     internal object? WrapAnswer(Type type, object? answer, string? call)
     {
-        if (answer is null || !ShouldWrapAnswer(type))
+        if (answer is null || !ShouldWrapAnswer(type) || (type.IsInterface && ProxyLimits.FindProblem(type) is not null))
         {
             return answer;
         }

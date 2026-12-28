@@ -578,6 +578,54 @@ public class PropertyForAllFaultsTests
     }
 
     [Fact]
+    public void Wrap_InterfaceThatCantBeImplemented_NamesTheMember()
+    {
+        AssertRefused<ITakesSpan>("ITakesSpan can't be wrapped, because its method Write uses ReadOnlySpan<byte>, which is a ref struct. "
+            + "Write a class that implements ITakesSpan, and call faults.Point in its methods.");
+        AssertRefused<IInheritsSpan>("because its method Write uses ReadOnlySpan<byte>");
+        AssertRefused<IReturnsSpan>("because its method Read uses Span<byte>");
+        AssertRefused<ITakesSpanByReference>("because its method Skip uses Span<byte>");
+        AssertRefused<IHasSpanProperty>("because its property Data uses ReadOnlySpan<char>");
+        AssertRefused<IReturnsReference>("because its method Find returns a reference");
+        AssertRefused<IReturnsReadOnlyReference>("because its method Find returns a reference");
+        AssertRefused<IAllowsRefStruct>("because its method Add allows a ref struct");
+        AssertRefused<IHasInit>("because its property Name has init");
+
+        static void AssertRefused<T>(string message)
+            where T : class
+        {
+            var ex = Assert.Throws<ArgumentException>(static () => NoFault().Wrap((T)(object)new Awkward()));
+            Assert.Contains(message, ex.Message);
+        }
+    }
+
+    [Fact]
+    public void Wrap_ReferenceParametersAndEvents_PassTheCallsOn()
+    {
+        var wrapped = NoFault().Wrap<IUnusual>(new Unusual());
+        var number = 1;
+        var changes = 0;
+
+        wrapped.Changed += () => changes++;
+        wrapped.Add(ref number, 2, out var before);
+
+        Assert.Equal((3, 1, 1), (number, before, changes));
+        Assert.Equal("a", wrapped.Echo("a"));
+    }
+
+    [Fact]
+    public void Wrap_AnswerThatCantBeWrapped_IsPassedOn()
+    {
+        var faults = NoFault();
+        var file = faults.Wrap<IFiles>(new Files()).Open();
+
+        file.Write([1, 2]);
+
+        Assert.IsType<Awkward>(file);
+        Assert.Equal(["IFiles.Open"], faults.CopyCalls());
+    }
+
+    [Fact]
     public async Task Wrap_Stream_EveryMethodCanFail()
     {
         List<string> failed = [];
@@ -609,9 +657,129 @@ public class PropertyForAllFaultsTests
             failed);
     }
 
+    internal interface ITakesSpan
+    {
+        void Write(ReadOnlySpan<byte> data);
+    }
+
+    internal interface IInheritsSpan : ITakesSpan;
+
+    internal interface IReturnsSpan
+    {
+        Span<byte> Read();
+    }
+
+    internal interface ITakesSpanByReference
+    {
+        void Skip(ref Span<byte> data);
+    }
+
+    internal interface IHasSpanProperty
+    {
+        ReadOnlySpan<char> Data { get; }
+    }
+
+    internal interface IReturnsReference
+    {
+        ref int Find();
+    }
+
+    internal interface IReturnsReadOnlyReference
+    {
+        ref readonly long Find();
+    }
+
+    internal interface IAllowsRefStruct
+    {
+        void Add<T>(T item)
+            where T : allows ref struct;
+    }
+
+    internal interface IHasInit
+    {
+        string Name { get; init; }
+    }
+
+    internal interface IUnusual
+    {
+        event Action Changed;
+
+        void Add(ref int number, in int other, out int before);
+
+        T Echo<T>(T value);
+    }
+
+    internal interface IFiles
+    {
+        ITakesSpan Open();
+    }
+
     private static Faults NoFault()
     {
         return new(new(0, FaultKind.Throws, static () => new IOException()));
+    }
+
+    private sealed class Awkward : IInheritsSpan, IReturnsSpan, ITakesSpanByReference, IHasSpanProperty, IReturnsReference, IReturnsReadOnlyReference, IAllowsRefStruct, IHasInit
+    {
+        private readonly long found = 1;
+        private int number;
+
+        public ReadOnlySpan<char> Data => "a";
+
+        public string Name { get; init; } = "";
+
+        public void Write(ReadOnlySpan<byte> data)
+        {
+        }
+
+        public Span<byte> Read()
+        {
+            return default;
+        }
+
+        public void Skip(ref Span<byte> data)
+        {
+        }
+
+        public ref int Find()
+        {
+            return ref number;
+        }
+
+        ref readonly long IReturnsReadOnlyReference.Find()
+        {
+            return ref found;
+        }
+
+        public void Add<T>(T item)
+            where T : allows ref struct
+        {
+        }
+    }
+
+    private sealed class Unusual : IUnusual
+    {
+        public event Action? Changed;
+
+        public void Add(ref int number, in int other, out int before)
+        {
+            before = number;
+            number += other;
+            Changed?.Invoke();
+        }
+
+        public T Echo<T>(T value)
+        {
+            return value;
+        }
+    }
+
+    private sealed class Files : IFiles
+    {
+        public ITakesSpan Open()
+        {
+            return new Awkward();
+        }
     }
 
     private sealed class Store : IStore

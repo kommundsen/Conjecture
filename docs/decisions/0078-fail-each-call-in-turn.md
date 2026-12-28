@@ -22,7 +22,7 @@ Add `Property.ForAllFaults` to Core. The test wraps its fakes and says what must
 
 ## Consequences
 
-- Only interfaces and `Stream` can be wrapped. A class such as `HttpClient` or `DbConnection` needs `faults.Point` in a fake, a handler or an interceptor. The same goes for a delegate.
+- Only interfaces and `Stream` can be wrapped. A class such as `HttpClient` or `DbConnection` needs `faults.Point` in a fake, a handler or an interceptor. The same goes for a delegate, and for an interface that `DispatchProxy` can't implement: one with a `ref struct`, a returned reference or an `init` property. `Faults.Wrap` refuses those with a clear message. An implementation of our own could cover them later, without a breaking change.
 - An example costs one run for each call and kind of fault.
 - The user must know what should be true after a failure. Only leaks, hanging and three types of exceptions are found without that.
 
