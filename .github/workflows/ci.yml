@@ -64,18 +64,9 @@ jobs:
         run: tests/PackageSmokeTest/run.sh /tmp/packages net11.0 11.0.100
 
   # Each system has its own way to tell the time of a thread.
-  # Pull requests skip macOS, because GitHub often has no free Mac and then cancels the job.
+  # The same tests run on a Mac in mac.yml.
   slowness:
-    strategy:
-      fail-fast: false
-      matrix:
-        # GitHub often has no free Mac with Apple silicon, and then cancels the job after 15 minutes. So main
-        # uses an Intel Mac, and only a run started by hand also tests on Apple silicon. Start one before a release.
-        os: >-
-          ${{ fromJSON(github.event_name == 'pull_request' && '["windows-latest"]'
-          || github.event_name == 'workflow_dispatch' && '["windows-latest", "macos-26-intel", "macos-latest"]'
-          || '["windows-latest", "macos-26-intel"]') }}
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
 

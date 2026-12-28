@@ -1,0 +1,42 @@
+name: Retry Mac
+
+on:
+  workflow_run:
+    workflows: [Mac]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: write
+
+# Only the newest commit matters.
+concurrency:
+  group: retry-mac
+  cancel-in-progress: true
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - name: Run the job again until it gets a Mac
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}
+        run: |
+          while true; do
+            # A job that never got a machine has no name of one. Any other failure is real, and stays.
+            lost=$(gh api "$RUN/jobs" --jq '[.jobs[] | select(.conclusion == "cancelled" and (.runner_name // "") == "")] | length')
+            attempt=$(gh api "$RUN" --jq .run_attempt)
+            echo "Attempt $attempt: $lost jobs got no Mac."
+            if [ "$lost" = 0 ] || [ "$attempt" -ge 15 ]; then
+              break
+            fi
+
+            gh api -X POST "$RUN/rerun-failed-jobs"
+            sleep 60
+            until [ "$(gh api "$RUN" --jq .status)" = completed ]; do
+              sleep 60
+            done
+          done
