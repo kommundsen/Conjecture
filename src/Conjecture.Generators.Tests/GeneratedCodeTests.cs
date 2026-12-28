@@ -364,8 +364,9 @@ public sealed class GeneratedCodeTests
             [CSharpSyntaxTree.ParseText(code)],
             references,
             // CS0436: .NET 11 has a UnionAttribute of its own.
+            // CS1701: on .NET 11, Conjecture.Core still refers to .NET 10. The SDK turns this warning off for every project.
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)
-                .WithSpecificDiagnosticOptions([new("CS0436", ReportDiagnostic.Suppress)]));
+                .WithSpecificDiagnosticOptions([new("CS0436", ReportDiagnostic.Suppress), new("CS1701", ReportDiagnostic.Suppress)]));
 
         CSharpGeneratorDriver
             .Create(new StrategyProviderGenerator(), new GenerateForGenerator(), new PropertyStrategyRegistryGenerator(), new PlainTypeGenerator())

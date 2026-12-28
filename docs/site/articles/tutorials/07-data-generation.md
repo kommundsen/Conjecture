@@ -5,7 +5,7 @@ In previous tutorials you used Conjecture strategies inside `[PropertyTest]` tes
 ## Prerequisites
 
 - Completed [Tutorial 2](02-strategies-and-composition.md) (strategies and composition)
-- A .NET 10 project (console app, script, or test utility)
+- A project for .NET 10 or later (console app, script, or test utility)
 
 ## Install the package
 

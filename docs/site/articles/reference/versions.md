@@ -15,7 +15,7 @@ The [changelog](../changelog.md) lists the changes of each version. The four pac
 - **Your code compiles and runs.** This covers all public types and members of the four packages. Something that will go away is marked `[Obsolete]` in a minor version first, and removed in the next major version.
 - **Default settings,** such as 100 examples for each test.
 - **What a strategy can generate.** The limits you give always hold. Without limits, a strategy gets no new kinds of values, such as when strings began to include emoji in 0.37.0.
-- **What you need.** 1.x works with .NET 10 and with the major version of your test framework that 1.0 needs. A minor version can need a newer minor version of the test framework.
+- **What you need.** 1.x works with .NET 10 and .NET 11, and with the major version of your test framework that 1.0 needs. A minor version can need a newer minor version of the test framework.
 
 ## What can change in any version
 

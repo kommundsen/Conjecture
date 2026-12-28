@@ -4,7 +4,7 @@ This tutorial walks you through writing and running your first property-based te
 
 ## Prerequisites
 
-- .NET 10 SDK
+- .NET 10 SDK or later
 - A test project with a Conjecture adapter installed (see [How to install](../how-to/install.md))
 
 ## What We're Testing
