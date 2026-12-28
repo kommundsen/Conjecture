@@ -26,3 +26,11 @@ CON310 | Usage | Error | Strategy.For<T>() target is an interface
 CON311 | Usage | Error | Strategy.For<T>() target is abstract with no [GenerateStrategy] subtypes
 CON312 | Usage | Error | Strategy.For<T>() has no registered provider
 CON313 | Usage | Warning | Mutually recursive [GenerateStrategy] types without [StrategyMaxDepth]
+
+## Release 0.43.0
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+CON314 | Usage | Error | [DefaultStrategy] on a class that can't be a default

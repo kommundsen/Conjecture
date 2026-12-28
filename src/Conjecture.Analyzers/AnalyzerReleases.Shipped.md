@@ -89,3 +89,11 @@ CON120 | Conjecture | Error | [StrategySize] or [StrategyStringLength] can't wor
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 CON119 | Conjecture | Warning | GrowthOptions only has settings that ForAllSizes uses
+
+## Release 0.43.0
+
+### Removed Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+CON105 | Conjecture | Info | A type with [GenerateStrategy] works without [From<T>]
