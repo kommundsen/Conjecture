@@ -21,8 +21,10 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 - **IGenerationContext** — imperative draw API used inside `Compose` (`Generate<T>()`, `Assume()`, `Maximize()`, `Minimize()`). _Avoid:_ IGeneratorContext, context, ctx, source, sink.
 - **Compose** — strategy built by drawing from other strategies imperatively via `IGenerationContext`. _Avoid:_ build, combine, monad, bind.
   _Note (`*Builder` rule):_ A `*Builder` type is permitted **only** when it accumulates state across chained calls and produces the strategy via a terminal `Build()`. Single-op DTO factories that return `Strategy<T>` directly do **not** use the `*Builder` suffix.
-- **IStrategyProvider\<T\>** — source-generated strategy adapter emitted from `[GenerateStrategy]`. _Avoid:_ factory, registration, adapter.
-- **`[GenerateStrategy]`** — attribute marking a type for `IStrategyProvider` generation. _Avoid:_ `[Arbitrary]`, `[Generate]`, `[Strategy]`, `[Gen]`.
+- **IStrategyProvider\<T\>** — class that makes the strategy for a type. Written by the source generator, or by hand. _Avoid:_ factory, registration, adapter.
+- **`[GenerateStrategy]`** — attribute marking a type for `IStrategyProvider` generation. For types in a test project and to explore, not for production code. _Avoid:_ `[Arbitrary]`, `[Generate]`, `[Strategy]`, `[Gen]`.
+- **Plain type** — type without Conjecture attributes, such as a record in production code. The generator in the test project writes its strategy. In the docs: "your own type". _Avoid:_ POCO, DTO, undecorated type.
+- **Default strategy** — the strategy of a provider with `[DefaultStrategy]`, used wherever a test needs that type. _Avoid:_ registration, global strategy, convention.
 
 - **Linked data** — generated items that refer to other generated items, such as orders of a customer. _Avoid:_ graph, entity graph, relational data.
 - **Parent** — item that a linked item belongs to, in `Strategy.ListsLinkedTo`. _Avoid:_ target, owner, principal.
@@ -97,7 +99,7 @@ Names that are `internal` to `Conjecture.Core`. Use only when discussing impleme
 - An `Interesting` **Example** triggers **Shrinking**, which applies many **Shrink passes** to the **IR**.
 - A successfully shrunk `Interesting` **Example** is persisted to the **Example Database** and may be exported as a **Reproduction**.
 - **Targeting** consumes **Observations** recorded during the **Generation** phase to bias subsequent draws.
-- A `[GenerateStrategy]`-annotated type produces an **IStrategyProvider\<T\>** at compile time, which yields a **Strategy\<T\>** at runtime.
+- A **Plain type** that a test uses, or a `[GenerateStrategy]`-annotated type, produces an **IStrategyProvider\<T\>** at compile time, which yields a **Strategy\<T\>** at runtime.
 
 ## Layering convention
 

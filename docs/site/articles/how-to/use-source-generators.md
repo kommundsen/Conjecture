@@ -1,102 +1,141 @@
-# How to use source generators
+# How to generate values of your own types
 
-Conjecture includes a Roslyn incremental source generator (bundled in `Conjecture.Core`) that derives `IStrategyProvider<T>` implementations from your types at compile time. No additional packages needed.
+A test can take a parameter of your own type, such as a record. A source generator in `Conjecture.Core` writes the strategy for it while your test project builds. The type itself needs no attribute, and the project that it is in needs no reference to Conjecture.
 
-## Mark a type with `[GenerateStrategy]`
+## Use the type in a test
+
+The types can be in any project that the test project can see:
 
 ```csharp
-using Conjecture;
+// In your production code:
+public record Address(string Street, string City, string? Region);
 
-[GenerateStrategy]
-public partial record Person(string Name, int Age);
+public record Customer(string Name, Address ShippingAddress, List<string> Tags);
 ```
 
-The generator emits a `PersonStrategyProvider` class that implements `IStrategyProvider<Person>`:
-
-<!-- sample: not compiled, a simplified copy of what the generator writes -->
 ```csharp
-// Auto-generated
-internal sealed class PersonStrategyProvider : IStrategyProvider<Person>
+// In your test project:
+public class CustomerTests
 {
-    public Strategy<Person> Create() =>
-        Strategy.Compose<Person>(ctx =>
-        {
-            var name = ctx.Generate(/* resolved strategy for string */);
-            var age = ctx.Generate(/* resolved strategy for int */);
-            return new Person(name, age);
-        });
+    [PropertyTest]
+    public void Customer_SurvivesARoundTrip(Customer customer)
+    {
+        string json = JsonSerializer.Serialize(customer);
+
+        Assert.Equal(json, JsonSerializer.Serialize(JsonSerializer.Deserialize<Customer>(json)));
+    }
 }
 ```
 
-## Use it in tests
+The generator finds `Customer` in the test, and `Address` in `Customer`. `Strategy.For<Customer>()` gives the same strategy, to combine it with others.
+
+This works for:
+
+- Records, classes and structs, also generic ones. The generator calls the public constructor with the most parameters, and then sets the other public properties that have a `set` or `init`
+- Abstract classes and interfaces. The test gets [each type that implements them](use-sealed-hierarchy-strategies.md)
+- Types that contain themselves, such as a tree. They are at most 5 levels deep
+- All [supported types](../reference/generate-for.md#supported-types) as parameters and properties
+
+A nullable reference, such as `string? Region`, is `null` in about 10% of the values. `[Range]` from `System.ComponentModel.DataAnnotations` limits a number.
+
+When a type can't be generated, the build says [why](../reference/generate-for.md#strategyfort-call-site-diagnostics).
+
+## Limit the values
+
+Many types refuse some values, or never get them in practice. When a constructor throws, the failure shows what it was called with:
+
+```text
+percent = <new Percent(value: 101) throws the exception below. ...>
+```
+
+If the constructor is right to throw, tell Conjecture which values are allowed.
+
+### For all tests
+
+Write an `IStrategyProvider<T>` with `[DefaultStrategy]` in the test project:
 
 ```csharp
-[PropertyTest]
-public void Person_SurvivesARoundTrip(Person person)
-{
-    string json = JsonSerializer.Serialize(person);
+// In your production code:
+public record Line(string Product, int Quantity, decimal Price);
 
-    Assert.Equal(person, JsonSerializer.Deserialize<Person>(json));
+public record Order(Guid Id, List<Line> Lines);
+```
+
+```csharp
+// In your test project:
+[DefaultStrategy]
+public class Lines : IStrategyProvider<Line>
+{
+    public Strategy<Line> Create() => Strategy.For<Line>(line => line
+        .Override(x => x.Quantity, Strategy.Integers(1, 100))
+        .Override(x => x.Price, Strategy.Decimals(0.01m, 9_999m)));
 }
 ```
 
-## Requirements
+Every `Line` in the test project now comes from this class, also the ones in an `Order`. Inside `Create`, `Strategy.For<Line>` gives the strategy from the generator, so you only write what is different.
 
-- The type must be `partial` (the generator emits companion code alongside it)
-- Must have a public constructor. With several, the one with the most parameters is used
-- Every constructor parameter must have a [supported type](../reference/generate-for.md#supported-types)
+Several test projects can share such a class from a library. A `[DefaultStrategy]` in the test project itself wins over one from a library. It is for your own types, not for built-in ones such as `int`.
 
-## Nested types
+### For one test
 
-`[GenerateStrategy]` types can reference each other — the generator resolves them automatically:
+Use `[FromMethod]`, or `[From<T>]` with a provider:
 
 ```csharp
-[GenerateStrategy]
-public partial record Address(string Street, string City, int ZipCode);
-
-[GenerateStrategy]
-public partial record Customer(string Name, Address ShippingAddress);
-```
-
-When generating `Customer`, the generator uses `AddressStrategyProvider` to produce the `ShippingAddress` parameter.
-
-## Classes and structs
-
-Works with records, classes, and structs — any type with a constructor:
-
-```csharp
-[GenerateStrategy]
-public partial class Order
+public class OrderTests
 {
-    public Order(int id, string product, int quantity) { /* ... */ }
-}
+    [PropertyTest]
+    public void EmptyOrder_CostsNothing([FromMethod(nameof(EmptyOrders))] Order order)
+    {
+        Assert.Equal(0, order.Lines.Sum(line => line.Quantity * line.Price));
+    }
 
-[GenerateStrategy]
-public partial struct Point
-{
-    public Point(double x, double y) { /* ... */ }
+    private static Strategy<Order> EmptyOrders() =>
+        Strategy.For<Order>(order => order.Override(x => x.Lines, Strategy.Constant(new List<Line>())));
 }
 ```
 
-## Supported parameter types
+## Use the type in generic code only
 
-Numbers, strings, dates, `Guid`, enums, nullable types, collections, tuples, C# unions, and other types with `[GenerateStrategy]`. [Supported types](../reference/generate-for.md#supported-types) has the full list.
+The generator looks for `[PropertyTest]` parameters and calls of `Strategy.For<T>` with a type. It can't see which types a generic helper or base class gets. Name them in any file of the test project:
 
-A type can contain itself directly, such as `Node? Next`. A type that contains a collection of itself, such as `List<Node>`, isn't supported and gives CON202. Write a provider with `Strategy.Recursive` for it, see [How to generate recursive structures](generate-recursive-structures.md).
+```csharp
+[assembly: GenerateStrategy<Customer>]
+```
 
-## Generator diagnostics
+The same line helps when `Strategy.For<T>()` throws because there is no strategy for a type.
 
-| ID | Severity | Description |
-|---|---|---|
-| CON200 | Error | No accessible constructor found |
-| CON201 | Error | Type is not `partial` |
-| CON202 | Warning | Parameter type has no strategy, so none is generated for this type either |
+## Move the attributes out of production code
 
-[Reference: Analyzers](../reference/analyzers.md#source-generator-diagnostics) lists the others.
+`[GenerateStrategy]` on the type itself still works. It is handy to explore, and for types in the test project, but it makes your production code depend on Conjecture. To move it:
+
+1. Remove `[GenerateStrategy]` and `[StrategyMaxDepth]` from the types, and `partial` if nothing else needs it.
+2. Remove `[StrategyRange]`, `[StrategyStringLength]`, `[StrategySize]` and `[StrategyRegex]` from their parameters and properties. Write the same limits in a provider with [`[DefaultStrategy]`](#for-all-tests) in the test project.
+3. Add `[DefaultStrategy]` to providers that you wrote for these types, if all tests should use them. Move them to the test project.
+4. In the tests, remove `[From<OrderStrategyProvider>]` and similar ones, because the generated class with that name is gone. The parameter needs no attribute.
+5. Remove the package `Conjecture.Core` from the production project.
+6. Build the test project. If a test then fails because there is no strategy, add an [`[assembly: GenerateStrategy<T>]`](#use-the-type-in-generic-code-only) for that type.
+
+Step 2 is only one class for each type with limits:
+
+| Before, on the type | Now, in the provider |
+|---|---|
+| `[StrategyRange(1, 100)] int Quantity` | `.Override(x => x.Quantity, Strategy.Integers(1, 100))` |
+| `[StrategyStringLength(1, 50)] string Name` | `.Override(x => x.Name, Strategy.Strings(minLength: 1, maxLength: 50))` |
+| `[StrategySize(1, 10)] List<string> Tags` | `.Override(x => x.Tags, Strategy.Lists(Strategy.Strings(), 1, 10))` |
+| `[StrategyRegex("[A-Z]{3}")] string Code` | `.Override(x => x.Code, Strategy.Matching("[A-Z]{3}"))` |
+
+Move all types that contain each other at the same time. A type that still has `[GenerateStrategy]` in another project doesn't use a `[DefaultStrategy]` of the test project for the types in it.
+
+## Limits
+
+- Only public types and constructors are used, or internal ones that the test project can see through `InternalsVisibleTo`
+- For an abstract class or interface, the generator looks for the types in the project of that class or interface
+- A collection property without a `set` stays empty, unless the constructor fills it
+
+Write a provider with `[DefaultStrategy]` for these.
 
 ## See also
 
-- [How to use Strategy.For&lt;T&gt;()](use-generate-for.md) — overrides, constraint attributes, recursive types
-- [Reference: Strategy.For&lt;T&gt;()](../reference/generate-for.md) — attribute table, primitive mapping, diagnostics
-- [Reference: Analyzers](../reference/analyzers.md) — all rules, CON101–CON313
-- [Reference: Attributes](../reference/attributes.md) — `[GenerateStrategy]`, `[From<T>]` full reference
+- [How to use Strategy.For&lt;T&gt;()](use-generate-for.md): replace the strategy of single properties
+- [Reference: Attributes](../reference/attributes.md): `[DefaultStrategy]`, `[GenerateStrategy]` and `[From<T>]`
+- [Reference: Strategy.For&lt;T&gt;()](../reference/generate-for.md): supported types and build errors

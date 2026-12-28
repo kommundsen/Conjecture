@@ -10,19 +10,17 @@ Reflection works — but it has three costs that source generation avoids:
 
 **AOT and trim compatibility.** .NET 8+ AOT compilation and IL trimming eliminate types and members that are not statically referenced. A reflection-based generator would force you to annotate every DTO with `[DynamicallyAccessedMembers]` or disable trimming for the assembly. Source generation produces ordinary C# code that the trimmer understands natively.
 
-**Compile-time feedback.** When reflection fails — because the constructor is private, a parameter type has no strategy, or the type is abstract — the error surfaces at runtime, often in a test run. Source generation surfaces the same error as a Roslyn diagnostic at build time, before a test ever runs. CON312 ("no registered provider") is impossible to reach in a green build; CON202 ("no resolvable strategy for parameter") is a warning before you write a single test.
+**Compile-time feedback.** When reflection fails — because the constructor is private, a parameter type has no strategy, or the type is abstract — the error surfaces at runtime, often in a test run. Source generation surfaces the same error as a Roslyn diagnostic at build time, before a test ever runs. The message names the part that is the reason, such as a property whose type has no public constructor.
 
 **Debuggability.** The generated code is ordinary C# you can step through. There are no `MethodInfo.Invoke` frames, no dynamic proxy layers, no `Expression.Lambda.Compile` pipelines.
 
 ## How the generator works
 
-When the Roslyn incremental generator sees `[GenerateStrategy]` on a `partial` type, it performs three steps at build time:
+The generator runs in the test project, so production code doesn't have to know Conjecture. It works in three steps:
 
-**1. Type model extraction.** The generator reads the type's constructor — the public constructor with the most parameters. It maps each parameter to a strategy expression using the primitive mapping table, respecting `[StrategyRange]`, `[StrategyStringLength]`, `[StrategySize]`, `[StrategyRegex]`, and `[StrategyMaxDepth]` attributes.
+**1. Finding the types.** It starts from the types that the tests use: the parameters of `[PropertyTest]` methods, the calls of `Strategy.For<T>()`, and the types in `[assembly: GenerateStrategy<T>]`. From there it follows the constructor parameters and the settable properties to the types inside. They can come from any referenced project, because the compiler knows the members of those too.
 
-**2. Code emission.** The generator emits two things alongside the type:
-- An `IStrategyProvider<T>` implementation (e.g. `OrderStrategyProvider`) that calls `Strategy.Compose` with the resolved strategies.
-- An override-aware variant (`CreateWithOverrides`) that accepts a `ForConfiguration<T>` and substitutes overridden properties.
+**2. Code emission.** For each type it writes an `IStrategyProvider<T>` that calls `Strategy.Compose`, and a variant that accepts a `ForConfiguration<T>` with overrides.
 
 A typical emission for `Order(Guid Id, string Customer, decimal Total)` looks like:
 
@@ -45,7 +43,7 @@ internal sealed class OrderStrategyProvider : IStrategyProvider<Order>
 }
 ```
 
-**3. Registry wiring.** The generator also emits a `[ModuleInitializer]` that registers both the provider and the override factory with `StrategyRegistry`:
+**3. Registry wiring.** It also emits a `[ModuleInitializer]` that registers both the provider and the override factory with `StrategyRegistry`:
 
 <!-- sample: not compiled, a simplified copy of what the generator writes -->
 ```csharp
@@ -60,9 +58,15 @@ internal static void RegisterOrderStrategyProvider()
 
 `[ModuleInitializer]` runs before any user code in the assembly — registration is guaranteed to be complete before the first `Strategy.For<Order>()` call.
 
+## Why the attribute isn't on the type
+
+Production code should not depend on its tests. An attribute on the type means a reference to a test library, and limits such as `[StrategyRange]` say how to test the type, not what it is. So the test project decides: it names the types by using them, and holds the limits in classes with `[DefaultStrategy]`.
+
+`[GenerateStrategy]` on a type still exists, for types that belong to the tests and to explore. A `partial` type with it gets a provider with a name, such as `OrderStrategyProvider`, in its own project.
+
 ## How `Strategy.For<T>()` resolves a strategy
 
-`Strategy.For<T>()` delegates to `StrategyRegistry.Resolve<T>()`, which looks up the registered factory by `typeof(T)` in a `ConcurrentDictionary`. The lookup is O(1) and allocation-free after the first call.
+`Strategy.For<T>()` first looks for a provider with `[DefaultStrategy]`, and then for the one from the generator. Both are looked up by `typeof(T)` in a `ConcurrentDictionary`. Inside `Create` of a default provider, `Strategy.For<T>()` skips that provider, so that it can start from the generated strategy.
 
 `Strategy.For<T>(cfg => ...)` takes the override path: it constructs a `ForConfiguration<T>`, runs your callback, then calls `StrategyRegistry.ResolveWithOverrides<T>(cfg)`, which invokes the override-aware factory. The override factory calls `cfg.TryGet<TProp>(propertyName)` for each parameter — if an override exists it uses it, otherwise it falls back to the default strategy.
 
@@ -86,14 +90,11 @@ Strategy<StateMachineRun<ShopState>> runs =
     Strategy.StateMachineRuns(new ShopMachine());
 ```
 
-For `[PropertyTest]` parameters, `[From<OrderStrategyProvider>]` is the idiomatic shorthand — it passes `new OrderStrategyProvider().Create()` as the parameter strategy. `Strategy.For<T>()` gives you the same strategy as an expression when you need to compose it or pass it around.
-
-> [!NOTE]
-> A parameter of type `Order` uses the same strategy without `[From<OrderStrategyProvider>]`. CON105, an info, suggests writing it out, but it changes nothing.
+A `[PropertyTest]` parameter of type `Order` uses the same strategy on its own.
 
 ## The registry and AOT
 
-`StrategyRegistry` is public only because generated code in your assembly has to call it. It has its own namespace, `Conjecture.Generated`, so it doesn't show up next to the types you use. It holds two `ConcurrentDictionary<Type, Func<...>>` fields. The dictionaries use `Type` as the key rather than a generic type parameter, which is AOT-safe: no `MakeGenericType`, no `MethodInfo.Invoke`, no `Activator.CreateInstance`.
+`StrategyRegistry` is public only because generated code in your assembly has to call it. It has its own namespace, `Conjecture.Generated`, so it doesn't show up next to the types you use. Its dictionaries use `Type` as the key rather than a generic type parameter, which is AOT-safe: no `MakeGenericType`, no `MethodInfo.Invoke`, no `Activator.CreateInstance`.
 
 The generated factories are `static` lambdas (`static () => new OrderStrategyProvider()`). `static` lambdas are compiler-lowered to static methods, so they produce no closures and hold no references that would confuse the trimmer.
 
@@ -101,5 +102,5 @@ The generated factories are `static` lambdas (`static () => new OrderStrategyPro
 
 - [How to use Strategy.For&lt;T&gt;()](../how-to/use-generate-for.md) — step-by-step recipes
 - [Reference: Strategy.For&lt;T&gt;()](../reference/generate-for.md) — attribute table, primitive mapping, diagnostics
-- [How to use source generators](../how-to/use-source-generators.md) — `[GenerateStrategy]` basics
+- [How to generate values of your own types](../how-to/use-source-generators.md)
 - [Understanding sealed hierarchy strategies](sealed-hierarchy-strategies.md) — hierarchy mode for abstract types

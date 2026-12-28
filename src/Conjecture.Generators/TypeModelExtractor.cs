@@ -856,6 +856,24 @@ internal static class TypeModelExtractor
         };
     }
 
+    /// <summary>
+    /// The code for the strategy of a member of a type without <c>[GenerateStrategy]</c>, with the limits that attributes on
+    /// <paramref name="member"/> set. Types that aren't built in are looked up when the tests run.
+    /// </summary>
+    internal static string GetExpression(PlainMember member, INamedTypeSymbol containingType, (int Min, int Max)? defaultSize = null)
+    {
+        var type = PlainTypes.WithoutAnnotation(member.Type);
+        var (kind, innerFqn) = IsPrimitive(type) ? (MemberGenerationKind.Primitive, "")
+            : type.TypeKind == TypeKind.Enum ? (MemberGenerationKind.Enum, "")
+            : ClassifyMadeOfPrimitives(type) ?? (MemberGenerationKind.BuiltIn, type.ToDisplayString(SourceFormat));
+        var (rangeMin, rangeMax, isValidRange, minLength, maxLength) = ReadConstraints(member.Symbol, containingType);
+        var (pattern, usesUnicode) = ReadRegex(member.Symbol, containingType);
+        var size = FindSize(member.Symbol) ?? (member.Property is { } property ? FindSize(property) : null) ?? defaultSize;
+
+        return StrategyEmitter.ResolveGenExpr(new(
+            member.Symbol.Name, type.ToDisplayString(TypeNameFormat), kind, innerFqn, rangeMin, rangeMax, isValidRange, minLength, maxLength, pattern, usesUnicode, size));
+    }
+
     private static bool IsPrimitive(ITypeSymbol type)
     {
         return type.SpecialType is SpecialType.System_Int32 or SpecialType.System_Int64 or SpecialType.System_Byte

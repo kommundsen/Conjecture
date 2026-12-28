@@ -1,23 +1,15 @@
 # How to use Strategy.For&lt;T&gt;()
 
-Use `Strategy.For<T>()` to get a `Strategy<T>` for any type decorated with `[GenerateStrategy]`. The source generator emits the strategy at compile time — no runtime reflection, no manual composition.
-
-## Prerequisites
-
-- Your type is a `partial` record, class, or struct with a public constructor
-- All constructor parameters have auto-resolvable strategies (primitives, strings, collections, enums, or other `[GenerateStrategy]` types)
-
-See [How to use source generators](use-source-generators.md) for the full list of supported types.
+Use `Strategy.For<T>()` to get the strategy of a type, to change it or to combine it with others. For your own types, a source generator writes it while the test project builds, see [How to generate values of your own types](use-source-generators.md).
 
 ## Generate values for a record or class
 
-### 1. Annotate the type
+### 1. Use a type of your production code
+
+The type needs no attribute:
 
 ```csharp
-using Conjecture;
-
-[GenerateStrategy]
-public partial record Order(Guid Id, string Customer, decimal Total, DateOnly PlacedOn);
+public record Order(Guid Id, string Customer, decimal Total, DateOnly PlacedOn);
 ```
 
 ### 2. Use it in a property test
@@ -43,7 +35,7 @@ Strategy<List<Order>> orders =
 
 ## Override specific properties at the call site
 
-Use `Strategy.For<T>(cfg => cfg.Override(...))` to substitute a different strategy for one or more properties without creating a new provider class.
+Use `Strategy.For<T>(cfg => cfg.Override(...))` to substitute a different strategy for one or more properties without creating a new provider class. To use such limits in all tests, put them in a class with [`[DefaultStrategy]`](use-source-generators.md#for-all-tests).
 
 ```csharp
 Strategy<Order> highValueOrders = Strategy.For<Order>(cfg => cfg
@@ -55,9 +47,11 @@ Strategy<Order> highValueOrders = Strategy.For<Order>(cfg => cfg
 
 Overrides compose: the rest of the properties (`Id`, `Customer`) continue to use their generated defaults.
 
-## Apply constraint attributes
+An override that can't have an effect throws an `ArgumentException`, for example for a property that is calculated from others.
 
-Attach generation constraints directly on constructor parameters or properties. The generator picks them up at compile time — no code changes needed at the call site.
+## Limits as attributes
+
+For a type in the test project, the limits can be attributes on the type itself. It then needs `[GenerateStrategy]`, and must be `partial`. Don't do this in production code, because it would depend on Conjecture.
 
 ### Constrain a numeric range
 
@@ -90,7 +84,9 @@ public partial record UkPostcode(
 
 ## Handle self-referential types
 
-A type that contains itself is at most 5 levels deep. Use `[StrategyMaxDepth]` for another limit:
+A type that contains itself is at most 5 levels deep. A nullable part is then `null`, and a collection is empty. A type that always contains another one of itself is a build error, because its values would never end.
+
+For another depth, write a provider with [`Strategy.Recursive`](generate-recursive-structures.md). A type with `[GenerateStrategy]` can have `[StrategyMaxDepth]` instead:
 
 ```csharp
 [GenerateStrategy]
@@ -104,9 +100,7 @@ public partial class TreeNode
 }
 ```
 
-The generator emits a depth-bounded strategy: at `maxDepth = 0` it generates a leaf node (nullable child parameters become `null`); at greater depths it recurses.
-
-Types that contain each other need the attribute on at least one of them. Without it, the generator gives a **CON313** warning.
+Types with `[GenerateStrategy]` that contain each other need `[StrategyMaxDepth]` on at least one of them. Without it, the generator gives a **CON313** warning.
 
 > [!TIP]
 > Deeper trees find more edge cases but slow down generation and shrinking. Start with `[StrategyMaxDepth(3)]` and increase only if you need deeper coverage.
@@ -115,5 +109,5 @@ Types that contain each other need the attribute on at least one of them. Withou
 
 - [Reference: Strategy.For&lt;T&gt;()](../reference/generate-for.md) — attribute table, primitive mapping, diagnostics
 - [Understanding Strategy.For&lt;T&gt;() source generation](../explanation/generate-for-source-generator.md) — why source generation and how the registry works
-- [How to use source generators](use-source-generators.md) — `[GenerateStrategy]` basics and supported types
-- [How to generate sealed class hierarchies](use-sealed-hierarchy-strategies.md) — abstract base + subtypes pattern
+- [How to generate values of your own types](use-source-generators.md) — which types work, and limits for all tests
+- [How to generate each type of a hierarchy](use-sealed-hierarchy-strategies.md) — abstract base + subtypes pattern

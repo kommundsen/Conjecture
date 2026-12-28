@@ -19,13 +19,15 @@ internal static class SymbolHelpers
     /// <summary>Returns <see langword="true"/> if <paramref name="symbol"/> carries <c>[GenerateStrategy]</c>.</summary>
     internal static bool HasGenerateStrategyAttribute(INamedTypeSymbol symbol)
     {
-        foreach (var attr in symbol.GetAttributes())
+        return HasAttribute(symbol, "GenerateStrategyAttribute");
+    }
+
+    /// <summary>Whether <paramref name="symbol"/> has an attribute with this name, in the namespace <paramref name="ns"/> if that isn't <see langword="null"/>.</summary>
+    internal static bool HasAttribute(ISymbol symbol, string name, string? ns = "Conjecture")
+    {
+        foreach (var attribute in symbol.GetAttributes())
         {
-            if (attr.AttributeClass is
-                {
-                    Name: "GenerateStrategyAttribute",
-                    ContainingNamespace: { Name: "Conjecture", ContainingNamespace.IsGlobalNamespace: true },
-                })
+            if (attribute.AttributeClass is { } type && type.Name == name && (ns is null || type.ContainingNamespace.ToDisplayString() == ns))
             {
                 return true;
             }

@@ -30,7 +30,7 @@ In a minor version also:
 - **Analyzer rules.** New ones are infos or warnings, which can fail a build that treats warnings as errors. A new rule is only an error if the test couldn't work anyway.
 - **Members of `IGenerationContext`.** Conjecture implements this interface, so code that uses it isn't affected. The interfaces that you implement, such as `IStrategyProvider<T>` and `IStateMachine<TState, TCommand>`, get no new members that you'd have to add.
 
-The namespace `Conjecture.Generated` is only for the code that `[GenerateStrategy]` writes. Don't call it yourself. An assembly that was built with an earlier 1.x keeps working.
+The namespace `Conjecture.Generated` is only for the code that the source generator writes. Don't call it yourself. An assembly that was built with an earlier 1.x keeps working.
 
 A new version can also find a bug in your code that earlier ones missed. That isn't a breaking change.
 

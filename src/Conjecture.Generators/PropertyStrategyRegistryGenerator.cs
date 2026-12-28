@@ -86,7 +86,7 @@ public sealed class PropertyStrategyRegistryGenerator : IIncrementalGenerator
         }
     }
 
-    private static bool IsPropertyMethodCandidate(SyntaxNode node)
+    internal static bool IsPropertyMethodCandidate(SyntaxNode node)
     {
         if (node is not MethodDeclarationSyntax method || method.AttributeLists.Count == 0)
         {
@@ -108,7 +108,7 @@ public sealed class PropertyStrategyRegistryGenerator : IIncrementalGenerator
         return false;
     }
 
-    private static IMethodSymbol? TryGetPropertyMethodSymbol(GeneratorSyntaxContext ctx)
+    internal static IMethodSymbol? TryGetPropertyMethodSymbol(GeneratorSyntaxContext ctx)
     {
         var markerInterface =
             ctx.SemanticModel.Compilation.GetTypeByMetadataName("Conjecture.IPropertyTest");

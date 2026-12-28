@@ -593,8 +593,8 @@ public static partial class Strategy
     }
 
     /// <summary>
-    /// Returns the default strategy for <typeparamref name="T"/>: a built-in type, a type with <c>[GenerateStrategy]</c>, or a
-    /// collection, tuple or union of those.
+    /// Returns the default strategy for <typeparamref name="T"/>: a built-in type, a type of your own, or a
+    /// collection, tuple or union of those. For your own types, the source generator writes the strategy.
     /// </summary>
     /// <exception cref="InvalidOperationException">Thrown when the type has no strategy.</exception>
     public static Strategy<T> For<T>()
@@ -602,7 +602,7 @@ public static partial class Strategy
         return StrategyRegistry.Resolve<T>();
     }
 
-    /// <summary>Returns a strategy for <typeparamref name="T"/> with property overrides applied via <paramref name="configure"/>. The type must be decorated with <c>[GenerateStrategy]</c>.</summary>
+    /// <summary>Returns a strategy for <typeparamref name="T"/> with property overrides applied via <paramref name="configure"/>. It must be a type of your own.</summary>
     public static Strategy<T> For<T>(Action<ForConfiguration<T>> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);

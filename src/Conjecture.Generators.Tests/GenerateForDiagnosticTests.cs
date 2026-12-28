@@ -92,16 +92,15 @@ public sealed class GenerateForDiagnosticTests
         Assert.NotEqual(Location.None, con310.Location);
     }
 
-    // --- CON311: Strategy.For<T>() where T is abstract with no [GenerateStrategy] concrete subtypes ---
+    // --- CON311: Strategy.For<T>() where T is abstract without subtypes ---
 
     [Fact]
-    public void AbstractTypeWithNoGenerateStrategySubtypes_EmitsCon311()
+    public void AbstractTypeWithoutSubtypes_EmitsCon311()
     {
         var source = """
             using Conjecture;
             namespace MyApp;
             public abstract class AbstractBase { }
-            public class ConcreteChild : AbstractBase { }
             public class Usage
             {
                 public void Run() { Strategy.For<AbstractBase>(); }
@@ -114,13 +113,12 @@ public sealed class GenerateForDiagnosticTests
     }
 
     [Fact]
-    public void AbstractTypeWithNoGenerateStrategySubtypes_Con311IsError()
+    public void AbstractTypeWithoutSubtypes_Con311IsError()
     {
         var source = """
             using Conjecture;
             namespace MyApp;
             public abstract class AbstractBase { }
-            public class ConcreteChild : AbstractBase { }
             public class Usage
             {
                 public void Run() { Strategy.For<AbstractBase>(); }
@@ -135,13 +133,12 @@ public sealed class GenerateForDiagnosticTests
     }
 
     [Fact]
-    public void AbstractTypeWithNoGenerateStrategySubtypes_DiagnosticPointsToCallSite()
+    public void AbstractTypeWithoutSubtypes_DiagnosticPointsToCallSite()
     {
         var source = """
             using Conjecture;
             namespace MyApp;
             public abstract class AbstractBase { }
-            public class ConcreteChild : AbstractBase { }
             public class Usage
             {
                 public void Run() { Strategy.For<AbstractBase>(); }
@@ -155,15 +152,15 @@ public sealed class GenerateForDiagnosticTests
         Assert.NotEqual(Location.None, con311.Location);
     }
 
-    // --- CON312: Strategy.For<T>() where T has no registered IStrategyProvider<T> ---
+    // --- CON312: Strategy.For<T>() where T can't be generated ---
 
     [Fact]
-    public void ConcreteTypeWithNoGenerateStrategyAndNoProvider_EmitsCon312()
+    public void TypeWithoutPublicConstructor_EmitsCon312()
     {
         var source = """
             using Conjecture;
             namespace MyApp;
-            public class Order { public int Id { get; set; } }
+            public class Order { private Order() { } }
             public class Usage
             {
                 public void Run() { Strategy.For<Order>(); }
@@ -176,12 +173,12 @@ public sealed class GenerateForDiagnosticTests
     }
 
     [Fact]
-    public void ConcreteTypeWithNoGenerateStrategyAndNoProvider_Con312IsError()
+    public void TypeWithoutPublicConstructor_Con312IsError()
     {
         var source = """
             using Conjecture;
             namespace MyApp;
-            public class Order { public int Id { get; set; } }
+            public class Order { private Order() { } }
             public class Usage
             {
                 public void Run() { Strategy.For<Order>(); }
@@ -196,12 +193,12 @@ public sealed class GenerateForDiagnosticTests
     }
 
     [Fact]
-    public void ConcreteTypeWithNoGenerateStrategyAndNoProvider_DiagnosticPointsToCallSite()
+    public void TypeWithoutPublicConstructor_DiagnosticPointsToCallSite()
     {
         var source = """
             using Conjecture;
             namespace MyApp;
-            public class Order { public int Id { get; set; } }
+            public class Order { private Order() { } }
             public class Usage
             {
                 public void Run() { Strategy.For<Order>(); }
@@ -316,7 +313,7 @@ public sealed class GenerateForDiagnosticTests
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
 
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(new GenerateForGenerator());
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new GenerateForGenerator(), new PlainTypeGenerator());
         var result = driver.RunGenerators(inputCompilation).GetRunResult();
 
         Compilation outputCompilation = inputCompilation.AddSyntaxTrees(result.GeneratedTrees);

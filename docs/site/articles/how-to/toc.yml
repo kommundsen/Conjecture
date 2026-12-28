@@ -31,11 +31,11 @@ items:
     href: generate-linked-data.md
   - name: Manage the example database
     href: manage-example-database.md
-  - name: Use source generators
+  - name: Generate values of your own types
     href: use-source-generators.md
   - name: Use Strategy.For&lt;T&gt;()
     href: use-generate-for.md
-  - name: Use sealed hierarchy strategies
+  - name: Generate each type of a hierarchy
     href: use-sealed-hierarchy-strategies.md
   - name: Configure logging
     href: configure-logging.md

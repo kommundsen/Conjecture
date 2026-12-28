@@ -1,88 +1,88 @@
-# How to generate sealed class hierarchies
+# How to generate each type of a hierarchy
 
-Annotate an abstract base class and each concrete subtype with `[GenerateStrategy]` to get a `Strategy.OneOf` strategy that picks uniformly among all subtypes.
+A test with a parameter of an abstract class or an interface gets values of each type that implements it.
 
-## Requirements
-
-- The abstract base must be `abstract`, `partial`, and annotated with `[GenerateStrategy]`
-- Each subtype you want included must be `partial` and annotated with `[GenerateStrategy]`
-- All types must be in the same compilation (external assembly subtypes are not detected)
-
-## Steps
-
-### 1. Mark the abstract base
+## Use the base type in a test
 
 ```csharp
-using Conjecture;
-
-[GenerateStrategy]
-public abstract partial record Shape
+// In your production code:
+public abstract record Shape
 {
     public abstract double Area();
 }
-```
 
-### 2. Mark each concrete subtype
-
-```csharp
-[GenerateStrategy]
-public partial record Circle(double Radius) : Shape
+public record Circle(double Radius) : Shape
 {
     public override double Area() => Math.PI * Radius * Radius;
 }
 
-[GenerateStrategy]
-public partial record Rectangle(double Width, double Height) : Shape
+public record Rectangle(double Width, double Height) : Shape
 {
     public override double Area() => Width * Height;
 }
 ```
 
-The generator emits `ShapeStrategyProvider` that picks uniformly across all decorated subtypes:
-
-<!-- sample: not compiled, a simplified copy of what the generator writes -->
 ```csharp
-// Auto-generated
-internal sealed class ShapeStrategyProvider : IStrategyProvider<Shape>
+// In your test project:
+public class ShapeTests
 {
-    public Strategy<Shape> Create() =>
-        Strategy.OneOf(
-            new CircleStrategyProvider().Create().Select(static x => (Shape)x),
-            new RectangleStrategyProvider().Create().Select(static x => (Shape)x)
-        );
+    [PropertyTest]
+    public void Area_IsNotNegative(Shape shape)
+    {
+        Assert.True(shape.Area() >= 0);
+    }
 }
 ```
 
-### 3. Use it in a property test
+A new type that inherits from `Shape` is in the test from the next build on.
+
+This test finds a rectangle with a negative side. If your code never gets such values, limit them in the test project:
 
 ```csharp
-[PropertyTest]
-public void Area_IsNotNegative(Shape shape)
+[DefaultStrategy]
+public class Rectangles : IStrategyProvider<Rectangle>
 {
-    Assert.True(shape.Area() >= 0);
+    public Strategy<Rectangle> Create()
+    {
+        Strategy<double> sides = Strategy.Doubles(0, 1_000);
+
+        return Strategy.For<Rectangle>(c => c.Override(x => x.Width, sides).Override(x => x.Height, sides));
+    }
 }
 ```
 
-The test finds a rectangle with a negative side. If your code never gets such values, limit them with `[StrategyRange(0.0, 1000.0)]` on the parameters.
+The rectangles among the shapes then come from this class too.
 
-## Undecorated subtypes
+## Leave out a type, or add one
 
-If a concrete subtype exists but is not annotated with `[GenerateStrategy]`, Conjecture emits a **CON205** warning at the subtype declaration site:
+The generator looks for the types in the project of the base type, and takes those that the test project can see. To choose them yourself, write a provider for the base type:
+
+```csharp
+[DefaultStrategy]
+public class Shapes : IStrategyProvider<Shape>
+{
+    public Strategy<Shape> Create() => Strategy.OneOf(
+        Strategy.For<Circle>().Select(circle => (Shape)circle),
+        Strategy.For<Rectangle>().Select(rectangle => (Shape)rectangle));
+}
+```
+
+## With `[GenerateStrategy]`
+
+A hierarchy in the test project can have `[GenerateStrategy]` on the base type and on each type to include. All of them must be `partial`. A type without the attribute isn't generated, and gives a **CON205** warning:
 
 ```csharp
 [GenerateStrategy]
-public abstract partial record Shape;
+public abstract partial record Animal;
 
 [GenerateStrategy]
-public partial record Circle(double Radius) : Shape;
+public partial record Dog(string Name) : Animal;
 
-public partial record Triangle : Shape;  // CON205: excluded from ShapeStrategyProvider
+public partial record Cat : Animal;  // CON205: not in the strategy for Animal
 ```
-
-`Triangle` will not appear in the generated `OneOf`. Add `[GenerateStrategy]` to include it, or suppress CON205 if exclusion is intentional.
 
 ## See also
 
-- [Understanding sealed hierarchy strategies](../explanation/sealed-hierarchy-strategies.md) — design rationale and scope constraints
-- [Reference: Analyzers](../reference/analyzers.md) — CON205, CON300–CON302 diagnostic details
-- [How to use source generators](use-source-generators.md) — generating strategies for concrete types
+- [Understanding sealed hierarchy strategies](../explanation/sealed-hierarchy-strategies.md): why it works this way
+- [Reference: Analyzers](../reference/analyzers.md#source-generator-diagnostics): CON205, CON300 to CON302, CON310 and CON311
+- [How to generate values of your own types](use-source-generators.md)

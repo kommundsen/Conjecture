@@ -4,33 +4,19 @@ This tutorial covers advanced Conjecture features: source generators, the exampl
 
 ## Source Generators
 
-The source generator (bundled in `Conjecture.Core`) auto-derives strategies for your types at compile time.
-
-Mark a type with `[GenerateStrategy]`:
+The source generator (bundled in `Conjecture.Core`) writes strategies for the types that your tests use:
 
 ```csharp
-using Conjecture;
+public record Address(string Street, string City, int ZipCode);
 
-[GenerateStrategy]
-public partial record Address(string Street, string City, int ZipCode);
-```
-
-The source generator creates `AddressStrategyProvider : IStrategyProvider<Address>` using auto-resolved strategies for each constructor parameter. Use it:
-
-```csharp
 [PropertyTest]
-public bool Addresses_have_street([From<AddressStrategyProvider>] Address addr)
+public bool Addresses_have_street(Address address)
 {
-    return addr.Street is not null;
+    return address.Street is not null;
 }
 ```
 
-Requirements:
-- The type must be `partial`
-- Must have an accessible constructor
-- All constructor parameter types must have resolvable strategies
-
-See [How to use source generators](../how-to/use-source-generators.md) for details.
+`Address` can be in your production code, and needs no attribute there. See [How to generate values of your own types](../how-to/use-source-generators.md) for how to limit the values.
 
 ## Roslyn Analyzers
 
@@ -42,7 +28,6 @@ Roslyn analyzers are bundled in `Conjecture.Core` and active automatically. Diag
 | CON102 | Sync-over-async (`.Result`, `.GetAwaiter().GetResult()`) inside `[PropertyTest]` |
 | CON103 | Strategy bounds are inverted (`min > max`) |
 | CON104 | `Property.Assume(false)` always skips |
-| CON105 | `[GenerateStrategy]` provider exists but `[From<T>]` not used |
 | CON107 | Non-deterministic operation in `[PropertyTest]` (e.g. `Guid.NewGuid()`, `DateTime.Now`) |
 | CON108 | `Property.Assume` condition always true given strategy constraint |
 | CON109 | No strategy found for `[PropertyTest]` parameter type |
@@ -187,6 +172,6 @@ public bool Normalize_is_idempotent(string input)
 ## Further Reading
 
 - [Reference: Settings](../reference/settings.md) — all settings
-- [How to use source generators](../how-to/use-source-generators.md) — `[GenerateStrategy]` in depth
+- [How to generate values of your own types](../how-to/use-source-generators.md) — limits, hierarchies, generic code
 - [Reference: Analyzers](../reference/analyzers.md) — all diagnostic rules
 - <xref:Conjecture?text=API+Reference> — generated docs

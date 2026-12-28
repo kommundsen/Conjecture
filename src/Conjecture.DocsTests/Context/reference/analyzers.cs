@@ -1,8 +1,13 @@
-public record MyCustomType;
+public class MyCustomType
+{
+    private MyCustomType() { }
+
+    public static MyCustomType Create() => new();
+}
 
 public class MyCustomTypeStrategy : IStrategyProvider<MyCustomType>
 {
-    public Strategy<MyCustomType> Create() => Strategy.Constant(new MyCustomType());
+    public Strategy<MyCustomType> Create() => Strategy.Constant(MyCustomType.Create());
 }
 
 public class GuidStrategy : IStrategyProvider<Guid>

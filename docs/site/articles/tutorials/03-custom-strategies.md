@@ -14,7 +14,21 @@ By default, Conjecture resolves strategies from parameter types. This works for:
 
 [Supported types](../reference/generate-for.md#supported-types) has the full list.
 
-For any type Conjecture can't auto-resolve, you need to provide a strategy.
+Your own records, classes and structs work too, if they are made of these types:
+
+```csharp
+public record Point(double X, double Y);
+
+[PropertyTest]
+public void Moving_a_point_there_and_back_changes_nothing(Point point)
+{
+    Point moved = point with { X = -point.X };
+
+    Assert.Equal(point, moved with { X = -moved.X });
+}
+```
+
+You need a custom strategy when a type has rules that its values must follow, such as an email address or a positive amount.
 
 ## Option 1: `IStrategyProvider<T>` with `[From<T>]`
 
@@ -42,7 +56,7 @@ public bool Emails_contain_at_sign([From<EmailAddress>] string email)
 
 ### Providers for Your Own Types
 
-For domain types, the provider can live alongside the type:
+For domain types, write the provider in the test project:
 
 ```csharp
 public record Money(decimal Amount, string Currency);
@@ -85,28 +99,28 @@ public class PaymentTests
 
 The method must be `static`, return `Strategy<T>`, and be defined on the test class.
 
-## Option 3: `[GenerateStrategy]` Source Generator
+## Option 3: `[DefaultStrategy]`
 
-For types you control, add `[GenerateStrategy]` to auto-derive a strategy at compile time:
-
-```csharp
-[GenerateStrategy]
-public partial record Point(double X, double Y);
-```
-
-The source generator writes a strategy for it, and `Point` parameters use it on their own:
+With `[DefaultStrategy]` on a provider, all tests use it, without an attribute on the parameters. Inside it, `Strategy.For` makes the parts that have no rules:
 
 ```csharp
-[PropertyTest]
-public void Moving_a_point_there_and_back_changes_nothing(Point point)
+public record Product(Guid Id, string Name, decimal Price);
+
+[DefaultStrategy]
+public class Products : IStrategyProvider<Product>
 {
-    Point moved = point with { X = -point.X };
+    public Strategy<Product> Create() => Strategy.For<Product>(product => product
+        .Override(x => x.Price, Strategy.Decimals(0.01m, 9_999m)));
+}
 
-    Assert.Equal(point, moved with { X = -moved.X });
+[PropertyTest]
+public void Every_product_costs_something(List<Product> products)
+{
+    Assert.All(products, product => Assert.True(product.Price > 0));
 }
 ```
 
-See [How to use source generators](../how-to/use-source-generators.md) for details.
+See [How to generate values of your own types](../how-to/use-source-generators.md) for details.
 
 ## Composing Providers
 
@@ -124,10 +138,10 @@ public class NonEmptyListOfMoney : IStrategyProvider<List<Money>>
 
 | Approach | Best for |
 |---|---|
-| Automatic resolution | Primitive types, standard collections |
+| Automatic resolution | Built-in types, collections, and your own types without rules |
 | `[From<T>]` with `IStrategyProvider<T>` | Reusable strategies shared across tests |
 | `[FromMethod]` | One-off strategies specific to a test class |
-| `[GenerateStrategy]` source generator | Types you own with simple constructor patterns |
+| `[DefaultStrategy]` on a provider | Your own types with rules that hold in all tests |
 
 ## Next
 

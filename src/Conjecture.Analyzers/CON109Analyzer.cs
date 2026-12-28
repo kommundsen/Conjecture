@@ -4,12 +4,12 @@
 using System;
 using System.Collections.Immutable;
 
+using Conjecture.Generators;
+
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
-
-using Conjecture.Generators;
 
 namespace Conjecture.Analyzers;
 
@@ -19,7 +19,7 @@ internal sealed class CON109Analyzer : DiagnosticAnalyzer
     internal static readonly DiagnosticDescriptor Rule = new(
         id: "CON109",
         title: "No strategy found for [PropertyTest] parameter",
-        messageFormat: "No strategy found for parameter '{0}' of type '{1}'; add [GenerateStrategy] to the type, or use [From<TProvider>]",
+        messageFormat: "No strategy found for parameter '{0}' of type '{1}', because {2}. To generate it anyway, write an IStrategyProvider<T> with [DefaultStrategy], or use [FromMethod] on the parameter.",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
@@ -34,13 +34,12 @@ internal sealed class CON109Analyzer : DiagnosticAnalyzer
         context.EnableConcurrentExecution();
         context.RegisterCompilationStartAction(static start =>
         {
-            Lazy<ImmutableDictionary<string, string>> providers = new(() => ProviderRegistry.Build(start.Compilation));
-            start.RegisterSyntaxNodeAction(node => AnalyzeMethod(node, providers), SyntaxKind.MethodDeclaration);
+            PlainTypes types = new(start.Compilation);
+            start.RegisterSyntaxNodeAction(node => AnalyzeMethod(node, types), SyntaxKind.MethodDeclaration);
         });
     }
 
-    private static void AnalyzeMethod(
-        SyntaxNodeAnalysisContext context, Lazy<ImmutableDictionary<string, string>> providers)
+    private static void AnalyzeMethod(SyntaxNodeAnalysisContext context, PlainTypes types)
     {
         var method = (MethodDeclarationSyntax)context.Node;
 
@@ -64,8 +63,20 @@ internal sealed class CON109Analyzer : DiagnosticAnalyzer
 
             var typeSymbol = context.SemanticModel.GetTypeInfo(typeSyntax).Type;
 
-            if (typeSymbol is null or IErrorTypeSymbol or ITypeParameterSymbol
-                || BuiltInTypes.IsSupported(typeSymbol, type => SymbolHelpers.HasProvider(type, providers.Value)))
+            if (typeSymbol is null || !PlainTypes.IsKnown(typeSymbol))
+            {
+                continue;
+            }
+
+            string? problem;
+
+            // It remembers what it found, and methods are analyzed in parallel.
+            lock (types)
+            {
+                problem = types.FindProblem(typeSymbol);
+            }
+
+            if (problem is null)
             {
                 continue;
             }
@@ -73,7 +84,7 @@ internal sealed class CON109Analyzer : DiagnosticAnalyzer
             var paramName = parameter.Identifier.Text;
             var typeName = typeSyntax.ToString();
             context.ReportDiagnostic(
-                Diagnostic.Create(Rule, parameter.Identifier.GetLocation(), paramName, typeName));
+                Diagnostic.Create(Rule, parameter.Identifier.GetLocation(), paramName, typeName, problem));
         }
     }
 }

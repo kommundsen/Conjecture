@@ -22,11 +22,14 @@ public sealed class CON109Tests
 
     [Theory]
     [InlineData(
-        "struct MyPoint { public int X; public int Y; }",
-        "MyPoint {|CON109:p|}")]
-    [InlineData(
-        "class Widget { }",
+        "class Widget { Widget() { } }",
         "Widget {|CON109:w|}")]
+    [InlineData(
+        "interface IShape { }",
+        "IShape {|CON109:s|}")]
+    [InlineData(
+        "class Person { public Person(TimeProvider clock) { } }",
+        "System.Collections.Generic.List<Person> {|CON109:p|}")]
     [InlineData(
         "",
         "TimeProvider {|CON109:clock|}")]
@@ -104,6 +107,34 @@ public sealed class CON109Tests
             """);
     }
 
+    [Theory]
+    [InlineData("struct MyPoint { public int X; public int Y; }", "MyPoint")]
+    [InlineData("class Widget { }", "Widget")]
+    [InlineData("class Person { public string Name { get; set; } public Person Friend { get; } }", "System.Collections.Generic.Dictionary<int, Person>")]
+    [InlineData("abstract class Shape { } class Circle : Shape { }", "Shape")]
+    public async Task PropertyParam_PlainType_NoCon109(string typeDecl, string type)
+    {
+        await VerifyAsync(Preamble + $$"""
+            {{typeDecl}}
+            class Tests {
+                [PropertyTest]
+                public bool Foo({{type}} value) => true;
+            }
+            """);
+    }
+
+    [Fact]
+    public async Task PropertyParam_TypeWithDefaultStrategy_NoCon109()
+    {
+        await VerifyAsync(Preamble + """
+            [DefaultStrategy] class Clocks : IStrategyProvider<TimeProvider> { public Strategy<TimeProvider> Create() => null; }
+            class Tests {
+                [PropertyTest]
+                public bool Foo(TimeProvider[] clocks) => true;
+            }
+            """);
+    }
+
     [Fact]
     public async Task PropertyParam_WithFromMethod_NoCon109()
     {
@@ -153,7 +184,7 @@ public sealed class CON109Tests
     {
         await VerifyAsync(
             Preamble + """
-            struct MyPoint { public int X; public int Y; }
+            class MyPoint { public MyPoint(TimeProvider clock) { } }
             class Tests {
                 [PropertyTest]
                 public bool Foo(MyPoint {|#0:p|}) => true;
@@ -167,7 +198,7 @@ public sealed class CON109Tests
     {
         await VerifyAsync(
             Preamble + """
-            struct MyPoint { public int X; public int Y; }
+            class MyPoint { public MyPoint(TimeProvider clock) { } }
             class Tests {
                 [PropertyTest]
                 public bool Foo(MyPoint {|#0:p|}) => true;
@@ -175,7 +206,7 @@ public sealed class CON109Tests
             """,
             new DiagnosticResult("CON109", DiagnosticSeverity.Warning)
                 .WithLocation(0)
-                .WithArguments("p", "MyPoint"));
+                .WithArguments("p", "MyPoint", "'MyPoint.clock' is 'System.TimeProvider', which is a .NET type without a strategy"));
     }
 
     // --- Helpers ---

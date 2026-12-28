@@ -1,8 +1,6 @@
-[GenerateStrategy]
-public partial record Order(Guid Id, string Customer, decimal Total);
+public record Order(Guid Id, string Customer, decimal Total);
 
-[GenerateStrategy]
-public partial record Payment(decimal Amount);
+public record Payment(decimal Amount);
 
 public record ShopState;
 

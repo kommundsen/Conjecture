@@ -1,11 +1,8 @@
-[GenerateStrategy]
-public abstract partial record CartCommand;
+public abstract record CartCommand;
 
-[GenerateStrategy]
-public sealed partial record AddItem(int Id) : CartCommand;
+public sealed record AddItem(int Id) : CartCommand;
 
-[GenerateStrategy]
-public sealed partial record CountItems : CartCommand;
+public sealed record CountItems : CartCommand;
 
 public class CartClient
 {

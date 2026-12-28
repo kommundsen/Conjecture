@@ -1,6 +1,6 @@
 # Understanding sealed hierarchy strategies
 
-Before C# 15 had unions, an abstract base class with a fixed set of subclasses was the usual way to model a choice between a few types. Conjecture's source generator recognizes this pattern and derives a `Strategy.OneOf` strategy automatically.
+Before C# 15 had unions, an abstract base class with a fixed set of subclasses was the usual way to model a choice between a few types. Conjecture's source generator recognizes this pattern and derives a `Strategy.OneOf` strategy automatically. An interface works the same way.
 
 ## The pattern
 
@@ -16,11 +16,11 @@ When generating `Shape` values for property tests you want every subtype represe
 
 ## How the generator works
 
-When `[GenerateStrategy]` is applied to an abstract class, the generator switches to hierarchy mode:
+When a test uses an abstract class or an interface, the generator:
 
-1. It walks the entire compilation looking for concrete classes that inherit (directly or indirectly) from the base.
-2. For each concrete subtype decorated with `[GenerateStrategy]`, it collects the subtype's own generated `IStrategyProvider<T>`.
-3. It emits a provider for the base type that calls `Strategy.OneOf` over all the collected subtype strategies, casting each result up to the base type.
+1. Looks through the project of the base type for concrete types that inherit from it, directly or not.
+2. Writes a strategy for each of them, or uses the one from a provider with `[DefaultStrategy]`.
+3. Writes a provider for the base type that calls `Strategy.OneOf` with all of them.
 
 The output for `Shape` / `Circle` / `Rectangle` looks like:
 
@@ -37,15 +37,13 @@ internal sealed class ShapeStrategyProvider : IStrategyProvider<Shape>
 
 Each subtype appears with equal probability. Shrinking works correctly because `Strategy.OneOf` delegates shrinking to whichever branch was chosen.
 
-## The same-compilation constraint
+## Only the project of the base type
 
-The generator only sees types in the current compilation. Subtypes defined in a referenced assembly are invisible to Roslyn's incremental generator pipeline — they are not part of the syntax tree being processed.
+The generator doesn't look for subtypes in other projects. A hierarchy that anyone can extend is not a closed set: the test would silently get other types when a reference is added. In the project of the base type, a new subtype is almost always one that the code must handle.
 
-This is intentional, not a limitation to work around. A hierarchy that spans assemblies is not a closed set from the generator's perspective: there is no way to enumerate all subtypes statically. The pattern is most useful precisely when the set of cases is closed and known at compile time.
+To include others, write an `IStrategyProvider<Shape>` with `[DefaultStrategy]` that lists them in `Strategy.OneOf`.
 
-If you control an external subtype assembly and want it included, move the subtype into the same project, or define a manual `IStrategyProvider<Base>` implementation that assembles the `OneOf` by hand.
-
-Concrete subtypes that exist in the compilation but lack `[GenerateStrategy]` trigger a **CON205** warning so you don't silently miss a case.
+With `[GenerateStrategy]` on the base type, only subtypes that have the attribute too are included. The others give a **CON205** warning, so that you don't miss a case.
 
 ## C# 15 unions
 
@@ -53,6 +51,6 @@ A `union` lists its cases, so the generator knows them without an attribute on e
 
 ## Further reading
 
-- [How to generate sealed class hierarchies](../how-to/use-sealed-hierarchy-strategies.md)
+- [How to generate each type of a hierarchy](../how-to/use-sealed-hierarchy-strategies.md)
 - [Reference: Analyzers — CON205, CON300–CON302](../reference/analyzers.md#source-generator-diagnostics)
-- [How to use source generators](../how-to/use-source-generators.md) — the concrete-type path
+- [How to generate values of your own types](../how-to/use-source-generators.md)

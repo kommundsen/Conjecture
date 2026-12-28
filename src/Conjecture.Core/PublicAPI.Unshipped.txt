@@ -22,3 +22,13 @@ static Conjecture.Property.ForAllFaults(System.Func<Conjecture.Faults!, System.T
 static Conjecture.Property.ForAllFaults(System.Func<Conjecture.Faults!, System.Threading.Tasks.ValueTask>! test, Conjecture.FaultOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Conjecture.Strategy.CallChains<TStart, TResult>(System.Action<Conjecture.CallChainConfiguration!>! configure, int minCalls = 0, int maxCalls = 10) -> Conjecture.Strategy<Conjecture.CallChain<TStart, TResult>!>!
 static Conjecture.Strategy.ElementOfOrNull<T>(System.Collections.Generic.IReadOnlyCollection<T>! values) -> Conjecture.Strategy<T?>!
+Conjecture.DefaultStrategyAttribute
+Conjecture.DefaultStrategyAttribute.DefaultStrategyAttribute() -> void
+Conjecture.ForConfiguration<T>.AllowOnly(params string![]! names) -> void
+Conjecture.GenerateStrategyAttribute<T>
+Conjecture.GenerateStrategyAttribute<T>.GenerateStrategyAttribute() -> void
+static Conjecture.Generated.StrategyRegistry.Later<T>(System.Func<Conjecture.Strategy<T>!>! strategy) -> Conjecture.Strategy<T>!
+static Conjecture.Generated.StrategyRegistry.Nested<T>(System.Func<Conjecture.Strategy<T>!>! strategy, System.Func<Conjecture.Strategy<T>!>! end) -> Conjecture.Strategy<T>!
+static Conjecture.Generated.StrategyRegistry.OrNull<T>(Conjecture.Strategy<T!>! strategy) -> Conjecture.Strategy<T?>!
+static Conjecture.Generated.StrategyRegistry.Refused(System.Exception! failure, System.Type! type, (string! Name, object? Value)[]! arguments, (string! Name, object? Value)[]! properties) -> void
+static Conjecture.Generated.StrategyRegistry.RegisterDefault(System.Type! type, System.Func<Conjecture.IStrategyProvider!>! factory) -> void

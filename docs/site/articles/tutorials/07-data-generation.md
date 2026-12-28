@@ -89,11 +89,9 @@ This works with any `Strategy<T>` — composed, recursive, or custom:
 
 ```csharp
 // Nested types
-[GenerateStrategy]
-public partial record Address(string Street, string City, int ZipCode);
+public record Address(string Street, string City, int ZipCode);
 
-[GenerateStrategy]
-public partial record Customer(string Name, Address ShippingAddress);
+public record Customer(string Name, Address ShippingAddress);
 
 IReadOnlyList<Customer> customers = Strategy.For<Customer>().Sample(500);
 ```
@@ -117,7 +115,7 @@ foreach (Person person in stream)
 - `Sample(count)` generates a list, `Sample()` one value, and `Stream(count)` values on demand
 - `WithSeed(seed)` gives the same output each time, [with the same version of Conjecture](../reference/versions.md#seeds)
 - `System.Text.Json` writes generated data to files
-- Any `Strategy<T>` works — including composed, recursive, and `[GenerateStrategy]`-derived strategies
+- Any `Strategy<T>` works — including composed and recursive ones, and those of your own types
 
 ## Next
 

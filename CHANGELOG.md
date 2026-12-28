@@ -10,6 +10,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Breaking changes
 
+- **Your own types no longer need `[GenerateStrategy]`,** see Added. Existing code keeps working, but take the attributes out of production code, so that it no longer depends on Conjecture. [Move the attributes out of production code](https://ommundsen.dev/Conjecture/articles/how-to/use-source-generators.html#move-the-attributes-out-of-production-code) has the details:
+  1. Remove `[GenerateStrategy]`, and `partial` if nothing else needs it, from the types
+  2. Remove `[StrategyRange]` and the other limits. Write them in a provider with `[DefaultStrategy]` in the test project
+  3. Remove `[From<OrderStrategyProvider>]` and similar ones from the tests
+  4. Remove the package `Conjecture.Core` from the production project
+- CON105 is gone. It suggested `[From<OrderStrategyProvider>]` on a parameter, which changed nothing
+- CON310, CON311 and CON312 are only reported for types that Conjecture can't generate, and say which part of the type is the reason. `Strategy.For<T>()` of an interface or abstract class works when a type in the same project implements it
+- `Strategy.For<T>(c => c.Override(...))` throws an `ArgumentException` for a property that the strategy doesn't set, such as a calculated one. The override had no effect, and the test ran without it
 - `Property.ForAllFaults` takes a `FaultOptions`, like the `GrowthOptions` of `ForAllSizes`:
 
   | Before | Now |
@@ -25,6 +33,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Added
 
+- **Records, classes and structs without any attribute** work as parameters of a `[PropertyTest]` and in `Strategy.For<T>()`, also from other projects. So do abstract classes and interfaces, generic types, and types that contain themselves. The source generator in the test project writes the strategies: [How to generate values of your own types](https://ommundsen.dev/Conjecture/articles/how-to/use-source-generators.html)
+- `[DefaultStrategy]` on an `IStrategyProvider<T>` in the test project makes all tests use it for that type, also inside other types. Its `Create` can start from the generated strategy, with `Strategy.For<T>(c => c.Override(...))`. CON314 reports one that can't be used
+- `[assembly: GenerateStrategy<T>]` generates a type that only generic code uses
+- When a constructor refuses a generated value, the failure shows the call, such as `new Percent(value: 101)`, and how to limit the values. It showed only the type of the exception
 - `Strategy.CallChains` generates [chains of calls](https://ommundsen.dev/Conjecture/articles/how-to/test-chains-of-calls.html), such as LINQ queries or the calls of a fluent API. The types decide which call can follow which. A test can run the same chain on two implementations, and a failure shows the shortest chain as C#, such as `start.Skip(1).Take(1)`
 - `Strategy.ElementOfOrNull` also takes value types, such as a list of `int` ids
 - The summary of a passing test says when a collection or string could have been larger than the 100,000 items or characters that Conjecture makes at most

@@ -71,7 +71,9 @@ internal static class TypeStrategies
     /// <exception cref="NotSupportedException">Thrown when the type, or a type it is made of, has no strategy.</exception>
     internal static IGeneratableStrategy For(Type type)
     {
-        if (Cache.TryGetValue(type, out var cached))
+        // A provider with [DefaultStrategy] gets the generated strategy for its own type, which is only right for that provider.
+        var canCache = !StrategyRegistry.IsCreatingDefaults;
+        if (canCache && Cache.TryGetValue(type, out var cached))
         {
             return cached;
         }
@@ -86,8 +88,8 @@ internal static class TypeStrategies
         {
             var strategy = FindProvided(type) ?? FindBuiltIn(type)
                 ?? throw new NotSupportedException(
-                    $"There is no strategy for type '{type}'. Add [GenerateStrategy] to the type, or use [From<TProvider>] on the parameter.");
-            return Cache.GetOrAdd(type, strategy);
+                    $"There is no strategy for type '{type}'. {StrategyRegistry.HowToGenerate(type)}");
+            return canCache ? Cache.GetOrAdd(type, strategy) : strategy;
         }
         finally
         {
@@ -103,9 +105,29 @@ internal static class TypeStrategies
 
     private static IGeneratableStrategy? FindProvided(Type type)
     {
+        if (StrategyRegistry.FindDefaultProvider(type) is { } defaultProvider)
+        {
+            var before = inProgress;
+            inProgress = [];
+            try
+            {
+                return Call(nameof(FromDefaultProvider), [type], defaultProvider);
+            }
+            finally
+            {
+                inProgress = before;
+            }
+        }
+
         if (StrategyRegistry.FindParameterStrategy(type) is { } registered)
         {
             return registered;
+        }
+
+        // The generator of the test project knows every provider, so there is nothing to search for.
+        if (!type.IsDefined(typeof(GenerateStrategyAttribute), inherit: false) && StrategyRegistry.FindProvider(type) is { } generated)
+        {
+            return Call(nameof(FromProvider), [type], generated());
         }
 
         // A provider is named after its type, which only works for a type with a plain name.
@@ -270,6 +292,11 @@ internal static class TypeStrategies
     private static Strategy<T> FromProvider<T>(IStrategyProvider provider)
     {
         return ((IStrategyProvider<T>)provider).Create();
+    }
+
+    private static Strategy<T> FromDefaultProvider<T>(IStrategyProvider provider)
+    {
+        return StrategyRegistry.CreateDefault<T>(provider);
     }
 
     private static LaterStrategy<T> Later<T>()

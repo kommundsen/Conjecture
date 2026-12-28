@@ -20,7 +20,7 @@ namespace Conjecture.Analyzers.Tests.EndToEnd;
 public sealed class AnalyzerIntegrationE2ETests
 {
     // Stub [PropertyTest] attribute works for CON102 (detected by name).
-    // Real Conjecture.Core is referenced for CON101/CON103/CON104/CON105.
+    // Real Conjecture.Core is referenced for CON101/CON103/CON104.
     private const string Preamble = """
         using System;
         using System.Threading.Tasks;
@@ -30,10 +30,8 @@ public sealed class AnalyzerIntegrationE2ETests
 
         """;
 
-    // Source that purposely triggers all 6 diagnostics at once.
+    // Source that purposely triggers all 5 diagnostics at once.
     private const string AllViolationsSource = """
-        [GenerateStrategy] partial class Person { }
-
         class Tests {
             // CON100: void [PropertyTest] with Assert call
             [PropertyTest] public void PropWithAssert(int x) { Assert.Equal(x, x); }
@@ -49,13 +47,10 @@ public sealed class AnalyzerIntegrationE2ETests
 
             // CON104: Property.Assume(false)
             [PropertyTest] public void PropWithFalseAssume(int x) { Property.Assume(false); }
-
-            // CON105: [GenerateStrategy] type param without [From<>]
-            [PropertyTest] public void PropWithPersonParam(Person p) { }
         }
         """;
 
-    // --- All 6 diagnostics fire on purpose-built code ---
+    // --- All 5 diagnostics fire on purpose-built code ---
 
     [Fact]
     public async Task AllViolations_AllDiagnosticsFire()
@@ -68,7 +63,6 @@ public sealed class AnalyzerIntegrationE2ETests
         Assert.Contains("CON102", ids);
         Assert.Contains("CON103", ids);
         Assert.Contains("CON104", ids);
-        Assert.Contains("CON105", ids);
     }
 
     [Fact]
@@ -81,7 +75,6 @@ public sealed class AnalyzerIntegrationE2ETests
         Assert.Single(diagnostics, d => d.Id == "CON102");
         Assert.Single(diagnostics, d => d.Id == "CON103");
         Assert.Single(diagnostics, d => d.Id == "CON104");
-        Assert.Single(diagnostics, d => d.Id == "CON105");
     }
 
     // --- No false positives on clean code ---
@@ -140,7 +133,6 @@ public sealed class AnalyzerIntegrationE2ETests
         Assert.Equal(1, combined.Count(d => d.Id == "CON102"));
         Assert.Equal(1, combined.Count(d => d.Id == "CON103"));
         Assert.Equal(1, combined.Count(d => d.Id == "CON104"));
-        Assert.Equal(1, combined.Count(d => d.Id == "CON105"));
     }
 
     [Fact]
@@ -170,7 +162,6 @@ public sealed class AnalyzerIntegrationE2ETests
         new CON102Analyzer(),
         new CON103Analyzer(),
         new CON104Analyzer(),
-        new CON105Analyzer(),
     ];
 
     private static ImmutableArray<MetadataReference> GetReferences()

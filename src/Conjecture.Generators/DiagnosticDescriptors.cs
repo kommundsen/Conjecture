@@ -7,6 +7,8 @@ namespace Conjecture.Generators;
 
 internal static class DiagnosticDescriptors
 {
+    private const string NoStrategy = "There is no strategy for '{0}', because {1}. To generate it anyway, write an IStrategyProvider<T> with [DefaultStrategy].";
+
     internal static readonly DiagnosticDescriptor Con200 = new(
         id: "CON200",
         title: "No accessible constructor",
@@ -26,7 +28,7 @@ internal static class DiagnosticDescriptors
     internal static readonly DiagnosticDescriptor Con202 = new(
         id: "CON202",
         title: "Unsupported member type",
-        messageFormat: "Member '{0}' has unsupported type '{1}', so no strategy is generated. Add [GenerateStrategy] to that type, or write an IStrategyProvider<T> yourself.",
+        messageFormat: "Member '{0}' has unsupported type '{1}', so no strategy is generated. Add [GenerateStrategy] to that type too. Or remove it from this type, because a type that a test uses doesn't need it.",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
@@ -81,24 +83,24 @@ internal static class DiagnosticDescriptors
 
     internal static readonly DiagnosticDescriptor Con310 = new(
         id: "CON310",
-        title: "Strategy.For<T>() target is an interface",
-        messageFormat: "Strategy.For<{0}>() cannot generate a strategy because '{0}' is an interface; apply [GenerateStrategy] to each concrete implementation and compose with Strategy.OneOf()",
+        title: "Interface has no strategy",
+        messageFormat: NoStrategy,
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
     internal static readonly DiagnosticDescriptor Con311 = new(
         id: "CON311",
-        title: "Strategy.For<T>() target is abstract with no [GenerateStrategy] subtypes",
-        messageFormat: "Strategy.For<{0}>() cannot generate a strategy because '{0}' is abstract and has no [GenerateStrategy]-decorated concrete subtypes",
+        title: "Abstract type has no strategy",
+        messageFormat: NoStrategy,
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
     internal static readonly DiagnosticDescriptor Con312 = new(
         id: "CON312",
-        title: "Strategy.For<T>() has no registered provider",
-        messageFormat: "Strategy.For<{0}>() cannot generate a strategy because no IStrategyProvider<{0}> is registered; add [GenerateStrategy] to '{0}', or to the types it is made of",
+        title: "Type has no strategy",
+        messageFormat: NoStrategy,
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -109,5 +111,13 @@ internal static class DiagnosticDescriptors
         messageFormat: "Types '{0}' and '{1}' are mutually recursive but neither has [StrategyMaxDepth]. Add [StrategyMaxDepth(n)] to cap generation depth.",
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    internal static readonly DiagnosticDescriptor Con314 = new(
+        id: "CON314",
+        title: "[DefaultStrategy] can't be used",
+        messageFormat: "[DefaultStrategy] on '{0}' has no effect, because {1}",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 }

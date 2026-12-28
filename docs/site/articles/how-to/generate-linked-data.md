@@ -62,13 +62,12 @@ shop = Shop { Customers = [Customer { Id = 1, Name = " " }], Orders = [] }
 
 Shrinking removes customers and orders that don't matter, and the orders that are left keep their customer.
 
-## With `[GenerateStrategy]`
+## Generate the rest of the type
 
-When the type has a generated strategy, only replace the link:
+`Strategy.For<T>` makes the whole item, so only replace the link:
 
 ```csharp
-[GenerateStrategy]
-public partial record Invoice(Guid Id, int CustomerId, decimal Total);
+public record Invoice(Guid Id, int CustomerId, decimal Total);
 
 public static Strategy<List<Invoice>> InvoicesOf(List<Customer> customers) =>
     Strategy.ListsLinkedTo(customers, customer =>

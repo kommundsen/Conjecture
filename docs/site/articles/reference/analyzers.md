@@ -69,24 +69,6 @@ Every example is skipped — the test is effectively disabled.
 Property.Assume(false);  // test is useless
 ```
 
-### CON105: `[GenerateStrategy]` provider exists but `[From<T>]` not used
-
-**Severity:** Info  
-**Target:** Parameters whose type has a `[GenerateStrategy]`-generated provider, but `[From<T>]` is absent.
-
-```csharp
-[GenerateStrategy]
-public partial record Money(decimal Amount, string Currency);
-
-// Triggers CON105:
-[PropertyTest]
-public bool Test(Money money) => ...;
-
-// Better:
-[PropertyTest]
-public bool Test([From<MoneyStrategyProvider>] Money money) => ...;
-```
-
 ### CON107: Non-deterministic operation in `[PropertyTest]`
 
 **Severity:** Warning  
@@ -130,14 +112,14 @@ public bool Good([From<PositiveInts>] int x) => x * 2 > x;
 ### CON109: No strategy found for `[PropertyTest]` parameter
 
 **Severity:** Warning  
-**Target:** `[PropertyTest]` method parameters whose type isn't a [supported type](generate-for.md#supported-types), without `[From<T>]` or `[FromMethod]`.
+**Target:** `[PropertyTest]` method parameters whose type has [no strategy](generate-for.md#supported-types), without `[From<T>]` or `[FromMethod]`. The message says why.
 
 ```csharp
 // Triggers CON109:
 [PropertyTest]
 public bool Bad(MyCustomType x) => x is not null;  // CON109
 
-// Fix: add [GenerateStrategy] to the type or use [From<T>]
+// Fix: use [From<T>], or add [DefaultStrategy] to the provider
 [PropertyTest]
 public bool Good([From<MyCustomTypeStrategy>] MyCustomType x) => x is not null;
 ```
@@ -376,16 +358,17 @@ The `[GenerateStrategy]` source generator reports its own set of diagnostics:
 | CON203 | Error | Type has more than one `partial` constructor |
 | CON204 | Error | Type has both a primary constructor and a `partial` one |
 
-### `Strategy.For<T>()` call-site diagnostics (CON310–CON313)
+### `Strategy.For<T>()` call-site diagnostics (CON310–CON314)
 
-These fire at `Strategy.For<T>()` or `[From<T>]` call sites. See [Reference: Strategy.For&lt;T&gt;()](generate-for.md#strategyfort-call-site-diagnostics) for resolution steps.
+These are about types without `[GenerateStrategy]`, except for CON313. See [Reference: Strategy.For&lt;T&gt;()](generate-for.md#strategyfort-call-site-diagnostics) for resolution steps.
 
 | ID | Severity | Description |
 |---|---|---|
-| CON310 | Error | `Strategy.For<T>()` target is an interface |
-| CON311 | Error | `Strategy.For<T>()` target is abstract with no `[GenerateStrategy]` subtypes |
-| CON312 | Error | `Strategy.For<T>()` target, or a type it is made of, has no strategy |
+| CON310 | Error | The interface has no strategy. The message says why |
+| CON311 | Error | The abstract type has no strategy. The message says why |
+| CON312 | Error | The type, or one that it is made of, has no strategy. The message says why |
 | CON313 | Warning | Mutually recursive `[GenerateStrategy]` types without `[StrategyMaxDepth]` |
+| CON314 | Error | `[DefaultStrategy]` can't be used on this class |
 
 ### Sealed hierarchy diagnostics (CON205, CON300–CON302)
 
@@ -399,7 +382,7 @@ These fire when `[GenerateStrategy]` is applied to an abstract class (hierarchy 
 | CON302 | Error | No concrete `[GenerateStrategy]`-decorated subtypes found in compilation |
 
 > [!NOTE]
-> The generator only detects subtypes in the same compilation. Subtypes defined in external assemblies are silently excluded — CON205 does not fire for them. See [Understanding sealed hierarchy strategies](../explanation/sealed-hierarchy-strategies.md#the-same-compilation-constraint) for details.
+> Only subtypes in the same project are included, and CON205 doesn't warn about others. See [Understanding sealed hierarchy strategies](../explanation/sealed-hierarchy-strategies.md#only-the-project-of-the-base-type).
 
 ## xUnit1051 on `Property` methods
 
