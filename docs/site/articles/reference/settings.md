@@ -56,7 +56,7 @@ using Conjecture;
 [assembly: ConjectureSettings(MaxExamples = 500, SaveExamples = false)]
 ```
 
-A value on `[PropertyTest]` always wins, even when it equals the default. `Property.ForAll`, `Property.ForAllParallel` and `Property.ForAllSizes` use the assembly settings too, unless you pass a `ConjectureSettings`. For `ForAllSizes`, only `Seed` and `UseCodeConstants` matter, and [CON119](analyzers.md#con119-setting-that-forallsizes-ignores) warns about others. The overload without a strategy takes no settings, because nothing in it is random.
+A value on `[PropertyTest]` always wins, even when it equals the default. `Property.ForAll`, `Property.ForAllEqual`, `Property.ForAllParallel` and `Property.ForAllSizes` use the assembly settings too, unless you pass a `ConjectureSettings`. For `ForAllSizes`, only `Seed` and `UseCodeConstants` matter, and [CON119](analyzers.md#con119-setting-that-forallsizes-ignores) warns about others. The overload without a strategy takes no settings, because nothing in it is random.
 
 ## Programmatic settings
 

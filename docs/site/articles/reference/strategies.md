@@ -522,6 +522,15 @@ Task Property.ForAll<TState, TCommand>(IStateMachineAsync<TState, TCommand> mach
 
 Always `await` the call, or return it. A failure throws `PropertyFailedException`. Its message has the values and the seed for `settings`, and its inner exception is what the assertion threw. The example isn't saved.
 
+To check that new code gives the same answers as old code, `Property.ForAllEqual` runs both with the same input:
+
+```csharp
+Task Property.ForAllEqual<T, TResult>(Strategy<T> strategy, Func<T, TResult> expected, Func<T, TResult> actual,
+    IEqualityComparer<TResult>? comparer = null, ConjectureSettings? settings = null, CancellationToken cancellationToken = default)
+```
+
+Both functions can also return `Task<TResult>` or `ValueTask<TResult>`. See [How to compare old and new code](../how-to/compare-old-and-new-code.md).
+
 For races between threads, `Property.ForAllParallel` runs commands at the same time. See [How to find race conditions](../how-to/find-race-conditions.md).
 
 For code that gets slow with large inputs, `Property.ForAllSizes` measures how the time grows. The inputs can be arrays, text, trees or anything else that the test can make. See [How to test code for slowness](../how-to/test-for-slowness.md).

@@ -181,7 +181,7 @@ public bool Good(double x)
 ### CON112: `Property.ForAll` is not awaited
 
 **Severity:** Error  
-**Target:** Calls to `Property.ForAll`, `Property.ForAllParallel` and `Property.ForAllSizes` whose task is dropped.
+**Target:** Calls to `Property.ForAll`, `Property.ForAllEqual`, `Property.ForAllParallel` and `Property.ForAllSizes` whose task is dropped.
 
 `Property.ForAll` reports a failure through the task it returns. Without `await`, the test passes even if the property is false.
 
@@ -296,7 +296,7 @@ Dates in the wrong order are only found when the test runs.
 **Target:** `Sample()` and `Stream()` on a strategy, in code that Conjecture runs for each example:
 
 - a `[PropertyTest]` method
-- a function passed to `Property.ForAll` or `Property.ForAllParallel`
+- a function passed to `Property.ForAll`, `Property.ForAllEqual` or `Property.ForAllParallel`
 - a function that builds a strategy, such as the one passed to `Strategy.Compose` or `Select`
 - the methods of a state machine
 

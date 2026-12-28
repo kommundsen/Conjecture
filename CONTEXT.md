@@ -30,7 +30,8 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 - **Example** — one complete run of a property with one drawn input and a resulting status. _Avoid:_ test case, trial, sample, iteration, attempt, run.
   _Note:_ "example" means a *completed* run. The unrun input is "the drawn value" or "the input", never an example.
 - **Command** — one drawn operation on a system under test, in a state machine or in `Property.ForAllParallel`. _Avoid:_ action, operation, step, event.
-- **Answer** — what a command returned or threw in `Property.ForAllParallel`. _Avoid:_ response, output, result.
+- **Answer** — what a command returned or threw in `Property.ForAllParallel`, or an **Implementation** in `Property.ForAllEqual`. _Avoid:_ response, output, result.
+- **Implementation** — one of the two functions that `Property.ForAllEqual` compares: `expected`, which is right, and `actual`. _Avoid:_ oracle, reference, candidate, version.
 - **Lane** — the commands that one of the two threads runs, in their order. _Avoid:_ track, worker, fiber.
 - **Race condition** — commands ran in parallel, and no one-at-a-time order of them gives the same answers. _Avoid:_ linearizability violation, data race.
 - **Growth** — how the time of a method rises with the size of its input: `Linear` | `Quadratic`, in `Property.ForAllSizes`. _Avoid:_ complexity, big O, scaling.

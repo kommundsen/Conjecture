@@ -38,34 +38,48 @@ internal static class ParallelAnswer
     internal static string Format(object? answer)
     {
         return answer is Thrown { Exception: var ex }
-            ? $"{ex.GetType().Name}: {ex.Message}"
+            ? Format(ex)
             : ValueDisplay.Format(answer);
     }
 
+    internal static string Format(Exception exception)
+    {
+        return $"{exception.GetType().Name}: {exception.Message}";
+    }
+
+    /// <summary>The task in <paramref name="result"/>, or <see langword="null"/> if it is no task.</summary>
     [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "The command made the task, so its members are in use.")]
+    internal static Task? AsTask(object? result)
+    {
+        return result switch
+        {
+            Task task => task,
+            ValueTask plain => plain.AsTask(),
+            _ => result?.GetType() is { IsGenericType: true } type && type.GetGenericTypeDefinition() == typeof(ValueTask<>)
+                ? (Task)type.GetMethod(nameof(ValueTask<>.AsTask))!.Invoke(result, null)!
+                : null,
+        };
+    }
+
+    /// <summary>The result of a finished task, or <see langword="null"/> if it has none.</summary>
+    [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "The command made the task, so its members are in use.")]
+    internal static object? ResultOf(Task task)
+    {
+        var value = task.GetType().GetProperty(nameof(Task<>.Result))?.GetValue(task);
+
+        // An async method that returns Task gives a task with a value that only the runtime uses.
+        return value?.GetType().Name == "VoidTaskResult" ? null : value;
+    }
+
     private static object? Await(object? result)
     {
-        if (result is ValueTask plain)
-        {
-            plain.AsTask().GetAwaiter().GetResult();
-            return null;
-        }
-
-        if (result?.GetType() is { IsGenericType: true } type && type.GetGenericTypeDefinition() == typeof(ValueTask<>))
-        {
-            result = type.GetMethod(nameof(ValueTask<>.AsTask))!.Invoke(result, null);
-        }
-
-        if (result is not Task task)
+        if (AsTask(result) is not { } task)
         {
             return result;
         }
 
         task.GetAwaiter().GetResult();
-        var value = task.GetType().GetProperty(nameof(Task<>.Result))?.GetValue(task);
-
-        // An async method that returns Task gives a task with a value that only the runtime uses.
-        return value?.GetType().Name == "VoidTaskResult" ? null : value;
+        return ResultOf(task);
     }
 
     private static object? Copy(object? value)
