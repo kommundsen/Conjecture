@@ -256,6 +256,7 @@ await Property.ForAllSizes(size => MakeDeepTree(size), tree => tree.ToText());
 - **Methods that use much of the stack for each call can be missed,** from about 64 KB, such as with a large `stackalloc`. Then it isn't clear whether the method stops in time.
 - **Read a LINQ query to its end.** `numbers => numbers.Where(IsValid)` does no work. Add `.ToList()`.
 - **Code that is always slow passes.** The test only looks at how the time grows.
+- **An input that you make from a size must have the same kind of items at every size.** If a few items cost about 1,000 times as much as the others, and a small input has none of them, a fast method can fail.
 - **The method must not throw.** If it does for some items, catch the exception in the test, or use a strategy that only gives valid ones.
 - **In a browser, a method that never ends blocks the test,** because it runs on the only thread.
 

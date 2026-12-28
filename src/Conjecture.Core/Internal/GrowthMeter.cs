@@ -64,6 +64,13 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
     private const int ConfirmingSteps = 2;
     private const int ConfirmingRuns = 3;
     private const int RunsBeforeConfirming = 5;
+    private const int RunsOfPieces = 3;
+
+    /// <summary>
+    /// When the cost of each item simply adds up, an input takes as long as its pieces. The limit for the power would be too strict,
+    /// because equal items that are next to each other, as after sorting, stay together in the pieces.
+    /// </summary>
+    private const double MoreThanPieces = 1.5;
 
     /// <summary>Nanoseconds. The next step takes about 16 times as long when the time is quadratic, and a run can't be stopped.</summary>
     private const double LongestBeforeNextStep = 250_000_000;
@@ -82,6 +89,9 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
     private const double Noticeable = 10_000;
 
     private readonly List<(InputShape<TInput> Shape, int Size)> tried = [];
+
+    /// <summary>Cuts an input into pieces, with the size of each. <see langword="null"/> when only the user can make an input.</summary>
+    internal Func<TInput, int, IEnumerable<(int Size, TInput Piece)>>? Split { get; init; }
 
     private StackGauge? stack;
     private InputShape<TInput>? deepest;
@@ -106,9 +116,41 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
     internal GrowthResult<TInput>? MeasureTooFast(InputShape<TInput> shape, CancellationToken cancellationToken)
     {
         var result = Measure(shape, cancellationToken);
-        return result.IsExplosive ? result
-            : result.Power > limit ? Confirm(result, cancellationToken)
-            : null;
+        return !result.IsExplosive && result.Power <= limit ? null
+            : !IsSlowerThanItsPieces(result, cancellationToken) ? null
+            : result.IsExplosive ? result
+            : Confirm(result, cancellationToken);
+    }
+
+    /// <summary>
+    /// Whether an input takes longer than its own pieces together. Another small input can lack a few items that cost much more than
+    /// all the others, and then even a linear method seems too slow for the large one. The pieces have the same items.
+    /// </summary>
+    private bool IsSlowerThanItsPieces(GrowthResult<TInput> result, CancellationToken cancellationToken)
+    {
+        if (Split is null)
+        {
+            return true;
+        }
+
+        var size = result.Points[^1].Size;
+        var input = result.Shape.Create(size);
+        (int, TInput)[] pieces = [.. Split(input, PartsOf(size))];
+        var whole = double.MaxValue;
+        List<double> together = [];
+        for (var total = 0.0; together.Count < RunsOfPieces && total < LongestComparison; total += whole + together[^1])
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            whole = Math.Min(whole, TimesOf([(size, input)]).Run);
+            together.Add(TimesOf(pieces).Run);
+        }
+
+        return whole > together.Order().ElementAt(together.Count / 2) * MoreThanPieces;
+    }
+
+    private static int PartsOf(int size)
+    {
+        return Math.Clamp(size / FewestItemsInPart, 2, MostParts);
     }
 
     /// <summary>
@@ -366,7 +408,7 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
     /// </summary>
     private (double Power, double Time, double Preparation) PowerAt(InputShape<TInput> shape, int size, CancellationToken cancellationToken)
     {
-        var parts = Math.Clamp(size / FewestItemsInPart, 2, MostParts);
+        var parts = PartsOf(size);
         (int, TInput)[] large = [(size, shape.Create(size))];
         (int, TInput)[] small = [.. Enumerable.Range(0, parts).Select(_ => (size / parts, shape.Create(size / parts)))];
         List<double> smallTimes = [];

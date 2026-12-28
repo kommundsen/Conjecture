@@ -55,6 +55,14 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, GrowthMeter<T[]> meter, 
     /// <summary>After this, no more kinds of input are tried. Only slow methods and busy machines get there.</summary>
     internal TimeSpan LongestSearch { get; init; } = TimeSpan.FromSeconds(10);
 
+    /// <summary>Cuts items into pieces of about the same size, in their order.</summary>
+    internal static IEnumerable<(int Size, T[] Piece)> Split(T[] input, int parts)
+    {
+        return Enumerable.Range(0, parts)
+            .Select(i => input[(int)((long)input.Length * i / parts)..(int)((long)input.Length * (i + 1) / parts)])
+            .Select(piece => (piece.Length, piece));
+    }
+
     /// <summary>Returns the first kind of input whose time grows faster than the limit, or <see langword="null"/> if none does.</summary>
     internal GrowthResult<T[]>? FindTooFast(CancellationToken cancellationToken = default)
     {
