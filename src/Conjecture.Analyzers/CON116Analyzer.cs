@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System;
 using System.Collections.Immutable;
 using System.Linq;
 
@@ -200,8 +201,13 @@ internal sealed class CON116Analyzer : DiagnosticAnalyzer
     {
         return type is IArrayTypeSymbol { IsSZArray: true } array ? array.ElementType
             : type is INamedTypeSymbol { TypeArguments.Length: 1 } named
-                && named.ContainingNamespace.ToDisplayString() is "System.Collections.Generic" or "System.Collections.Immutable" ? named.TypeArguments[0]
+                && (named.ContainingNamespace.ToDisplayString().StartsWith("System.Collections.", StringComparison.Ordinal) || IsMemory(named)) ? named.TypeArguments[0]
             : null;
+    }
+
+    private static bool IsMemory(INamedTypeSymbol type)
+    {
+        return type.MetadataName is "Memory`1" or "ReadOnlyMemory`1" && type.ContainingNamespace.ToDisplayString() == "System";
     }
 
     private static string Count(int count, string noun)

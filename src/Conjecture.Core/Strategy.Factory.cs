@@ -27,11 +27,16 @@ public static partial class Strategy
     }
 
     /// <summary>Returns a strategy that generates random <see cref="bool"/> values.</summary>
-    public static Strategy<bool> Booleans() => new BooleanStrategy();
+    public static Strategy<bool> Booleans()
+    {
+        return new BooleanStrategy();
+    }
 
     /// <summary>Returns a strategy that generates random <typeparamref name="T"/> values across the full range of the type.</summary>
     public static Strategy<T> Integers<T>() where T : IBinaryInteger<T>, IMinMaxValue<T>
-        => new IntegerStrategy<T>(T.MinValue, T.MaxValue);
+    {
+        return new IntegerStrategy<T>(T.MinValue, T.MaxValue);
+    }
 
     /// <summary>Returns a strategy that generates random <typeparamref name="T"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
     public static Strategy<T> Integers<T>(T min, T max) where T : IBinaryInteger<T>
@@ -42,7 +47,9 @@ public static partial class Strategy
 
     /// <summary>Returns a strategy that generates random <see cref="BigInteger"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
     public static Strategy<BigInteger> Integers(BigInteger min, BigInteger max)
-        => new BigIntegerStrategy(min, max);
+    {
+        return new BigIntegerStrategy(min, max);
+    }
 
     /// <summary>Returns a strategy that generates <typeparamref name="T"/> arrays with length in [<paramref name="minSize"/>, <paramref name="maxSize"/>] and elements drawn from <paramref name="elements"/>.</summary>
     public static Strategy<T[]> Arrays<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)
@@ -53,7 +60,10 @@ public static partial class Strategy
     }
 
     /// <summary>Returns a strategy that always produces <paramref name="value"/>.</summary>
-    public static Strategy<T> Constant<T>(T value) => new ConstantStrategy<T>(value);
+    public static Strategy<T> Constant<T>(T value)
+    {
+        return new ConstantStrategy<T>(value);
+    }
 
     /// <summary>Returns a strategy that picks uniformly among <paramref name="strategies"/>.</summary>
     public static Strategy<T> OneOf<T>(params Strategy<T>[] strategies)
@@ -82,7 +92,10 @@ public static partial class Strategy
     }
 
     /// <summary>Returns a strategy that generates random <typeparamref name="T"/> enum values.</summary>
-    public static Strategy<T> Enums<T>() where T : struct, Enum => ElementOf(Enum.GetValues<T>());
+    public static Strategy<T> Enums<T>() where T : struct, Enum
+    {
+        return ElementOf(Enum.GetValues<T>());
+    }
 
     /// <summary>Returns a strategy that generates every <see cref="MidpointRounding"/> mode.</summary>
     public static Strategy<MidpointRounding> RoundingModes()
@@ -91,22 +104,40 @@ public static partial class Strategy
     }
 
     /// <summary>Returns a strategy that generates random <see cref="double"/> values across the full range.</summary>
-    public static Strategy<double> Doubles() => new FloatingPointStrategy<double>();
+    public static Strategy<double> Doubles()
+    {
+        return new FloatingPointStrategy<double>();
+    }
 
     /// <summary>Returns a strategy that generates random <see cref="double"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
-    public static Strategy<double> Doubles(double min, double max) => new FloatingPointStrategy<double>(min, max);
+    public static Strategy<double> Doubles(double min, double max)
+    {
+        return new FloatingPointStrategy<double>(min, max);
+    }
 
     /// <summary>Returns a strategy that generates random <see cref="float"/> values across the full range.</summary>
-    public static Strategy<float> Floats() => new FloatingPointStrategy<float>();
+    public static Strategy<float> Floats()
+    {
+        return new FloatingPointStrategy<float>();
+    }
 
     /// <summary>Returns a strategy that generates random <see cref="float"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
-    public static Strategy<float> Floats(float min, float max) => new FloatingPointStrategy<float>(min, max);
+    public static Strategy<float> Floats(float min, float max)
+    {
+        return new FloatingPointStrategy<float>(min, max);
+    }
 
     /// <summary>Returns a strategy that generates random <see cref="Half"/> values across the full range.</summary>
-    public static Strategy<Half> Halves() => new FloatingPointStrategy<Half>();
+    public static Strategy<Half> Halves()
+    {
+        return new FloatingPointStrategy<Half>();
+    }
 
     /// <summary>Returns a strategy that generates random <see cref="Half"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
-    public static Strategy<Half> Halves(Half min, Half max) => new FloatingPointStrategy<Half>(min, max);
+    public static Strategy<Half> Halves(Half min, Half max)
+    {
+        return new FloatingPointStrategy<Half>(min, max);
+    }
 
     /// <summary>
     /// Returns a strategy that generates random strings. The lengths limit <see cref="string.Length"/>, so a character above U+FFFF,
@@ -165,7 +196,10 @@ public static partial class Strategy
     }
 
     /// <summary>Returns a strategy that produces <see cref="ValueTuple{T1,T2}"/> tuples from two component strategies.</summary>
-    public static Strategy<(T1, T2)> Tuples<T1, T2>(Strategy<T1> first, Strategy<T2> second) => first.Zip(second);
+    public static Strategy<(T1, T2)> Tuples<T1, T2>(Strategy<T1> first, Strategy<T2> second)
+    {
+        return first.Zip(second);
+    }
 
     /// <summary>Returns a strategy that produces 3-element tuples from three component strategies.</summary>
     public static Strategy<(T1, T2, T3)> Tuples<T1, T2, T3>(Strategy<T1> first, Strategy<T2> second, Strategy<T3> third)
@@ -199,7 +233,7 @@ public static partial class Strategy
     {
         ArgumentNullException.ThrowIfNull(elements);
         ThrowIfInvalidSize(minSize, maxSize);
-        return new SetStrategy<T>(elements, minSize, maxSize);
+        return new SetStrategy<T, HashSet<T>>(elements, static size => new(size), minSize, maxSize);
     }
 
     /// <summary>Returns a strategy that generates <see cref="Dictionary{TKey,TValue}"/> with unique keys and size in [<paramref name="minSize"/>, <paramref name="maxSize"/>].</summary>
@@ -209,7 +243,7 @@ public static partial class Strategy
         ArgumentNullException.ThrowIfNull(keys);
         ArgumentNullException.ThrowIfNull(values);
         ThrowIfInvalidSize(minSize, maxSize);
-        return new DictionaryStrategy<TKey, TValue>(keys, values, minSize, maxSize);
+        return new DictionaryStrategy<TKey, TValue, Dictionary<TKey, TValue>>(keys, values, static size => new(size), minSize, maxSize);
     }
 
     /// <summary>Returns a strategy that generates recursive data structures up to <paramref name="maxDepth"/> levels deep.</summary>
@@ -260,7 +294,9 @@ public static partial class Strategy
 
     /// <summary>Returns a strategy that generates random <see cref="DateTimeOffset"/> values across the full range.</summary>
     public static Strategy<DateTimeOffset> DateTimeOffsets()
-        => new DateTimeOffsetStrategy(DateTimeOffset.MinValue, DateTimeOffset.MaxValue);
+    {
+        return new DateTimeOffsetStrategy(DateTimeOffset.MinValue, DateTimeOffset.MaxValue);
+    }
 
     /// <summary>Returns a strategy that generates random <see cref="DateTimeOffset"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
     public static Strategy<DateTimeOffset> DateTimeOffsets(DateTimeOffset min, DateTimeOffset max)
@@ -271,7 +307,9 @@ public static partial class Strategy
 
     /// <summary>Returns a strategy that generates random <see cref="TimeSpan"/> values across the full range.</summary>
     public static Strategy<TimeSpan> TimeSpans()
-        => new TimeSpanStrategy(TimeSpan.MinValue, TimeSpan.MaxValue);
+    {
+        return new TimeSpanStrategy(TimeSpan.MinValue, TimeSpan.MaxValue);
+    }
 
     /// <summary>Returns a strategy that generates random <see cref="TimeSpan"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
     public static Strategy<TimeSpan> TimeSpans(TimeSpan min, TimeSpan max)
@@ -282,7 +320,9 @@ public static partial class Strategy
 
     /// <summary>Returns a strategy that generates random <see cref="DateOnly"/> values across the full range.</summary>
     public static Strategy<DateOnly> DateOnlyValues()
-        => new DateOnlyStrategy(DateOnly.MinValue, DateOnly.MaxValue);
+    {
+        return new DateOnlyStrategy(DateOnly.MinValue, DateOnly.MaxValue);
+    }
 
     /// <summary>Returns a strategy that generates random <see cref="DateOnly"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
     public static Strategy<DateOnly> DateOnlyValues(DateOnly min, DateOnly max)
@@ -293,7 +333,9 @@ public static partial class Strategy
 
     /// <summary>Returns a strategy that generates random <see cref="TimeOnly"/> values across the full range.</summary>
     public static Strategy<TimeOnly> TimeOnlyValues()
-        => new TimeOnlyStrategy(TimeOnly.MinValue, TimeOnly.MaxValue);
+    {
+        return new TimeOnlyStrategy(TimeOnly.MinValue, TimeOnly.MaxValue);
+    }
 
     /// <summary>Returns a strategy that generates random <see cref="TimeOnly"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
     public static Strategy<TimeOnly> TimeOnlyValues(TimeOnly min, TimeOnly max)
@@ -346,7 +388,10 @@ public static partial class Strategy
     }
 
     /// <summary>Returns a strategy that generates random <see cref="Guid"/> values.</summary>
-    public static Strategy<Guid> Guids() => new GuidStrategy();
+    public static Strategy<Guid> Guids()
+    {
+        return new GuidStrategy();
+    }
 
     /// <summary>Returns a strategy that generates <see cref="Version"/> values with components in the configured ranges. Components default to a small range so shrinking converges quickly.</summary>
     public static Strategy<Version> Versions(int maxMajor = 9, int maxMinor = 9, int maxBuild = 9, int maxRevision = 9)
@@ -359,7 +404,10 @@ public static partial class Strategy
     }
 
     /// <summary>Returns a strategy that generates random <see cref="decimal"/> values.</summary>
-    public static Strategy<decimal> Decimals() => new DecimalStrategy();
+    public static Strategy<decimal> Decimals()
+    {
+        return new DecimalStrategy();
+    }
 
     /// <summary>Returns a strategy that generates random <see cref="decimal"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
     public static Strategy<decimal> Decimals(decimal min, decimal max)
@@ -390,7 +438,9 @@ public static partial class Strategy
 
     /// <summary>Returns a strategy that generates random <see cref="DateTime"/> values across the full range.</summary>
     public static Strategy<DateTime> DateTimes()
-        => new DateTimeStrategy(DateTime.MinValue, DateTime.MaxValue);
+    {
+        return new DateTimeStrategy(DateTime.MinValue, DateTime.MaxValue);
+    }
 
     /// <summary>Returns a strategy that generates random <see cref="DateTime"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
     public static Strategy<DateTime> DateTimes(DateTime min, DateTime max)
@@ -400,23 +450,30 @@ public static partial class Strategy
     }
 
     /// <summary>Returns a strategy that generates random <see cref="char"/> values across the full Unicode range.</summary>
-    public static Strategy<char> Chars() => new CharStrategy();
+    public static Strategy<char> Chars()
+    {
+        return new CharStrategy();
+    }
 
     /// <summary>Returns a strategy that generates <see cref="System.Net.IPAddress"/> values for the specified address family.</summary>
     /// <param name="kind">Which address families to generate. Must not be zero.</param>
     /// <exception cref="ArgumentException">Thrown when <paramref name="kind"/> has no flags set.</exception>
     public static Strategy<System.Net.IPAddress> IPAddresses(IPAddressKind kind = IPAddressKind.Both)
-        => kind == 0
-            ? throw new ArgumentException("At least one IPAddressKind flag must be set.", nameof(kind))
-            : new IPAddressStrategy(kind);
+    {
+        return kind == 0
+                ? throw new ArgumentException("At least one IPAddressKind flag must be set.", nameof(kind))
+                : new IPAddressStrategy(kind);
+    }
 
     /// <summary>Returns a strategy that generates <see cref="System.Net.IPEndPoint"/> values composed from <paramref name="addresses"/> and <paramref name="ports"/>.</summary>
     /// <param name="addresses">Address strategy; defaults to <c>IPAddresses(IPAddressKind.Both)</c>.</param>
     /// <param name="ports">Port strategy; defaults to <c>Integers&lt;int&gt;(0, 65535)</c>.</param>
     public static Strategy<System.Net.IPEndPoint> IPEndPoints(Strategy<System.Net.IPAddress>? addresses = null, Strategy<int>? ports = null)
-        => new IPEndPointStrategy(
-            addresses ?? IPAddresses(),
-            ports ?? Integers<int>(0, 65535));
+    {
+        return new IPEndPointStrategy(
+                addresses ?? IPAddresses(),
+                ports ?? Integers<int>(0, 65535));
+    }
 
     /// <summary>Returns a strategy that generates <see cref="Uri"/> values of the requested <paramref name="kind"/>, optionally restricted to <paramref name="schemes"/>.</summary>
     public static Strategy<Uri> Uris(UriKind kind = UriKind.Absolute, IReadOnlyList<string>? schemes = null)
@@ -428,13 +485,22 @@ public static partial class Strategy
     }
 
     /// <summary>Returns a strategy that generates <see cref="System.Net.Mail.MailAddress"/> values with locally-generated user and host parts.</summary>
-    public static Strategy<System.Net.Mail.MailAddress> EmailAddresses() => new MailAddressStrategy();
+    public static Strategy<System.Net.Mail.MailAddress> EmailAddresses()
+    {
+        return new MailAddressStrategy();
+    }
 
     /// <summary>Returns a strategy that generates RFC 5321-shaped email address strings.</summary>
-    public static Strategy<string> EmailAddressStrings() => new EmailAddressStringStrategy();
+    public static Strategy<string> EmailAddressStrings()
+    {
+        return new EmailAddressStringStrategy();
+    }
 
     /// <summary>Returns a strategy that generates random <see cref="Rune"/> values across the full Unicode scalar range (U+0000..U+10FFFF, excluding surrogates).</summary>
-    public static Strategy<Rune> Runes() => new RuneStrategy(new Rune(0), new Rune(0x10FFFF));
+    public static Strategy<Rune> Runes()
+    {
+        return new RuneStrategy(new Rune(0), new Rune(0x10FFFF));
+    }
 
     /// <summary>Returns a strategy that generates random <see cref="Rune"/> values in [<paramref name="min"/>, <paramref name="max"/>], excluding surrogates.</summary>
     public static Strategy<Rune> Runes(Rune min, Rune max)
@@ -448,7 +514,10 @@ public static partial class Strategy
     /// collection, tuple or union of those.
     /// </summary>
     /// <exception cref="InvalidOperationException">Thrown when the type has no strategy.</exception>
-    public static Strategy<T> For<T>() => StrategyRegistry.Resolve<T>();
+    public static Strategy<T> For<T>()
+    {
+        return StrategyRegistry.Resolve<T>();
+    }
 
     /// <summary>Returns a strategy for <typeparamref name="T"/> with property overrides applied via <paramref name="configure"/>. The type must be decorated with <c>[GenerateStrategy]</c>.</summary>
     public static Strategy<T> For<T>(Action<ForConfiguration<T>> configure)
@@ -462,35 +531,43 @@ public static partial class Strategy
     /// <summary>Returns a strategy that generates <see cref="Index"/> values whose <c>Value</c> falls in <c>[0, maxValue]</c>. Both from-start and from-end forms are produced; shrinks toward <c>(Index)0</c>.</summary>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maxValue"/> is negative.</exception>
     public static Strategy<Index> Indices(int maxValue = 100)
-        => maxValue < 0
-            ? throw new ArgumentOutOfRangeException(nameof(maxValue), maxValue, "maxValue must be non-negative.")
-            : Tuples(Integers<int>(0, maxValue), Booleans()).Select(static t => new Index(t.Item1, t.Item2));
+    {
+        return maxValue < 0
+                ? throw new ArgumentOutOfRangeException(nameof(maxValue), maxValue, "maxValue must be non-negative.")
+                : Tuples(Integers<int>(0, maxValue), Booleans()).Select(static t => new Index(t.Item1, t.Item2));
+    }
 
     /// <summary>Returns a strategy that generates <see cref="Range"/> values whose <c>Start</c> and <c>End</c> indices fall in <c>[0, maxValue]</c>. Mixed from-start/from-end forms are produced. The generated range is well-formed against an array of length <paramref name="maxValue"/>; shrinks toward <c>0..0</c>.</summary>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maxValue"/> is negative.</exception>
     public static Strategy<Range> Ranges(int maxValue = 100)
-        => maxValue < 0
-            ? throw new ArgumentOutOfRangeException(nameof(maxValue), maxValue, "maxValue must be non-negative.")
-            : Tuples(Integers<int>(0, maxValue), Integers<int>(0, maxValue), Integers<int>(0, 1), Integers<int>(0, 1)).Select(t =>
-            {
-                var startPos = t.Item1 <= t.Item2 ? t.Item1 : t.Item2;
-                var endPos = t.Item1 <= t.Item2 ? t.Item2 : t.Item1;
-                var startFromEnd = t.Item3 == 1;
-                var endFromEnd = t.Item4 == 1;
-                var start = startFromEnd ? new Index(maxValue - startPos, true) : new Index(startPos, false);
-                var end = endFromEnd ? new Index(maxValue - endPos, true) : new Index(endPos, false);
-                return new Range(start, end);
-            });
+    {
+        return maxValue < 0
+                ? throw new ArgumentOutOfRangeException(nameof(maxValue), maxValue, "maxValue must be non-negative.")
+                : Tuples(Integers<int>(0, maxValue), Integers<int>(0, maxValue), Integers<int>(0, 1), Integers<int>(0, 1)).Select(t =>
+                {
+                    var startPos = t.Item1 <= t.Item2 ? t.Item1 : t.Item2;
+                    var endPos = t.Item1 <= t.Item2 ? t.Item2 : t.Item1;
+                    var startFromEnd = t.Item3 == 1;
+                    var endFromEnd = t.Item4 == 1;
+                    var start = startFromEnd ? new Index(maxValue - startPos, true) : new Index(startPos, false);
+                    var end = endFromEnd ? new Index(maxValue - endPos, true) : new Index(endPos, false);
+                    return new Range(start, end);
+                });
+    }
 
     private static readonly ConcurrentDictionary<CultureTypes, CultureInfo[]> CulturesCache = new();
 
     /// <summary>Returns a strategy that generates random <see cref="CultureInfo"/> values from all cultures, with <see cref="CultureInfo.InvariantCulture"/> at index 0 to guide shrinking.</summary>
     public static Strategy<CultureInfo> Cultures()
-        => ElementOf(CulturesCache.GetOrAdd(CultureTypes.AllCultures, static t => BuildCultures(t)));
+    {
+        return ElementOf(CulturesCache.GetOrAdd(CultureTypes.AllCultures, static t => BuildCultures(t)));
+    }
 
     /// <summary>Returns a strategy that generates random <see cref="CultureInfo"/> values matching <paramref name="types"/>, with <see cref="CultureInfo.InvariantCulture"/> at index 0 to guide shrinking.</summary>
     public static Strategy<CultureInfo> Cultures(CultureTypes types)
-        => ElementOf(CulturesCache.GetOrAdd(types, static t => BuildCultures(t)));
+    {
+        return ElementOf(CulturesCache.GetOrAdd(types, static t => BuildCultures(t)));
+    }
 
     private static CultureInfo[] BuildCultures(CultureTypes types)
     {

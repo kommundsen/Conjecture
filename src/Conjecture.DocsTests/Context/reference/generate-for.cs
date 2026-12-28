@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 [GenerateStrategy]
 public partial record Order(string Customer, decimal Total);
 

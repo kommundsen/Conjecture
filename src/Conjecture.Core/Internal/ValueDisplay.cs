@@ -83,7 +83,17 @@ internal static class ValueDisplay
             return $"'{TextEscaper.Escape(c.ToString(), '\'')}'";
         }
 
-        if (FormatNumberOrTime(value) is { } text)
+        if (CollectionTypes.ArrayOf(value) is { } array)
+        {
+            return Format(array, depth);
+        }
+
+        if (CollectionTypes.PartsOf(value) is var (key, item))
+        {
+            return depth == MaxDepth ? "[…]" : $"[{Format(key, depth + 1)}, {Format(item, depth + 1)}]";
+        }
+
+        if ((JsonText.Of(value) ?? FormatNumberOrTime(value)) is { } text)
         {
             return text;
         }

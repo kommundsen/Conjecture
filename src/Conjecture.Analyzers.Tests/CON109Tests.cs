@@ -35,6 +35,9 @@ public sealed class CON109Tests
         "System.Collections.Generic.List<TimeProvider> {|CON109:clocks|}")]
     [InlineData(
         "",
+        "System.Collections.Generic.SortedSet<Index> {|CON109:indices|}")]
+    [InlineData(
+        "",
         "object {|CON109:o|}")]
     public async Task PropertyParam_CustomType_EmitsCon109(string typeDecl, string param)
     {
@@ -88,6 +91,9 @@ public sealed class CON109Tests
     [InlineData("DayOfWeek day", "true")]
     [InlineData("System.Collections.Generic.List<int> xs", "true")]
     [InlineData("System.Collections.Generic.IReadOnlyDictionary<string, (int, Guid)[]> map", "true")]
+    [InlineData("System.Collections.Generic.Queue<int> queue", "true")]
+    [InlineData("System.Collections.Generic.SortedSet<Version> versions", "true")]
+    [InlineData("ReadOnlyMemory<byte> bytes", "true")]
     public async Task PropertyParam_BuiltInType_NoCon109(string param, string body)
     {
         await VerifyAsync(Preamble + $$"""

@@ -103,8 +103,16 @@ internal static class ValueParts
 
         // An object without visible parts can't be compared, and two of them are never the same object.
         var parts = Of(first);
-        return parts.Count == 0 ? first is not (ValueType or string)
+        return parts.Count == 0 ? HaveSameText(first, second)
             : parts.Zip(Of(second)).All(pair => HaveSameContent(pair.First.Value, pair.Second.Value, depth + 1));
+    }
+
+    // The Equals of a value like a JsonElement or Memory<T> only looks at where its content is.
+    private static bool HaveSameText(object first, object second)
+    {
+        return first is ValueType && ValueDisplay.IsFrameworkType(first.GetType())
+            ? ValueDisplay.Format(first) == ValueDisplay.Format(second)
+            : first is not (ValueType or string);
     }
 
     private sealed class ContentComparer(int depth) : IEqualityComparer<object?>

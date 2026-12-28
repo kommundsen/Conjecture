@@ -51,6 +51,7 @@ public sealed class CON116Tests
     [InlineData("\"a\", \"b\"", "string[] x")]
     [InlineData("new[] { 1, 2 }", "object x")]
     [InlineData("1, 2, 3", "List<int> x")]
+    [InlineData("new[] { 1, 2 }, new[] { 1 }", "Queue<int> x, ReadOnlyMemory<byte> y")]
     [InlineData("typeof(int), true", "Type x, bool y")]
     [InlineData("\"28 Feb 2026\", \"9:30 PM\", \"12:00:00.123456789\"", "DateOnly x, TimeOnly y, TimeOnly z")]
     [InlineData("\"2026-02-28T12:00:00Z\", \"2026-02-28T12:00:00+01:00\"", "DateTime x, DateTimeOffset y")]
