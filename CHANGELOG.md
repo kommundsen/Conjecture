@@ -19,6 +19,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Changed
 
+- `Property.ForAllSizes` also tries an item that is repeated between other ones. It now finds most methods that are slow for a long run of spaces but trim their text first. A test takes up to about a second longer
 - When only the lowest or highest value that a strategy makes fails, the remark says `only this value fails`. It said `fails up to 2020-01-01`
 
 ### Fixed

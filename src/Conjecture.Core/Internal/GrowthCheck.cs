@@ -32,6 +32,9 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, GrowthMeter<T[]> meter, 
     private const int ItemsToSee = 500;
     private const int CommonItemsToScreen = 40;
 
+    /// <summary>How many inputs that repeat a common item between other ones get a quick look.</summary>
+    private const int EnclosedToScreen = 120;
+
     private const int MostRepeatedItems = 3;
     private const int MostRepeatedCharacters = 8;
     private const string RegexSymbols = @"\.$^{[(|)*+?";
@@ -106,6 +109,13 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, GrowthMeter<T[]> meter, 
             size => [.. Enumerable.Range(0, size).Select(i => items[i % items.Length])]);
     }
 
+    private static InputShape<T[]> Repeated(T[] first, T[] items, T[] last)
+    {
+        return new(
+            $"{ValueDisplay.Format(first)}, then {ValueDisplay.Format(items)} repeated, then {ValueDisplay.Format(last)}",
+            size => [.. first, .. Enumerable.Range(0, Math.Max(0, size - first.Length - last.Length)).Select(i => items[i % items.Length]), .. last]);
+    }
+
     /// <summary>The items that appear more than once, the most common ones first.</summary>
     private static IEnumerable<T> MostCommon(IEnumerable<T> items)
     {
@@ -121,13 +131,16 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, GrowthMeter<T[]> meter, 
     /// </summary>
     private IEnumerable<InputShape<T[]>> FindSlowestRepeats(CancellationToken cancellationToken)
     {
+        T[] common = [.. MostCommon(Enumerable.Range(0, ItemsToSee).Select(_ => Generate())).Take(CommonItemsToScreen)];
+
         // Each likely character on its own comes first, and the most common items, because one is often enough, as the < of an HTML tag.
         return likely.OrderBy(_ => random.NextUInt64())
             .Take(RepeatsToScreen)
-            .Concat(MostCommon(Enumerable.Range(0, ItemsToSee).Select(_ => Generate())).Take(CommonItemsToScreen))
+            .Concat(common)
             .Select(item => Repeated(item))
             .Concat(StartsOfPatterns().Take(RepeatsToScreen).Select(Repeated))
             .Concat(Enumerable.Range(0, RepeatsToScreen).Select(_ => Repeated(PartOfText() ?? RandomItems(1 + random.Below(MostRepeatedItems)))))
+            .Concat(Enclosed(common))
             .Select(shape => (Shape: shape, Growth: meter.Screen(shape, cancellationToken)))
             .OrderByDescending(screened => screened.Growth)
             .DistinctBy(screened => screened.Shape.Description)
@@ -137,6 +150,22 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, GrowthMeter<T[]> meter, 
             // The first ones ran before .NET had optimized the code, so their times say less.
             .OrderByDescending(shape => meter.Screen(shape, cancellationToken))
             .Take(RepeatsToMeasure);
+    }
+
+    /// <summary>
+    /// Common items that are repeated between other ones. A method that trims its text only gets a long run of spaces when something
+    /// is before and after it, and the item right before it can matter too, such as a line break. That takes two items before the run,
+    /// because the line break would be trimmed as well.
+    /// </summary>
+    private IEnumerable<InputShape<T[]>> Enclosed(T[] common)
+    {
+        return Enumerable.Range(0, common.Length < 2 ? 0 : EnclosedToScreen)
+            .Select(i => Repeated([Any(), Any()], [common[i % common.Length]], [Any()]));
+
+        T Any()
+        {
+            return common[random.Below(common.Length)];
+        }
     }
 
     /// <summary>
@@ -195,9 +224,7 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, GrowthMeter<T[]> meter, 
             T[] first = found[..start];
             T[] repeated = found[start..(start + length)];
             T[] last = found[(start + length)..];
-            yield return new(
-                $"{ValueDisplay.Format(first)}, then {ValueDisplay.Format(repeated)} repeated, then {ValueDisplay.Format(last)}",
-                size => [.. first, .. Enumerable.Range(0, Math.Max(0, size - first.Length - last.Length)).Select(i => repeated[i % length]), .. last]);
+            yield return Repeated(first, repeated, last);
         }
     }
 

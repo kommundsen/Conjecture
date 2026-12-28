@@ -73,6 +73,15 @@ await Property.ForAllSizes(Strategy.Chars(), characters => Parser.Parse(new stri
 
 When the code under test has a regular expression, Conjecture tries the characters in its pattern more often, and repeats parts of it, such as the `<!--` of `<!--.*?-->`. It can also help to give pieces of text instead of characters, such as `Strategy.ElementOf(["<p>", "<", " "])`, and to join them with `string.Concat`. To test only a regular expression, [`Strategy.ReDoSStrings`](audit-regex-for-redos.md) is more thorough.
 
+A method that trims its text can hide a slow run of spaces. A text of only spaces is empty after `Trim()`, so the slow part never sees them. Conjecture also tries a repeated piece between other ones, but it can't try them all. When the method trims, write a second test that puts text around the items:
+
+```csharp
+var pieces = Strategy.ElementOf(["# ", "a", " ", "\n"]);
+await Property.ForAllSizes(pieces, items => Parser.Parse("x\n" + string.Concat(items) + "x"));
+```
+
+The line break before the items matters for a pattern that only looks at the start of a line.
+
 ## Test a method that takes a tree
 
 Some code is only slow for some shapes of a tree. This search tree doesn't keep itself balanced, and `ToText` copies the text of a node again for each node above it. That is fast, until the tree is deep:
