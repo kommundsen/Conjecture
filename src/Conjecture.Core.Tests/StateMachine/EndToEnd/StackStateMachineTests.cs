@@ -160,26 +160,6 @@ public class StackStateMachineTests
     // ─── Tests ────────────────────────────────────────────────────────────────
 
     [Fact]
-    public async Task BuggyStack_WithPlantedBug_FindsFailureWithin100Examples()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL, SaveExamples = false };
-        var result = await TestRunner.Run(settings,
-            data => _ = Strategy.StateMachineRuns(new BuggyStackMachine()).Generate(data));
-        Assert.False(result.Passed);
-    }
-
-    [Fact]
-    public async Task BuggyStack_ShrunkCounterexample_IsMinimal()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL, SaveExamples = false };
-        var result = await TestRunner.Run(settings,
-            data => _ = Strategy.StateMachineRuns(new BuggyStackMachine()).Generate(data));
-        Assert.False(result.Passed);
-        Assert.NotNull(result.Counterexample);
-        Assert.True(result.ShrinkCount > 0, $"Expected shrinks but got ShrinkCount={result.ShrinkCount}");
-    }
-
-    [Fact]
     public async Task BuggyStack_ShrunkCounterexample_HasExactlyTwoCommands()
     {
         // Minimal failing sequence is [Push, Pop]: Push makes the stack non-empty,

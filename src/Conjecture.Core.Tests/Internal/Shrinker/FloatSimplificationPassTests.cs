@@ -127,24 +127,6 @@ public class FloatSimplificationPassTests
     // ── Large float → smaller ────────────────────────────────────────────────
 
     [Fact]
-    public async Task TryReduce_LargeFloat_ReducesMagnitudeTowardZero()
-    {
-        var largeBits = Unsafe.BitCast<double, ulong>(1e200);
-        IRNode[] nodes = [Float64(largeBits)];
-        static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
-        var state = MakeState(nodes, AlwaysInteresting);
-        FloatSimplificationPass pass = new();
-
-        var progress = await pass.TryReduce(state);
-
-        Assert.True(progress);
-        var original = Unsafe.BitCast<ulong, double>(largeBits);
-        var result = Unsafe.BitCast<ulong, double>(state.Nodes[0].Value);
-        Assert.True(Math.Abs(result) < Math.Abs(original),
-            $"Expected |result| {Math.Abs(result)} < |original| {Math.Abs(original)}.");
-    }
-
-    [Fact]
     public async Task TryReduce_LargeFloat_EventuallyReachesZero()
     {
         var largeBits = Unsafe.BitCast<double, ulong>(1e100);

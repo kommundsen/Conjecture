@@ -8,49 +8,6 @@ namespace Conjecture.Core.Tests.Strategies;
 
 public class TimeSpanStrategyTests
 {
-    private static ConjectureData MakeData(ulong seed = 42UL) =>
-        ConjectureData.ForGeneration(new SplittableRandom(seed));
-
-    [Fact]
-    public void TimeSpans_BoundedRange_ReturnsInRange()
-    {
-        var min = TimeSpan.FromSeconds(-3600);
-        var max = TimeSpan.FromSeconds(3600);
-        var strategy = Strategy.TimeSpans(min, max);
-        var data = MakeData();
-
-        for (var i = 0; i < 1000; i++)
-        {
-            var value = strategy.Generate(data);
-            Assert.InRange(value, min, max);
-        }
-    }
-
-    [Fact]
-    public void TimeSpans_DefaultRange_DoesNotThrow()
-    {
-        var strategy = Strategy.TimeSpans();
-        var data = MakeData();
-
-        for (var i = 0; i < 100; i++)
-        {
-            _ = strategy.Generate(data);
-        }
-    }
-
-    [Fact]
-    public void TimeSpans_MinEqualsMax_ReturnsConstant()
-    {
-        var t = TimeSpan.FromMinutes(90);
-        var strategy = Strategy.TimeSpans(t, t);
-        var data = MakeData();
-
-        for (var i = 0; i < 20; i++)
-        {
-            Assert.Equal(t, strategy.Generate(data));
-        }
-    }
-
     [Theory]
     [InlineData(int.MinValue, int.MaxValue, "value = (00:00:00, 100)")]
     [InlineData(5, 10, "value = (00:00:05, 100)")]

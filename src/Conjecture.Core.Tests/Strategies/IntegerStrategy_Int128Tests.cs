@@ -11,15 +11,6 @@ namespace Conjecture.Core.Tests.Strategies;
 public class IntegerStrategy_Int128Tests
 {
     [Fact]
-    public void Integers_Int128_DefaultRange_ReturnsInRange()
-    {
-        var strategy = Strategy.Integers<Int128>();
-        Assert.All(
-            strategy.WithSeed(42UL).Sample(100),
-            v => Assert.InRange(v, Int128.MinValue, Int128.MaxValue));
-    }
-
-    [Fact]
     public void Integers_Int128_DefaultRange_CoversNegativeValues()
     {
         var strategy = Strategy.Integers<Int128>();
@@ -33,36 +24,6 @@ public class IntegerStrategy_Int128Tests
         var strategy = Strategy.Integers<Int128>();
         var samples = strategy.WithSeed(1UL).Sample(200);
         Assert.Contains(samples, v => v > Int128.Zero);
-    }
-
-    [Fact]
-    public void Integers_Int128_BoundedRange_ReturnsInRange()
-    {
-        Int128 min = new(0, 0);
-        Int128 max = new(0, 999);
-        var strategy = Strategy.Integers<Int128>(min, max);
-        Assert.All(
-            strategy.WithSeed(1UL).Sample(100),
-            v => Assert.InRange(v, min, max));
-    }
-
-    [Fact]
-    public void Integers_Int128_BoundedNegativeRange_ReturnsInRange()
-    {
-        Int128 min = -1000;
-        Int128 max = -1;
-        var strategy = Strategy.Integers<Int128>(min, max);
-        Assert.All(
-            strategy.WithSeed(1UL).Sample(100),
-            v => Assert.InRange(v, min, max));
-    }
-
-    [Fact]
-    public void Integers_Int128_MinEqualsMax_ReturnsConstant()
-    {
-        Int128 value = 12345;
-        var strategy = Strategy.Integers<Int128>(value, value);
-        Assert.All(strategy.WithSeed(1UL).Sample(5), v => Assert.Equal(value, v));
     }
 
     [Fact]

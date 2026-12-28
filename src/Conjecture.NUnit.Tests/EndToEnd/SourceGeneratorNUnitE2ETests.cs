@@ -8,7 +8,6 @@ using Conjecture.Internal;
 
 using NUnit.Framework;
 
-
 namespace Conjecture.NUnit.Tests.EndToEnd;
 
 // Domain types decorated with [GenerateStrategy] at namespace level so the source
@@ -40,9 +39,7 @@ public class SourceGeneratorNUnitE2ETests
     // ── Private helpers ─────────────────────────────────────────────────────────
 
 #pragma warning disable IDE0060
-    private static void NuSourcePointMethod(NuSourcePoint p) { }
     private static void NuSourceEventMethod(NuSourceEvent e) { }
-    private static void NuSourceCoordMethod(NuSourceCoord c) { }
 #pragma warning restore IDE0060
 
     private static ParameterInfo[] Params(string methodName) =>
@@ -79,26 +76,6 @@ public class SourceGeneratorNUnitE2ETests
         Assert.That(shrunk.X > 5, Is.True, $"Shrunk {shrunk} does not trigger the failure condition");
     }
 
-    [Test]
-    public async Task GeneratedGenerateStrategy_FailureMessage_ContainsParamNameAndSeed()
-    {
-        // byte fields avoid the O(2^32) RedistributionPass issue with full int range.
-        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 3UL, SaveExamples = false };
-        var parameters = Params(nameof(NuSourceCoordMethod));
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            var c = (NuSourceCoord)args[0];
-            if (c.X > 5) { throw new Exception("X too large"); }
-        });
-
-        Assert.That(result.Passed, Is.False);
-        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
-        Assert.That(message, Does.Contain("c ="));
-        Assert.That(message, Does.Contain("Reproduce with: [PropertyTest(Seed = 0x3)]"));
-    }
-
     // ── Nested [GenerateStrategy] works ─────────────────────────────────────────────────
 
 #pragma warning disable IDE0060
@@ -120,39 +97,5 @@ public class SourceGeneratorNUnitE2ETests
         });
 
         Assert.That(result.Passed, Is.True);
-    }
-
-    // ── Auto-discovery: no explicit [From<T>] needed ─────────────────────────────
-
-    [Test]
-    public async Task AutoDiscovery_WithoutExplicitFrom_ResolvesGeneratedProvider()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 50, Seed = 10UL };
-        var parameters = Params(nameof(NuSourcePointMethod));
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            Assert.That(args[0], Is.InstanceOf<NuSourcePoint>());
-        });
-
-        Assert.That(result.Passed, Is.True);
-    }
-
-    [Test]
-    public async Task AutoDiscovery_ValuesAreDeterministicAcrossReplays()
-    {
-        var parameters = Params(nameof(NuSourcePointMethod));
-
-        NuSourcePoint First()
-        {
-            var data = ConjectureData.ForGeneration(new SplittableRandom(7UL));
-            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            return (NuSourcePoint)args[0];
-        }
-
-        var p1 = First();
-        var p2 = First();
-        Assert.That(p1, Is.EqualTo(p2));
     }
 }

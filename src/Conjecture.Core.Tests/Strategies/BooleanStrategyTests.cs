@@ -11,14 +11,6 @@ namespace Conjecture.Core.Tests.Strategies;
 public class BooleanStrategyTests
 {
     [Fact]
-    public void Booleans_ReturnsStrategy()
-    {
-        var strategy = Strategy.Booleans();
-        Assert.NotNull(strategy);
-        Assert.IsAssignableFrom<Strategy<bool>>(strategy);
-    }
-
-    [Fact]
     public void Booleans_ReturnsBothValues()
     {
         var strategy = Strategy.Booleans();

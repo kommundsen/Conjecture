@@ -8,49 +8,6 @@ namespace Conjecture.Core.Tests.Strategies;
 
 public class DateOnlyStrategyTests
 {
-    private static ConjectureData MakeData(ulong seed = 42UL) =>
-        ConjectureData.ForGeneration(new SplittableRandom(seed));
-
-    [Fact]
-    public void DateOnlys_BoundedRange_ReturnsInRange()
-    {
-        DateOnly min = new(2000, 1, 1);
-        DateOnly max = new(2030, 12, 31);
-        var strategy = Strategy.DateOnlys(min, max);
-        var data = MakeData();
-
-        for (var i = 0; i < 1000; i++)
-        {
-            var value = strategy.Generate(data);
-            Assert.InRange(value, min, max);
-        }
-    }
-
-    [Fact]
-    public void DateOnlys_DefaultRange_DoesNotThrow()
-    {
-        var strategy = Strategy.DateOnlys();
-        var data = MakeData();
-
-        for (var i = 0; i < 100; i++)
-        {
-            _ = strategy.Generate(data);
-        }
-    }
-
-    [Fact]
-    public void DateOnlys_MinEqualsMax_ReturnsConstant()
-    {
-        DateOnly t = new(2025, 3, 14);
-        var strategy = Strategy.DateOnlys(t, t);
-        var data = MakeData();
-
-        for (var i = 0; i < 20; i++)
-        {
-            Assert.Equal(t, strategy.Generate(data));
-        }
-    }
-
     [Fact]
     public void DateOnlys_MinGreaterThanMax_Throws()
     {

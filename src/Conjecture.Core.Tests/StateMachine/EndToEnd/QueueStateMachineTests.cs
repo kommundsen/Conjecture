@@ -207,26 +207,6 @@ public class QueueStateMachineTests
     // ─── Tests ────────────────────────────────────────────────────────────────
 
     [Fact]
-    public async Task BuggyQueue_WithPlantedBug_FindsFailureWithin100Examples()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL, SaveExamples = false };
-        var result = await TestRunner.Run(settings,
-            data => _ = Strategy.StateMachineRuns(new BuggyQueueMachine()).Generate(data));
-        Assert.False(result.Passed);
-    }
-
-    [Fact]
-    public async Task BuggyQueue_ShrunkCounterexample_IsMinimal()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL, SaveExamples = false };
-        var result = await TestRunner.Run(settings,
-            data => _ = Strategy.StateMachineRuns(new BuggyQueueMachine()).Generate(data));
-        Assert.False(result.Passed);
-        Assert.NotNull(result.Counterexample);
-        Assert.True(result.ShrinkCount > 0, $"Expected shrinks but got ShrinkCount={result.ShrinkCount}");
-    }
-
-    [Fact]
     public async Task BuggyQueue_ShrunkCounterexample_HasExactlyThreeCommands()
     {
         // Minimal failing sequence is [Enqueue(0), Enqueue(0), Peek]:

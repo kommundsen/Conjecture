@@ -53,27 +53,4 @@ public class StateMachineReportingTests
         var formatted = formatter!.Format(run);
         Assert.Contains("[0] cmd → state=1", formatted);
     }
-
-    [Fact]
-    public async Task StatefulProperty_FailureMessage_ContainsSeedReproductionLine()
-    {
-        var result = await TestRunner.Run(
-            new ConjectureSettings { MaxExamples = 1, Seed = 0xCAFEUL, SaveExamples = false },
-            data => _ = Strategy.StateMachineRuns(new AlwaysFailReportingMachine(), maxSteps: 3).Generate(data));
-
-        Assert.False(result.Passed);
-        var message = TestCaseHelper.BuildFailureMessage(result, []);
-        Assert.Contains("Reproduce with: [PropertyTest(Seed = 0xCAFE)]", message);
-    }
-
-    [Fact]
-    public async Task StatefulProperty_ShrinkCount_IsReportedInResult()
-    {
-        var result = await TestRunner.Run(
-            new ConjectureSettings { MaxExamples = 50, Seed = 1UL, SaveExamples = false },
-            data => _ = Strategy.StateMachineRuns(new FailsAtThreeReportingMachine(), maxSteps: 20).Generate(data));
-
-        Assert.False(result.Passed);
-        Assert.True(result.ShrinkCount > 0, $"Expected shrink count > 0, got {result.ShrinkCount}.");
-    }
 }

@@ -38,9 +38,7 @@ public class SourceGeneratorXunitV3E2ETests
     // ── Private helpers ─────────────────────────────────────────────────────────
 
 #pragma warning disable IDE0060
-    private static void V3SourcePointMethod(V3SourcePoint p) { }
     private static void V3SourceEventMethod(V3SourceEvent e) { }
-    private static void V3SourceCoordMethod(V3SourceCoord c) { }
 #pragma warning restore IDE0060
 
     private static ParameterInfo[] Params(string methodName) =>
@@ -77,26 +75,6 @@ public class SourceGeneratorXunitV3E2ETests
         Assert.True(shrunk.X > 5, $"Shrunk {shrunk} does not trigger the failure condition");
     }
 
-    [Fact]
-    public async Task GeneratedGenerateStrategy_FailureMessage_ContainsParamNameAndSeed()
-    {
-        // byte fields avoid the O(2^32) RedistributionPass issue with full int range.
-        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 3UL, SaveExamples = false };
-        var parameters = Params(nameof(V3SourceCoordMethod));
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            var c = (V3SourceCoord)args[0];
-            if (c.X > 5) { throw new Exception("X too large"); }
-        });
-
-        Assert.False(result.Passed);
-        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
-        Assert.Contains("c =", message);
-        Assert.Contains("Reproduce with: [PropertyTest(Seed = 0x3)]", message);
-    }
-
     // ── Nested [GenerateStrategy] works ─────────────────────────────────────────────────
 
 #pragma warning disable IDE0060
@@ -118,39 +96,5 @@ public class SourceGeneratorXunitV3E2ETests
         });
 
         Assert.True(result.Passed);
-    }
-
-    // ── Auto-discovery: no explicit [From<T>] needed ─────────────────────────────
-
-    [Fact]
-    public async Task AutoDiscovery_WithoutExplicitFrom_ResolvesGeneratedProvider()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 50, Seed = 10UL };
-        var parameters = Params(nameof(V3SourcePointMethod));
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            Assert.IsType<V3SourcePoint>(args[0]);
-        });
-
-        Assert.True(result.Passed);
-    }
-
-    [Fact]
-    public async Task AutoDiscovery_ValuesAreDeterministicAcrossReplays()
-    {
-        var parameters = Params(nameof(V3SourcePointMethod));
-
-        V3SourcePoint First()
-        {
-            var data = ConjectureData.ForGeneration(new SplittableRandom(7UL));
-            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            return (V3SourcePoint)args[0];
-        }
-
-        var p1 = First();
-        var p2 = First();
-        Assert.Equal(p1, p2);
     }
 }

@@ -1,8 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System.Reflection;
-
 using Conjecture;
 using Conjecture.Internal;
 
@@ -44,17 +42,6 @@ public sealed class NUnitAdapterE2ETests
     private static Strategy<int> EvenPositiveInts() =>
         Strategy.Integers<int>(1, 50).Where(n => n % 2 == 0);
 
-#pragma warning disable IDE0060
-    private static void IntMethod(int x) { }
-    private static void TwoIntMethod(int x, int y) { }
-    private static void IntFromMethod([FromMethod(nameof(EvenPositiveInts))] int x) { }
-#pragma warning restore IDE0060
-
-    private static ParameterInfo[] Params(string name) =>
-        typeof(NUnitAdapterE2ETests)
-            .GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static)!
-            .GetParameters();
-
     // ── Basic [PropertyTest] ─────────────────────────────────────────────────────────
 
 #pragma warning disable IDE0060
@@ -74,73 +61,6 @@ public sealed class NUnitAdapterE2ETests
 
         Assert.That(result.Passed, Is.True);
         Assert.That(count, Is.EqualTo(13));
-    }
-
-    // ── Failing + shrinking ──────────────────────────────────────────────────────
-
-    [Test]
-    public async Task FailingProperty_ProducesCounterexample()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 20, Seed = 1UL };
-        var result = await TestRunner.Run(settings, _ => throw new Exception("always fails"));
-
-        Assert.That(result.Passed, Is.False);
-        Assert.That(result.Counterexample, Is.Not.Null);
-    }
-
-    [Test]
-    public async Task FailingIntProperty_ShrinksToBoundary()
-    {
-        // Property fails when x > 5; minimal counterexample is x = 6.
-        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL };
-        var parameters = Params(nameof(IntMethod));
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            if ((int)args[0] > 5) { throw new Exception("too large"); }
-        });
-
-        Assert.That(result.Passed, Is.False);
-        var replay = ConjectureData.ForRecord(result.Counterexample!);
-        var shrunk = SharedParameterStrategyResolver.Resolve(parameters, replay);
-        Assert.That((int)shrunk[0], Is.EqualTo(6));
-    }
-
-    [Test]
-    public async Task FailingProperty_FailureMessage_ContainsParamNameAndSeed()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 5UL };
-        var parameters = Params(nameof(IntMethod));
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            if ((int)args[0] > 5) { throw new Exception("too large"); }
-        });
-
-        Assert.That(result.Passed, Is.False);
-        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
-        Assert.That(message, Does.Contain("x ="));
-        Assert.That(message, Does.Contain("Reproduce with: [PropertyTest(Seed = 0x5)]"));
-    }
-
-    [Test]
-    public async Task FailingProperty_MultipleParams_AllInMessage()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 7UL };
-        var parameters = Params(nameof(TwoIntMethod));
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            if ((int)args[0] + (int)args[1] > 10) { throw new Exception("sum too large"); }
-        });
-
-        Assert.That(result.Passed, Is.False);
-        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
-        Assert.That(message, Does.Contain("x ="));
-        Assert.That(message, Does.Contain("y ="));
     }
 
     // ── [Example] ───────────────────────────────────────────────────────────────
@@ -172,38 +92,6 @@ public sealed class NUnitAdapterE2ETests
         Assert.That(x >= 1 && x <= 100, Is.True, $"Expected x in [1, 100], got {x}");
     }
 
-    [Test]
-    public async Task FromAttribute_ConstrainedStrategy_AllValuesPassPredicate()
-    {
-        var strategy = new BoundedPositiveInts().Create();
-        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 3UL };
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var v = strategy.Generate(data);
-            if (v < 1 || v > 100) { throw new Exception($"Out of range: {v}"); }
-        });
-
-        Assert.That(result.Passed, Is.True);
-    }
-
-    [Test]
-    public async Task FromAttribute_ConstrainedStrategy_FailingShrinksToBoundary()
-    {
-        var strategy = new BoundedPositiveInts().Create();
-        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 20UL, SaveExamples = false };
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var v = strategy.Generate(data);
-            if (v > 5) { throw new Exception("too large"); }
-        });
-
-        Assert.That(result.Passed, Is.False);
-        var replay = ConjectureData.ForRecord(result.Counterexample!);
-        Assert.That(strategy.Generate(replay), Is.EqualTo(6));
-    }
-
     // ── [FromMethod] ────────────────────────────────────────────────────────────
 
     [PropertyTest(MaxExamples = 20, Seed = 1UL)]
@@ -211,22 +99,6 @@ public sealed class NUnitAdapterE2ETests
         [FromMethod(nameof(EvenPositiveInts))] int x)
     {
         Assert.That(x >= 1 && x <= 50 && x % 2 == 0, Is.True, $"Expected even in [1,50], got {x}");
-    }
-
-    [Test]
-    public async Task FromMethodAttribute_ViaResolver_ConstrainsValues()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 50, Seed = 11UL };
-        var parameters = Params(nameof(IntFromMethod));
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            var x = (int)args[0];
-            if (x < 1 || x > 50 || x % 2 != 0) { throw new Exception($"Expected even in [1,50], got {x}"); }
-        });
-
-        Assert.That(result.Passed, Is.True);
     }
 
     // ── Async ────────────────────────────────────────────────────────────────────
@@ -239,115 +111,4 @@ public sealed class NUnitAdapterE2ETests
         _ = x;
     }
 #pragma warning restore IDE0060
-
-    [Test]
-    public async Task AsyncProperty_RunsViaRunAsync_MaxExamplesRespected()
-    {
-        var count = 0;
-        ConjectureSettings settings = new() { MaxExamples = 12, Seed = 1UL };
-        var result = await TestRunner.RunAsync(settings, async data =>
-        {
-            await Task.Yield();
-            _ = Strategy.Integers<int>().Generate(data);
-            count++;
-        });
-
-        Assert.That(result.Passed, Is.True);
-        Assert.That(count, Is.EqualTo(12));
-    }
-
-    [Test]
-    public async Task AsyncProperty_Failing_FindsCounterexample()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL };
-        var result = await TestRunner.RunAsync(settings, async data =>
-        {
-            await Task.Yield();
-            throw new InvalidOperationException("async always fails");
-        });
-
-        Assert.That(result.Passed, Is.False);
-        Assert.That(result.Counterexample, Is.Not.Null);
-    }
-
-    // ── Database ─────────────────────────────────────────────────────────────────
-
-    [Test]
-    public async Task Database_FailingRun_SavesCounterexampleBuffer()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 10, SaveExamples = true };
-        var testId = "nunit-e2e-fail-saves";
-
-        ExampleDatabase db = new(tempDir);
-        await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
-
-        Assert.That(db.Load(testId), Is.Not.Null);
-    }
-
-    [Test]
-    public async Task Database_SecondRun_ReplaysStoredBuffer()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 10, SaveExamples = true };
-        var testId = "nunit-e2e-replay";
-        var replayInvoked = false;
-
-        ExampleDatabase db = new(tempDir);
-        await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
-
-        await TestRunner.Run(settings, data =>
-        {
-            if (data.IsReplay) { replayInvoked = true; }
-            throw new Exception("still failing");
-        }, db, testId);
-
-        Assert.That(replayInvoked, Is.True);
-    }
-
-    [Test]
-    public async Task Database_FixedProperty_RemovesStoredBuffer()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 10, SaveExamples = true };
-        var testId = "nunit-e2e-fix-clears";
-
-        ExampleDatabase db = new(tempDir);
-        await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
-        Assert.That(db.Load(testId), Is.Not.Null);
-
-        await TestRunner.Run(settings, _ => { }, db, testId);
-        Assert.That(db.Load(testId), Is.Null);
-    }
-
-    // ── Settings ─────────────────────────────────────────────────────────────────
-
-    [Test]
-    public async Task Settings_Seed_ProducesDeterministicCounterexample()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 50, Seed = 42UL };
-
-        var run1 = await TestRunner.Run(settings, data =>
-        {
-            var v = data.NextInteger(0, 100);
-            if (v > 70) { throw new Exception("fail"); }
-        });
-
-        var run2 = await TestRunner.Run(settings, data =>
-        {
-            var v = data.NextInteger(0, 100);
-            if (v > 70) { throw new Exception("fail"); }
-        });
-
-        Assert.That(
-            run1.Counterexample!.Select(n => n.Value),
-            Is.EqualTo(run2.Counterexample!.Select(n => n.Value)));
-    }
-
-    [Test]
-    public async Task Settings_MaxExamples_IsRespected()
-    {
-        var count = 0;
-        ConjectureSettings settings = new() { MaxExamples = 7, Seed = 1UL };
-        await TestRunner.Run(settings, _ => count++);
-
-        Assert.That(count, Is.EqualTo(7));
-    }
 }

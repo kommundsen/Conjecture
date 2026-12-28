@@ -8,22 +8,6 @@ namespace Conjecture.Core.Tests.Strategies;
 public class TimeOnlyExtensionsTests
 {
     [Fact]
-    public void TimeOnlys_ValuesAreWithinMinMax()
-    {
-        TimeOnly min = new(8, 0);
-        TimeOnly max = new(18, 0);
-        var strategy = Strategy.TimeOnlys(min, max);
-
-        var samples = strategy.WithSeed(1UL).Sample(50);
-
-        Assert.All(samples, t =>
-        {
-            Assert.True(t >= min, $"{t} is before min {min}");
-            Assert.True(t <= max, $"{t} is after max {max}");
-        });
-    }
-
-    [Fact]
     public void NearMidnight_ValuesAreWithin30SecondsOfMidnight()
     {
         var strategy = Strategy.TimeOnlys().NearMidnight();

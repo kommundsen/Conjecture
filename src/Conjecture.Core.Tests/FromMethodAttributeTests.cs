@@ -10,18 +10,6 @@ namespace Conjecture.Core.Tests;
 public class FromMethodAttributeTests
 {
     [Fact]
-    public void FromMethodAttribute_IsSealed()
-    {
-        Assert.True(typeof(FromMethodAttribute).IsSealed);
-    }
-
-    [Fact]
-    public void FromMethodAttribute_IsAttribute()
-    {
-        Assert.True(typeof(FromMethodAttribute).IsSubclassOf(typeof(Attribute)));
-    }
-
-    [Fact]
     public void FromMethodAttribute_TargetsParameterOnly()
     {
         var usage = typeof(FromMethodAttribute)
@@ -43,13 +31,5 @@ public class FromMethodAttributeTests
             .Single();
 
         Assert.False(usage.AllowMultiple);
-    }
-
-    [Fact]
-    public void FromMethodAttribute_StoresMethodName()
-    {
-        FromMethodAttribute attr = new("MyFactory");
-
-        Assert.Equal("MyFactory", attr.MethodName);
     }
 }

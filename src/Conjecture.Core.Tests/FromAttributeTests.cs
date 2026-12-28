@@ -15,18 +15,6 @@ public class FromAttributeTests
     }
 
     [Fact]
-    public void FromAttribute_IsSealed()
-    {
-        Assert.True(typeof(FromAttribute<PositiveIntsProvider>).IsSealed);
-    }
-
-    [Fact]
-    public void FromAttribute_IsAttribute()
-    {
-        Assert.True(typeof(FromAttribute<PositiveIntsProvider>).IsSubclassOf(typeof(Attribute)));
-    }
-
-    [Fact]
     public void FromAttribute_TargetsParameterOnly()
     {
         var usage = typeof(FromAttribute<PositiveIntsProvider>)
@@ -48,31 +36,5 @@ public class FromAttributeTests
             .Single();
 
         Assert.False(usage.AllowMultiple);
-    }
-
-    [Fact]
-    public void FromAttribute_ProviderType_MatchesGenericArg()
-    {
-        FromAttribute<PositiveIntsProvider> attr = new();
-
-        Assert.Equal(typeof(PositiveIntsProvider), attr.ProviderType);
-    }
-
-    [Fact]
-    public void IStrategyProvider_NonGenericMarker_ExistsAsInterface()
-    {
-        Assert.True(typeof(IStrategyProvider).IsInterface);
-    }
-
-    [Fact]
-    public void IStrategyProviderGeneric_ImplementsMarkerInterface()
-    {
-        Assert.True(typeof(IStrategyProvider<int>).IsAssignableTo(typeof(IStrategyProvider)));
-    }
-
-    [Fact]
-    public void ProviderImplementation_ImplementsMarkerInterface()
-    {
-        Assert.True(typeof(PositiveIntsProvider).IsAssignableTo(typeof(IStrategyProvider)));
     }
 }

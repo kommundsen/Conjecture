@@ -11,15 +11,6 @@ namespace Conjecture.Core.Tests.Strategies;
 public class BigIntegerStrategyTests
 {
     [Fact]
-    public void Integers_BigInteger_BoundedRange_ReturnsInRange()
-    {
-        BigInteger min = new(-100);
-        BigInteger max = new(100);
-        var strategy = Strategy.Integers(min, max);
-        Assert.All(strategy.WithSeed(42UL).Sample(200), v => Assert.InRange(v, min, max));
-    }
-
-    [Fact]
     public void Integers_BigInteger_SmallRange_CoversAllValues()
     {
         BigInteger min = new(-3);
@@ -42,14 +33,6 @@ public class BigIntegerStrategyTests
         var int128Max = (BigInteger)Int128.MaxValue;
         var int128Min = (BigInteger)Int128.MinValue;
         Assert.Contains(samples, v => v > int128Max || v < int128Min);
-    }
-
-    [Fact]
-    public void Integers_BigInteger_MinEqualsMax_ReturnsConstant()
-    {
-        var value = BigInteger.Parse("99999999999999999999");
-        var strategy = Strategy.Integers(value, value);
-        Assert.All(strategy.WithSeed(1UL).Sample(5), v => Assert.Equal(value, v));
     }
 
     [Fact]

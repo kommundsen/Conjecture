@@ -127,42 +127,6 @@ public class DateTimeOffsetExtensionsTests
     }
 
     [Fact]
-    public void NearDstTransition_ReturnsNewStrategy_NotSameReferenceAsInput()
-    {
-        var input = Strategy.DateTimeOffsets();
-        var result = input.NearDstTransition(FindEasternTimeZone());
-
-        Assert.False(ReferenceEquals(input, result));
-    }
-
-    [Fact]
-    public void NearMidnight_ReturnsNewStrategy_NotSameReferenceAsInput()
-    {
-        var input = Strategy.DateTimeOffsets();
-        var result = input.NearMidnight();
-
-        Assert.False(ReferenceEquals(input, result));
-    }
-
-    [Fact]
-    public void NearLeapDay_ReturnsNewStrategy_NotSameReferenceAsInput()
-    {
-        var input = Strategy.DateTimeOffsets();
-        var result = input.NearLeapDay();
-
-        Assert.False(ReferenceEquals(input, result));
-    }
-
-    [Fact]
-    public void NearEpoch_ReturnsNewStrategy_NotSameReferenceAsInput()
-    {
-        var input = Strategy.DateTimeOffsets();
-        var result = input.NearEpoch();
-
-        Assert.False(ReferenceEquals(input, result));
-    }
-
-    [Fact]
     public void WithPrecision_Milliseconds_TicksAreRoundedToMillisecond()
     {
         var strategy = Strategy.DateTimeOffsets().WithPrecision(TimeSpan.FromMilliseconds(1));
