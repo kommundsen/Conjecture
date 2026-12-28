@@ -4,6 +4,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace Conjecture.Internal;
 
@@ -34,6 +35,7 @@ internal static class SharedParameterStrategyResolver
     {
         try
         {
+            RegisterStrategies(parameter.Member);
             if (!Limited.ContainsKey(parameter) && Choosers(parameter) is [var first, var second, ..])
             {
                 throw new InvalidOperationException($"[{first}] and [{second}] both choose its values. Use one of them.");
@@ -49,6 +51,21 @@ internal static class SharedParameterStrategyResolver
             // Generated code has its strategies in static fields.
             var cause = ex is TypeInitializationException { InnerException: { } inner } ? inner : ex;
             throw new ConjectureException($"Parameter '{parameter.Name}' has no strategy. {cause.Message}", cause);
+        }
+    }
+
+    /// <summary>
+    /// Runs the module initializers of the test project, which register its strategies. .NET only runs them before the first code of the
+    /// project, and that can be the test itself: MSTest makes the test class after this, and a static test has none.
+    /// </summary>
+    private static void RegisterStrategies(MemberInfo test)
+    {
+        RuntimeHelpers.RunModuleConstructor(test.Module.ModuleHandle);
+
+        // An inherited test can be in another project than the test class.
+        if (test.ReflectedType is { } testClass)
+        {
+            RuntimeHelpers.RunModuleConstructor(testClass.Module.ModuleHandle);
         }
     }
 

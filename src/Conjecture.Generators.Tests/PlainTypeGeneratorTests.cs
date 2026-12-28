@@ -363,6 +363,27 @@ public sealed class PlainTypeGeneratorTests
         return [.. Enumerable.Range(0, 200).Select(_ => strategy.GenerateBoxed(ConjectureData.ForGeneration(random.Split())))];
     }
 
+    [Theory]
+    [InlineData("Tests")]
+    [InlineData("InheritedTests")]
+    public void Parameter_IsGenerated_BeforeAnyCodeOfTheTestProjectRuns(string testClass)
+    {
+        var (output, diagnostics) = Compile(
+            "public record Customer(string Name); public abstract class SharedTests<T> { public static void Test(T value) { } }",
+            """
+            public static class Tests { [PropertyTest] public static void Test(Customer value) { } }
+            public class InheritedTests : SharedTests<Customer>;
+            """);
+        Assert.Empty(diagnostics.Select(static d => d.ToString()));
+        var test = Load(output, initialize: false).GetType(testClass)!
+            .GetMethod("Test", BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)!;
+
+        // MSTest makes the test class after this, and a static test has none. So nothing has run the module initializers yet.
+        var arguments = SharedParameterStrategyResolver.Resolve(test.GetParameters(), ConjectureData.ForGeneration(new SplittableRandom(1UL)));
+
+        Assert.Equal("Customer", Assert.Single(arguments).GetType().Name);
+    }
+
     private static object? Run(string production, string test)
     {
         var (output, diagnostics) = Compile(production, test);
@@ -370,14 +391,18 @@ public sealed class PlainTypeGeneratorTests
         return Load(output).GetType("Tests")!.GetMethod("Run")!.Invoke(null, null);
     }
 
-    private static Assembly Load(Compilation compilation)
+    private static Assembly Load(Compilation compilation, bool initialize = true)
     {
         AssemblyLoadContext context = new(null);
         context.Resolving += static (_, name) => name.Name == "Conjecture.Core" ? typeof(Strategy).Assembly : null;
         var production = compilation.References.OfType<CompilationReference>().Single().Compilation;
         LoadInto(context, production);
         var assembly = LoadInto(context, compilation);
-        RuntimeHelpers.RunModuleConstructor(assembly.ManifestModule.ModuleHandle);
+        if (initialize)
+        {
+            RuntimeHelpers.RunModuleConstructor(assembly.ManifestModule.ModuleHandle);
+        }
+
         return assembly;
     }
 
