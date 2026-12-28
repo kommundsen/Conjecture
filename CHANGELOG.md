@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Fixed
+
+- `Property.ForAllSizes` found exponential time less often on a busy machine, or called it something like `n to the power of 8.8`. It now measures again before it stops at a small input, and always measures the slowest inputs that it found
+
 ---
 
 ## [0.43.0] — 2026-12-28
