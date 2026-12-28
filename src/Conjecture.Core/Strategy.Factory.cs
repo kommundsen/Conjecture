@@ -74,11 +74,67 @@ public static partial class Strategy
         return new OneOfStrategy<T>(copy);
     }
 
+    /// <summary>
+    /// Returns a strategy that picks a strategy with a weight of 9 nine times as often as one with a weight of 1.
+    /// A failing example shrinks to the first one that also fails, so put the simplest one first.
+    /// </summary>
+    /// <example><code>Strategy.OneOf((9, validOrders), (1, cancelledOrders))</code></example>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when a weight is less than 1.</exception>
+    [OverloadResolutionPriority(-1)] // OneOf<int>() without arguments fits every overload.
+    public static Strategy<T> OneOf<T>(params ReadOnlySpan<(int Weight, Strategy<T> Strategy)> choices)
+    {
+        if (choices.IsEmpty)
+        {
+            throw new ArgumentException("At least one strategy is required.", nameof(choices));
+        }
+
+        foreach (var (weight, strategy) in choices)
+        {
+            if (weight < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(choices), weight, "A weight must be 1 or more.");
+            }
+
+            ArgumentNullException.ThrowIfNull(strategy, nameof(choices));
+        }
+
+        return new WeightedStrategy<T>(choices);
+    }
+
     /// <summary>Returns a strategy that picks uniformly from <paramref name="values"/>.</summary>
     public static Strategy<T> ElementOf<T>(IReadOnlyList<T> values)
     {
         ArgumentNullException.ThrowIfNull(values);
         return new ElementOfStrategy<T>(values);
+    }
+
+    /// <summary>
+    /// Returns a strategy that generates all of <paramref name="values"/> in a random order.
+    /// A failing example shrinks toward the order of <paramref name="values"/>.
+    /// </summary>
+    /// <example><code>from sent in messages from received in Strategy.Permutations(sent) select (sent, received)</code></example>
+    public static Strategy<T[]> Permutations<T>(IReadOnlyList<T> values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        return new PermutationStrategy<T>([.. values]);
+    }
+
+    /// <summary>
+    /// Returns a strategy that generates some of <paramref name="values"/>, each at most once and in the same order as there.
+    /// A value that is in the list twice counts as two values.
+    /// </summary>
+    /// <param name="values">What to choose from.</param>
+    /// <param name="minSize">Smallest number of values.</param>
+    /// <param name="maxSize">Largest number of values. <see langword="null"/> means all of them.</param>
+    public static Strategy<T[]> Subsets<T>(IReadOnlyList<T> values, int minSize = 0, int? maxSize = null)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        var largest = maxSize ?? values.Count;
+        ArgumentOutOfRangeException.ThrowIfNegative(minSize);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(minSize, values.Count);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(largest, values.Count, nameof(maxSize));
+        ThrowIfWrongOrder(minSize, largest, nameof(minSize), nameof(maxSize));
+        return new SubsetStrategy<T>([.. values], minSize, largest);
     }
 
     /// <summary>Returns a strategy that generates random <typeparamref name="T"/> enum values.</summary>

@@ -53,25 +53,16 @@ Without the check on `MessageId`, this fails with one message, `amounts = [-1]`.
 
 ## Test that the order doesn't matter
 
-`Compose` can shuffle the messages. Let Conjecture choose every position, instead of `Random`, so that a failure can be repeated and gets smaller:
+Shuffle the messages with `Strategy.Permutations`, and not with `Random`, so that a failure can be repeated and gets smaller:
 
 ```csharp
 public class MessageOrderTests
 {
-    private static readonly Strategy<(List<StockChanged> Sent, List<StockChanged> Received)> Deliveries = Strategy.Compose(context =>
-    {
-        var sent = context.Generate(Strategy.Lists(Strategy.Integers(-5, 5), maxSize: 8))
-            .Select((amount, id) => new StockChanged(id, amount))
-            .ToList();
-
-        List<StockChanged> received = [];
-        foreach (var message in sent)
-        {
-            received.Insert(context.Generate(Strategy.Integers(0, received.Count)), message);
-        }
-
-        return (sent, received);
-    });
+    private static readonly Strategy<(List<StockChanged> Sent, StockChanged[] Received)> Deliveries =
+        from amounts in Strategy.Lists(Strategy.Integers(-5, 5), maxSize: 8)
+        let sent = amounts.Select((amount, id) => new StockChanged(id, amount)).ToList()
+        from received in Strategy.Permutations(sent)
+        select (sent, received);
 
     [Fact]
     public Task Handle_OtherOrder_GivesTheSameStock()
@@ -81,7 +72,10 @@ public class MessageOrderTests
             StockHandler inOrder = new();
             delivery.Sent.ForEach(inOrder.Handle);
             StockHandler shuffled = new();
-            delivery.Received.ForEach(shuffled.Handle);
+            foreach (var message in delivery.Received)
+            {
+                shuffled.Handle(message);
+            }
 
             Assert.Equal(inOrder.Stock, shuffled.Stock);
         });

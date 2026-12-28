@@ -8,6 +8,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Added
+
+- `Strategy.Permutations(values)` puts values in a random order, to test that the order doesn't matter. A failing example shrinks toward the given order
+- `Strategy.Subsets(values)` picks some of the values, each at most once and in the same order. A failing example shrinks to the ones that it needs
+- `Strategy.OneOf((9, validOrders), (1, cancelledOrders))` picks some strategies more often than others
+
 ---
 
 ## [0.41.0] — 2026-12-28

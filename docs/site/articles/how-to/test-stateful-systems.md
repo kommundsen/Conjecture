@@ -128,6 +128,8 @@ public IEnumerable<Strategy<StackCommand>> Commands(StackState state)
 
 State-dependent `Commands` also prevents unrelated errors (like `InvalidOperationException` from popping an empty stack) from obscuring the real invariant violation you're testing for.
 
+Each strategy is as likely as the others. If one command should run more often, return a single `OneOf` with weights, such as `Strategy.OneOf((9, push), (1, pop))`.
+
 If `Commands` returns an empty sequence, the engine stops generating further steps and moves on to the next run.
 
 ## Test a service or a database
