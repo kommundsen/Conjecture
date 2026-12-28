@@ -13,7 +13,7 @@ cd MyProject.Tests
 dotnet add package Conjecture.Xunit.V3
 ```
 
-The `xunit` template that comes with .NET is for xUnit v2, which Conjecture doesn't support.
+The `xunit` template that comes with .NET is for xUnit v2, which Conjecture doesn't support. If your solution already has tests, see [Add Conjecture to an existing solution](how-to/add-to-existing-solution.md) first, because the template can change how `dotnet test` runs all of them.
 
 # [NUnit](#tab/nunit)
 
@@ -123,6 +123,8 @@ public class MathTests
 ```
 
 ***
+
+If the build fails with CA1707 because of the underscores in the names, [turn that rule off for the test project](how-to/troubleshoot.md#the-build-fails-with-ca1707).
 
 ## 3. Run
 

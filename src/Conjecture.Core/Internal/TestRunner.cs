@@ -669,7 +669,7 @@ internal static class TestRunner
         async ValueTask<bool> IsSameFailure(Exception candidateFailure)
         {
             var candidateOrigin = FailureOrigin.Of(candidateFailure);
-            if (candidateOrigin == origin)
+            if (candidateOrigin.IsSameAs(origin))
             {
                 return true;
             }
@@ -687,7 +687,7 @@ internal static class TestRunner
                 origin = FailureOrigin.Of(again.Failure);
             }
 
-            return candidateOrigin == origin;
+            return candidateOrigin.IsSameAs(origin);
         }
 
         TimeSpan TimeForExample()

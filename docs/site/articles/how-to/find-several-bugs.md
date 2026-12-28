@@ -38,9 +38,10 @@ The stack trace below is from failure 1.
 
 xUnit shows the stack trace of the first failure after the message, so the last line says which one it is. With `Property.ForAll`, that is the whole exception.
 
-Two failures are different when they have another type of exception, or come from another place in your code. So two assertions in one test count as two failures. This has three limits:
+Two failures are different when they have another type of exception, or come from another place in your code. So two assertions in one test count as two failures. This has four limits:
 
 - **One assertion counts as one failure,** even when two bugs break it. Skip the first bug, as described below, to see the second one.
+- **The same call twice in one statement counts as one failure,** such as the casts in `(decimal)price + (decimal)amount`, because the stack traces look the same. Without debug symbols (a `.pdb` file), they count as two.
 - **One example shows one failure.** With `Property.ForAllFaults`, that is the first call that fails the test.
 - **One bug can give several failures,** when it ends in another exception for another input. Fix the first one and run the test again.
 

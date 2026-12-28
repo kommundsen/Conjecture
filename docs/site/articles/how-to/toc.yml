@@ -1,6 +1,8 @@
 items:
   - name: Install
     href: install.md
+  - name: Add to an existing solution
+    href: add-to-existing-solution.md
   - name: Reproduce a failure
     href: reproduce-a-failure.md
   - name: Find the input that crashes or hangs a test
