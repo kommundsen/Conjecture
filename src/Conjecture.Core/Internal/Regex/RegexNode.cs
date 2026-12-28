@@ -2,6 +2,7 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 
 namespace Conjecture.Internal;
 
@@ -30,6 +31,12 @@ internal record LookaroundAssertion(RegexNode Inner, bool IsAhead, bool IsPositi
 internal record UnicodeCategory(string Category, bool Negated) : RegexNode;
 
 internal record Dot : RegexNode;
+
+/// <summary>A part for one character, where the pattern changes the options, as in <c>(?i)a</c>.</summary>
+internal record WithOptions(RegexNode Inner, RegexOptions Options) : RegexNode;
+
+/// <summary>A choice such as <c>(?(1)yes|no)</c>. Without <paramref name="CaptureIndex"/>, it depends on the text that follows.</summary>
+internal record Conditional(int? CaptureIndex, RegexNode Yes, RegexNode No) : RegexNode;
 
 internal readonly record struct CharRange(char Low, char High);
 

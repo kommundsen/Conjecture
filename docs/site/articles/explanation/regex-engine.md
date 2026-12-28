@@ -80,14 +80,33 @@ Not all lookaround patterns can be resolved by intersection:
 - Variable-width lookbehind (`(?<=a+)`) involves a position scan that is not reducible to a
   single character-class intersection.
 
-In these cases, Conjecture generates strings from the pattern without the lookaround
-constraint, then applies a post-hoc `Filter` using the compiled `System.Text.RegularExpressions.Regex`.
-The filter budget is shared with any other `Assume` calls in the same property.
+In these cases, Conjecture tries two other ways in turn: it generates the text of the lookaround as well, and puts it over the text
+next to it, or the other way round. For `(?=ab)a`, the text of the lookahead is `ab`, and the `a` lies over its start, so the result
+is `ab`.
+
+Whatever way a text was made, `System.Text.RegularExpressions.Regex` checks it before your test gets it. If it doesn't match, Conjecture
+tries again, up to 50 times, and also puts characters around the text, because `\b` only matches next to a letter. So every
+text matches the pattern, also when the pattern uses a rare part of the syntax.
 
 > [!WARNING]
-> If a pattern combines complex lookaround with a narrow character class, the filter may exhaust
-> its budget before finding a satisfying string. That example is then skipped. Simplify the lookaround or widen the adjacent character class
-> to resolve this.
+> If no attempt gives a text that matches, that example is skipped. That is always so for a pattern that matches nothing, such as `a$b`.
+> It can also happen when .NET needs more than a second to check a text, or when a pattern combines complex lookaround with a narrow
+> character class. Simplify the lookaround or widen the adjacent character class to resolve this.
+
+## Which syntax the parser knows
+
+The parser reads patterns like .NET does, also where the syntax has surprises:
+
+| Pattern | Meaning |
+|---|---|
+| `a{` and `a{,2}` | A brace that doesn't start a repetition stands for itself |
+| `[]a]` | A bracket at the start of a class stands for itself |
+| `[a-z-[aeiou]]` | A class without the characters of another one |
+| `(?i)`, `(?x-s: )` | Options from there to the end of the group, or for one group |
+| `(?<name> )`, `(?'name' )` | Groups with a name, which get their numbers after the others |
+| `\k<name>`, `\k'name'`, `\12` | The text of a group. Without a group 12, `\12` is a character in octal digits |
+| `(?(1)yes\|no)` | A choice that depends on a group or on a test |
+| `(?> )`, `(?<open-close> )` | Generated like other groups, and left to the check |
 
 ## Unicode categories and the ASCII default
 

@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace Conjecture.Internal;
@@ -11,13 +12,22 @@ internal static class RegexParser
 {
     internal static RegexNode Parse(string pattern, RegexOptions options, UnicodeCoverage coverage = UnicodeCoverage.Ascii)
     {
-        Parser parser = new(pattern, new(options, coverage));
+        Parser parser = new(pattern, options, coverage);
         return parser.ParseAlternation();
     }
 
-    private sealed class Parser(string pattern, EscapeRanges escapes)
+    private sealed class Parser(string pattern, RegexOptions options, UnicodeCoverage coverage)
     {
+        private const RegexOptions OptionsForCharacters = RegexOptions.IgnoreCase | RegexOptions.Singleline;
+
         private readonly string pat = pattern;
+        private readonly EscapeRanges escapes = new(options, coverage);
+
+        private readonly RegexOptions initial = options;
+        private Regex? groups;
+
+        // Options such as (?i) hold until the end of the group they are in.
+        private RegexOptions current = options;
         private int pos = 0;
         private int captureCounter = 0;
 
@@ -50,10 +60,15 @@ internal static class RegexParser
         {
             List<RegexNode> items = [];
 
+            SkipBlanks();
             while (!AtEnd && Current != '|' && Current != ')')
             {
-                var atom = ParseAtomWithQuantifier();
-                items.Add(atom);
+                if (!TryParseInlineOptions())
+                {
+                    items.Add(ParseAtomWithQuantifier());
+                }
+
+                SkipBlanks();
             }
 
             return items.Count == 1 ? items[0] : new Sequence(items);
@@ -62,7 +77,98 @@ internal static class RegexParser
         private RegexNode ParseAtomWithQuantifier()
         {
             var atom = ParseAtom();
+            SkipBlanks();
             return TryParseQuantifier(atom);
+        }
+
+        /// <summary>Skips comments and, with <see cref="RegexOptions.IgnorePatternWhitespace"/>, white space.</summary>
+        private void SkipBlanks()
+        {
+            var ignoresSpace = current.HasFlag(RegexOptions.IgnorePatternWhitespace);
+            while (!AtEnd)
+            {
+                if (ignoresSpace && Current is ' ' or (>= '\t' and <= '\r'))
+                {
+                    pos++;
+                }
+                else if (ignoresSpace && Current == '#')
+                {
+                    SkipTo('\n');
+                }
+                else if (pat.AsSpan(pos).StartsWith("(?#"))
+                {
+                    SkipTo(')');
+                    pos++;
+                }
+                else
+                {
+                    return;
+                }
+            }
+        }
+
+        private void SkipTo(char end)
+        {
+            var found = pat.IndexOf(end, pos);
+            pos = found < 0 ? pat.Length : found;
+        }
+
+        /// <summary>Reads options without a group of their own, such as <c>(?i)</c>.</summary>
+        private bool TryParseInlineOptions()
+        {
+            if (!pat.AsSpan(pos).StartsWith("(?"))
+            {
+                return false;
+            }
+
+            var end = pos + 2;
+            var changed = ReadOptions(ref end);
+            if (end == pos + 2 || end >= pat.Length || pat[end] != ')')
+            {
+                return false;
+            }
+
+            current = changed;
+            pos = end + 1;
+            return true;
+        }
+
+        private RegexOptions ReadOptions(ref int position)
+        {
+            var result = current;
+            var isOff = false;
+            for (; position < pat.Length; position++)
+            {
+                if (pat[position] is '-' or '+')
+                {
+                    isOff = pat[position] == '-';
+                    continue;
+                }
+
+                var option = char.ToLowerInvariant(pat[position]) switch
+                {
+                    'i' => RegexOptions.IgnoreCase,
+                    'm' => RegexOptions.Multiline,
+                    'n' => RegexOptions.ExplicitCapture,
+                    's' => RegexOptions.Singleline,
+                    'x' => RegexOptions.IgnorePatternWhitespace,
+                    _ => RegexOptions.None,
+                };
+                if (option == RegexOptions.None)
+                {
+                    break;
+                }
+
+                result = isOff ? result & ~option : result | option;
+            }
+
+            return result;
+        }
+
+        /// <summary>Notes the options of <paramref name="node"/>, where they aren't those of the whole pattern.</summary>
+        private RegexNode WithCurrentOptions(RegexNode node)
+        {
+            return ((current ^ initial) & OptionsForCharacters) == 0 ? node : new WithOptions(node, current);
         }
 
         private RegexNode TryParseQuantifier(RegexNode inner)
@@ -92,13 +198,14 @@ internal static class RegexParser
                     min = 0;
                     max = 1;
                     break;
-                case '{':
+                case '{' when IsBraceQuantifier():
                     (min, max) = ParseBraceQuantifier();
                     break;
                 default:
                     return inner;
             }
 
+            SkipBlanks();
             var lazy = !AtEnd && Current == '?';
             if (lazy)
             {
@@ -106,6 +213,33 @@ internal static class RegexParser
             }
 
             return new Quantifier(inner, min, max, lazy);
+        }
+
+        /// <summary>Whether this is {2}, {2,} or {2,3}. Otherwise .NET takes the brace as it is.</summary>
+        private bool IsBraceQuantifier()
+        {
+            var i = SkipDigits(pos + 1);
+            if (i == pos + 1)
+            {
+                return false;
+            }
+
+            if (i < pat.Length && pat[i] == ',')
+            {
+                i = SkipDigits(i + 1);
+            }
+
+            return i < pat.Length && pat[i] == '}';
+        }
+
+        private int SkipDigits(int from)
+        {
+            while (from < pat.Length && char.IsAsciiDigit(pat[from]))
+            {
+                from++;
+            }
+
+            return from;
         }
 
         private (int min, int? max) ParseBraceQuantifier()
@@ -135,11 +269,7 @@ internal static class RegexParser
         private int ParseInt()
         {
             var start = pos;
-            while (!AtEnd && char.IsDigit(Current))
-            {
-                pos++;
-            }
-
+            pos = SkipDigits(pos);
             return int.Parse(pat.AsSpan(start, pos - start));
         }
 
@@ -182,74 +312,131 @@ internal static class RegexParser
             if (ch == '.')
             {
                 pos++;
-                return new Dot();
+                return WithCurrentOptions(new Dot());
             }
 
             pos++;
-            return new Literal(ch);
+            return WithCurrentOptions(new Literal(ch));
         }
 
         private RegexNode ParseGroup()
         {
+            var outer = current;
             pos++;
+            var group = !AtEnd && Current == '?' ? ParseSpecialGroup() : ParseUnnamedGroup();
+            pos++;
+            current = outer;
+            return group;
+        }
 
-            if (!AtEnd && Current == '?')
+        private RegexNode ParseUnnamedGroup()
+        {
+            if (current.HasFlag(RegexOptions.ExplicitCapture))
             {
-                pos++;
-
-                if (!AtEnd && Current == '<')
-                {
-                    pos++;
-                    if (!AtEnd && (Current == '=' || Current == '!'))
-                    {
-                        var isPositive = Current == '=';
-                        pos++;
-                        var inner = ParseAlternation();
-                        pos++;
-                        return new LookaroundAssertion(inner, false, isPositive);
-                    }
-                    else
-                    {
-                        var name = ParseGroupName('>');
-                        captureCounter++;
-                        var captureIdx = captureCounter;
-                        var inner = ParseAlternation();
-                        pos++;
-                        return new Group(inner, captureIdx, name);
-                    }
-                }
-
-                if (!AtEnd && Current == '=')
-                {
-                    pos++;
-                    var inner = ParseAlternation();
-                    pos++;
-                    return new LookaroundAssertion(inner, true, true);
-                }
-
-                if (!AtEnd && Current == '!')
-                {
-                    pos++;
-                    var inner = ParseAlternation();
-                    pos++;
-                    return new LookaroundAssertion(inner, true, false);
-                }
-
-                if (!AtEnd && Current == ':')
-                {
-                    pos++;
-                }
-
-                var ncInner = ParseAlternation();
-                pos++;
-                return ncInner;
+                return ParseAlternation();
             }
 
             captureCounter++;
-            var idx = captureCounter;
-            var groupInner = ParseAlternation();
+            var index = captureCounter;
+            return new Group(ParseAlternation(), index, null);
+        }
+
+        private RegexNode ParseSpecialGroup()
+        {
             pos++;
-            return new Group(groupInner, idx, null);
+            if (AtEnd)
+            {
+                throw new InvalidOperationException("Unexpected end of group");
+            }
+
+            switch (Current)
+            {
+                case '=' or '!':
+                    return new LookaroundAssertion(IsAhead: true, IsPositive: Consume() == '=', Inner: ParseAlternation());
+
+                case '<' when pos + 1 < pat.Length && pat[pos + 1] is '=' or '!':
+                    pos++;
+                    return new LookaroundAssertion(IsAhead: false, IsPositive: Consume() == '=', Inner: ParseAlternation());
+
+                case '<' or '\'':
+                    return ParseNamedGroup();
+
+                case '(':
+                    return ParseConditional();
+
+                case '>' or ':':
+                    pos++;
+                    return ParseAlternation();
+
+                default:
+                    current = ReadOptions(ref pos);
+                    pos++;
+                    return ParseAlternation();
+            }
+        }
+
+        private RegexNode ParseNamedGroup()
+        {
+            var name = ParseGroupName(Consume() == '<' ? '>' : '\'');
+
+            // (?<open-close>...) also takes away a capture, which only .NET can check.
+            var dash = name.IndexOf('-');
+            name = dash < 0 ? name : name[..dash];
+            return name.Length == 0
+                ? ParseAlternation()
+                : new Group(ParseAlternation(), IndexOf(name), name);
+        }
+
+        /// <summary>Reads (?(1)yes|no), (?(name)yes|no) or (?(test)yes|no).</summary>
+        private RegexNode ParseConditional()
+        {
+            int? index = null;
+            var end = pat.IndexOf(')', pos);
+            if (end > 0 && IndexOf(pat[(pos + 1)..end]) is >= 0 and var found)
+            {
+                index = found;
+                pos = end + 1;
+            }
+            else
+            {
+                SkipTest();
+            }
+
+            var yes = ParseSequence();
+            if (AtEnd || Current != '|')
+            {
+                return new Conditional(index, yes, new Sequence([]));
+            }
+
+            pos++;
+            return new Conditional(index, yes, ParseSequence());
+        }
+
+        /// <summary>Skips the test of a conditional, which only .NET can check.</summary>
+        private void SkipTest()
+        {
+            if (pos + 1 < pat.Length && pat[pos + 1] == '?')
+            {
+                ParseGroup();
+                return;
+            }
+
+            // This looks like a group with a number, but it has none.
+            var outer = current;
+            pos++;
+            ParseAlternation();
+            pos++;
+            current = outer;
+        }
+
+        /// <summary>The number of a group, or -1 if there is none with this name or number.</summary>
+        private int IndexOf(string nameOrNumber)
+        {
+            // .NET knows best, because the groups with a name get their numbers after the others.
+            groups ??= new(pat, initial & ~RegexOptions.Compiled);
+            return !int.TryParse(nameOrNumber, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
+                ? groups.GroupNumberFromName(nameOrNumber)
+                : Array.IndexOf(groups.GetGroupNumbers(), number) >= 0 ? number : -1;
         }
 
         private string ParseGroupName(char terminator)
@@ -267,6 +454,16 @@ internal static class RegexParser
 
         private RegexNode ParseCharClass()
         {
+            (var sampled, var all, var negated) = ReadCharClass();
+            return WithCurrentOptions(new CharClass(negated ? all : sampled, negated));
+        }
+
+        /// <summary>
+        /// Reads a class such as <c>[a-z]</c>, in the same steps as .NET. <c>Sampled</c> has the characters to choose from, and
+        /// <c>All</c> every character that the class names.
+        /// </summary>
+        private (IReadOnlyList<CharRange> Sampled, IReadOnlyList<CharRange> All, bool Negated) ReadCharClass()
+        {
             pos++;
 
             var negated = !AtEnd && Current == '^';
@@ -275,55 +472,88 @@ internal static class RegexParser
                 pos++;
             }
 
-            List<CharRange> ranges = [];
+            List<CharRange> sampled = [];
+            List<CharRange> all = [];
+            char? rangeStart = null;
 
-            while (!AtEnd && Current != ']')
+            // A bracket at the start is a character, as in []a].
+            for (var isFirst = true; !AtEnd && (isFirst || Current != ']'); isFirst = false)
             {
-                if (Current == '\\')
+                var ch = Consume();
+                var isEscaped = ch == '\\' && !AtEnd;
+                if (isEscaped)
                 {
+                    ch = Consume();
+                    if (EscapeRanges.IsShorthand(ch) || ch is 'p' or 'P')
+                    {
+                        var category = ch is 'p' or 'P' ? ParseCategory() : null;
+                        sampled.AddRange(escapes.Sampled(ch, category));
+                        all.AddRange(escapes.All(ch, category));
+                        continue;
+                    }
+
+                    ch = ch == 'b' ? '\b' : UnescapeChar(ch);
+                }
+
+                if (rangeStart is { } start)
+                {
+                    rangeStart = null;
+                    if (ch == '[' && !isEscaped)
+                    {
+                        // The dash didn't start a range, but takes characters away, as in [a-[b]].
+                        Add(new(start, start));
+                        pos--;
+                        return Without(sampled, all, negated);
+                    }
+
+                    Add(new(start, ch));
+                }
+                else if (pos + 1 < pat.Length && Current == '-' && pat[pos + 1] != ']')
+                {
+                    rangeStart = ch;
                     pos++;
-                    var escaped = Consume();
-                    if (EscapeRanges.IsShorthand(escaped))
-                    {
-                        ranges.AddRange(negated ? escapes.All(escaped) : escapes.Sampled(escaped));
-                    }
-                    else if (escaped is 'p' or 'P')
-                    {
-                        var category = ParseCategory();
-                        ranges.AddRange(negated ? escapes.All(escaped, category) : escapes.Sampled(escaped, category));
-                    }
-                    else
-                    {
-                        var low = escaped == 'b' ? '\b' : UnescapeChar(escaped);
-                        if (!AtEnd && Current == '-' && pos + 1 < pat.Length && pat[pos + 1] != ']')
-                        {
-                            pos++;
-                            ranges.Add(new CharRange(low, ParseRangeEnd()));
-                        }
-                        else
-                        {
-                            ranges.Add(new CharRange(low, low));
-                        }
-                    }
+                }
+                else if (ch == '-' && !isEscaped && !isFirst && !AtEnd && Current == '[')
+                {
+                    return Without(sampled, all, negated);
                 }
                 else
                 {
-                    var low = Consume();
-                    if (!AtEnd && Current == '-' && pos + 1 < pat.Length && pat[pos + 1] != ']')
-                    {
-                        pos++;
-                        ranges.Add(new CharRange(low, ParseRangeEnd()));
-                    }
-                    else
-                    {
-                        ranges.Add(new CharRange(low, low));
-                    }
+                    Add(new(ch, ch));
                 }
             }
 
             pos++;
+            return (sampled, all, negated);
 
-            return new CharClass(ranges, negated);
+            void Add(CharRange range)
+            {
+                sampled.Add(range);
+                all.Add(range);
+            }
+        }
+
+        /// <summary>Takes away the class that comes next, as in <c>[a-z-[aeiou]]</c>.</summary>
+        private (IReadOnlyList<CharRange> Sampled, IReadOnlyList<CharRange> All, bool Negated) Without(
+            IReadOnlyList<CharRange> sampled, IReadOnlyList<CharRange> all, bool negated)
+        {
+            (_, var taken, var takesOthers) = ReadCharClass();
+            pos++;
+
+            var allowed = takesOthers ? WithBothCases(taken) : Others(WithBothCases(taken));
+            var left = CharRangeHelpers.IntersectRangeLists(negated ? Others(WithBothCases(all)) : WithBothCases(all), allowed);
+            var simplest = negated ? [] : CharRangeHelpers.IntersectRangeLists(WithBothCases(sampled), allowed);
+            return (simplest.Count > 0 ? simplest : RegexCharacters.Simplest(left, coverage), left, false);
+        }
+
+        private IReadOnlyList<CharRange> WithBothCases(IReadOnlyList<CharRange> ranges)
+        {
+            return current.HasFlag(RegexOptions.IgnoreCase) ? RegexCharacters.ExpandCaseInsensitive(ranges) : ranges;
+        }
+
+        private static IReadOnlyList<CharRange> Others(IReadOnlyList<CharRange> ranges)
+        {
+            return CharRangeHelpers.ComplementRanges(ranges, '\0', '\uFFFF');
         }
 
         private RegexNode ParseEscape()
@@ -368,32 +598,28 @@ internal static class RegexParser
 
             if (ch == 'k')
             {
-                pos++;
-                var name = ParseGroupName('>');
-                return new NamedBackreference(name);
+                var name = ParseGroupName(Consume() == '<' ? '>' : '\'');
+                return char.IsAsciiDigit(name[0]) ? new Backreference(IndexOf(name)) : new NamedBackreference(name);
             }
 
             if (ch is >= '1' and <= '9')
             {
-                var index = ch - '0';
-                return new Backreference(index);
+                // Without a group of this number, it is a character in octal digits.
+                var end = SkipDigits(pos);
+                if (IndexOf(pat[(pos - 1)..end]) is >= 0 and var index)
+                {
+                    pos = end;
+                    return new Backreference(index);
+                }
             }
 
-            return new Literal(UnescapeChar(ch));
+            return WithCurrentOptions(new Literal(UnescapeChar(ch)));
         }
 
         private string ParseCategory()
         {
             pos++;
             return ParseGroupName('}');
-        }
-
-        private char ParseRangeEnd()
-        {
-            var end = Consume();
-            return end != '\\' ? end
-                : Consume() is var escaped && escaped == 'b' ? '\b'
-                : UnescapeChar(escaped);
         }
 
         private char UnescapeChar(char ch)
@@ -410,7 +636,7 @@ internal static class RegexParser
                 'x' => ParseHex(2),
                 'u' => ParseHex(4),
                 'c' => (char)(Consume() & 0x1F),
-                '0' => ParseOctal(),
+                >= '0' and <= '7' => ParseOctal(ch - '0'),
                 _ => ch,
             };
         }
@@ -421,15 +647,14 @@ internal static class RegexParser
             return (char)Convert.ToInt32(pat[(pos - length)..pos], 16);
         }
 
-        private char ParseOctal()
+        private char ParseOctal(int value)
         {
-            var value = 0;
             for (var i = 0; i < 2 && !AtEnd && Current is >= '0' and <= '7'; i++)
             {
                 value = (value * 8) + Consume() - '0';
             }
 
-            return (char)value;
+            return (char)(value & 0xFF);
         }
     }
 }

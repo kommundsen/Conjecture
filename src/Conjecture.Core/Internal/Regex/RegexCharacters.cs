@@ -62,6 +62,8 @@ internal sealed class RegexCharacters(RegexOptions options, UnicodeCoverage cove
             CharClass { Negated: true } cc => Simplest(CharRangeHelpers.ComplementRanges(WithBothCases(cc.Ranges), '\0', '\uFFFF')),
             CharClass cc => WithBothCases(cc.Ranges),
             Dot => [.. Simplest([new('\0', '\t'), new('\v', '\uFFFF')]), .. options.HasFlag(RegexOptions.Singleline) ? [new('\n', '\n')] : Array.Empty<CharRange>()],
+            WithOptions { Inner: Literal literal } with => new RegexCharacters(with.Options, coverage).WithBothCases([new(literal.Ch, literal.Ch)]),
+            WithOptions with => new RegexCharacters(with.Options, coverage).Find(with.Inner),
             UnicodeCategory category => escapes.Sampled(category.Negated ? 'P' : 'p', category.Category),
             _ => throw new ArgumentOutOfRangeException(nameof(node), node, "Only a part that stands for one character has characters."),
         };
@@ -72,7 +74,7 @@ internal sealed class RegexCharacters(RegexOptions options, UnicodeCoverage cove
         return options.HasFlag(RegexOptions.IgnoreCase) ? ExpandCaseInsensitive(ranges) : ranges;
     }
 
-    private static IReadOnlyList<CharRange> ExpandCaseInsensitive(IReadOnlyList<CharRange> ranges)
+    internal static IReadOnlyList<CharRange> ExpandCaseInsensitive(IReadOnlyList<CharRange> ranges)
     {
         List<CharRange> expanded = [.. ranges];
         foreach (var r in ranges)

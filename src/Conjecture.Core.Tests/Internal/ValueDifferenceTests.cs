@@ -78,6 +78,18 @@ public class ValueDifferenceTests
         Assert.Null(ValueDifference.Find(new HashSet<int> { 1, 2 }, new HashSet<int> { 2, 1 }));
         Assert.Null(ValueDifference.Find(
             new Dictionary<int, int[]> { [1] = [1], [2] = [2] }, new Dictionary<int, int[]> { [2] = [2], [1] = [1] }));
+        Assert.Null(ValueDifference.Find(new HashSet<int[]> { new[] { 1 }, new[] { 2 } }, new HashSet<int[]> { new[] { 2 }, new[] { 1 } }));
+        Assert.Null(ValueDifference.Find(new HashSet<string?> { null, "a" }, new HashSet<string?> { "a", null }));
+        Assert.Null(ValueDifference.Find(new Hashtable { [1] = "a", [2] = "b" }, new Hashtable { [2] = "b", [1] = "a" }));
+    }
+
+    [Fact]
+    public void Find_SetsAndDictionariesWithOneOtherItem_AreDifferent()
+    {
+        Assert.NotNull(ValueDifference.Find(new HashSet<int[]> { new[] { 1 }, new[] { 2 } }, new HashSet<int[]> { new[] { 2 }, new[] { 3 } }));
+        Assert.NotNull(ValueDifference.Find(
+            new Dictionary<int, int[]> { [1] = [1], [2] = [2] }, new Dictionary<int, int[]> { [2] = [1], [1] = [2] }));
+        Assert.NotNull(ValueDifference.Find(new Dictionary<int, int> { [1] = 1, [2] = 2 }, new Dictionary<int, int> { [2] = 2, [3] = 1 }));
     }
 
     [Fact]

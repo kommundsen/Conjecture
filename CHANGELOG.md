@@ -14,6 +14,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - A test could fail with `<InvalidOperationException>` as its value when a `Where` filter in `Strategy.Compose` rejected 200 values in a row. The same happened to generated sets, dictionaries and linked data in `Strategy.Compose` that ran out of distinct values, and to `Strategy.NotMatching` and `Strategy.Matching`. That example is now skipped, also when the code in `Strategy.Compose` catches the exception
 - A value that was generated after a slow one from `Strategy.ReDoSStrings` made the test fail with `<InvalidOperationException>`
 - `Property.ForAllSizes` failed when its strategy found no value for one item. It now tries again
+- `Strategy.Matching` gave texts that don't match for some patterns, such as `(?m)^a$`, `(?x) a b`, `[a-z-[aeiou]]`, `[^]a]`, `\101`, `(a)?(?(1)b|c)` and `a$b`. .NET now checks every text. A pattern that matches nothing skips its examples
+- `Strategy.Matching` threw a `FormatException` for `a{`, and found no text for patterns such as `(?=ab)a` and `(?<=a|b)c`
+- In rare cases, shrinking a failure stopped too early because of an error in Conjecture, for example with nested lists from `Strategy.Recursive`
+- `Property.ForAllEqual` took seconds to compare sets or dictionaries with 1,000 items in another order. The time now grows with the number of items, except for sets of items without an `Equals`, such as arrays
+- An exported reproduction wrote a `byte`, `short` or similar number in an `object` as an `int`. It now writes `(byte)5`
 
 ---
 

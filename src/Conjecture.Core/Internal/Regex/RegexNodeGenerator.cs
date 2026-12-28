@@ -29,7 +29,7 @@ internal static class RegexNodeGenerator
                 sb.Append(lit.Ch);
                 break;
 
-            case CharClass or Dot or UnicodeCategory:
+            case CharClass or Dot or UnicodeCategory or WithOptions:
                 sb.Append(CharRangeHelpers.SampleFromRanges(characters.For(node), ctx));
                 break;
 
@@ -48,6 +48,13 @@ internal static class RegexNodeGenerator
                 {
                     var idx = ctx.Generate(Conjecture.Strategy.Integers<int>(0, alt.Arms.Count - 1));
                     GenerateNode(ctx, characters, alt.Arms[idx], sb, captures, namedCaptures, selectCount);
+                    break;
+                }
+
+            case Conditional choice:
+                {
+                    var isYes = Matches(ctx, choice, captures);
+                    GenerateNode(ctx, characters, isYes ? choice.Yes : choice.No, sb, captures, namedCaptures, selectCount);
                     break;
                 }
 
@@ -94,5 +101,10 @@ internal static class RegexNodeGenerator
             default:
                 throw new NotSupportedException($"Unsupported node type: {node.GetType().Name}");
         }
+    }
+    /// <summary>Whether to go on with the first part of <paramref name="choice"/>.</summary>
+    internal static bool Matches(IGenerationContext ctx, Conditional choice, Dictionary<int, string> captures)
+    {
+        return choice.CaptureIndex is { } index ? captures.ContainsKey(index) : ctx.Generate(Conjecture.Strategy.Booleans());
     }
 }
