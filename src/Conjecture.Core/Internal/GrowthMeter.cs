@@ -257,11 +257,24 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
             var (time, preparation) = LowestTimes([(size, shape.Create(size))], runs);
             points.Add((size, time));
             NoteStack(shape, size);
-            if (points.Count > 2 && time > Noticeable && IsExplosiveAt(points, points.Count - 1) && IsExplosiveAt(points, points.Count - 2))
+            var isLast = time > longEnough || preparation > longEnough;
+            if (isLast)
+            {
+                // Measured again, because one slow moment must not end the search, and must not hide a jump in time.
+                for (var i = Math.Max(0, points.Count - 3); i < points.Count; i++)
+                {
+                    var known = points[i];
+                    (time, preparation) = LowestTimes([(known.Size, shape.Create(known.Size))], 1);
+                    time = Math.Min(time, known.Nanoseconds);
+                    points[i] = (known.Size, time);
+                }
+            }
+
+            if (points.Count > 2 && time > Noticeable && IsExplosive(points, isLast))
             {
                 // Measured again, because one slow moment must not fail a test.
                 var again = points.TakeLast(3).Select(p => (p.Size, LowestTime(shape.Create(p.Size), p.Size, 5))).ToList();
-                if (IsExplosiveAt(again, 1) && IsExplosiveAt(again, 2) && GoesOnExploding(shape, again, cancellationToken))
+                if (IsExplosive(again, isLast) && GoesOnExploding(shape, again, cancellationToken))
                 {
                     return new(shape, double.PositiveInfinity, true, again);
                 }
@@ -334,9 +347,16 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
         return rate <= 0 ? last.Size : (int)Math.Clamp(Math.Log(8) / rate, 1, last.Size);
     }
 
-    private static bool IsExplosiveAt(IReadOnlyList<(int Size, double Nanoseconds)> points, int index)
+    /// <summary>
+    /// Whether the last three points grow too fast for a polynomial. Each step must, unless there may be no larger input to look at:
+    /// the speed of a busy machine changes, so one step can look flat.
+    /// </summary>
+    private static bool IsExplosive(IReadOnlyList<(int Size, double Nanoseconds)> points, bool isLast)
     {
-        return GrowthResult<TInput>.PowerBetween(points[index - 1], points[index]) > ExplosivePower;
+        var (small, middle, large) = (points[^3], points[^2], points[^1]);
+        return isLast
+            ? GrowthResult<TInput>.PowerBetween(small, large) > ExplosivePower
+            : GrowthResult<TInput>.PowerBetween(small, middle) > ExplosivePower && GrowthResult<TInput>.PowerBetween(middle, large) > ExplosivePower;
     }
 
     /// <summary>

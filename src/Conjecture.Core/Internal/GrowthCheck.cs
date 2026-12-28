@@ -38,6 +38,9 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, GrowthMeter<T[]> meter, 
     /// <summary>How many inputs that repeat a common item between other ones get a quick look.</summary>
     private const int EnclosedToScreen = 120;
 
+    /// <summary>Enough random draws to find almost every way, when there are fewer ways than quick looks.</summary>
+    private const int DrawsForEach = 8;
+
     private const int MostRepeatedItems = 3;
     private const int MostRepeatedCharacters = 8;
     private const string RegexSymbols = @"\.$^{[(|)*+?";
@@ -45,12 +48,12 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, GrowthMeter<T[]> meter, 
     /// <summary>How many characters to generate, to see which ones of the code under test the strategy can give.</summary>
     private const int CharactersToSee = 2_000;
 
-    /// <summary>After this, no more kinds of input are tried. Only slow methods and busy machines get there.</summary>
-    private static readonly TimeSpan LongestSearch = TimeSpan.FromSeconds(10);
-
     private readonly SplittableRandom random = new(seed);
     private readonly string[] texts = constants is null ? [] : [.. constants.Strings.Keys.Where(text => text.Length > 0).Order(StringComparer.Ordinal)];
     private T[] likely = [];
+
+    /// <summary>After this, no more kinds of input are tried. Only slow methods and busy machines get there.</summary>
+    internal TimeSpan LongestSearch { get; init; } = TimeSpan.FromSeconds(10);
 
     /// <summary>Returns the first kind of input whose time grows faster than the limit, or <see langword="null"/> if none does.</summary>
     internal GrowthResult<T[]>? FindTooFast(CancellationToken cancellationToken = default)
@@ -81,7 +84,9 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, GrowthMeter<T[]> meter, 
         }
 
         return FindRepeatedShapes(cancellationToken)
-            .TakeWhile(_ => Stopwatch.GetElapsedTime(started) < LongestSearch)
+
+            // Choosing the first ones takes most of the time, so they are measured even when it is up.
+            .TakeWhile((_, i) => i < RepeatsToMeasure || Stopwatch.GetElapsedTime(started) < LongestSearch)
             .Select(shape => meter.MeasureTooFast(shape, cancellationToken))
             .FirstOrDefault(result => result is not null);
     }
@@ -162,8 +167,12 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, GrowthMeter<T[]> meter, 
     /// </summary>
     private IEnumerable<InputShape<T[]>> Enclosed(T[] common)
     {
-        return Enumerable.Range(0, common.Length < 2 ? 0 : EnclosedToScreen)
-            .Select(i => Repeated([Any(), Any()], [common[i % common.Length]], [Any()]));
+        // With few items there are few ways, so repeats would leave some of them out.
+        return Enumerable.Range(0, common.Length < 2 ? 0 : EnclosedToScreen * DrawsForEach)
+            .Select(i => (First: Any(), Second: Any(), Item: common[i % common.Length], Last: Any()))
+            .Distinct()
+            .Take(EnclosedToScreen)
+            .Select(way => Repeated([way.First, way.Second], [way.Item], [way.Last]));
 
         T Any()
         {

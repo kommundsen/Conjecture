@@ -98,6 +98,22 @@ public class GrowthCheckTests
         Assert.True(check.FindTooFast()?.IsExplosive);
     }
 
+    // A busy machine needs all the time to choose which inputs to measure. The slowest ones were then never measured. With seed 17, the
+    // quick looks had no slow input, because some were the same.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(17)]
+    public void ExponentialRegex_IsFoundWhenTheTimeIsUp(ulong seed)
+    {
+        System.Text.RegularExpressions.Regex regex = new("^(a+)+$");
+        GrowthCheck<char> check = new(Strategy.ElementOf(['a', 'b', '!']), MeterOf<char>(text => sink += regex.IsMatch(new(text)) ? 1 : 0, Quadratic), seed)
+        {
+            LongestSearch = TimeSpan.Zero,
+        };
+
+        Assert.True(check.FindTooFast()?.IsExplosive);
+    }
+
     // Random items of one size can happen to have more costly ones than those of the size before.
     [Fact]
     public void JumpBetweenSmallSizes_IsNotExponential()
@@ -113,6 +129,33 @@ public class GrowthCheckTests
                 sink += i;
             }
         }
+    }
+
+    // A busy machine can hold up the first runs, which look slow then. The search ended there, or saw no jump in time after them.
+    [Theory]
+    [InlineData(12)]
+    [InlineData(14)]
+    [InlineData(16)]
+    public void ExponentialMethodThatIsHeldUpOnce_IsFound(int heldUpSize)
+    {
+        var token = TestContext.Current.CancellationToken;
+
+        Assert.Equal(double.PositiveInfinity, Meter(1).Screen(new("held up", static size => size), token));
+        Assert.True(Meter(3).MeasureTooFast(new("held up", static size => size), token)?.IsExplosive);
+
+        GrowthMeter<int> Meter(int heldUpRuns)
+        {
+            return new((size, _) => () => Work(((1L << size) * 10) + (size == heldUpSize && heldUpRuns-- > 0 ? 60_000_000 : 0)), Quadratic);
+        }
+    }
+
+    // The speed of a busy machine changes. When it was slower at one size, the next one didn't seem to take much longer.
+    [Fact]
+    public void ExponentialMethodWithOneFlatStep_IsFound()
+    {
+        GrowthMeter<int> meter = new((size, _) => () => Work((1L << size) * (size == 14 ? 220 : 100)), Quadratic);
+
+        Assert.True(meter.MeasureTooFast(new("a flat step", static size => size), TestContext.Current.CancellationToken)?.IsExplosive);
     }
 
     // As a processor with a cache that holds 65,536 items does, but no more: each item takes longer once, and then the time is linear.
