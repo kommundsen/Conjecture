@@ -116,7 +116,7 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
     [Fact]
     public async Task Tree_FastMethod_Passes()
     {
-        await Property.ForAllSizes(Numbers, SearchTree.From, tree => tree.Count());
+        await Property.ForAllSizes(Numbers, SearchTree.From, tree => tree.Count(), allowDeepCalls: true);
     }
 
     [Fact]
@@ -138,9 +138,39 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
 
     // Calls itself 65,536 times, which overflows a normal stack.
     [Fact]
-    public async Task TreeOfAGivenSize_FastMethodThatCallsItself_Passes()
+    public async Task TreeOfAGivenSize_FastMethodThatCallsItself_PassesWhenAllowed()
     {
-        await Property.ForAllSizes(SearchTree.Deep, tree => tree.Count());
+        await Property.ForAllSizes(SearchTree.Deep, tree => tree.Count(), allowDeepCalls: true);
+    }
+
+    [Fact]
+    public async Task MethodThatCallsItselfForEachItem_FailsWithTheInput()
+    {
+        var exception = await Assert.ThrowsAsync<PropertyFailedException>(
+            () => Property.ForAllSizes(Strategy.Chars(), text => Lists.CountLevels(new(text)), settings: new() { Seed = 1 }));
+
+        output.WriteLine(exception.Message);
+        Assert.StartsWith("A larger input ends the process with a stack overflow, ", exception.Message);
+        Assert.Contains("allowDeepCalls: true", exception.Message);
+        Assert.Contains("'['", exception.Message);
+        Assert.EndsWith("Reproduce with: new ConjectureSettings { Seed = 0x1 }", exception.Message);
+    }
+
+    [Fact]
+    public async Task MethodThatLimitsItsDepth_Passes()
+    {
+        await Property.ForAllSizes(Strategy.Chars(), text => Lists.CountLevels(new(text), mostLevels: 1_000));
+    }
+
+    [Fact]
+    public async Task TreeOfAGivenSize_MethodThatCallsItself_FailsWithoutInputAndSeed()
+    {
+        var exception = await Assert.ThrowsAsync<PropertyFailedException>(
+            () => Property.ForAllSizes(SearchTree.Deep, tree => tree.Count()));
+
+        output.WriteLine(exception.Message);
+        Assert.StartsWith("A larger input ends the process with a stack overflow, ", exception.Message);
+        Assert.EndsWith("pass allowDeepCalls: true.", exception.Message);
     }
 
     [Fact]
@@ -157,7 +187,7 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
     [Fact]
     public async Task TreeOfAGivenSize_SlowMethod_PassesWhenAllowed()
     {
-        await Property.ForAllSizes(SearchTree.Deep, tree => tree.ToText(), Growth.Quadratic);
+        await Property.ForAllSizes(SearchTree.Deep, tree => tree.ToText(), Growth.Quadratic, allowDeepCalls: true);
     }
 
     // A large tree like this doesn't fit in the cache of the processor. Each item takes 15 times longer then, but no more in a larger one.
@@ -395,6 +425,39 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
 }
 
 /// <summary>Not in the test class, because constants there don't count as code under test.</summary>
+/// <summary>Reads text such as <c>[[][]]</c>.</summary>
+file static class Lists
+{
+    internal static int CountLevels(string text, int mostLevels = int.MaxValue)
+    {
+        var position = 0;
+        var most = 0;
+        while (position < text.Length)
+        {
+            most = Math.Max(most, Read(text, ref position, mostLevels));
+        }
+
+        return most;
+    }
+
+    private static int Read(string text, ref int position, int levelsLeft)
+    {
+        if (text[position++] != '[' || levelsLeft == 0)
+        {
+            return 0;
+        }
+
+        var most = 0;
+        while (position < text.Length && text[position] != ']')
+        {
+            most = Math.Max(most, Read(text, ref position, levelsLeft - 1));
+        }
+
+        position++;
+        return most + 1;
+    }
+}
+
 file static class Comments
 {
     internal static string Remove(string text)

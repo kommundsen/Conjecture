@@ -343,8 +343,8 @@ public static class Property
     }
 
     /// <summary>
-    /// Checks that a method doesn't get slow too fast as its input grows. Runs it with arrays of up to about 260,000 items: random,
-    /// sorted, sorted backwards and equal ones, and ones that repeat a part of a small input that was slow.
+    /// Checks that a method doesn't get slow too fast as its input grows, and doesn't overflow the stack. Runs it with arrays of up to
+    /// about 260,000 items: random, sorted, sorted backwards and equal ones, and ones that repeat a part of a small input that was slow.
     /// </summary>
     /// <remarks>
     /// Only the time that the processor works on the thread of <paramref name="run"/> counts. Waiting and other threads don't, so it can't test
@@ -361,8 +361,15 @@ public static class Property
     /// <paramref name="run"/> applies, or else the defaults. Only <see cref="ConjectureSettings.Seed"/> and
     /// <see cref="ConjectureSettings.UseCodeConstants"/> matter here.
     /// </param>
+    /// <param name="allowDeepCalls">
+    /// Whether the calls in <paramref name="run"/> may get deeper with each item, as in a method that calls itself for each level of a
+    /// tree. By default, that fails, because a deep input ends the process with a stack overflow. Set it to <see langword="true"/> when
+    /// the input is never that deep.
+    /// </param>
     /// <param name="cancellationToken">Stops the search between two runs when cancelled.</param>
-    /// <exception cref="PropertyFailedException">Thrown when the time grows too fast, or when <paramref name="run"/> throws.</exception>
+    /// <exception cref="PropertyFailedException">
+    /// Thrown when the time grows too fast, when a long input would overflow the stack, or when <paramref name="run"/> throws.
+    /// </exception>
     /// <example>
     /// <code>
     /// await Property.ForAllSizes(Strategy.Integers&lt;int&gt;(), numbers => RemoveDuplicates(numbers), Growth.Linear);
@@ -373,15 +380,17 @@ public static class Property
         Action<T[]> run,
         Growth limit = Growth.Linear,
         ConjectureSettings? settings = null,
+        bool allowDeepCalls = false,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(items);
         CheckSizes(run, limit);
-        return RunSizes(items, static items => items, run, limit, settings, cancellationToken);
+        return RunSizes(items, static items => items, run, limit, settings, allowDeepCalls, cancellationToken);
     }
 
     /// <summary>
-    /// Checks that a method doesn't get slow too fast as its input grows, for an input that isn't an array, such as a tree or a graph.
+    /// Checks that a method doesn't get slow too fast as its input grows, and doesn't overflow the stack, for an input that
+    /// isn't an array, such as a tree or a graph.
     /// Conjecture makes the arrays as the overload without <paramref name="create"/> does, so it also searches for the ones that give
     /// a slow input.
     /// </summary>
@@ -400,9 +409,15 @@ public static class Property
     /// <paramref name="run"/> applies, or else the defaults. Only <see cref="ConjectureSettings.Seed"/> and
     /// <see cref="ConjectureSettings.UseCodeConstants"/> matter here.
     /// </param>
+    /// <param name="allowDeepCalls">
+    /// Whether the calls in <paramref name="run"/> may get deeper with each item, as in a method that calls itself for each level of a
+    /// tree. By default, that fails, because a deep input ends the process with a stack overflow. Set it to <see langword="true"/> when
+    /// the input is never that deep.
+    /// </param>
     /// <param name="cancellationToken">Stops the search between two runs when cancelled.</param>
     /// <exception cref="PropertyFailedException">
-    /// Thrown when the time grows too fast, or when <paramref name="create"/> or <paramref name="run"/> throws.
+    /// Thrown when the time grows too fast, when a long input would overflow the stack, or when <paramref name="create"/> or
+    /// <paramref name="run"/> throws.
     /// </exception>
     /// <example>
     /// <code>
@@ -415,17 +430,18 @@ public static class Property
         Action<TInput> run,
         Growth limit = Growth.Linear,
         ConjectureSettings? settings = null,
+        bool allowDeepCalls = false,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(create);
         CheckSizes(run, limit);
-        return RunSizes(items, create, run, limit, settings, cancellationToken);
+        return RunSizes(items, create, run, limit, settings, allowDeepCalls, cancellationToken);
     }
 
     /// <summary>
-    /// Checks that a method doesn't get slow too fast as its input grows, for an input that the test makes in a given size, such as a
-    /// deep tree. Tries sizes from 12 up to about 260,000.
+    /// Checks that a method doesn't get slow too fast as its input grows, and doesn't overflow the stack, for an input that
+    /// the test makes in a given size, such as a deep tree. Tries sizes from 12 up to about 260,000.
     /// </summary>
     /// <remarks>
     /// Only the time that the processor works on the thread of <paramref name="run"/> counts, and the time of <paramref name="create"/>
@@ -439,9 +455,15 @@ public static class Property
     /// </param>
     /// <param name="run">Runs the method. Each time, it gets a new input that it may change. A LINQ query must be read to its end here.</param>
     /// <param name="limit">How fast the time may grow, compared with the size.</param>
+    /// <param name="allowDeepCalls">
+    /// Whether the calls in <paramref name="run"/> may get deeper with each item, as in a method that calls itself for each level of a
+    /// tree. By default, that fails, because a deep input ends the process with a stack overflow. Set it to <see langword="true"/> when
+    /// the input is never that deep.
+    /// </param>
     /// <param name="cancellationToken">Stops the check between two runs when cancelled.</param>
     /// <exception cref="PropertyFailedException">
-    /// Thrown when the time grows too fast, or when <paramref name="create"/> or <paramref name="run"/> throws.
+    /// Thrown when the time grows too fast, when a long input would overflow the stack, or when <paramref name="create"/> or
+    /// <paramref name="run"/> throws.
     /// </exception>
     /// <example>
     /// <code>
@@ -452,6 +474,7 @@ public static class Property
         Func<int, TInput> create,
         Action<TInput> run,
         Growth limit = Growth.Linear,
+        bool allowDeepCalls = false,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(create);
@@ -459,7 +482,7 @@ public static class Property
 
         GrowthMeter<int> meter = new(
             (size, _) => GrowthRun.Prepare(size, () => create(size), run, static () => null), GrowthReport.HighestPower(limit));
-        return RunSizes(() => FindTooFast(meter, cancellationToken), limit, seed: null, cancellationToken);
+        return RunSizes(meter, () => FindTooFast(meter, cancellationToken), limit, allowDeepCalls, seed: null, cancellationToken);
     }
 
     private static GrowthResult<int>? FindTooFast(GrowthMeter<int> meter, CancellationToken cancellationToken)
@@ -489,6 +512,7 @@ public static class Property
         Action<TInput> run,
         Growth limit,
         ConjectureSettings? settings,
+        bool allowDeepCalls,
         CancellationToken cancellationToken)
     {
         settings = SettingsFor(run, settings);
@@ -499,19 +523,31 @@ public static class Property
             (size, input) => GrowthRun.Prepare(size, () => create([.. input]), run, () => ValueDisplay.Format(input)),
             GrowthReport.HighestPower(limit));
         GrowthCheck<TItem> check = new(items, meter, seed, settings.FindConstants());
-        return RunSizes(() => check.FindTooFast(cancellationToken), limit, seed, cancellationToken);
+        return RunSizes(meter, () => check.FindTooFast(cancellationToken), limit, allowDeepCalls, seed, cancellationToken);
     }
 
     /// <summary>Async to report every failure through the task, as the other methods do.</summary>
-    private static async Task RunSizes<TInput>(Func<GrowthResult<TInput>?> findTooFast, Growth limit, ulong? seed, CancellationToken cancellationToken)
+    private static async Task RunSizes<TInput>(
+        GrowthMeter<TInput> meter,
+        Func<GrowthResult<TInput>?> findTooFast,
+        Growth limit,
+        bool allowDeepCalls,
+        ulong? seed,
+        CancellationToken cancellationToken)
     {
         try
         {
             GrowthResult<TInput>? result = null;
-            await LargeStack.Run(() => result = findTooFast());
-            if (result is not null)
+            DepthResult<TInput>? depth = null;
+            await LargeStack.Run(() =>
             {
-                throw new PropertyFailedException(GrowthReport.Format(result, limit, seed), null);
+                result = findTooFast();
+                depth = result is null && !allowDeepCalls ? meter.FindTooDeep(cancellationToken) : null;
+            });
+            if (result is not null || depth is not null)
+            {
+                throw new PropertyFailedException(
+                    result is not null ? GrowthReport.Format(result, limit, seed) : GrowthReport.Format(depth!, seed), null);
             }
         }
         catch (RunFailedException e)

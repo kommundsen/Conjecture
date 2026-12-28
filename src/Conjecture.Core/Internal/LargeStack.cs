@@ -9,10 +9,13 @@ namespace Conjecture.Internal;
 /// </summary>
 internal static class LargeStack
 {
+    /// <summary>The size for a 64-bit process.</summary>
+    internal const int Bytes64 = 512 * 1024 * 1024;
+
     /// <summary>
     /// 8 KB for each of 65,536 levels. The system only uses the memory that the calls need, but a 32-bit process has few addresses.
     /// </summary>
-    private static readonly int Bytes = (Environment.Is64BitProcess ? 512 : 64) * 1024 * 1024;
+    private static readonly int Bytes = Environment.Is64BitProcess ? Bytes64 : 64 * 1024 * 1024;
 
     internal static Task Run(Action work)
     {

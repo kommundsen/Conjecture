@@ -19,6 +19,24 @@ internal static class GrowthReport
         return limit == Growth.Linear ? HighestLinear : HighestQuadratic;
     }
 
+    /// <summary>The message when a method calls itself for each item, and has no limit.</summary>
+    internal static string Format<T>(DepthResult<T> result, ulong? seed)
+    {
+        StringBuilder sb = new();
+        sb.AppendLine("A larger input ends the process with a stack overflow, because the calls get deeper with each item.");
+        AppendTable(sb, result.Points.TakeLast(MostPoints).Select(p => (p.Size, p.Bytes / 1024.0)), "#,0", "KB of the stack");
+        var fullAt = (int)(1024 * 1024 / result.BytesPerItem);
+        sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"About {RoundDown(fullAt):N0} items fill a stack of 1 MB, and most threads have 1 to 8 MB."));
+        sb.AppendLine("If the input is never that deep, pass allowDeepCalls: true.");
+        return Finish(sb, result.Shape.Description is { } input ? $"Input: {input}" : null, seed);
+    }
+
+    private static int RoundDown(int number)
+    {
+        var unit = (int)Math.Pow(10, Math.Max(0, (int)Math.Log10(number) - 1));
+        return number / unit * unit;
+    }
+
     internal static string Format<T>(GrowthResult<T> result, Growth limit, ulong? seed)
     {
         StringBuilder sb = new();
@@ -84,14 +102,19 @@ internal static class GrowthReport
 
     private static void AppendPoints(StringBuilder sb, List<(int Size, double Nanoseconds)> points)
     {
-        List<(string Size, string Time)> lines = [.. points.Select(p => (
-            p.Size.ToString("N0", CultureInfo.InvariantCulture),
-            (p.Nanoseconds / 1_000_000).ToString("0.000", CultureInfo.InvariantCulture)))];
+        AppendTable(sb, points.Select(p => (p.Size, p.Nanoseconds / 1_000_000)), "0.000", "ms");
+    }
+
+    private static void AppendTable(StringBuilder sb, IEnumerable<(int Size, double Amount)> rows, string format, string unit)
+    {
+        List<(string Size, string Amount)> lines = [.. rows.Select(row => (
+            row.Size.ToString("N0", CultureInfo.InvariantCulture),
+            row.Amount.ToString(format, CultureInfo.InvariantCulture)))];
         var sizeWidth = lines.Max(line => line.Size.Length);
-        var timeWidth = lines.Max(line => line.Time.Length);
-        foreach ((var size, var time) in lines)
+        var amountWidth = lines.Max(line => line.Amount.Length);
+        foreach ((var size, var amount) in lines)
         {
-            sb.AppendLine($"  {size.PadLeft(sizeWidth)} items  {time.PadLeft(timeWidth)} ms");
+            sb.AppendLine($"  {size.PadLeft(sizeWidth)} items  {amount.PadLeft(amountWidth)} {unit}");
         }
     }
 }
