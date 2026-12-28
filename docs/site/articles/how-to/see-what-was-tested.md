@@ -32,6 +32,7 @@ Tested 100 examples.
 
   That goes three levels deep, such as `order.Buyer.Address.City`, and the summary has at most 20 lines for the values. Calculated properties are left out, because reading them would run your code.
 - Other types that Conjecture can't sort into kinds, such as `Guid`, are left out.
+- When a list or string may get more than 100,000 items or characters above its minimum, the summary says where the sizes stopped, because larger ones are never made.
 - Examples that `Property.Assume` rejected are only counted. Those of the targeting phase are left out.
 
 Test Explorer and Rider show the output with the test. On the command line, `dotnet test` hides the output of passing tests. To see it:
@@ -41,7 +42,7 @@ Test Explorer and Rider show the output with the test. On the command line, `dot
 
 You use Microsoft.Testing.Platform if `global.json` has `"test": { "runner": "Microsoft.Testing.Platform" }`.
 
-`Property.ForAll` writes the summary to `ConjectureSettings.Logger`, which writes nothing by default. See [How to configure logging](configure-logging.md).
+`Property.ForAll` and `Property.ForAllEqual` in a `[Fact]`, `[Test]` or `[TestMethod]` write the summary to the output of that test too, unless you [set another logger](configure-logging.md#supply-a-custom-logger). Inside another property they write nothing, because they run once for each example.
 
 The summary also says what happened to the [bugs that the test skips](find-several-bugs.md#see-when-a-known-bug-is-fixed).
 

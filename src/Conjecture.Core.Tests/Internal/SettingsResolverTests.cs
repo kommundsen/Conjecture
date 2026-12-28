@@ -17,8 +17,8 @@ public class SettingsResolverTests
     [Fact]
     public void Resolve_NothingSet_ReturnsDefaults()
     {
-        Assert.Equal(new ConjectureSettings(), Resolve(null, new()));
-        Assert.Equal(new ConjectureSettings(), Resolve(new(), new()));
+        Assert.Equal(new ConjectureSettings { Logger = NullLogger.Instance }, Resolve(null, new()));
+        Assert.Equal(new ConjectureSettings { Logger = NullLogger.Instance }, Resolve(new(), new()));
     }
 
     [Fact]
@@ -69,6 +69,7 @@ public class SettingsResolverTests
             ExplainFailures = false,
             ExportReproduction = true,
             ReproductionPath = "repros/",
+            Logger = NullLogger.Instance,
         };
         Assert.Equal(expected, Resolve(assemblyLevel, new()));
     }
@@ -97,7 +98,7 @@ public class SettingsResolverTests
 
         var result = Resolve(assemblyLevel, new() { MaxExamples = 100, Seed = 0, SaveExamples = true, DeadlineMilliseconds = 0 });
 
-        Assert.Equal(new ConjectureSettings { Seed = 0 }, result);
+        Assert.Equal(new ConjectureSettings { Seed = 0, Logger = NullLogger.Instance }, result);
     }
 
     [Fact]
@@ -134,5 +135,25 @@ public class SettingsResolverTests
     {
         var error = Assert.Throws<ConjectureException>(() => SettingsResolver.WithDuration(new(), variable));
         Assert.Contains($"CONJECTURE_DURATION_SECONDS is \"{variable}\"", error.Message);
+    }
+
+    [Fact]
+    public void Resolve_WithoutATestAttribute_WritesToTheTestUnlessToldOtherwise()
+    {
+        Assert.IsType<TestOutputLogger>(SettingsResolver.Resolve(null, typeof(SettingsResolverTests).Assembly).Logger);
+        Assert.IsType<TestOutputLogger>(SettingsResolver.Resolve(new ConjectureSettings()).Logger);
+        Assert.Same(NullLogger.Instance, SettingsResolver.Resolve(new ConjectureSettings { Logger = NullLogger.Instance }).Logger);
+    }
+
+    [Fact]
+    public async Task Resolve_InsideAnotherProperty_WritesNothing()
+    {
+        List<object> loggers = [];
+
+        await Property.ForAll(
+            Strategy.Booleans(), _ => loggers.Add(SettingsResolver.Resolve(new ConjectureSettings()).Logger), new() { MaxExamples = 3, SaveExamples = false });
+
+        Assert.All(loggers, static logger => Assert.Same(NullLogger.Instance, logger));
+        Assert.NotEmpty(loggers);
     }
 }

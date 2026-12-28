@@ -163,6 +163,19 @@ public class LinkedStrategyTests
     }
 
     [Fact]
+    public void ElementOfOrNull_ValueType_ReturnsBoth()
+    {
+        IReadOnlyList<int> ids = [3, 5];
+
+        var samples = Strategy.ElementOfOrNull(ids).WithSeed(1).Sample(200);
+
+        Assert.Equal([null, 3, 5], samples.Distinct().Order());
+        Assert.InRange(samples.Count(static s => s is null), 5, 50);
+        Assert.All(Strategy.ElementOfOrNull(new List<int>()).Sample(50), static id => Assert.Null(id));
+        Assert.Contains(Strategy.ElementOfOrNull([DayOfWeek.Friday]).WithSeed(1).Sample(20), static day => day == DayOfWeek.Friday);
+    }
+
+    [Fact]
     public void WrongArguments_ThrowAtOnce()
     {
         Assert.Throws<ArgumentNullException>(static () => Strategy.Lists(Strategy.Booleans(), distinctBy: null!));
@@ -170,6 +183,7 @@ public class LinkedStrategyTests
         Assert.Throws<ArgumentNullException>(static () => Strategy.ListsLinkedTo<int, int>(Parents, null!));
         Assert.Throws<ArgumentNullException>(static () => Strategy.ListsLinkedToEarlier<int>(null!));
         Assert.Throws<ArgumentNullException>(static () => Strategy.ElementOfOrNull<string>(null!));
+        Assert.Throws<ArgumentNullException>(static () => Strategy.ElementOfOrNull<int>(null!));
         Assert.Throws<ArgumentOutOfRangeException>(static () => Strategy.ListsLinkedTo(Parents, Strategy.Constant, minSize: -1));
         Assert.ThrowsAny<ArgumentException>(static () => Strategy.ListsLinkedToEarlier<int>(static _ => Strategy.Constant(1), minSize: 2, maxSize: 1));
     }

@@ -50,6 +50,9 @@ internal sealed class ConjectureData
     /// </summary>
     internal bool? HadFaults { get; private set; }
 
+    /// <summary>The largest size of a collection or string whose maximum was too high, or 0 if none was.</summary>
+    internal int LimitedSize { get; private set; }
+
     /// <summary>The labels that the test asked about, and whether they apply to this example.</summary>
     internal IReadOnlyDictionary<string, ExampleLabel> Labels => labels;
 
@@ -181,6 +184,12 @@ internal sealed class ConjectureData
         }
 
         return null;
+    }
+
+    /// <summary>Notes that a collection or string gets at most <paramref name="size"/> items or characters, although it may have more.</summary>
+    internal void NoteLimitedSize(int size)
+    {
+        LimitedSize = Math.Max(LimitedSize, size);
     }
 
     /// <summary>Notes what the last node stands for, so that a later value can be the end of a period.</summary>

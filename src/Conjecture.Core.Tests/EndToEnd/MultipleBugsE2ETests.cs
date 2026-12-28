@@ -247,7 +247,8 @@ public sealed class MultipleBugsE2ETests : IDisposable
         Assert.Contains("value = 7", message);
         Assert.Equal(2, Regex.Count(message, "Reproduce with"));
 
-        // The test framework shows the first one.
+        // The test framework shows the first one, after the message.
+        Assert.EndsWith($"{Environment.NewLine}{Environment.NewLine}The exception below is from failure 1.", message);
         Assert.DoesNotContain(failure.InnerException!.Message, message);
     }
 

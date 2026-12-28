@@ -366,4 +366,25 @@ public class ExampleTallyTests
             return GetEnumerator();
         }
     }
+
+    [Theory]
+    [InlineData(100_010, false)]
+    [InlineData(int.MaxValue, true)]
+    public async Task Summary_SaysWhenASizeWasLimited(int maxSize, bool isLimited)
+    {
+        const string text = "  Sizes stopped at 100,010, although a maximum is higher, because larger examples take too long.";
+        Strategy<object>[] strategies =
+        [
+            Strategy.Lists(Strategy.Constant(1), minSize: 10, maxSize).Select(static list => (object)list),
+            Strategy.Strings("a", minLength: 10, maxSize).Select(static characters => (object)characters),
+        ];
+
+        foreach (var strategy in strategies)
+        {
+            List<string> lines = [];
+            await Property.ForAll(strategy, static _ => { }, new() { MaxExamples = 3, Seed = 1, SaveExamples = false, Logger = LoggerTo(lines) });
+
+            Assert.Equal(isLimited, lines.Contains(text));
+        }
+    }
 }

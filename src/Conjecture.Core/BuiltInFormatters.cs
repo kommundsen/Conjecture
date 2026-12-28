@@ -45,20 +45,37 @@ internal static class BuiltInFormatters
 
     private sealed class StringFormatter : IValueFormatter<string>
     {
-        public string Format(string value) => TextEscaper.Quote(value);
+        public string Format(string value) => ValueDisplay.FormatText(value);
     }
 
     private sealed class ByteArrayFormatter : IValueFormatter<byte[]>
     {
         public string Format(byte[] value) =>
-            $"new byte[] {{ {string.Join(", ", value.Select(b => $"0x{b:X2}"))} }}";
+            $"new byte[] {{ {Join(value, value.Length, b => $"0x{b:X2}")} }}";
     }
 
     private static string FormatElement<T>(T element) =>
         FormatterRegistry.Get<T>()?.Format(element!) ?? ValueDisplay.Format(element);
 
-    private static string FormatSequence<T>(IEnumerable<T> items, char open, char close) =>
-        $"{open}{string.Join(", ", items.Select(FormatElement))}{close}";
+    private static string FormatSequence<T>(IReadOnlyCollection<T> items, char open, char close) =>
+        $"{open}{Join(items, items.Count, FormatElement)}{close}";
+
+    private static string Join<T>(IEnumerable<T> items, int count, Func<T, string> format)
+    {
+        List<string> texts = [];
+        foreach (var item in items)
+        {
+            if (ValueDisplay.Omitted(count, texts.Count) is { } omitted)
+            {
+                texts.Add(omitted);
+                break;
+            }
+
+            texts.Add(format(item));
+        }
+
+        return string.Join(", ", texts);
+    }
 
     internal sealed class ListFormatter<T> : IValueFormatter<List<T>>
     {
@@ -74,7 +91,7 @@ internal static class BuiltInFormatters
         where TKey : notnull
     {
         public string Format(Dictionary<TKey, TValue> value) =>
-            $"{{{string.Join(", ", value.Select(kv => $"{FormatElement(kv.Key)}: {FormatElement(kv.Value)}"))}}}";
+            $"{{{Join(value, value.Count, kv => $"{FormatElement(kv.Key)}: {FormatElement(kv.Value)}")}}}";
     }
 
     internal sealed class TupleFormatter<T1, T2> : IValueFormatter<(T1, T2)>

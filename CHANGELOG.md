@@ -21,6 +21,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Calls fail only inside of `faults.Run`. **A test that calls a wrapped object or `faults.Point` elsewhere must move that call into `faults.Run`.** A second call after it, to check that the code still works, no longer fails for correct code
 - `Property.ForAllFaults` fails when no call could fail, for example because `faults.Wrap` is missing, and when the test doesn't wait for `faults.Run`. Such a test passed without testing anything. Inside a property, some examples may have no such call, but not all of them
 - CON112 also reports a `faults.Run` with an async function that isn't awaited, as an error
+- `ConjectureSettings.Logger` writes to the output of the running test when nobody sets it. `Property.ForAll`, `Property.ForAllEqual` and the others wrote nothing in a `[Fact]`, `[Test]` or `[TestMethod]`, so the line that says that a [known bug may be fixed](https://ommundsen.dev/Conjecture/articles/how-to/find-several-bugs.html#see-when-a-known-bug-is-fixed) went unnoticed. `Logger = NullLogger.Instance` keeps the old behavior
+
+### Added
+
+- `Strategy.ElementOfOrNull` also takes value types, such as a list of `int` ids
+- The summary of a passing test says when a collection or string could have been larger than the 100,000 items or characters that Conjecture makes at most
+
+### Changed
+
+- A failure shows only the first 100 items of a collection with more than 1,000, and the start of a text with more than 10,000 characters
+- A failing list with tens of thousands of items shrinks much faster. One that needs 50,000 items took a minute and got no smaller. Now it takes under 20 seconds, and has exactly 50,000 zeros
+- A message with several failures ends with a line that says that the stack trace or exception after it is from failure 1
 
 ### Fixed
 

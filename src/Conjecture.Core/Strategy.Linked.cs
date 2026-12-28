@@ -104,7 +104,7 @@ public static partial class Strategy
     /// </summary>
     /// <param name="create">
     /// Returns the strategy for the next item, and gets the items before it. There are none for the first item, so use
-    /// <see cref="ElementOfOrNull{T}"/> to choose one.
+    /// <see cref="ElementOfOrNull{T}(IReadOnlyList{T})"/> to choose one.
     /// </param>
     /// <param name="distinctBy">What has to be different in all items, such as <c>e => e.Id</c>. For several members, return a tuple of them.</param>
     /// <param name="minSize">Smallest number of items.</param>
@@ -135,6 +135,17 @@ public static partial class Strategy
     {
         ArgumentNullException.ThrowIfNull(values);
         return new ElementOfOrNullStrategy<T>(values);
+    }
+
+    // C# can't overload by a constraint, so the type of the parameter differs. A list fits both, and only one constraint.
+    /// <summary>
+    /// Returns a strategy that picks from <paramref name="values"/>, such as ids, and <see langword="null"/> for about 10% of the values.
+    /// Without values, it is always <see langword="null"/>. Use it for a link that can be missing.
+    /// </summary>
+    public static Strategy<T?> ElementOfOrNull<T>(IReadOnlyCollection<T> values) where T : struct
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        return new ElementOfOrNullValueStrategy<T>([.. values]);
     }
 
     private static Strategy<List<T>> ListsOf<T>(Strategy<T> elements, Func<T, object?>? distinctBy, int minSize, int maxSize)

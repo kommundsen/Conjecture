@@ -109,6 +109,8 @@ public static Strategy<List<Purchase>> PurchasesOf(List<Customer> customers, Lis
         select new Purchase(customer.Id, coupon?.Id));
 ```
 
+It takes a list of ids too, and then gives an `int?`.
+
 ## Links in the same list
 
 Employees have a manager, who is an employee too. `ListsLinkedToEarlier` gives your function the items that were made before, so the links never form a circle:

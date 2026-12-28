@@ -15,7 +15,7 @@ internal sealed class DeleteBlocksPass : IShrinkPass
         var progress = false;
         for (var i = 0; i < state.Nodes.Count;)
         {
-            if (await state.TryUpdate(ShrinkHelper.Without(state.Nodes, i)))
+            if (!ShrinkHelper.LeavesSameAsBefore(state.Nodes, i, 1) && await state.TryUpdate(ShrinkHelper.Without(state.Nodes, i)))
             {
                 progress = true;
             }

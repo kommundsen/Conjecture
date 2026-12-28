@@ -34,6 +34,7 @@ internal sealed class ExampleTally(TimeSpan extraTime)
     private readonly OrderedDictionary<string, ArgumentTally> arguments = [];
     private readonly OrderedDictionary<string, KnownBugCount> knownBugs = [];
     private int rejectedAsKnown;
+    private int limitedSize;
     private readonly long started = Stopwatch.GetTimestamp();
     private TimeSpan? stopAfter;
     private int nextCheck;
@@ -53,6 +54,7 @@ internal sealed class ExampleTally(TimeSpan extraTime)
             HadFaults = hadFaults || HadFaults is true;
         }
 
+        limitedSize = Math.Max(limitedSize, data.LimitedSize);
         AddKnownBugs(data, failed: null);
         foreach ((var name, var label) in data.Labels)
         {
@@ -155,6 +157,11 @@ internal sealed class ExampleTally(TimeSpan extraTime)
         if (knownBugs.Count > MostKnownBugs)
         {
             text.AppendLine().Append(CultureInfo.InvariantCulture, $"  and {knownBugs.Count - MostKnownBugs} more known bugs");
+        }
+
+        if (limitedSize > 0)
+        {
+            text.AppendLine().Append(CultureInfo.InvariantCulture, $"  Sizes stopped at {limitedSize:N0}, although a maximum is higher, because larger examples take too long.");
         }
 
         return text.ToString();

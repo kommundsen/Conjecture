@@ -17,21 +17,41 @@ internal sealed class ZeroBlocksPass : IShrinkPass
         for (var size = state.Nodes.Count; size > 0; size /= 2)
         {
             // Right-to-left: the first nodes, such as the size of a list, decide what the later ones are for.
-            for (var end = state.Nodes.Count; end > 0; end = Math.Min(end - size, state.Nodes.Count))
+            var failures = 0;
+            for (var end = state.Nodes.Count; end > 0 && (state.Nodes.Count <= ShrinkHelper.Large || failures < ShrinkHelper.MostFailuresInLarge); end = Math.Min(end - size, state.Nodes.Count))
             {
-                IRNode[] candidate = [.. state.Nodes];
-                for (var i = Math.Max(0, end - size); i < end; i++)
+                var start = Math.Max(0, end - size);
+                if (!Enumerable.Range(start, end - start).Any(i => CanLower(state.Nodes[i])))
                 {
-                    if (candidate[i].IsIntegerLike || candidate[i].Kind == IRNodeKind.Boolean)
+                    continue;
+                }
+
+                IRNode[] candidate = [.. state.Nodes];
+                for (var i = start; i < end; i++)
+                {
+                    if (CanLower(candidate[i]))
                     {
                         candidate[i] = candidate[i].WithValue(candidate[i].Min);
                     }
                 }
 
-                progress |= await state.TryUpdate(candidate);
+                if (await state.TryUpdate(candidate))
+                {
+                    progress = true;
+                    failures = 0;
+                }
+                else
+                {
+                    failures++;
+                }
             }
         }
 
         return progress;
+    }
+
+    private static bool CanLower(IRNode node)
+    {
+        return (node.IsIntegerLike || node.Kind == IRNodeKind.Boolean) && node.Value != node.Min;
     }
 }

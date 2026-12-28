@@ -19,7 +19,7 @@ internal sealed class IntervalDeletionPass : IShrinkPass
         {
             for (var i = 0; i <= state.Nodes.Count - size;)
             {
-                if (await state.TryUpdate(ShrinkHelper.WithoutInterval(state.Nodes, i, size)))
+                if (!ShrinkHelper.LeavesSameAsBefore(state.Nodes, i, size) && await state.TryUpdate(ShrinkHelper.WithoutInterval(state.Nodes, i, size)))
                 {
                     progress = true;
                 }

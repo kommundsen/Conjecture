@@ -20,7 +20,13 @@ internal static class CollectionElements
 
     internal static int DrawSize(ConjectureData data, int minSize, int maxSize)
     {
-        maxSize = LimitSize(minSize, maxSize);
+        var limited = LimitSize(minSize, maxSize);
+        if (limited < maxSize)
+        {
+            data.NoteLimitedSize(limited);
+        }
+
+        maxSize = limited;
         var chosen = EdgeCases.Size(data.EdgeCaseRandom, (ulong)(maxSize - minSize));
         return (int)data.NextInteger((ulong)minSize, (ulong)maxSize, chosen + (ulong)minSize);
     }

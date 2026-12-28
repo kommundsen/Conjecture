@@ -32,7 +32,11 @@ text = "  "
 Reproduce with: [PropertyTest(Seed = 0x3)]
 System.FormatException: Two spaces.
    at MyApp.Notes.Read(String text) in Notes.cs:line 12
+
+The stack trace below is from failure 1.
 ```
+
+xUnit shows the stack trace of the first failure after the message, so the last line says which one it is. With `Property.ForAll`, that is the whole exception.
 
 Two failures are different when they have another type of exception, or come from another place in your code. So two assertions in one test count as two failures. This has three limits:
 
@@ -89,6 +93,8 @@ Tested 100 examples.
 - `skipped` means that the bug is still there.
 - `may be fixed` means that no example failed with it. For a rare bug, that can be chance. Remove the line and run the test with more examples to be sure.
 - `no example could fail with it` means that the condition was never true.
+
+`dotnet test` hides the output of passing tests, so look at it now and then: [How to see what a property tested](see-what-was-tested.md#read-the-summary) says how.
 
 When nearly every example fails with a known bug, too little is tested, and the test fails with a `ConjectureException` that names the bug. Change the strategy so that it avoids those inputs.
 

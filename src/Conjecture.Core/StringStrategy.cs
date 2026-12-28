@@ -18,6 +18,7 @@ internal sealed class StringStrategy : Strategy<string>
 {
     private readonly ulong minLength;
     private readonly ulong maxLength;
+    private readonly bool isLimited;
 
     private const int FirstAscii = ' ';
     private const int LastAscii = '~';
@@ -115,6 +116,7 @@ internal sealed class StringStrategy : Strategy<string>
         parts = new(this);
         this.minLength = (ulong)minLength;
         this.maxLength = (ulong)CollectionElements.LimitSize(minLength, maxLength);
+        isLimited = this.maxLength < (ulong)maxLength;
         this.first = first;
         this.last = last;
         this.lastNarrow = lastNarrow;
@@ -145,6 +147,11 @@ internal sealed class StringStrategy : Strategy<string>
 
     internal override string Generate(ConjectureData data)
     {
+        if (isLimited)
+        {
+            data.NoteLimitedSize((int)maxLength);
+        }
+
         var isWide = lastNarrow is null;
         var maxLast = lastNarrow ?? last;
         var size = isWide ? 2UL : 1UL;

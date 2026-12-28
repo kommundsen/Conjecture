@@ -39,11 +39,16 @@ internal static class CounterexampleFormatter
             }
 
             return sb.ToString();
-        });
+        }, AnswersDifferException.FindThrown(result.Failure!) is null ? null : "The exception below is from failure 1.");
     }
 
     /// <summary>Shows each different failure of a run. A run with only one gets no headings.</summary>
-    internal static string FormatAll(TestRunResult result, Func<TestRunResult, string> formatFirst, Func<TestRunResult, string> formatOther)
+    /// <param name="result">The failed run.</param>
+    /// <param name="formatFirst">Describes the first failure.</param>
+    /// <param name="formatOther">Describes the other ones.</param>
+    /// <param name="ending">Says what the test framework shows after the message, which would look like a part of the last failure.</param>
+    internal static string FormatAll(
+        TestRunResult result, Func<TestRunResult, string> formatFirst, Func<TestRunResult, string> formatOther, string? ending)
     {
         var first = formatFirst(result);
         if (result.OtherFailures.Count == 0)
@@ -58,6 +63,11 @@ internal static class CounterexampleFormatter
         for (var i = 0; i < result.OtherFailures.Count; i++)
         {
             sb.AppendLine().AppendLine().AppendLine($"Failure {i + 2} of {count}:").Append(formatOther(result.OtherFailures[i]));
+        }
+
+        if (ending is not null)
+        {
+            sb.AppendLine().AppendLine().Append(ending);
         }
 
         return sb.ToString();

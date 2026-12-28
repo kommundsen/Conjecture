@@ -351,7 +351,7 @@ Generates `T[]` with length in `[minSize, maxSize]`. `minSize` must be ≥ 0 and
 Strategy<List<T>> Strategy.Lists<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)
 ```
 
-Generates `List<T>` with length in `[minSize, maxSize]`. `minSize` must be ≥ 0 and ≤ `maxSize`. Larger lists than `minSize` + 100,000 are never made, because a test would take too long. The same is true for the other collections, and for the characters of a string.
+Generates `List<T>` with length in `[minSize, maxSize]`. `minSize` must be ≥ 0 and ≤ `maxSize`. Larger lists than `minSize` + 100,000 are never made, because a test would take too long, and the [test output](../how-to/see-what-was-tested.md#read-the-summary) says so. The same is true for the other collections, and for the characters of a string.
 
 ### `Strategy.Lists<T>(Strategy<T> elements, Func<T, object?> distinctBy, int minSize = 0, int maxSize = 100)`
 
@@ -480,11 +480,13 @@ Strategy<(List<int> Sent, int[] Received)> deliveries =
 
 A failing example shrinks toward the order of `values`, so often only one value is in another place.
 
-### `Strategy.ElementOfOrNull<T>(IReadOnlyList<T> values)`
+### `Strategy.ElementOfOrNull<T>(values)`
 
 ```csharp
 Strategy<T?> Strategy.ElementOfOrNull<T>(IReadOnlyList<T> values)
     where T : class
+Strategy<T?> Strategy.ElementOfOrNull<T>(IReadOnlyCollection<T> values)
+    where T : struct
 ```
 
 Picks one element from `values`, and `null` for about 10% of the values. When `values` is empty, it is always `null`.

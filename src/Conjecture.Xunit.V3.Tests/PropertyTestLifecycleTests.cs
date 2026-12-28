@@ -483,6 +483,30 @@ public sealed class PropertyTestLifecycleTests
         Assert.Contains("known bug \"#1\": skipped", Assert.Single(messages.OfType<ITestPassed>()).Output);
     }
 
+    [Fact]
+    public async Task PropertyInAFact_WritesToTheOutput()
+    {
+        await Property.ForAllEqual(
+            Strategy.Integers<int>(),
+            static x =>
+            {
+                Property.KnownBug("#3", true);
+                return x;
+            },
+            static x => x,
+            cancellationToken: global::Xunit.TestContext.Current.CancellationToken);
+
+        Assert.Contains("known bug \"#3\": may be fixed", global::Xunit.TestContext.Current.TestOutputHelper!.Output);
+    }
+
+    [Fact]
+    public async Task SeveralFailures_SaysWhatTheStackTraceIsFrom()
+    {
+        var messages = await Run<Context>(nameof(Context.HasTwoBugs));
+
+        Assert.EndsWith("The stack trace below is from failure 1.", Assert.Single(messages.OfType<ITestFailed>()).Messages[0]);
+    }
+
     [Theory]
     [InlineData(nameof(Context.TriesConstants), true)]
     [InlineData(nameof(Context.TriesNoConstants), false)]
