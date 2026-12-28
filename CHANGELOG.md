@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+---
+
+## [0.43.0] — 2026-12-28
+
 ### Breaking changes
 
 - **Your own types no longer need `[GenerateStrategy]`,** see Added. Existing code keeps working, but take the attributes out of production code, so that it no longer depends on Conjecture. [Move the attributes out of production code](https://ommundsen.dev/Conjecture/articles/how-to/use-source-generators.html#move-the-attributes-out-of-production-code) has the details:
