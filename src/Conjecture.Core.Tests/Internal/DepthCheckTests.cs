@@ -152,7 +152,8 @@ public sealed class DepthCheckTests(ITestOutputHelper output)
         return bytes[^1];
     }
 
-    [MethodImpl(MethodImplOptions.NoInlining)]
+    // Optimized from the start, because .NET otherwise replaces it at some moment, and then a call takes less of the stack.
+    [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
     private static int CallItself(int times)
     {
         return times == 0 ? 0 : CallItself(times - 1) + 1;
