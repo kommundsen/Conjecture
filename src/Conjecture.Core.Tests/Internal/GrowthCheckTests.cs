@@ -158,6 +158,28 @@ public class GrowthCheckTests
         Assert.True(meter.MeasureTooFast(new("a flat step", static size => size), TestContext.Current.CancellationToken)?.IsExplosive);
     }
 
+    // Three items in 26 cost far more than the others, and an input with fewer than 14 items has none. So 14 items take a thousand times as
+    // long as 12, although each item always costs the same.
+    [Theory]
+    [InlineData(100_000)]
+    [InlineData(30_000_000)]
+    public void FewItemsThatCostMuchMore_AreFine(int cost)
+    {
+        var meter = MeterOf<int>(items => Array.ForEach(items, item => Work(item % 26 is 13 or 14 or 15 ? cost : 20)), Linear);
+
+        Assert.Null(meter.MeasureTooFast(new("a few costly items", static size => [.. Enumerable.Range(0, size)]), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void Split_KeepsEachItemOnce()
+    {
+        var pieces = GrowthCheck<int>.Split([.. Enumerable.Range(0, 10)], 3).ToList();
+
+        Assert.Equal(Enumerable.Range(0, 10), pieces.SelectMany(piece => piece.Piece));
+        Assert.All(pieces, piece => Assert.InRange(piece.Size, 3, 4));
+        Assert.All(pieces, piece => Assert.Equal(piece.Size, piece.Piece.Length));
+    }
+
     // As a processor with a cache that holds 65,536 items does, but no more: each item takes longer once, and then the time is linear.
     [Fact]
     public void JumpWhereTheCacheEnds_IsNotTooFast()
@@ -210,7 +232,7 @@ public class GrowthCheckTests
 
     private static GrowthMeter<T[]> MeterOf<T>(Action<T[]> method, double limit)
     {
-        return new((size, items) => GrowthRun.Prepare<T[]>(size, () => [.. items], method, static () => null), limit);
+        return new((size, items) => GrowthRun.Prepare<T[]>(size, () => [.. items], method, static () => null), limit) { Split = GrowthCheck<T>.Split };
     }
 
     private static void CountUnique(int[] items)

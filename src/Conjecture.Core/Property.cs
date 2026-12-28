@@ -802,7 +802,7 @@ public static class Property
 
         // The method may change its array, so each run gets a copy.
         RunWatch<TItem[]> watch = new(Prepare);
-        GrowthMeter<TItem[]> meter = new(watch.Prepare, GrowthReport.HighestPower(limit));
+        GrowthMeter<TItem[]> meter = new(watch.Prepare, GrowthReport.HighestPower(limit)) { Split = GrowthCheck<TItem>.Split };
         GrowthCheck<TItem> check = new(items, meter, seed, settings.FindConstants());
         return RunSizes(meter, watch, () => check.FindTooFast(cancellationToken), DescribeHang, limit, options, seed, cancellationToken);
 

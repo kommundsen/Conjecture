@@ -19,6 +19,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Fixed
 
 - `Property.ForAllSizes` found exponential time less often on a busy machine, or called it something like `n to the power of 8.8`. It now measures again before it stops at a small input, and always measures the slowest inputs that it found
+- `Property.ForAllSizes` called a linear method exponential or cubic when a few items cost about 1,000 times as much as the others. A small input often had none of them. It now also compares an input with its own pieces, which have the same items
 - One bug was sometimes shown as two or three different failures with the same exception and stack trace, when one statement makes the same call more than once, such as `(decimal)price + (decimal)amount`. It's now one failure
 
 ### Documentation
