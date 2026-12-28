@@ -67,3 +67,11 @@ Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 CON117 | Conjecture | Error | [StrategyRange] doesn't fit the type
 CON118 | Conjecture | Warning | Sample() or Stream() inside a property
+
+## Release 0.41.0
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+CON119 | Conjecture | Warning | Setting that ForAllSizes ignores
