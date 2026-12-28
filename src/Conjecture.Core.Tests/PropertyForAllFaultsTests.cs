@@ -314,7 +314,7 @@ public class PropertyForAllFaultsTests
     public async Task ForAllFaults_OtherException_IsThrown()
     {
         await Property.ForAllFaults(
-            static faults =>
+            static faults => faults.Run(() =>
             {
                 try
                 {
@@ -323,8 +323,8 @@ public class PropertyForAllFaultsTests
                 catch (TimeoutException)
                 {
                 }
-            },
-            static () => new TimeoutException());
+            }),
+            new() { Exception = static () => new TimeoutException() });
     }
 
     [Theory]
@@ -343,7 +343,7 @@ public class PropertyForAllFaultsTests
                 await faults.Run(() => faults.Wrap<IStore>(store).Add(1));
                 found.Add(store.Count);
             },
-            kinds: kinds);
+            new() { Kinds = kinds });
 
         // The last run of each kind has no fault.
         List<int> expected = [1];
@@ -356,9 +356,133 @@ public class PropertyForAllFaultsTests
     }
 
     [Fact]
-    public async Task ForAllFaults_UnknownKind_Throws()
+    public async Task ForAllFaults_DefaultAndLostAnswers_TriesAllKinds()
     {
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => Property.ForAllFaults(static _ => { }, kinds: (FaultKinds)8));
+        var runs = 0;
+
+        await Property.ForAllFaults(
+            async faults =>
+            {
+                runs++;
+                await faults.Run(() => faults.Wrap<IStore>(new Store()).Add(1, faults.CancellationToken));
+            },
+            new() { Kinds = FaultKinds.Default | FaultKinds.LostAnswers });
+
+        // One without a fault, and then two for each kind, because the last run of a kind has no fault.
+        Assert.Equal(9, runs);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(8)]
+    public async Task ForAllFaults_UnknownKind_Throws(int kinds)
+    {
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => Property.ForAllFaults(static _ => { }, new() { Kinds = (FaultKinds)kinds }));
+    }
+
+    [Fact]
+    public async Task ForAllFaults_CallsOutsideOfRun_NeverFail()
+    {
+        await Property.ForAllFaults(static async faults =>
+        {
+            Store store = new();
+            var wrapped = faults.Wrap<IStore>(store);
+            await wrapped.Add(1);
+            using SemaphoreSlim gate = new(1);
+
+            await faults.Run(Save);
+            Assert.True(gate.Wait(0, TestContext.Current.CancellationToken));
+            gate.Release();
+            await Save();
+
+            Assert.InRange(store.Count, 2, 3);
+
+            async Task Save()
+            {
+                await gate.WaitAsync(TestContext.Current.CancellationToken);
+                try
+                {
+                    await wrapped.Add(2);
+                }
+                finally
+                {
+                    gate.Release();
+                }
+            }
+        });
+    }
+
+    [Fact]
+    public async Task ForAllFaults_SeveralRuns_FailsTheCallsOfEach()
+    {
+        List<string> results = [];
+
+        await Property.ForAllFaults(faults =>
+        {
+            var first = faults.Run(() => faults.Point("a"));
+            var second = faults.Run(() => faults.Point("b"));
+            results.Add($"{first} {second}");
+        });
+
+        Assert.Equal(["True True", "False True", "True False", "True True"], results);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ForAllFaults_NoCallCanFail_FailsInsteadOfPassing(bool callsOutsideOfRun)
+    {
+        var ex = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAllFaults(faults =>
+        {
+            if (callsOutsideOfRun)
+            {
+                faults.Point("a");
+            }
+
+            faults.Run(static () => { });
+        }));
+
+        Assert.StartsWith("No call could fail in Property.ForAllFaults, so nothing was tested.", ex.Message);
+    }
+
+    [Fact]
+    public async Task ForAllFaults_OnlyCancellationWithoutTheToken_FailsInsteadOfPassing()
+    {
+        await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAllFaults(
+            static faults => faults.Run(() => faults.Point("a")), new() { Kinds = FaultKinds.Cancellation }));
+    }
+
+    [Fact]
+    public async Task ForAllFaults_NoCallCanFailInAnyExample_Fails()
+    {
+        var ex = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAll(
+            Strategy.Integers<int>(), static _ => Property.ForAllFaults(static faults => faults.Run(static () => { }))));
+
+        Assert.StartsWith("No call could fail", ex.Message);
+    }
+
+    [Fact]
+    public async Task ForAllFaults_NoCallInSomeExamples_Passes()
+    {
+        await Property.ForAll(
+            Strategy.Lists(Strategy.Integers<int>()),
+            static items => Property.ForAllFaults(faults => faults.Run(() => items.ForEach(_ => faults.Point("a")))));
+    }
+
+    [Fact]
+    public async Task ForAllFaults_RunIsNotAwaited_FailsInsteadOfPassing()
+    {
+        var ex = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAllFaults(static faults =>
+        {
+            _ = faults.Run(async () =>
+            {
+                faults.Point("a");
+                await Task.Delay(100, TestContext.Current.CancellationToken);
+                throw new InvalidOperationException();
+            });
+        }));
+
+        Assert.StartsWith("The test ended before faults.Run did", ex.Message);
     }
 
     [Fact]
@@ -372,7 +496,7 @@ public class PropertyForAllFaultsTests
             {
                 runs++;
                 source.Cancel();
-                faults.Point("a");
+                faults.Run(() => faults.Point("a"));
             },
             cancellationToken: source.Token));
 
@@ -402,7 +526,7 @@ public class PropertyForAllFaultsTests
     [Fact]
     public async Task ForAllFaults_LongList_ShowsTheCallsAroundTheFault()
     {
-        var ex = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAllFaults(static faults =>
+        var ex = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAllFaults(static faults => Assert.True(faults.Run(() =>
         {
             for (var i = 1; i <= 40; i++)
             {
@@ -414,7 +538,7 @@ public class PropertyForAllFaultsTests
                 {
                 }
             }
-        }));
+        }))));
 
         Assert.Contains("  ...\n  9. call 9\n", ex.Message.ReplaceLineEndings("\n"));
         Assert.EndsWith("20. call 20  <-- throws", ex.Message);
@@ -716,7 +840,9 @@ public class PropertyForAllFaultsTests
 
     private static Faults NoFault()
     {
-        return new(new(0, FaultKind.Throws, static () => new IOException()));
+        Faults faults = new(new(0, FaultKind.Throws, static () => new IOException()));
+        faults.Start();
+        return faults;
     }
 
     private sealed class Awkward : IInheritsSpan, IReturnsSpan, ITakesSpanByReference, IHasSpanProperty, IReturnsReference, IReturnsReadOnlyReference, IAllowsRefStruct, IHasInit

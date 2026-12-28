@@ -12,7 +12,9 @@ Code that cleans up after an exception or a cancellation is hard to test, becaus
 Add `Property.ForAllFaults` to Core. The test wraps its fakes and says what must be true afterwards.
 
 - **Every call, not a random one.** The test runs without a fault, then with a fault at call 1, call 2 and so on, until a run gets no fault. SQLite tests itself like this. In a prototype, one random place for each of 100 examples found a bug in a job of 40 calls in 35% of the runs, and every place found it in all of them. Above 100 calls, the steps get larger.
-- **No randomness, so no settings.** Generated values come from the `[PropertyTest]` or `Property.ForAll` around it, which also shrinks them. The first call that fails is reported.
+- **Only calls inside `Faults.Run` fail.** The test makes its objects before it and checks them after it, and a fault there would blame correct code.
+- **A test without a call that can fail doesn't pass.** One example can be fine without one, such as an empty list, so this looks at all examples of a property.
+- **No randomness, so no settings.** `FaultOptions` has what can go wrong, and can get more later. Generated values come from the `[PropertyTest]` or `Property.ForAll` around it, which also shrinks them. The first call that fails is reported.
 - **Cancel before a call, and right after it.** Cancelling only before a call missed a semaphore that was released without being taken.
 - **A leak counts only if the run without a fault has none.** Otherwise a pool of connections would be reported.
 - **`Dispose` and `Close` don't fail,** and there is one fault in each run. Correct code can rarely handle more.

@@ -16,6 +16,7 @@ public sealed class Faults
     private readonly CancellationTokenSource cancellation = new();
     private readonly List<string> calls = [];
     private readonly Lock gate = new();
+    private int running;
 
     internal Faults(FaultPlan plan)
     {
@@ -38,11 +39,23 @@ public sealed class Faults
 
     internal bool UsesCancellation { get; private set; }
 
+    /// <summary>Whether a call of <c>Run</c> hasn't ended yet.</summary>
+    internal bool IsRunning
+    {
+        get
+        {
+            lock (gate)
+            {
+                return running > 0;
+            }
+        }
+    }
+
     /// <summary>What went wrong, for the message.</summary>
     internal string Description { get; private set; } = "";
 
     /// <summary>
-    /// Makes an object whose calls can fail. The objects that it returns can fail too, if their type is an interface or a <see cref="Stream"/>.
+    /// Makes an object whose calls can fail while <c>Run</c> runs. The objects that it returns can fail too, if their type is an interface or a <see cref="Stream"/>.
     /// The test fails if one of those isn't disposed after a fault, but is disposed without one.
     /// </summary>
     /// <remarks>Properties, <c>Close</c> and <c>Dispose</c> never fail.</remarks>
@@ -77,7 +90,9 @@ public sealed class Faults
         return (T)objects.Wrap(typeof(T), inner);
     }
 
-    /// <summary>Marks a place where something can go wrong, in a fake that can't be wrapped or in a function that the test passes.</summary>
+    /// <summary>
+    /// Marks a place where something can go wrong while <c>Run</c> runs, in a fake that can't be wrapped or in a function that the test passes.
+    /// </summary>
     /// <param name="name">What to call the place in the message.</param>
     public void Point(string name)
     {
@@ -88,7 +103,7 @@ public sealed class Faults
         }
     }
 
-    /// <summary>Runs the code under test, which may fail because of the fault.</summary>
+    /// <summary>Runs the code under test, which may fail because of the fault. Nothing fails outside of it.</summary>
     /// <param name="action">The code under test.</param>
     /// <returns>
     /// <see langword="true"/> if it finished, or <see langword="false"/> if it threw after the fault. A <see cref="NullReferenceException"/>,
@@ -97,6 +112,7 @@ public sealed class Faults
     public bool Run(Action action)
     {
         ArgumentNullException.ThrowIfNull(action);
+        Start();
         try
         {
             action();
@@ -106,6 +122,10 @@ public sealed class Faults
         {
             return false;
         }
+        finally
+        {
+            Stop();
+        }
     }
 
     /// <inheritdoc cref="Run(Action)"/>
@@ -113,6 +133,7 @@ public sealed class Faults
     public async Task<bool> Run(Func<Task> action)
     {
         ArgumentNullException.ThrowIfNull(action);
+        Start();
         try
         {
             await action();
@@ -121,6 +142,10 @@ public sealed class Faults
         catch (Exception e) when (CanFollowFault(e))
         {
             return false;
+        }
+        finally
+        {
+            Stop();
         }
     }
 
@@ -137,6 +162,12 @@ public sealed class Faults
     {
         lock (gate)
         {
+            // The test makes its objects before the run and looks at them afterwards, and neither may fail.
+            if (running == 0)
+            {
+                return false;
+            }
+
             calls.Add(name);
             if (calls.Count != plan.Call)
             {
@@ -189,6 +220,22 @@ public sealed class Faults
         lock (gate)
         {
             return [.. calls];
+        }
+    }
+
+    internal void Start()
+    {
+        lock (gate)
+        {
+            running++;
+        }
+    }
+
+    private void Stop()
+    {
+        lock (gate)
+        {
+            running--;
         }
     }
 

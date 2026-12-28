@@ -45,6 +45,11 @@ internal sealed class ConjectureData
     /// <summary>Whether the test called <c>Property.ForAllSizes</c>, which takes seconds.</summary>
     internal bool MeasuresTime { get; set; }
 
+    /// <summary>
+    /// Whether a call could fail in <c>Property.ForAllFaults</c>, or <see langword="null"/> if the test didn't use it.
+    /// </summary>
+    internal bool? HadFaults { get; private set; }
+
     /// <summary>The labels that the test asked about, and whether they apply to this example.</summary>
     internal IReadOnlyDictionary<string, ExampleLabel> Labels => labels;
 
@@ -355,6 +360,15 @@ internal sealed class ConjectureData
         }
 
         observations[label] = value;
+    }
+
+    /// <summary>Notes that the example used <c>Property.ForAllFaults</c>. When it did more than once, one call that could fail is enough.</summary>
+    internal void AddFaultTest(bool hadCalls)
+    {
+        lock (labels)
+        {
+            HadFaults = hadCalls || HadFaults is true;
+        }
     }
 
     /// <summary>Notes whether <paramref name="label"/> applies. When a test asks more than once, one <see langword="true"/> is enough.</summary>

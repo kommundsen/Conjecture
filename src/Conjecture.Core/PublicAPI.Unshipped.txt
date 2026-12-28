@@ -1,1 +1,15 @@
 #nullable enable
+*REMOVED*Conjecture.FaultKinds.Default = 0 -> Conjecture.FaultKinds
+*REMOVED*static Conjecture.Property.ForAllFaults(System.Action<Conjecture.Faults!>! test, System.Func<System.Exception!>? exception = null, Conjecture.FaultKinds kinds = Conjecture.FaultKinds.Default, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*static Conjecture.Property.ForAllFaults(System.Func<Conjecture.Faults!, System.Threading.Tasks.Task!>! test, System.Func<System.Exception!>? exception = null, Conjecture.FaultKinds kinds = Conjecture.FaultKinds.Default, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*static Conjecture.Property.ForAllFaults(System.Func<Conjecture.Faults!, System.Threading.Tasks.ValueTask>! test, System.Func<System.Exception!>? exception = null, Conjecture.FaultKinds kinds = Conjecture.FaultKinds.Default, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Conjecture.FaultKinds.Default = Conjecture.FaultKinds.Exceptions | Conjecture.FaultKinds.Cancellation -> Conjecture.FaultKinds
+Conjecture.FaultOptions
+Conjecture.FaultOptions.FaultOptions() -> void
+Conjecture.FaultOptions.Exception.get -> System.Func<System.Exception!>?
+Conjecture.FaultOptions.Exception.init -> void
+Conjecture.FaultOptions.Kinds.get -> Conjecture.FaultKinds
+Conjecture.FaultOptions.Kinds.init -> void
+static Conjecture.Property.ForAllFaults(System.Action<Conjecture.Faults!>! test, Conjecture.FaultOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Conjecture.Property.ForAllFaults(System.Func<Conjecture.Faults!, System.Threading.Tasks.Task!>! test, Conjecture.FaultOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Conjecture.Property.ForAllFaults(System.Func<Conjecture.Faults!, System.Threading.Tasks.ValueTask>! test, Conjecture.FaultOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

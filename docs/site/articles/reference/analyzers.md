@@ -181,7 +181,7 @@ public bool Good(double x)
 ### CON112: `Property.ForAll` is not awaited
 
 **Severity:** Error  
-**Target:** Calls to `Property.ForAll`, `Property.ForAllEqual`, `Property.ForAllParallel`, `Property.ForAllSizes` and `Property.ForAllFaults` whose task is dropped.
+**Target:** Calls to `Property.ForAll`, `Property.ForAllEqual`, `Property.ForAllParallel`, `Property.ForAllSizes` and `Property.ForAllFaults` whose task is dropped. Also `faults.Run` with an async function, inside of `Property.ForAllFaults`.
 
 `Property.ForAll` reports a failure through the task it returns. Without `await`, the test passes even if the property is false.
 

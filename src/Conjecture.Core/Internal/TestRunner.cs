@@ -152,7 +152,7 @@ internal static class TestRunner
                     Log.Tested(settings.Logger, rounds.Tally.Describe(rounds.Rejected));
                 }
 
-                CheckLabels(rounds.Tally, settings.Logger);
+                CheckTally(rounds.Tally, settings.Logger);
             }
 
             rootActivity?.SetTag("test.status", result.Passed ? "pass" : "fail");
@@ -494,8 +494,13 @@ internal static class TestRunner
     }
 
     /// <summary>Comes last, because a failing example says more than a rare label.</summary>
-    private static void CheckLabels(ExampleTally tally, ILogger logger)
+    private static void CheckTally(ExampleTally tally, ILogger logger)
     {
+        if (tally.HadFaults is false)
+        {
+            throw new ConjectureException(FaultRunner.NothingTested);
+        }
+
         if (tally.DescribeTooRare() is { } tooRare)
         {
             throw new ConjectureException(tooRare);

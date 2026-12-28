@@ -643,10 +643,13 @@ public static class Property
     /// Makes the objects, runs the code under test with <c>faults.Run</c>, and checks what must be true afterwards. Runs many times, so it
     /// must make everything anew and not change generated values.
     /// </param>
-    /// <param name="exception">Makes the exception that a call throws. An <see cref="IOException"/> by default.</param>
-    /// <param name="kinds">What can go wrong.</param>
+    /// <param name="options">What can go wrong. When <see langword="null"/>, the defaults of <see cref="FaultOptions"/> apply.</param>
     /// <param name="cancellationToken">Stops the check between two runs when cancelled. The test gets <see cref="Faults.CancellationToken"/> instead.</param>
     /// <exception cref="PropertyFailedException">Thrown when the test fails after a fault.</exception>
+    /// <exception cref="ConjectureException">
+    /// Thrown when no call could fail, so nothing was tested, or when the test doesn't wait for <c>faults.Run</c>. Inside another property,
+    /// an example without such a call is fine, but not if every example is.
+    /// </exception>
     /// <example>
     /// <code>
     /// await Property.ForAllFaults(async faults =>
@@ -661,12 +664,11 @@ public static class Property
     [OverloadResolutionPriority(TaskPriority)]
     public static Task ForAllFaults(
         Func<Faults, Task> test,
-        Func<Exception>? exception = null,
-        FaultKinds kinds = FaultKinds.Default,
+        FaultOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(test);
-        return RunFaults(test, exception, kinds, cancellationToken);
+        return RunFaults(test, options, cancellationToken);
     }
 
     /// <summary>
@@ -681,19 +683,21 @@ public static class Property
     /// Makes the objects, runs the code under test with <c>faults.Run</c>, and checks what must be true afterwards. Runs many times, so it
     /// must make everything anew and not change generated values.
     /// </param>
-    /// <param name="exception">Makes the exception that a call throws. An <see cref="IOException"/> by default.</param>
-    /// <param name="kinds">What can go wrong.</param>
+    /// <param name="options">What can go wrong. When <see langword="null"/>, the defaults of <see cref="FaultOptions"/> apply.</param>
     /// <param name="cancellationToken">Stops the check between two runs when cancelled. The test gets <see cref="Faults.CancellationToken"/> instead.</param>
     /// <exception cref="PropertyFailedException">Thrown when the test fails after a fault.</exception>
+    /// <exception cref="ConjectureException">
+    /// Thrown when no call could fail, so nothing was tested, or when the test doesn't wait for <c>faults.Run</c>. Inside another property,
+    /// an example without such a call is fine, but not if every example is.
+    /// </exception>
     [OverloadResolutionPriority(ValueTaskPriority)]
     public static Task ForAllFaults(
         Func<Faults, ValueTask> test,
-        Func<Exception>? exception = null,
-        FaultKinds kinds = FaultKinds.Default,
+        FaultOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(test);
-        return RunFaults(faults => test(faults).AsTask(), exception, kinds, cancellationToken);
+        return RunFaults(faults => test(faults).AsTask(), options, cancellationToken);
     }
 
     /// <summary>
@@ -708,14 +712,16 @@ public static class Property
     /// Makes the objects, runs the code under test with <c>faults.Run</c>, and checks what must be true afterwards. Runs many times, so it
     /// must make everything anew and not change generated values.
     /// </param>
-    /// <param name="exception">Makes the exception that a call throws. An <see cref="IOException"/> by default.</param>
-    /// <param name="kinds">What can go wrong.</param>
+    /// <param name="options">What can go wrong. When <see langword="null"/>, the defaults of <see cref="FaultOptions"/> apply.</param>
     /// <param name="cancellationToken">Stops the check between two runs when cancelled. The test gets <see cref="Faults.CancellationToken"/> instead.</param>
     /// <exception cref="PropertyFailedException">Thrown when the test fails after a fault.</exception>
+    /// <exception cref="ConjectureException">
+    /// Thrown when no call could fail, so nothing was tested, or when the test doesn't wait for <c>faults.Run</c>. Inside another property,
+    /// an example without such a call is fine, but not if every example is.
+    /// </exception>
     public static Task ForAllFaults(
         Action<Faults> test,
-        Func<Exception>? exception = null,
-        FaultKinds kinds = FaultKinds.Default,
+        FaultOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(test);
@@ -723,20 +729,32 @@ public static class Property
         {
             test(faults);
             return Task.CompletedTask;
-        }, exception, kinds, cancellationToken);
+        }, options, cancellationToken);
     }
 
     /// <summary>Async to report every failure through the task, as the other methods do.</summary>
-    private static async Task RunFaults(Func<Faults, Task> test, Func<Exception>? exception, FaultKinds kinds, CancellationToken cancellationToken)
+    private static async Task RunFaults(Func<Faults, Task> test, FaultOptions? options, CancellationToken cancellationToken)
     {
         const FaultKinds all = FaultKinds.Exceptions | FaultKinds.Cancellation | FaultKinds.LostAnswers;
-        if ((kinds & ~all) != 0)
+        options ??= new();
+        if (options.Kinds == 0 || (options.Kinds & ~all) != 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(kinds), kinds, "Must be values of FaultKinds.");
+            throw new ArgumentOutOfRangeException(nameof(options), options.Kinds, "Kinds must be one or more values of FaultKinds.");
         }
 
-        FaultRunner runner = new(test, exception ?? (static () => new IOException("Thrown by Property.ForAllFaults.")), kinds, cancellationToken);
-        await runner.Run();
+        FaultRunner runner = new(
+            test, options.Exception ?? (static () => new IOException("Thrown by Property.ForAllFaults.")), options.Kinds, cancellationToken);
+        var hadCalls = await runner.Run();
+
+        // An example can be fine without a call, such as an empty list. The other examples then have to have one.
+        if (CurrentExample.Data.Value is { } example)
+        {
+            example.AddFaultTest(hadCalls);
+        }
+        else if (!hadCalls)
+        {
+            throw new ConjectureException(FaultRunner.NothingTested);
+        }
     }
 
     private static GrowthResult<int>? FindTooFast(GrowthMeter<int> meter, CancellationToken cancellationToken)

@@ -81,7 +81,7 @@ public class OrderServiceTests
 ```
 
 - **`faults.Wrap`** makes an object whose calls can fail. Check the fake itself afterwards, not the wrapped object.
-- **`faults.Run`** runs the code under test. It returns `false` if the code threw after the fault.
+- **`faults.Run`** runs the code under test. It returns `false` if the code threw after the fault. Calls fail only inside of it, so the test can use wrapped objects before and after it.
 - **`faults.CancellationToken`** is cancelled right before a call in some runs, and right after it in others. If the test doesn't use it, nothing is cancelled.
 
 Make every object inside the function, because it runs many times. Don't change the generated values there.
@@ -108,13 +108,14 @@ Code can handle a failure in different ways, so the test has to say what is righ
 | save everything or nothing | `Assert.Equal(saved ? orders.Count : 0, store.Orders.Count)` |
 | never report success wrongly | `Assert.True(!saved \|\| store.Orders.Count == orders.Count)` |
 | release its lock | `Assert.Equal(1, gate.CurrentCount)` |
-| work again afterwards | call it a second time, outside of `faults.Run` |
+| work again afterwards | call it a second time, after `faults.Run` and with `CancellationToken.None` |
 
-A few problems need no check. The test also fails when:
+A few problems need no check. The test fails when:
 
 - a connection, transaction or stream that a wrapped object returned isn't disposed after a fault, but is disposed without one
 - the code throws a `NullReferenceException`, `IndexOutOfRangeException` or `InvalidCastException` after a fault
 - a run doesn't end, for example because a lock was never released. It gets 10 seconds, plus ten times as long as the run without a fault
+- no call could fail in any example, for example because `faults.Wrap` is missing
 
 ## Choose what goes wrong
 
@@ -127,7 +128,7 @@ await Property.ForAllFaults(
         PriceService service = new(faults.Wrap<IPriceApi>(new FakePriceApi()));
         Assert.True(await faults.Run(() => service.GetPrice(1)));
     },
-    exception: () => new HttpRequestException());
+    new FaultOptions { Exception = () => new HttpRequestException() });
 ```
 
 A connection can also break after the server did its work, so that only the answer is lost. Most code can't undo that, so it isn't tried by default. Use it for code that must be safe to run twice:
@@ -141,7 +142,7 @@ await Property.ForAllFaults(
         await faults.Run(() => service.Pay(100));
         Assert.True(bank.Payments.Count <= 1);
     },
-    kinds: FaultKinds.Exceptions | FaultKinds.LostAnswers);
+    new FaultOptions { Kinds = FaultKinds.Default | FaultKinds.LostAnswers });
 ```
 
 ## Classes that can't be wrapped
