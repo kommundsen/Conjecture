@@ -6,7 +6,10 @@
 
 namespace Conjecture.Internal;
 
-/// <summary>Puts neighbours of the same kind in order, with the simplest first.</summary>
+/// <summary>
+/// Puts neighbours of the same kind in order, with the simplest first. Neighbours are nodes next to each other, and the same number
+/// in two elements next to each other, such as the ids of two records.
+/// </summary>
 internal sealed class BlockSwappingPass : IShrinkPass
 {
     public string PassName => "block_swapping";
@@ -35,6 +38,54 @@ internal sealed class BlockSwappingPass : IShrinkPass
             {
                 progress = true;
             }
+        }
+
+        for (var i = 0; i < state.Collections.Count; i++)
+        {
+            for (var element = 1; i < state.Collections.Count && element < state.Collections[i].Count; element++)
+            {
+                for (var offset = 0; await TrySwapNumbers(state, i, element, offset) is { } swapped; offset++)
+                {
+                    progress |= swapped;
+                }
+            }
+        }
+
+        return progress;
+    }
+
+    /// <summary>
+    /// Swaps the number at <paramref name="offset"/> in an element with the one in the element before it, and so on to the front.
+    /// Returns <see langword="null"/> after the last number.
+    /// </summary>
+    private static async ValueTask<bool?> TrySwapNumbers(ShrinkState state, int index, int element, int offset)
+    {
+        var progress = false;
+        for (; element > 0; element--)
+        {
+            // A candidate that was accepted can have other collections than before.
+            if (index >= state.Collections.Count || element >= state.Collections[index].Count)
+            {
+                return null;
+            }
+
+            var starts = state.Collections[index].Starts;
+            var first = starts[element - 1] + offset;
+            var second = starts[element] + offset;
+            if (first >= starts[element] || second >= starts[element + 1])
+            {
+                return progress ? true : null;
+            }
+
+            var a = state.Nodes[first];
+            var b = state.Nodes[second];
+            if (a.Kind != IRNodeKind.Integer || b.Kind != a.Kind || a.Min != b.Min || a.Max != b.Max || a.Value <= b.Value
+                || !await TrySwap(state, first, second))
+            {
+                break;
+            }
+
+            progress = true;
         }
 
         return progress;
@@ -74,14 +125,13 @@ internal sealed class BlockSwappingPass : IShrinkPass
 
         var a = state.Nodes[index];
         var b = state.Nodes[index + 1];
-        if (a.Kind != b.Kind || a.Value <= b.Value)
-        {
-            return false;
-        }
+        return a.Kind == b.Kind && a.Value > b.Value && await TrySwap(state, index, index + 1);
+    }
 
+    private static async ValueTask<bool> TrySwap(ShrinkState state, int first, int second)
+    {
         IRNode[] candidate = [.. state.Nodes];
-        candidate[index] = b;
-        candidate[index + 1] = a;
+        (candidate[first], candidate[second]) = (candidate[second], candidate[first]);
         return await state.TryUpdate(candidate);
     }
 }

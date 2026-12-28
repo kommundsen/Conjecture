@@ -9,3 +9,8 @@ Conjecture.ConjectureSettings.Duration.get -> System.TimeSpan?
 Conjecture.ConjectureSettings.Duration.init -> void
 Conjecture.ConjectureSettingsAttribute.DurationSeconds.get -> int
 Conjecture.ConjectureSettingsAttribute.DurationSeconds.set -> void
+static Conjecture.Strategy.ElementOfOrNull<T>(System.Collections.Generic.IReadOnlyList<T!>! values) -> Conjecture.Strategy<T?>!
+static Conjecture.Strategy.Lists<T>(Conjecture.Strategy<T>! elements, System.Func<T, object?>! distinctBy, int minSize = 0, int maxSize = 100) -> Conjecture.Strategy<System.Collections.Generic.List<T>!>!
+static Conjecture.Strategy.ListsLinkedTo<TFirst, TSecond, T>(System.Collections.Generic.IReadOnlyList<TFirst>! first, System.Collections.Generic.IReadOnlyList<TSecond>! second, System.Func<TFirst, TSecond, Conjecture.Strategy<T>!>! create, System.Func<T, object?>? distinctBy = null, int minSize = 0, int maxSize = 100) -> Conjecture.Strategy<System.Collections.Generic.List<T>!>!
+static Conjecture.Strategy.ListsLinkedTo<TParent, T>(System.Collections.Generic.IReadOnlyList<TParent>! parents, System.Func<TParent, Conjecture.Strategy<T>!>! create, System.Func<T, object?>? distinctBy = null, int minSize = 0, int maxSize = 100) -> Conjecture.Strategy<System.Collections.Generic.List<T>!>!
+static Conjecture.Strategy.ListsLinkedToEarlier<T>(System.Func<System.Collections.Generic.IReadOnlyList<T>!, Conjecture.Strategy<T>!>! create, System.Func<T, object?>? distinctBy = null, int minSize = 0, int maxSize = 100) -> Conjecture.Strategy<System.Collections.Generic.List<T>!>!

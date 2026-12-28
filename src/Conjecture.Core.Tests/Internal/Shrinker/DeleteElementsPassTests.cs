@@ -104,4 +104,21 @@ public class DeleteElementsPassTests
 
         Assert.Equal([needed], Replay(lists, state));
     }
+
+    [Fact]
+    public async Task TryReduce_ElementsBeforeLinkedOnes_KeepsTheLinks()
+    {
+        var pairs = Strategy.Compose(static ctx =>
+        {
+            var items = ctx.Generate(Strategy.Lists(Strategy.Integers(0, 1_000_000), distinctBy: static n => n, minSize: 1));
+            return (Items: items, Links: ctx.Generate(Strategy.Lists(Strategy.ElementOf(items))));
+        });
+        var nodes = Draw(pairs, static p => p.Items.Count > 40 && p.Links.Distinct().Count() > 20);
+        (_, var links) = pairs.Generate(ConjectureData.ForRecord(nodes));
+        List<int> needed = [.. links.Distinct().Take(3)];
+
+        (var state, _) = await Shrink(pairs, nodes, p => needed.TrueForAll(p.Links.Contains));
+
+        Assert.Equal(needed.Order(), Replay(pairs, state).Items.Order());
+    }
 }

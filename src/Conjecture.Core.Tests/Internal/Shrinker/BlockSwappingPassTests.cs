@@ -105,4 +105,21 @@ public class BlockSwappingPassTests
         Assert.Equal(Enumerable.Range(0, 200).Select(static i => (ulong)i), state.Nodes.Select(static n => n.Value));
         Assert.Equal(1, calls);
     }
+
+    [Fact]
+    public async Task TryReduce_SameNumberInNeighbourElements_PutsTheSmallestFirst()
+    {
+        IRNode[] nodes = [IRNode.ForInteger(3, 0, 5), Int(9), IRNode.ForInteger(1, 0, 1), Int(4), IRNode.ForInteger(0, 0, 1), Int(1), IRNode.ForInteger(1, 0, 1)];
+        ulong[] others = [1, 0, 1];
+
+        // The others have to stay, so that swapping nodes next to each other isn't enough.
+        ShrinkState state = new(nodes, candidate => new ValueTask<ShrinkAttempt>(new ShrinkAttempt(
+            others.SequenceEqual([candidate[2].Value, candidate[4].Value, candidate[6].Value]) ? Status.Interesting : Status.Valid,
+            candidate,
+            [new(0, [1, 3, 5, 7])])));
+        await state.FindCollections();
+
+        Assert.True(await new BlockSwappingPass().TryReduce(state));
+        Assert.Equal([1UL, 4UL, 9UL], [state.Nodes[1].Value, state.Nodes[3].Value, state.Nodes[5].Value]);
+    }
 }

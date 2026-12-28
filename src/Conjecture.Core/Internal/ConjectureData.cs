@@ -427,6 +427,12 @@ internal sealed class ConjectureData
         numbers.RemoveAll(number => number.Node >= length);
     }
 
+    /// <summary>Replaces the number at <paramref name="node"/> with a lower one, when a collection got fewer elements than planned.</summary>
+    internal void LowerInteger(int node, ulong value)
+    {
+        nodes[node] = nodes[node].WithValue(value);
+    }
+
     internal void MarkInvalid() => Status = Status.Invalid;
     internal void MarkInteresting() => Status = Status.Interesting;
     internal void Freeze() => frozen = true;

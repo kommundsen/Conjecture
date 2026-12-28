@@ -42,7 +42,9 @@ internal sealed class DeleteElementsPass : IShrinkPass
                     return progress;
                 }
 
-                if (!await state.TryUpdate(Without(state.Nodes, targets, end - count, count)))
+                var candidate = Without(state.Nodes, targets, end - count, count);
+                if (!await state.TryUpdate(together ? candidate : WithMovedLinks(candidate, targets[0], end - count, count))
+                    && !await state.TryUpdate(candidate))
                 {
                     end--;
                     continue;
@@ -96,5 +98,35 @@ internal sealed class DeleteElementsPass : IShrinkPass
         }
 
         return candidate;
+    }
+
+    /// <summary>
+    /// Items can refer to one of the elements by its index. After <paramref name="count"/> elements are gone, a link to a later element
+    /// needs a lower index to refer to the same one. A number is taken for a link when it has the limits of one.
+    /// </summary>
+    /// <param name="candidate">The nodes without the elements.</param>
+    /// <param name="collection">Where the collection was, with all elements.</param>
+    /// <param name="start">The first element that is gone.</param>
+    /// <param name="count">How many elements are gone.</param>
+    private static List<IRNode> WithMovedLinks(List<IRNode> candidate, CollectionSpan collection, int start, int count)
+    {
+        List<IRNode> moved = [.. candidate];
+        var removedNodes = collection.Starts[start + count] - collection.Starts[start];
+
+        // An element can refer to the ones before it, and what comes after the collection can refer to all of them.
+        for (var element = start + count; element <= collection.Count; element++)
+        {
+            var end = element < collection.Count ? collection.Starts[element + 1] - removedNodes : moved.Count;
+            for (var i = collection.Starts[element] - removedNodes; i < end; i++)
+            {
+                var node = moved[i];
+                if (node.Kind == IRNodeKind.Integer && node.Min == 0 && node.Max == (ulong)element - 1 && node.Value >= (ulong)(start + count))
+                {
+                    moved[i] = node.WithValue(node.Value - (ulong)count);
+                }
+            }
+        }
+
+        return moved;
     }
 }

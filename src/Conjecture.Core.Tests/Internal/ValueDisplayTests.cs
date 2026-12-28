@@ -235,4 +235,38 @@ public sealed class ValueDisplayTests
 
         Assert.Contains("value = [10]", ex.Message);
     }
+
+    [Fact]
+    public void Format_ObjectThatContainsItself_ShowsItOnce()
+    {
+        Parent parent = new() { Name = "Ann" };
+        parent.Children.Add(new() { Parent = parent });
+        List<object> list = [];
+        list.Add(list);
+
+        Assert.Equal("Parent { Name = \"Ann\", Children = [Child { Parent = Parent { … } }] }", ValueDisplay.Format(parent));
+        Assert.Equal("[[…]]", ValueDisplay.Format(list));
+    }
+
+    [Fact]
+    public void Format_SameObjectNextToItself_ShowsBoth()
+    {
+        Parent parent = new() { Name = "Ann" };
+
+        Assert.Equal(
+            "[Parent { Name = \"Ann\", Children = [] }, Parent { Name = \"Ann\", Children = [] }]",
+            ValueDisplay.Format(new[] { parent, parent }));
+    }
+
+    private sealed class Parent
+    {
+        public string? Name { get; init; }
+
+        public List<Child> Children { get; } = [];
+    }
+
+    private sealed class Child
+    {
+        public Parent? Parent { get; init; }
+    }
 }
