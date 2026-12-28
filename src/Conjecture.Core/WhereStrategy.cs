@@ -26,7 +26,6 @@ internal sealed class WhereStrategy<T>(Strategy<T> source, Func<T, bool> predica
             }
             data.TruncateNodes(snapshot);
         }
-        data.MarkInvalid();
-        throw new UnsatisfiedAssumptionException("Where() rejected too many values. Use a strategy that only makes values that fit.");
+        throw data.Reject("Where() rejected too many values. Use a strategy that only makes values that fit.");
     }
 }

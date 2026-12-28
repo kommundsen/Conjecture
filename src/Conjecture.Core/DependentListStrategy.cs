@@ -24,8 +24,7 @@ internal sealed class DependentListStrategy<T>(Func<List<T>, Strategy<T>> create
             {
                 if (list.Count < minSize)
                 {
-                    data.MarkInvalid();
-                    throw new UnsatisfiedAssumptionException("Couldn't find enough distinct items for the list.");
+                    throw data.Reject("Couldn't find enough distinct items for the list.");
                 }
 
                 // The attempts are gone, so a replay must not look for this item.

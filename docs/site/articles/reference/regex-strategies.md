@@ -156,7 +156,7 @@ backtracking in `pattern` or `regex`. Use this to audit a regex for
 |---|---|---|---|
 | `pattern` | `string` | — | A .NET regex pattern. Compiled and cached internally. |
 | `regex` | `Regex` | — | A pre-compiled `Regex` instance. `RegexOptions` are read from the instance. |
-| `maxMatchMilliseconds` | `int` | `5` | Internal engine-level timeout in milliseconds. Candidates that exceed this budget on ≥ 2 of 3 trials are marked as interesting, driving Conjecture's hill-climbing loop toward slower inputs. |
+| `maxMatchMilliseconds` | `int` | `5` | Internal engine-level timeout in milliseconds. The time of faster candidates drives Conjecture's hill-climbing loop toward slower inputs. |
 
 ### How it works
 
@@ -167,9 +167,7 @@ force trailing anchors (`$`) to fail, ensuring the engine must exhaust all backt
 rather than returning on first match.
 
 Targeting (`ctx.Maximize`) feeds elapsed wall-time back to Conjecture's hill-climbing loop on
-every non-timeout run, steering the engine toward progressively slower inputs. A candidate is
-only marked interesting after ≥ 2 out of 3 timed trials result in a `RegexMatchTimeoutException`
-— this guards against spurious single-run timeouts in noisy environments.
+every non-timeout run, steering the engine toward progressively slower inputs.
 
 Shrinking then removes characters until the text is about as short as it can be and still too slow.
 

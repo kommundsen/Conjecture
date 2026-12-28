@@ -21,6 +21,9 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, GrowthMeter<T[]> meter, 
 
     private const int ItemsInSample = 8;
 
+    /// <summary>How often to try to generate one item, when the filters of the strategy reject everything.</summary>
+    private const int AttemptsPerItem = 100;
+
     /// <summary>How many of the most common items get a quick look on their own, to find the one that makes an input slow.</summary>
     private const int CommonItems = 100;
 
@@ -249,7 +252,21 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, GrowthMeter<T[]> meter, 
 
     private T Generate()
     {
-        return items.Generate(ConjectureData.ForGeneration(random.Split(), constants));
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return items.Generate(ConjectureData.ForGeneration(random.Split(), constants));
+            }
+            catch (UnsatisfiedAssumptionException ex)
+            {
+                // An input needs many items, so one that can't be found must not end the search.
+                if (attempt == AttemptsPerItem)
+                {
+                    throw new ConjectureException($"The strategy found no value. {ex.Message}", ex);
+                }
+            }
+        }
     }
 
     /// <summary>

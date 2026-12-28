@@ -45,8 +45,7 @@ internal sealed class DictionaryStrategy<TKey, TValue, TDictionary>(
                     break;
                 }
 
-                data.MarkInvalid();
-                throw new UnsatisfiedAssumptionException("Couldn't find enough distinct keys for the dictionary.");
+                throw data.Reject("Couldn't find enough distinct keys for the dictionary.");
             }
 
             data.EndElement(starts, i);
