@@ -56,6 +56,7 @@ Run with `dotnet test`. Conjecture generates random lists, runs the property 100
 - **Source generators** — derive strategies for your types with `[GenerateStrategy]`
 - **Roslyn analyzers** — catch common mistakes at compile time
 - **Stateful testing** — model systems as state machines, sync or async, and explore command sequences
+- **Chains of calls** — generate LINQ queries and the calls of fluent APIs, and compare two implementations with `Strategy.CallChains`
 - **Race conditions** — run commands on two threads, and check that some order of them explains the answers
 - **Targeted testing** — steer generation toward extremes with `Property.Maximize` / `Property.Minimize`
 - **Linked data** — generate orders that belong to a customer, or employees with a manager, with links that stay right while an example shrinks

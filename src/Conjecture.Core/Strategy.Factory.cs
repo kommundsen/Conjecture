@@ -348,6 +348,33 @@ public static partial class Strategy
         return new StateMachineStrategy<TState, TCommand>(machine, maxSteps);
     }
 
+    /// <summary>
+    /// Returns a strategy that generates chains of calls, such as LINQ queries or the calls of a fluent API. Each call is made on what the
+    /// one before it returned. Run a chain with <see cref="CallChain{TStart, TResult}.Run"/>, for example on two implementations.
+    /// </summary>
+    /// <typeparam name="TStart">What the first call is made on.</typeparam>
+    /// <typeparam name="TResult">What the last call returns. With <see cref="object"/>, a chain can end with any call.</typeparam>
+    /// <param name="configure">Adds the calls that a chain can have. The types of their parameters decide which one can follow which.</param>
+    /// <param name="minCalls">Smallest number of calls.</param>
+    /// <param name="maxCalls">Largest number of calls, up to 1,000.</param>
+    /// <exception cref="ArgumentException">Thrown when there is no such chain, or when a call can't be in any.</exception>
+    /// <example>
+    /// <code>
+    /// Strategy&lt;CallChain&lt;IEnumerable&lt;int&gt;, object?&gt;&gt; queries = Strategy.CallChains&lt;IEnumerable&lt;int&gt;, object?&gt;(calls => calls
+    ///     .Add((IEnumerable&lt;int&gt; q) => q.Distinct())
+    ///     .Add((IEnumerable&lt;int&gt; q, int n) => q.Skip(n), Strategy.Integers(0, 5))
+    ///     .Add((IEnumerable&lt;int&gt; q) => q.Count()));
+    /// </code>
+    /// </example>
+    public static Strategy<CallChain<TStart, TResult>> CallChains<TStart, TResult>(
+        Action<CallChainConfiguration> configure, int minCalls = 0, int maxCalls = 10)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        ThrowIfInvalidSize(minCalls, maxCalls);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(maxCalls, 1000);
+        return new CallChainStrategy<TStart, TResult>(configure, minCalls, maxCalls);
+    }
+
     /// <summary>Returns a strategy that generates random <see cref="DateTimeOffset"/> values across the full range.</summary>
     public static Strategy<DateTimeOffset> DateTimeOffsets()
     {

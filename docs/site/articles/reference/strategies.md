@@ -553,6 +553,26 @@ See [How to generate recursive structures](../how-to/generate-recursive-structur
 
 See [How to test stateful systems](../how-to/test-stateful-systems.md).
 
+### `Strategy.CallChains<TStart, TResult>(Action<CallChainConfiguration> configure, int minCalls = 0, int maxCalls = 10)`
+
+```csharp
+Strategy<CallChain<TStart, TResult>> Strategy.CallChains<TStart, TResult>(
+    Action<CallChainConfiguration> configure,
+    int minCalls = 0,
+    int maxCalls = 10)
+```
+
+Generates chains of calls, such as LINQ queries or the calls of a fluent API. `configure` adds the calls, and the types of their parameters decide which one can follow which. `CallChain.Run` makes the calls:
+
+```csharp
+Strategy<CallChain<IEnumerable<int>, object?>> queries = Strategy.CallChains<IEnumerable<int>, object?>(calls => calls
+    .Add((IEnumerable<int> q) => q.Distinct())
+    .Add((IEnumerable<int> q, int n) => q.Skip(n), Strategy.Integers(0, 5))
+    .Add((IEnumerable<int> q) => q.Count()));
+```
+
+See [How to test chains of calls](../how-to/test-chains-of-calls.md).
+
 ## Test with a strategy
 
 `[PropertyTest]` picks a strategy for each parameter. To pass one yourself, such as in a `[Fact]` or for a state machine, use `Property.ForAll`. The assertion can also return `bool`, `Task`, `Task<bool>`, `ValueTask` or `ValueTask<bool>`:

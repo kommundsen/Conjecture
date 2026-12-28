@@ -47,15 +47,34 @@ internal static class FailureOrigin
 
     private static string PlaceOf(Exception ex)
     {
-        foreach (var frame in new StackTrace(ex).GetFrames())
+        var frames = new StackTrace(ex).GetFrames();
+        for (var i = 0; i < frames.Length; i++)
         {
-            if (DiagnosticMethodInfo.Create(frame) is { } method && !IsLibrary(method.DeclaringAssemblyName))
+            if (DiagnosticMethodInfo.Create(frames[i]) is { } method && IsPlace(method) && !IsCallInChain(frames, i))
             {
-                return $"{method.DeclaringTypeName}.{method.Name}+{frame.GetILOffset()}";
+                return $"{method.DeclaringTypeName}.{method.Name}+{frames[i].GetILOffset()}";
             }
         }
 
         return "";
+    }
+
+    /// <summary>A compiled expression has no type and a new name each time, so every query of EF Core would be another place.</summary>
+    private static bool IsPlace(DiagnosticMethodInfo method)
+    {
+        return !string.IsNullOrEmpty(method.DeclaringTypeName) && !IsLibrary(method.DeclaringAssemblyName);
+    }
+
+    /// <summary>
+    /// Whether the method is a lambda from <see cref="CallChainConfiguration"/>. Which calls a chain has is part of the input, so the same bug
+    /// stays the same when a chain ends with another call.
+    /// </summary>
+    private static bool IsCallInChain(StackFrame[] frames, int index)
+    {
+        return index + 1 < frames.Length
+            && DiagnosticMethodInfo.Create(frames[index + 1])?.DeclaringTypeName is { } caller
+            && (caller.StartsWith(typeof(CallChainConfiguration).FullName!, StringComparison.Ordinal)
+                || caller.StartsWith(typeof(ChainLink).FullName!, StringComparison.Ordinal));
     }
 
     private static bool IsLibrary(string assemblyName)

@@ -139,5 +139,6 @@ await Property.ForAllEqual(
 
 ## See also
 
+- [How to test chains of calls](test-chains-of-calls.md), such as LINQ queries, on two implementations
 - [How to test stateful systems](test-stateful-systems.md)
 - [Reference: Test with a strategy](../reference/strategies.md#test-with-a-strategy)
