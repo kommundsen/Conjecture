@@ -40,7 +40,7 @@ See [Quick Start](../quick-start.md) for the commands that make a new test proje
 
 **Too many rejections** — use narrower strategies instead of `Where()`.
 
-**Too many examples** — reduce `MaxExamples` during development, increase in CI.
+**Too many examples** — reduce `MaxExamples` during development, and [test longer in CI](test-longer-in-ci.md).
 
 **Expensive property body** — add a per-example deadline to catch regressions:
 

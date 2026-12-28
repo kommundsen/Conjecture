@@ -117,8 +117,49 @@ internal static class TestRunner
             rootActivity?.SetTag("test.class.name", settings.TestClassName);
         }
 
-        var logger = settings.Logger;
-        var seed = settings.Seed ?? (ulong)Random.Shared.NextInt64();
+        try
+        {
+            TestRounds rounds = new(settings);
+            TestRunResult result;
+            do
+            {
+                result = await RunRound(settings, test, dbContext, describe, rounds);
+            }
+            while (result.Passed && rounds.TryContinue());
+
+            if (rounds.IsTimed)
+            {
+                Instruments.DurationSeconds.Record(rounds.Elapsed.TotalSeconds);
+            }
+
+            if (result.Passed)
+            {
+                if (rounds.IsTimed && settings.Logger.IsEnabled(LogLevel.Information))
+                {
+                    Log.Tested(settings.Logger, rounds.Tally.Describe(rounds.Rejected));
+                }
+
+                CheckLabels(rounds.Tally, settings.Logger);
+            }
+
+            rootActivity?.SetTag("test.status", result.Passed ? "pass" : "fail");
+            return result;
+        }
+        finally
+        {
+            rootActivity?.Stop();
+        }
+    }
+
+    private static async Task<TestRunResult> RunRound(
+        ConjectureSettings settings,
+        Func<ConjectureData, Task> test,
+        DbContext? dbContext,
+        Func<IReadOnlyList<IRNode>, ulong, string>? describe,
+        TestRounds rounds)
+    {
+        var logger = rounds.ProgressLogger;
+        var seed = rounds.Seed;
         SplittableRandom rng = new(seed);
         var constants = settings.FindConstants();
         var valid = 0;
@@ -130,8 +171,8 @@ internal static class TestRunner
             ? Math.Max(1, (int)(settings.MaxExamples * (1.0 - settings.TargetingProportion)))
             : settings.MaxExamples;
         var maxAttempts = settings.MaxExamples * 200;
-        ExampleTally tally = new(settings.LabelTimeLimit);
-        var showsTested = logger.IsEnabled(LogLevel.Information);
+        var tally = rounds.Tally;
+        var showsTested = settings.Logger.IsEnabled(LogLevel.Information);
         var deadline = settings.Deadline;
         Stopwatch exampleSw = new();
         var lastRejection = "";
@@ -147,7 +188,12 @@ internal static class TestRunner
                 // Stop when we've reached the generation budget AND have observations to target,
                 // or when we've exhausted the full MaxExamples budget.
                 var atGenerationBudget = valid >= generationBudget && bestPerLabel.Count > 0;
-                if ((valid >= settings.MaxExamples || atGenerationBudget || measuredEnough) && !tally.NeedsMore())
+                if ((valid >= settings.MaxExamples || atGenerationBudget || measuredEnough) && (rounds.IsTimed || !tally.NeedsMore()))
+                {
+                    break;
+                }
+
+                if (rounds.IsTimeUp)
                 {
                     break;
                 }
@@ -187,6 +233,7 @@ internal static class TestRunner
                     data.MarkInvalid();
                     lastRejection = rejection.Message;
                     unsatisfied++;
+                    rounds.Rejected++;
                     Instruments.RejectionsTotal.Add(1);
                     if (!unsatisfiedWarnLogged && valid > 0 && unsatisfied > valid * settings.MaxUnsatisfiedRatio / 2)
                     {
@@ -226,10 +273,8 @@ internal static class TestRunner
                     }
 
                     generationSw.Stop();
-                    Instruments.DurationSeconds.Record(generationSw.Elapsed.TotalSeconds);
-                    Log.PropertyTestFailure(logger, valid + 1, $"0x{seed:X16}");
-                    rootActivity?.SetTag("test.status", "fail");
-                    rootActivity?.Stop();
+                    RecordDuration();
+                    Log.PropertyTestFailure(settings.Logger, valid + 1, $"0x{seed:X16}");
                     return Fail(shrunk, firstFailureNodes, seed, valid + 1);
                 }
                 finally
@@ -245,15 +290,15 @@ internal static class TestRunner
             generationActivity?.Stop();
 
             generationSw.Stop();
-            Instruments.DurationSeconds.Record(generationSw.Elapsed.TotalSeconds);
+            RecordDuration();
             Log.GenerationCompleted(logger, valid, unsatisfied, generationSw.Elapsed.TotalMilliseconds);
 
-            if (valid == 0 && unsatisfied > 0)
+            if (tally.ExampleCount == 0 && unsatisfied > 0)
             {
                 throw TooManyRejections(unsatisfied, valid, lastRejection);
             }
 
-            if (showsTested)
+            if (showsTested && !rounds.IsTimed)
             {
                 Log.Tested(logger, tally.Describe(unsatisfied));
             }
@@ -288,7 +333,7 @@ internal static class TestRunner
                     var climbers = labels.ToDictionary(label => label, label =>
                         new HillClimber(bestPerLabel[label].Nodes, bestPerLabel[label].Score, label, EvalForClimb, perturbRng, logger));
                     Queue<IAsyncEnumerator<bool>> turns = new(climbers.Values.Select(static climber => climber.Climb().GetAsyncEnumerator()));
-                    while (budgetRemaining > 0 && failingNodes is null && turns.TryDequeue(out var turn))
+                    while (budgetRemaining > 0 && !rounds.IsTimeUp && failingNodes is null && turns.TryDequeue(out var turn))
                     {
                         if (await turn.MoveNextAsync())
                         {
@@ -324,15 +369,10 @@ internal static class TestRunner
                         }
 
                         Instruments.FailuresTotal.Add(1);
-                        Log.PropertyTestFailure(logger, valid + 1, $"0x{seed:X16}");
-                        rootActivity?.SetTag("test.status", "fail");
-                        rootActivity?.Stop();
+                        Log.PropertyTestFailure(settings.Logger, valid + 1, $"0x{seed:X16}");
                         return Fail(shrunk, failingNodes, seed, valid + 1);
                     }
 
-                    CheckLabels(tally, logger);
-                    rootActivity?.SetTag("test.status", "pass");
-                    rootActivity?.Stop();
                     return TestRunResult.Pass(seed, valid, currentScores);
 
                 }
@@ -342,16 +382,20 @@ internal static class TestRunner
                 }
             }
 
-            CheckLabels(tally, logger);
-            rootActivity?.SetTag("test.status", "pass");
-            rootActivity?.Stop();
             return TestRunResult.Pass(seed, valid);
 
         }
         finally
         {
             generationActivity?.Stop();
-            rootActivity?.Stop();
+        }
+
+        void RecordDuration()
+        {
+            if (!rounds.IsTimed)
+            {
+                Instruments.DurationSeconds.Record(generationSw.Elapsed.TotalSeconds);
+            }
         }
     }
 

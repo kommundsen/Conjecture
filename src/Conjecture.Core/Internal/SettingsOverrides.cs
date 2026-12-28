@@ -8,6 +8,8 @@ internal sealed class SettingsOverrides
 {
     internal int? MaxExamples { get; set; }
 
+    internal int? DurationSeconds { get; set; }
+
     internal ulong? Seed { get; set; }
 
     internal bool? SaveExamples { get; set; }
@@ -35,10 +37,11 @@ internal sealed class SettingsOverrides
         return baseline with
         {
             MaxExamples = MaxExamples ?? baseline.MaxExamples,
+            Duration = DurationSeconds is { } seconds ? ToTime(seconds * 1000L) : baseline.Duration,
             Seed = Seed ?? baseline.Seed,
             SaveExamples = SaveExamples ?? baseline.SaveExamples,
             ExamplesPath = ExamplesPath ?? baseline.ExamplesPath,
-            Deadline = DeadlineMilliseconds is { } deadlineMs ? ToDeadline(deadlineMs) : baseline.Deadline,
+            Deadline = DeadlineMilliseconds is { } deadlineMs ? ToTime(deadlineMs) : baseline.Deadline,
             MaxUnsatisfiedRatio = MaxUnsatisfiedRatio ?? baseline.MaxUnsatisfiedRatio,
             UseTargeting = UseTargeting ?? baseline.UseTargeting,
             TargetingProportion = TargetingProportion ?? baseline.TargetingProportion,
@@ -49,7 +52,7 @@ internal sealed class SettingsOverrides
         };
     }
 
-    private static TimeSpan? ToDeadline(int milliseconds)
+    private static TimeSpan? ToTime(long milliseconds)
     {
         return milliseconds > 0 ? TimeSpan.FromMilliseconds(milliseconds) : null;
     }
