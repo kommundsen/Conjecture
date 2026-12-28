@@ -47,4 +47,17 @@ internal static class SelfTestHelpers
         }
         return a.Count <= b.Count;
     }
+
+    /// <summary>The result, or <see langword="null"/> if the filters of a strategy rejected too much.</summary>
+    internal static async Task<TestRunResult?> Catching(this Task<TestRunResult> run)
+    {
+        try
+        {
+            return await run;
+        }
+        catch (ConjectureException)
+        {
+            return null;
+        }
+    }
 }
