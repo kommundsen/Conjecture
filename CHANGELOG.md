@@ -12,9 +12,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 - An `int[]`, `byte[]` or `string[]` without a strategy of its own has 0 to 100 items, like every other array, list, set and dictionary. An `int[]` and a `byte[]` had up to 32, and a `string[]` up to 16. This also covers `Strategy.For<int[]>()` and members of a `[GenerateStrategy]` type. A slow test can keep the old limit with `[FromMethod]` and `Strategy.Arrays(Strategy.Integers<int>(), maxSize: 32)`. **Seeds give other examples than before** for tests with these arrays
 - A relative `ReproductionPath` starts at the project folder, as `ExamplesPath` does. It started at the working directory, so `dotnet test` put the files in the output folder, where a clean build can delete them. The default is still `.conjecture/repros/`. **If you set another relative path,** start a folder in it with a dot, such as `.repros/`, or the next build of the project compiles the files as well. A CI step that uploads the files needs the new path, and `include-hidden-files: true` for `actions/upload-artifact`
+- `Property.ForAllSizes` also fails when a method calls itself for each item, because a large input then ends the process with a stack overflow. A test of a method that walks through a deep tree can fail now. If the input is never that deep, pass `allowDeepCalls: true`. The new parameter comes before `cancellationToken`, so code that was compiled with an earlier version must be compiled again
 
 ### Added
 
+- `Property.ForAllSizes` finds [crashes from nested input](https://ommundsen.dev/Conjecture/articles/how-to/test-for-slowness.html#find-crashes-from-nested-input), such as a parser that calls itself for each `(`. The message shows the input, and how many items fill a stack of 1 MB
 - The analyzer rule CON119 warns about a setting that `Property.ForAllSizes` ignores, such as `MaxExamples`
 - `[StrategySize(1, 10)]` limits the number of items of an array, list, set or dictionary, for a test parameter or a member of a `[GenerateStrategy]` type
 - `BigInteger` and `TimeZoneInfo` work as a test parameter, in `Strategy.For<T>()` and in a `[GenerateStrategy]` type, without a provider. `[StrategyRange]` works for `BigInteger` too

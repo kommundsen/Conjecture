@@ -66,6 +66,17 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
     private const double LongestComparison = 1_500_000_000;
     private const double Noticeable = 10_000;
 
+    private readonly List<(InputShape<TInput> Shape, int Size)> tried = [];
+
+    /// <summary>Every kind of input so far, with a size that doesn't take long.</summary>
+    internal IReadOnlyList<(InputShape<TInput> Shape, int Size)> Tried => tried;
+
+    /// <summary>Looks for a kind of input that fills the stack, among the ones that were tried.</summary>
+    internal DepthResult<TInput>? FindTooDeep(CancellationToken cancellationToken)
+    {
+        return new DepthCheck<TInput>(prepare).FindTooDeep(Tried.DistinctBy(input => input.Shape.Description), cancellationToken);
+    }
+
     internal GrowthResult<TInput>? MeasureTooFast(InputShape<TInput> shape, CancellationToken cancellationToken)
     {
         var result = Measure(shape, cancellationToken);
@@ -133,6 +144,7 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
         }
 
         var size = points[^1].Size;
+        tried.Add((shape, size));
         var small = size / ScreenedFactor;
         var smallTime = LowestTime(shape.Create(small), small, ScreeningRuns);
         var time = LowestTime(shape.Create(size), size, ScreeningRuns);
@@ -148,6 +160,7 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
         }
 
         var size = points[^1].Size;
+        tried.Add((shape, size));
         var result = PowerAt(shape, size, cancellationToken);
         while (result.Power > limit - Suspicious && result.Power <= limit && size < MostItems
             && result.Time < LongEnoughToStop && result.Preparation < LongEnough)

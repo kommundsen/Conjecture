@@ -1,6 +1,6 @@
 # How to test code for slowness
 
-`Property.ForAllSizes` runs a method with larger and larger inputs, and fails when the time grows too fast. It finds a loop inside a loop, which is quick with the ten items of a normal test and slow with a hundred thousand.
+`Property.ForAllSizes` runs a method with larger and larger inputs, and fails when the time grows too fast. It finds a loop inside a loop, which is quick with the ten items of a normal test and slow with a hundred thousand. It also finds [input that is nested so deep](#find-crashes-from-nested-input) that it would end the process.
 
 ## Write the test
 
@@ -82,6 +82,48 @@ await Property.ForAllSizes(pieces, items => Parser.Parse("x\n" + string.Concat(i
 
 The line break before the items matters for a pattern that only looks at the start of a line.
 
+## Find crashes from nested input
+
+A method that calls itself for each level of its input needs more of the stack for a deeper one. When the stack is full, .NET ends the whole process, and no `catch` can stop that. A text of 20 KB can be enough. This method counts the brackets at the start of a text:
+
+```csharp
+public static class Nested
+{
+    public static int CountLevels(string text, int start = 0)
+    {
+        return start < text.Length && text[start] == '('
+            ? 1 + CountLevels(text, start + 1)
+            : 0;
+    }
+}
+```
+
+The test is the same as for slowness:
+
+```csharp
+await Property.ForAllSizes(Strategy.Chars(), characters => Nested.CountLevels(new string(characters)));
+```
+
+```text
+A larger input ends the process with a stack overflow, because the calls get deeper with each item.
+   2,048 items    128 KB of the stack
+   8,192 items    512 KB of the stack
+  32,768 items  2,048 KB of the stack
+  65,536 items  4,096 KB of the stack
+About 16,000 items fill a stack of 1 MB, and most threads have 1 to 8 MB.
+If the input is never that deep, pass allowDeepCalls: true.
+Input: '(' repeated
+Reproduce with: new ConjectureSettings { Seed = 0x2A }
+```
+
+The test itself doesn't crash, because it runs the method on a thread with a stack of 512 MB. To fix the method, refuse input that is nested too deep, as `System.Text.Json` does after 64 levels, or use a loop with a `Stack<T>`. A method that calls `RuntimeHelpers.EnsureSufficientExecutionStack()` for each level passes too.
+
+If the input can't get that deep, such as a tree that keeps itself balanced in real use, turn the check off:
+
+```csharp
+await Property.ForAllSizes(size => MakeDeepTree(size), tree => tree.ToText(), allowDeepCalls: true);
+```
+
 ## Test a method that takes a tree
 
 Some code is only slow for some shapes of a tree. This search tree doesn't keep itself balanced, and `ToText` copies the text of a node again for each node above it. That is fast, until the tree is deep:
@@ -141,6 +183,8 @@ Input: sorted items, such as -2147483648, -1553158459, -424124987, -14, 7, 38331
 Reproduce with: new ConjectureSettings { Seed = 0x2A }
 ```
 
+`ToText` also calls itself for each level, so once it's fast, the test reports [that it can fill the stack](#find-crashes-from-nested-input).
+
 This works for every input that can be made from items. For a graph, an item can be a pair of numbers that says which two nodes to connect.
 
 ### Make the input yourself
@@ -159,6 +203,7 @@ await Property.ForAllSizes(size => MakeDeepTree(size), tree => tree.ToText());
 - **A pass doesn't prove that no input is slow.** A rare one can be missed.
 - **Making the input should be fast too.** Its time doesn't count, but when it takes long, the sizes stay small, and a slow method can be missed.
 - **Only work on the test's own thread counts.** Waiting, `async` code, databases and `Parallel` can't be tested.
+- **Nested input is only found on 64-bit Windows, Linux and macOS,** and only when a few items that repeat make it. For text such as `{"a":{"a":`, use a strategy with pieces like `{"a":`.
 - **Read a LINQ query to its end.** `numbers => numbers.Where(IsValid)` does no work. Add `.ToList()`.
 - **Code that is always slow passes.** The test only looks at how the time grows.
 - **The method must not throw.** If it does for some items, catch the exception in the test, or use a strategy that only gives valid ones.
