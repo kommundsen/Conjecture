@@ -535,6 +535,11 @@ public static class Property
         ulong? seed,
         CancellationToken cancellationToken)
     {
+        if (CurrentExample.Data.Value is { } example)
+        {
+            example.MeasuresTime = true;
+        }
+
         try
         {
             GrowthResult<TInput>? result = null;

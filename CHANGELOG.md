@@ -24,10 +24,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Changed
 
 - `Property.ForAllSizes` also tries an item that is repeated between other ones. It now finds most methods that are slow for a long run of spaces but trim their text first. A test takes up to about a second longer
+- A `[PropertyTest]` without parameters that calls `Property.ForAllSizes` stops after about 30 seconds. It repeated the whole search for each of its 100 examples, which took many minutes. `[Fact]` is still the better choice, because one search is usually enough
+- A failing test that got no generated values, such as a `[PropertyTest]` without parameters, isn't run again to look for a smaller example
 - When only the lowest or highest value that a strategy makes fails, the remark says `only this value fails`. It said `fails up to 2020-01-01`
 
 ### Fixed
 
+- `Property.ForAllSizes` no longer calls a fast method exponential when a few of its items cost much more work than others. It happened in about 1 of 20 tests of such methods
 - When the `ToString` of a value throws, a failure shows what is inside the value, such as `Money { cents = 0 } (ToString threw InvalidOperationException)`. It showed only `<InvalidOperationException>`. The same is true for a formatter in `FormatterRegistry`
 - CON112 names the method that needs an `await`, such as `Property.ForAllSizes`. It always said `Property.ForAll`
 - `[StrategyRange]` on an `Int128?`, `UInt128?` or `Half?` member of a `[GenerateStrategy]` type works. It was ignored

@@ -38,6 +38,9 @@ internal sealed class ConjectureData
     internal IReadOnlyList<IRNode> IRNodes => nodes;
     internal IReadOnlyDictionary<string, double> Observations => observations;
 
+    /// <summary>Whether the test called <c>Property.ForAllSizes</c>, which takes seconds.</summary>
+    internal bool MeasuresTime { get; set; }
+
     /// <summary>The labels that the test asked about, and whether they apply to this example.</summary>
     internal IReadOnlyDictionary<string, ExampleLabel> Labels => labels;
 

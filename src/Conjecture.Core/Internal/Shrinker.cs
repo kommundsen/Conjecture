@@ -57,7 +57,12 @@ internal static class Shrinker
         var finished = true;
         try
         {
-            await state.FindCollections();
+            // This runs the test, which is a waste of time without values.
+            if (state.Nodes.Count > 0)
+            {
+                await state.FindCollections();
+            }
+
             while (await RunPasses(state, logger))
             {
             }

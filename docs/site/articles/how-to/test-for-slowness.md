@@ -46,6 +46,8 @@ public class NumbersTests
 
 A test usually takes up to 10 seconds, sometimes a few seconds more, and longer on a busy machine. After 10 seconds, it tries no more kinds of input, but it still finishes the one that it measures. Conjecture tries random, sorted, reversed and equal items. It also searches for small inputs that are slow, and repeats a part of them.
 
+Use `[Fact]`, `[Test]` or `[TestMethod]`, not `[PropertyTest]`. One call already tries many inputs, and `[PropertyTest]` repeats all of it for each example. A `[PropertyTest]` without parameters stops after 30 seconds, when the call in progress has finished. With parameters it runs every example, which can take many minutes, so set `MaxExamples` to a low number.
+
 ## Read the failure
 
 ```text

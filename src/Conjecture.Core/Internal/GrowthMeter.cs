@@ -46,6 +46,12 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
     /// <summary>Nobody writes a polynomial like this on purpose, so the time is exponential.</summary>
     private const double ExplosivePower = 5;
 
+    /// <summary>Exponential time must grow this much, 32 times, before the size has doubled.</summary>
+    private static readonly double ExplosiveGrowth = Math.Pow(2, ExplosivePower);
+
+    /// <summary>Enough when the runs get too long to go on. Random items differ by less.</summary>
+    private const double ExplosiveGrowthOfLongRuns = 8;
+
     /// <summary>Nanoseconds for one item. Reading it from slow memory takes less, unless it has many parts.</summary>
     private const double SlowestMemory = 2_000;
 
@@ -195,7 +201,7 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
             {
                 // Measured again, because one slow moment must not fail a test.
                 var again = points.TakeLast(3).Select(p => (p.Size, LowestTime(shape.Create(p.Size), p.Size, 5))).ToList();
-                if (IsExplosiveAt(again, 1) && IsExplosiveAt(again, 2))
+                if (IsExplosiveAt(again, 1) && IsExplosiveAt(again, 2) && GoesOnExploding(shape, again, cancellationToken))
                 {
                     return new(shape, double.PositiveInfinity, true, again);
                 }
@@ -208,6 +214,41 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
             }
 
             size = Math.Min(mostItems, size + NextStep(points));
+        }
+    }
+
+    /// <summary>
+    /// Goes on with larger inputs, because each size of random items has other ones, and a few that cost much work look like a jump
+    /// in time. Such jumps add up to a few times as much, and exponential time soon multiplies it. Adds to <paramref name="points"/>.
+    /// </summary>
+    private bool GoesOnExploding(InputShape<TInput> shape, List<(int Size, double Nanoseconds)> points, CancellationToken cancellationToken)
+    {
+        var first = points[0];
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var last = points[^1];
+            var growth = last.Nanoseconds / first.Nanoseconds;
+            if (growth >= ExplosiveGrowth)
+            {
+                return true;
+            }
+
+            // A larger input could take minutes.
+            if (last.Nanoseconds > LongEnoughToStop)
+            {
+                return growth >= ExplosiveGrowthOfLongRuns && PowerBetween(first, last) > ExplosivePower;
+            }
+
+            if (last.Size >= first.Size * 2 || growth <= 1)
+            {
+                return false;
+            }
+
+            // The growth so far says more than the last step, which can have been a small one by chance.
+            var rate = Math.Log(growth) / (last.Size - first.Size);
+            var size = Math.Min(first.Size * 2, last.Size + Math.Max(1, (int)Math.Min(first.Size, Math.Log(8) / rate)));
+            points.Add((size, LowestTime(shape.Create(size), size, 3)));
         }
     }
 
@@ -226,9 +267,12 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
 
     private static bool IsExplosiveAt(IReadOnlyList<(int Size, double Nanoseconds)> points, int index)
     {
-        var small = points[index - 1];
-        var large = points[index];
-        return Math.Log(large.Nanoseconds / small.Nanoseconds) / Math.Log((double)large.Size / small.Size) > ExplosivePower;
+        return PowerBetween(points[index - 1], points[index]) > ExplosivePower;
+    }
+
+    private static double PowerBetween((int Size, double Nanoseconds) small, (int Size, double Nanoseconds) large)
+    {
+        return Math.Log(large.Nanoseconds / small.Nanoseconds) / Math.Log((double)large.Size / small.Size);
     }
 
     /// <summary>

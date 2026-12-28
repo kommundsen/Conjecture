@@ -97,6 +97,23 @@ public class GrowthCheckTests
         Assert.True(check.FindTooFast()?.IsExplosive);
     }
 
+    // Random items of one size can happen to have more costly ones than those of the size before.
+    [Fact]
+    public void JumpBetweenSmallSizes_IsNotExponential()
+    {
+        GrowthMeter<int> meter = new((size, _) => () => Work(size + (size < 30 ? 0 : size < 32 ? 200 : 700)), Linear);
+
+        Assert.Null(meter.MeasureTooFast(new("a jump", static size => size), TestContext.Current.CancellationToken));
+
+        static void Work(int units)
+        {
+            for (var i = 0; i < units * 200; i++)
+            {
+                sink += i;
+            }
+        }
+    }
+
     private static GrowthResult<int[]>? Find(Action<int[]> method, double limit)
     {
         return new GrowthCheck<int>(Strategy.Integers<int>(), MeterOf(method, limit), seed: 1).FindTooFast();

@@ -98,6 +98,12 @@ public sealed record ConjectureSettings
     /// <summary>How long to run more examples when a label seems too rare, unless the first ones took longer.</summary>
     internal TimeSpan LabelTimeLimit { get; init; } = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// How long to repeat a test that measures how the time grows and draws no values. Each repeat takes seconds and is a full search of
+    /// its own.
+    /// </summary>
+    internal TimeSpan MeasuringTimeLimit { get; init; } = TimeSpan.FromSeconds(30);
+
     /// <summary>The test method or state machine type, which leads to the code under test.</summary>
     internal MemberInfo? Test { get; init; }
 
