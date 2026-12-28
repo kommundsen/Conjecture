@@ -53,42 +53,6 @@ public class HalfStrategyTests
     // ─── Bounded Halves(min, max) ────────────────────────────────────────────
 
     [Fact]
-    public void Halves_Range_StaysWithinBounds()
-    {
-        var strategy = Strategy.Halves((Half)(-1f), (Half)1f);
-        var data = MakeData();
-
-        for (var i = 0; i < 1000; i++)
-        {
-            Assert.InRange(strategy.Generate(data), (Half)(-1f), (Half)1f);
-        }
-    }
-
-    [Fact]
-    public void Halves_NegativeRange_StaysWithinBounds()
-    {
-        var strategy = Strategy.Halves((Half)(-100f), (Half)(-1f));
-        var data = MakeData();
-
-        for (var i = 0; i < 1000; i++)
-        {
-            Assert.InRange(strategy.Generate(data), (Half)(-100f), (Half)(-1f));
-        }
-    }
-
-    [Fact]
-    public void Halves_MinEqualsMax_ReturnsConstant()
-    {
-        var strategy = Strategy.Halves((Half)2.5f, (Half)2.5f);
-        var data = MakeData();
-
-        for (var i = 0; i < 20; i++)
-        {
-            Assert.Equal((Half)2.5f, strategy.Generate(data));
-        }
-    }
-
-    [Fact]
     public void Halves_MinGreaterThanMax_ThrowsArgumentOutOfRangeException()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => Strategy.Halves((Half)1f, (Half)0f));

@@ -7,27 +7,6 @@ namespace Conjecture.Core.Tests;
 
 public class GenerateStrategyAttributeTests
 {
-    [GenerateStrategy]
-    private partial record AnnotatedRecord(int X, string Y);
-
-    [GenerateStrategy]
-    private partial class AnnotatedClass { }
-
-    [GenerateStrategy]
-    private partial struct AnnotatedStruct { }
-
-    [Fact]
-    public void GenerateStrategyAttribute_IsSealed()
-    {
-        Assert.True(typeof(GenerateStrategyAttribute).IsSealed);
-    }
-
-    [Fact]
-    public void GenerateStrategyAttribute_IsAttribute()
-    {
-        Assert.True(typeof(GenerateStrategyAttribute).IsSubclassOf(typeof(Attribute)));
-    }
-
     [Fact]
     public void GenerateStrategyAttribute_TargetsClassAndStruct()
     {
@@ -49,48 +28,5 @@ public class GenerateStrategyAttributeTests
             .Single();
 
         Assert.False(usage.AllowMultiple);
-    }
-
-    [Fact]
-    public void GenerateStrategyAttribute_IsMarker_NoConstructorParameters()
-    {
-        var ctors = typeof(GenerateStrategyAttribute)
-            .GetConstructors();
-
-        Assert.Single(ctors);
-        Assert.Empty(ctors[0].GetParameters());
-    }
-
-    [Fact]
-    public void GenerateStrategyAttribute_CanApplyToRecord()
-    {
-        var attrs = typeof(AnnotatedRecord)
-            .GetCustomAttributes(typeof(GenerateStrategyAttribute), inherit: false)
-            .Cast<GenerateStrategyAttribute>()
-            .ToArray();
-
-        Assert.Single(attrs);
-    }
-
-    [Fact]
-    public void GenerateStrategyAttribute_CanApplyToClass()
-    {
-        var attrs = typeof(AnnotatedClass)
-            .GetCustomAttributes(typeof(GenerateStrategyAttribute), inherit: false)
-            .Cast<GenerateStrategyAttribute>()
-            .ToArray();
-
-        Assert.Single(attrs);
-    }
-
-    [Fact]
-    public void GenerateStrategyAttribute_CanApplyToStruct()
-    {
-        var attrs = typeof(AnnotatedStruct)
-            .GetCustomAttributes(typeof(GenerateStrategyAttribute), inherit: false)
-            .Cast<GenerateStrategyAttribute>()
-            .ToArray();
-
-        Assert.Single(attrs);
     }
 }

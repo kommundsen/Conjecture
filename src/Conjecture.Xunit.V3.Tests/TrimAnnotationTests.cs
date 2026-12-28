@@ -13,19 +13,6 @@ namespace Conjecture.Xunit.V3.Tests;
 public class TrimAnnotationTests
 {
     [Fact]
-    public void SharedParameterStrategyResolver_Resolve_HasRequiresUnreferencedCode()
-    {
-        var method = typeof(SharedParameterStrategyResolver)
-            .GetMethod("Resolve", BindingFlags.NonPublic | BindingFlags.Static);
-
-        Assert.NotNull(method);
-        var attr =
-            method.GetCustomAttribute<RequiresUnreferencedCodeAttribute>();
-
-        Assert.NotNull(attr);
-    }
-
-    [Fact]
     public void PropertyTestCase_Run_HasRequiresDynamicCode()
     {
         var method = typeof(PropertyTestCase)

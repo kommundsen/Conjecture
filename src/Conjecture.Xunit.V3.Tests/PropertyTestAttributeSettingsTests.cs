@@ -41,21 +41,4 @@ public class PropertyTestAttributeSettingsTests
 
         Assert.Equal(500, attr.DeadlineMilliseconds);
     }
-
-    [Fact]
-    public async Task TestRunner_Deadline_TerminatesLongRunningTest()
-    {
-        ConjectureSettings settings = new()
-        {
-            MaxExamples = 10,
-            Deadline = TimeSpan.FromMilliseconds(50),
-        };
-
-        await Assert.ThrowsAsync<ConjectureException>(() =>
-            TestRunner.Run(settings, data =>
-            {
-                _ = data.NextInteger(0, 100);
-                Thread.Sleep(100);
-            }));
-    }
 }

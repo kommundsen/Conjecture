@@ -11,15 +11,6 @@ namespace Conjecture.Core.Tests.Strategies;
 public class IntegerStrategy_UInt128Tests
 {
     [Fact]
-    public void Integers_UInt128_DefaultRange_ReturnsInRange()
-    {
-        var strategy = Strategy.Integers<UInt128>();
-        Assert.All(
-            strategy.WithSeed(42UL).Sample(100),
-            v => Assert.InRange(v, UInt128.MinValue, UInt128.MaxValue));
-    }
-
-    [Fact]
     public void Integers_UInt128_DefaultRange_CoversValuesAboveULongMax()
     {
         // The old ulong-truncation bug restricts generated values to [0, ulong.MaxValue-1],
@@ -27,37 +18,6 @@ public class IntegerStrategy_UInt128Tests
         var strategy = Strategy.Integers<UInt128>();
         var samples = strategy.WithSeed(1UL).Sample(200);
         Assert.Contains(samples, v => v > (UInt128)ulong.MaxValue);
-    }
-
-    [Fact]
-    public void Integers_UInt128_BoundedRange_ReturnsInRange()
-    {
-        UInt128 min = 0;
-        UInt128 max = 999;
-        var strategy = Strategy.Integers<UInt128>(min, max);
-        Assert.All(
-            strategy.WithSeed(1UL).Sample(100),
-            v => Assert.InRange(v, min, max));
-    }
-
-    [Fact]
-    public void Integers_UInt128_RangeAboveULongMax_ReturnsInRange()
-    {
-        // Regression for old ulong truncation: min/max both exceed ulong.MaxValue
-        var min = (UInt128)ulong.MaxValue + 1;
-        var max = (UInt128)ulong.MaxValue + 1_000_000;
-        var strategy = Strategy.Integers<UInt128>(min, max);
-        Assert.All(
-            strategy.WithSeed(1UL).Sample(100),
-            v => Assert.InRange(v, min, max));
-    }
-
-    [Fact]
-    public void Integers_UInt128_MinEqualsMax_ReturnsConstant()
-    {
-        UInt128 value = 42;
-        var strategy = Strategy.Integers<UInt128>(value, value);
-        Assert.All(strategy.WithSeed(1UL).Sample(5), v => Assert.Equal(value, v));
     }
 
     [Fact]

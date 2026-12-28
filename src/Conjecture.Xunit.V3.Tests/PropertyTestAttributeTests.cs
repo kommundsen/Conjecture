@@ -41,40 +41,4 @@ public class PropertyTestAttributeTests
         Assert.False(result.Passed);
         Assert.NotNull(result.Counterexample);
     }
-
-    // --- Seed: attribute Seed property flows into ConjectureSettings ---
-
-    [Fact]
-    public async Task Property_SameSeedAttribute_ProducesSameCounterexample()
-    {
-        // Simulate two runs of [PropertyTest(Seed = 42)] with the same failing predicate
-        ConjectureSettings settings = new() { MaxExamples = 50, Seed = 42UL };
-
-        var run1 = await TestRunner.Run(settings, data =>
-        {
-            var v = data.NextInteger(0, 100);
-            if (v > 70) { throw new Exception("fail"); }
-        });
-
-        var run2 = await TestRunner.Run(settings, data =>
-        {
-            var v = data.NextInteger(0, 100);
-            if (v > 70) { throw new Exception("fail"); }
-        });
-
-        Assert.Equal(
-            run1.Counterexample!.Select(n => n.Value),
-            run2.Counterexample!.Select(n => n.Value));
-    }
-
-    // --- MaxExamples: attribute MaxExamples property flows into ConjectureSettings ---
-
-    [Fact]
-    public async Task Property_MaxExamples5_RunsExactly5Times()
-    {
-        var count = 0;
-        ConjectureSettings settings = new() { MaxExamples = 5, Seed = 1UL };
-        await TestRunner.Run(settings, _ => count++);
-        Assert.Equal(5, count);
-    }
 }

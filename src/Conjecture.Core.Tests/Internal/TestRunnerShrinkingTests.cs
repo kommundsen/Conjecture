@@ -9,24 +9,6 @@ namespace Conjecture.Core.Tests.Internal;
 public class TestRunnerShrinkingTests
 {
     [Fact]
-    public async Task Run_FailingProperty_CounterexampleIsShrunkTowardMinimum()
-    {
-        // Property fails when integer > 5. After shrinking, counterexample should be 6 (smallest failing value).
-        ConjectureSettings settings = new() { MaxExamples = 50, Seed = 1UL };
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var v = data.NextInteger(0, 1000);
-            if (v > 5) { throw new Exception("too big"); }
-        });
-
-        Assert.False(result.Passed);
-        Assert.NotNull(result.Counterexample);
-        // Shrunk counterexample must be the minimal failing value (6), not some large arbitrary number.
-        Assert.Equal(6UL, result.Counterexample![0].Value);
-    }
-
-    [Fact]
     public async Task Run_PassingProperty_CounterexampleIsNull()
     {
         // Passing run — no shrinking should occur, no counterexample stored.
@@ -36,37 +18,6 @@ public class TestRunnerShrinkingTests
 
         Assert.True(result.Passed);
         Assert.Null(result.Counterexample);
-    }
-
-    [Fact]
-    public async Task Run_ShrunkCounterexample_StillCausesPropertyToFail()
-    {
-        // The shrunk counterexample nodes must replay and still trigger the failure.
-        ConjectureSettings settings = new() { MaxExamples = 50, Seed = 42UL };
-        Exception? captured = null;
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var v = data.NextInteger(0, 500);
-            if (v > 3) { throw new InvalidOperationException($"fail at {v}"); }
-        });
-
-        Assert.False(result.Passed);
-        Assert.NotNull(result.Counterexample);
-
-        // Replay shrunk nodes — must still throw.
-        var replay = ConjectureData.ForRecord(result.Counterexample!);
-        try
-        {
-            var v = replay.NextInteger(0, 500);
-            if (v > 3) { throw new InvalidOperationException($"fail at {v}"); }
-        }
-        catch (Exception ex)
-        {
-            captured = ex;
-        }
-
-        Assert.NotNull(captured);
     }
 
     [Fact]

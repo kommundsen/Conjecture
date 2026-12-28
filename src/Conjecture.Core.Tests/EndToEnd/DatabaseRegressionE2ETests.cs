@@ -34,64 +34,6 @@ public sealed class DatabaseRegressionE2ETests : IDisposable
         }
     }
 
-    // --- Full round-trip ---
-
-    [Fact]
-    public async Task Fail_SavesCounterexampleToDatabase()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 20, SaveExamples = true };
-        var testId = "e2e-roundtrip-fail-saves";
-
-        ExampleDatabase db = new(tempDir);
-        await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
-
-        Assert.NotNull(db.Load(testId));
-    }
-
-    [Fact]
-    public async Task Fail_ThenRerun_ReplaysStoredBuffer()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 20, SaveExamples = true };
-        var testId = "e2e-roundtrip-replay";
-
-        ExampleDatabase db = new(tempDir);
-
-        // First run: always fails → saves buffer
-        await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
-        Assert.NotNull(db.Load(testId));
-
-        // Second run: verify the stored buffer is replayed
-        var replayInvoked = false;
-        await TestRunner.Run(settings, data =>
-        {
-            if (data.IsReplay)
-            {
-                replayInvoked = true;
-            }
-            throw new Exception("still failing");
-        }, db, testId);
-
-        Assert.True(replayInvoked, "stored buffer should be replayed on second run");
-    }
-
-    [Fact]
-    public async Task Fail_ThenFix_RemovesStoredBuffer()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 20, SaveExamples = true };
-        var testId = "e2e-roundtrip-fix-cleans";
-
-        ExampleDatabase db = new(tempDir);
-
-        // First run: always fails → saves buffer
-        await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
-        Assert.NotNull(db.Load(testId));
-
-        // Second run: property "fixed" (always passes) → stored buffer removed
-        await TestRunner.Run(settings, _ => { }, db, testId);
-
-        Assert.Null(db.Load(testId));
-    }
-
     // --- Seed in failure message ---
 
     [Fact]

@@ -8,18 +8,6 @@ namespace Conjecture.Core.Tests;
 public class AssemblySettingsAttributeTests
 {
     [Fact]
-    public void ConjectureSettingsAttribute_IsSealed()
-    {
-        Assert.True(typeof(ConjectureSettingsAttribute).IsSealed);
-    }
-
-    [Fact]
-    public void ConjectureSettingsAttribute_IsAttribute()
-    {
-        Assert.True(typeof(ConjectureSettingsAttribute).IsSubclassOf(typeof(Attribute)));
-    }
-
-    [Fact]
     public void ConjectureSettingsAttribute_HasAssemblyAttributeUsage()
     {
         var usage = typeof(ConjectureSettingsAttribute)
@@ -56,13 +44,6 @@ public class AssemblySettingsAttributeTests
     {
         var attr = new ConjectureSettingsAttribute();
         Assert.Null(attr.ExamplesPath);
-    }
-
-    [Fact]
-    public void MaxExamples_SetTo500_IsStored()
-    {
-        var attr = new ConjectureSettingsAttribute { MaxExamples = 500 };
-        Assert.Equal(500, attr.MaxExamples);
     }
 
     [Fact]

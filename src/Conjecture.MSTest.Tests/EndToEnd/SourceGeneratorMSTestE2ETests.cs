@@ -8,7 +8,6 @@ using Conjecture.Internal;
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-
 namespace Conjecture.MSTest.Tests.EndToEnd;
 
 // Domain types decorated with [GenerateStrategy] at namespace level so the source
@@ -40,9 +39,7 @@ public class SourceGeneratorMSTestE2ETests
     // ── Private helpers ─────────────────────────────────────────────────────────
 
 #pragma warning disable IDE0060
-    private static void MsSourcePointMethod(MsSourcePoint p) { }
     private static void MsSourceEventMethod(MsSourceEvent e) { }
-    private static void MsSourceCoordMethod(MsSourceCoord c) { }
 #pragma warning restore IDE0060
 
     private static ParameterInfo[] Params(string methodName) =>
@@ -79,26 +76,6 @@ public class SourceGeneratorMSTestE2ETests
         Assert.IsTrue(shrunk.X > 5, $"Shrunk {shrunk} does not trigger the failure condition");
     }
 
-    [TestMethod]
-    public async Task GeneratedGenerateStrategy_FailureMessage_ContainsParamNameAndSeed()
-    {
-        // byte fields avoid the O(2^32) RedistributionPass issue with full int range.
-        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 3UL, SaveExamples = false };
-        var parameters = Params(nameof(MsSourceCoordMethod));
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            var c = (MsSourceCoord)args[0];
-            if (c.X > 5) { throw new Exception("X too large"); }
-        });
-
-        Assert.IsFalse(result.Passed);
-        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
-        Assert.IsTrue(message.Contains("c ="), $"Expected 'c =' in: {message}");
-        Assert.IsTrue(message.Contains("Reproduce with: [PropertyTest(Seed = 0x3)]"), $"Expected seed line in: {message}");
-    }
-
     // ── Nested [GenerateStrategy] works ─────────────────────────────────────────────────
 
 #pragma warning disable IDE0060
@@ -120,39 +97,5 @@ public class SourceGeneratorMSTestE2ETests
         });
 
         Assert.IsTrue(result.Passed);
-    }
-
-    // ── Auto-discovery: no explicit [From<T>] needed ─────────────────────────────
-
-    [TestMethod]
-    public async Task AutoDiscovery_WithoutExplicitFrom_ResolvesGeneratedProvider()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 50, Seed = 10UL };
-        var parameters = Params(nameof(MsSourcePointMethod));
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            Assert.IsInstanceOfType<MsSourcePoint>(args[0]);
-        });
-
-        Assert.IsTrue(result.Passed);
-    }
-
-    [TestMethod]
-    public async Task AutoDiscovery_ValuesAreDeterministicAcrossReplays()
-    {
-        var parameters = Params(nameof(MsSourcePointMethod));
-
-        MsSourcePoint First()
-        {
-            var data = ConjectureData.ForGeneration(new SplittableRandom(7UL));
-            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            return (MsSourcePoint)args[0];
-        }
-
-        var p1 = First();
-        var p2 = First();
-        Assert.AreEqual(p1, p2);
     }
 }

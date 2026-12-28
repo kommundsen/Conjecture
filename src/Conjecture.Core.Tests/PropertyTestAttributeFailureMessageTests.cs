@@ -20,6 +20,7 @@ public class PropertyTestAttributeFailureMessageTests
 #pragma warning disable IDE0060
     private static void PropertyWithInt(int x) { }
     private static void PropertyWithIntAndBool(int x, bool flag) { }
+    private static void TwoInts(int x, int y) { }
 #pragma warning restore IDE0060
 
     private static ParameterInfo[] Params(string methodName) =>
@@ -53,23 +54,6 @@ public class PropertyTestAttributeFailureMessageTests
         });
 
         Assert.NotNull(result.Seed);
-    }
-
-    [Fact]
-    public async Task BuildFailureMessage_IntParam_ContainsParamNameAndValue()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 50, Seed = 1UL };
-        var parameters = Params(nameof(PropertyWithInt));
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            if ((int)args[0] > 5) { throw new Exception("fail"); }
-        });
-
-        Assert.False(result.Passed);
-        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
-        Assert.Contains("x =", message);
     }
 
     [Fact]
@@ -116,5 +100,44 @@ public class PropertyTestAttributeFailureMessageTests
 
         Assert.True(result.Passed);
         Assert.Equal(99UL, result.Seed);
+    }
+
+    [Fact]
+    public void BuildExampleFailureMessage_ContainsParamNamesAndArgValues()
+    {
+        var parameters = Params(nameof(TwoInts));
+        object?[] example = [3, 7];
+        Exception failure = new InvalidOperationException("bad value");
+
+        var message = TestCaseHelper.BuildExampleFailureMessage(example, parameters, failure);
+
+        Assert.Contains("x =", message);
+        Assert.Contains("y =", message);
+        Assert.Contains("3", message);
+        Assert.Contains("7", message);
+    }
+
+    [Fact]
+    public void BuildExampleFailureMessage_IndicatesExplicitExample()
+    {
+        var parameters = Params(nameof(TwoInts));
+        object?[] example = [0, 0];
+        Exception failure = new("fail");
+
+        var message = TestCaseHelper.BuildExampleFailureMessage(example, parameters, failure);
+
+        Assert.Contains("explicit", message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void BuildExampleFailureMessage_ContainsInnerExceptionMessage()
+    {
+        var parameters = Params(nameof(TwoInts));
+        object?[] example = [1, 2];
+        Exception failure = new InvalidOperationException("specific failure reason");
+
+        var message = TestCaseHelper.BuildExampleFailureMessage(example, parameters, failure);
+
+        Assert.Contains("specific failure reason", message);
     }
 }

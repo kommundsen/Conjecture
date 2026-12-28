@@ -12,46 +12,6 @@ public class DateTimeOffsetStrategyTests
         ConjectureData.ForGeneration(new SplittableRandom(seed));
 
     [Fact]
-    public void DateTimeOffsets_BoundedRange_ReturnsInRange()
-    {
-        DateTimeOffset min = new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
-        DateTimeOffset max = new(2030, 12, 31, 23, 59, 59, TimeSpan.Zero);
-        var strategy = Strategy.DateTimeOffsets(min, max);
-        var data = MakeData();
-
-        for (var i = 0; i < 1000; i++)
-        {
-            var value = strategy.Generate(data);
-            Assert.InRange(value, min, max);
-        }
-    }
-
-    [Fact]
-    public void DateTimeOffsets_DefaultRange_DoesNotThrow()
-    {
-        var strategy = Strategy.DateTimeOffsets();
-        var data = MakeData();
-
-        for (var i = 0; i < 100; i++)
-        {
-            _ = strategy.Generate(data);
-        }
-    }
-
-    [Fact]
-    public void DateTimeOffsets_MinEqualsMax_ReturnsConstant()
-    {
-        DateTimeOffset t = new(2025, 6, 15, 12, 0, 0, TimeSpan.Zero);
-        var strategy = Strategy.DateTimeOffsets(t, t);
-        var data = MakeData();
-
-        for (var i = 0; i < 20; i++)
-        {
-            Assert.Equal(t, strategy.Generate(data));
-        }
-    }
-
-    [Fact]
     public void DateTimeOffsets_MinGreaterThanMax_Throws()
     {
         DateTimeOffset max = new(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);

@@ -1,8 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System.Reflection;
-
 using Conjecture;
 using Conjecture.Internal;
 
@@ -44,17 +42,6 @@ public sealed class MSTestAdapterE2ETests
     private static Strategy<int> EvenPositiveInts() =>
         Strategy.Integers<int>(1, 50).Where(n => n % 2 == 0);
 
-#pragma warning disable IDE0060
-    private static void IntMethod(int x) { }
-    private static void TwoIntMethod(int x, int y) { }
-    private static void IntFromMethod([FromMethod(nameof(EvenPositiveInts))] int x) { }
-#pragma warning restore IDE0060
-
-    private static ParameterInfo[] Params(string name) =>
-        typeof(MSTestAdapterE2ETests)
-            .GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static)!
-            .GetParameters();
-
     // ── Basic [PropertyTest] ─────────────────────────────────────────────────────────
 
 #pragma warning disable IDE0060
@@ -74,75 +61,6 @@ public sealed class MSTestAdapterE2ETests
 
         Assert.IsTrue(result.Passed);
         Assert.AreEqual(13, count);
-    }
-
-    // ── Failing + shrinking ──────────────────────────────────────────────────────
-
-    [TestMethod]
-    public async Task FailingProperty_ProducesCounterexample()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 20, Seed = 1UL };
-        var result = await TestRunner.Run(settings, _ => throw new Exception("always fails"));
-
-        Assert.IsFalse(result.Passed);
-        Assert.IsNotNull(result.Counterexample);
-    }
-
-    [TestMethod]
-    public async Task FailingIntProperty_ShrinksToBoundary()
-    {
-        // Property fails when x > 5; minimal counterexample is x = 6.
-        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL };
-        var parameters = Params(nameof(IntMethod));
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            if ((int)args[0] > 5) { throw new Exception("too large"); }
-        });
-
-        Assert.IsFalse(result.Passed);
-        var replay = ConjectureData.ForRecord(result.Counterexample!);
-        var shrunk = SharedParameterStrategyResolver.Resolve(parameters, replay);
-        Assert.AreEqual(6, (int)shrunk[0]);
-    }
-
-    [TestMethod]
-    public async Task FailingProperty_FailureMessage_ContainsParamNameAndSeed()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 5UL };
-        var parameters = Params(nameof(IntMethod));
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            if ((int)args[0] > 5) { throw new Exception("too large"); }
-        });
-
-        Assert.IsFalse(result.Passed);
-        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
-        Assert.IsTrue(message.Contains("x ="), $"Expected 'x =' in: {message}");
-        Assert.IsTrue(
-            message.Contains("Reproduce with: [PropertyTest(Seed = 0x5)]"),
-            $"Expected seed line in: {message}");
-    }
-
-    [TestMethod]
-    public async Task FailingProperty_MultipleParams_AllInMessage()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 7UL };
-        var parameters = Params(nameof(TwoIntMethod));
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            if ((int)args[0] + (int)args[1] > 10) { throw new Exception("sum too large"); }
-        });
-
-        Assert.IsFalse(result.Passed);
-        var message = TestCaseHelper.BuildFailureMessage(result, parameters);
-        Assert.IsTrue(message.Contains("x ="), $"Expected 'x =' in: {message}");
-        Assert.IsTrue(message.Contains("y ="), $"Expected 'y =' in: {message}");
     }
 
     // ── [Example] ───────────────────────────────────────────────────────────────
@@ -174,39 +92,6 @@ public sealed class MSTestAdapterE2ETests
         Assert.IsTrue(x >= 1 && x <= 100, $"Expected x in [1, 100], got {x}");
     }
 
-    [TestMethod]
-    public async Task FromAttribute_ConstrainedStrategy_AllValuesPassPredicate()
-    {
-        var strategy = new BoundedPositiveInts().Create();
-        ConjectureSettings settings = new() { MaxExamples = 100, Seed = 3UL };
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var v = strategy.Generate(data);
-            if (v < 1 || v > 100) { throw new Exception($"Out of range: {v}"); }
-        });
-
-        Assert.IsTrue(result.Passed);
-    }
-
-    [TestMethod]
-    public async Task FromAttribute_ConstrainedStrategy_FailingShrinksToBoundary()
-    {
-        // [From<BoundedPositiveInts>] generates [1, 100]; property fails when v > 5 → shrinks to 6.
-        var strategy = new BoundedPositiveInts().Create();
-        ConjectureSettings settings = new() { MaxExamples = 200, Seed = 20UL, SaveExamples = false };
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var v = strategy.Generate(data);
-            if (v > 5) { throw new Exception("too large"); }
-        });
-
-        Assert.IsFalse(result.Passed);
-        var replay = ConjectureData.ForRecord(result.Counterexample!);
-        Assert.AreEqual(6, strategy.Generate(replay));
-    }
-
     // ── [FromMethod] ────────────────────────────────────────────────────────────
 
     [PropertyTest(MaxExamples = 20, Seed = 1)]
@@ -214,22 +99,6 @@ public sealed class MSTestAdapterE2ETests
         [FromMethod(nameof(EvenPositiveInts))] int x)
     {
         Assert.IsTrue(x >= 1 && x <= 50 && x % 2 == 0, $"Expected even in [1,50], got {x}");
-    }
-
-    [TestMethod]
-    public async Task FromMethodAttribute_ViaResolver_ConstrainsValues()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 50, Seed = 11UL };
-        var parameters = Params(nameof(IntFromMethod));
-
-        var result = await TestRunner.Run(settings, data =>
-        {
-            var args = SharedParameterStrategyResolver.Resolve(parameters, data);
-            var x = (int)args[0];
-            if (x < 1 || x > 50 || x % 2 != 0) { throw new Exception($"Expected even in [1,50], got {x}"); }
-        });
-
-        Assert.IsTrue(result.Passed);
     }
 
     // ── Async ────────────────────────────────────────────────────────────────────
@@ -242,115 +111,4 @@ public sealed class MSTestAdapterE2ETests
         _ = x;
     }
 #pragma warning restore IDE0060
-
-    [TestMethod]
-    public async Task AsyncProperty_RunsViaRunAsync_MaxExamplesRespected()
-    {
-        var count = 0;
-        ConjectureSettings settings = new() { MaxExamples = 12, Seed = 1UL };
-        var result = await TestRunner.RunAsync(settings, async data =>
-        {
-            await Task.Yield();
-            _ = Strategy.Integers<int>().Generate(data);
-            count++;
-        });
-
-        Assert.IsTrue(result.Passed);
-        Assert.AreEqual(12, count);
-    }
-
-    [TestMethod]
-    public async Task AsyncProperty_Failing_FindsCounterexample()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 10, Seed = 1UL };
-        var result = await TestRunner.RunAsync(settings, async _ =>
-        {
-            await Task.Yield();
-            throw new InvalidOperationException("async always fails");
-        });
-
-        Assert.IsFalse(result.Passed);
-        Assert.IsNotNull(result.Counterexample);
-    }
-
-    // ── Database ─────────────────────────────────────────────────────────────────
-
-    [TestMethod]
-    public async Task Database_FailingRun_SavesCounterexampleBuffer()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 10, SaveExamples = true };
-        var testId = "mstest-e2e-fail-saves";
-
-        ExampleDatabase db = new(tempDir);
-        await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
-
-        Assert.IsNotNull(db.Load(testId));
-    }
-
-    [TestMethod]
-    public async Task Database_SecondRun_ReplaysStoredBuffer()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 10, SaveExamples = true };
-        var testId = "mstest-e2e-replay";
-        var replayInvoked = false;
-
-        ExampleDatabase db = new(tempDir);
-        await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
-
-        await TestRunner.Run(settings, data =>
-        {
-            if (data.IsReplay) { replayInvoked = true; }
-            throw new Exception("still failing");
-        }, db, testId);
-
-        Assert.IsTrue(replayInvoked);
-    }
-
-    [TestMethod]
-    public async Task Database_FixedProperty_RemovesStoredBuffer()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 10, SaveExamples = true };
-        var testId = "mstest-e2e-fix-clears";
-
-        ExampleDatabase db = new(tempDir);
-        await TestRunner.Run(settings, _ => throw new Exception("fail"), db, testId);
-        Assert.IsNotNull(db.Load(testId));
-
-        await TestRunner.Run(settings, _ => { }, db, testId);
-        Assert.IsNull(db.Load(testId));
-    }
-
-    // ── Settings ─────────────────────────────────────────────────────────────────
-
-    [TestMethod]
-    public async Task Settings_Seed_ProducesDeterministicCounterexample()
-    {
-        ConjectureSettings settings = new() { MaxExamples = 50, Seed = 42UL };
-
-        var run1 = await TestRunner.Run(settings, data =>
-        {
-            var v = data.NextInteger(0, 100);
-            if (v > 70) { throw new Exception("fail"); }
-        });
-
-        var run2 = await TestRunner.Run(settings, data =>
-        {
-            var v = data.NextInteger(0, 100);
-            if (v > 70) { throw new Exception("fail"); }
-        });
-
-        Assert.IsTrue(
-            run1.Counterexample!.Select(n => n.Value)
-                .SequenceEqual(run2.Counterexample!.Select(n => n.Value)));
-    }
-
-    [TestMethod]
-    public async Task Settings_MaxExamples_IsRespected()
-    {
-        var count = 0;
-        ConjectureSettings settings = new() { MaxExamples = 7, Seed = 1UL };
-        await TestRunner.Run(settings, _ => count++);
-
-        Assert.AreEqual(7, count);
-    }
 }

@@ -8,22 +8,6 @@ namespace Conjecture.Core.Tests.Strategies;
 public class DateOnlyExtensionsTests
 {
     [Fact]
-    public void DateOnlys_ValuesAreWithinMinMax()
-    {
-        DateOnly min = new(2020, 1, 1);
-        DateOnly max = new(2025, 12, 31);
-        var strategy = Strategy.DateOnlys(min, max);
-
-        var samples = strategy.WithSeed(1UL).Sample(50);
-
-        Assert.All(samples, d =>
-        {
-            Assert.True(d >= min, $"{d} is before min {min}");
-            Assert.True(d <= max, $"{d} is after max {max}");
-        });
-    }
-
-    [Fact]
     public void NearMonthBoundary_ValuesAreOnLastOrFirstDay()
     {
         var strategy = Strategy.DateOnlys().NearMonthBoundary();

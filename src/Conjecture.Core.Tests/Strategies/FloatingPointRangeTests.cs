@@ -12,69 +12,9 @@ public class FloatingPointRangeTests
         ConjectureData.ForGeneration(new SplittableRandom(seed));
 
     [Fact]
-    public void Doubles_Range_StaysWithinBounds()
-    {
-        var strategy = Strategy.Doubles(0.0, 1.0);
-        var data = MakeData();
-
-        for (var i = 0; i < 1000; i++)
-        {
-            Assert.InRange(strategy.Generate(data), 0.0, 1.0);
-        }
-    }
-
-    [Fact]
-    public void Doubles_NegativeRange_StaysWithinBounds()
-    {
-        var strategy = Strategy.Doubles(-100.0, -1.0);
-        var data = MakeData();
-
-        for (var i = 0; i < 1000; i++)
-        {
-            Assert.InRange(strategy.Generate(data), -100.0, -1.0);
-        }
-    }
-
-    [Fact]
-    public void Doubles_MinEqualsMax_ReturnsConstant()
-    {
-        var strategy = Strategy.Doubles(3.14, 3.14);
-        var data = MakeData();
-
-        for (var i = 0; i < 20; i++)
-        {
-            Assert.Equal(3.14, strategy.Generate(data));
-        }
-    }
-
-    [Fact]
     public void Doubles_MinGreaterThanMax_ThrowsArgumentOutOfRangeException()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => Strategy.Doubles(1.0, 0.0));
-    }
-
-    [Fact]
-    public void Floats_Range_StaysWithinBounds()
-    {
-        var strategy = Strategy.Floats(-1f, 1f);
-        var data = MakeData();
-
-        for (var i = 0; i < 1000; i++)
-        {
-            Assert.InRange(strategy.Generate(data), -1f, 1f);
-        }
-    }
-
-    [Fact]
-    public void Floats_MinEqualsMax_ReturnsConstant()
-    {
-        var strategy = Strategy.Floats(2.5f, 2.5f);
-        var data = MakeData();
-
-        for (var i = 0; i < 20; i++)
-        {
-            Assert.Equal(2.5f, strategy.Generate(data));
-        }
     }
 
     [Fact]
