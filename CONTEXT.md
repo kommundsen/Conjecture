@@ -37,6 +37,7 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 - **Implementation** — one of the two functions that `Property.ForAllEqual` compares: `expected`, which is right, and `actual`. _Avoid:_ oracle, reference, candidate, version.
 - **Lane** — the commands that one of the two threads runs, in their order. _Avoid:_ track, worker, fiber.
 - **Race condition** — commands ran in parallel, and no one-at-a-time order of them gives the same answers. _Avoid:_ linearizability violation, data race.
+- **Fault** — one call that throws, or a cancellation right before or after one, that `Property.ForAllFaults` puts into a run. _Avoid:_ chaos, injection, error, mutation.
 - **Growth** — how the time of a method rises with the size of its input: `Linear` | `Quadratic`, in `Property.ForAllSizes`. _Avoid:_ complexity, big O, scaling.
 - **Status** — outcome of a single example: `Valid` | `Invalid` | `Interesting` | `Overrun`. _Avoid:_ result, outcome, verdict.
 - **Interesting** — Status meaning the property failed (the example is a counterexample candidate). _Avoid:_ failed, failing, bad, broken.

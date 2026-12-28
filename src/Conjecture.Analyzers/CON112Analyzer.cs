@@ -38,7 +38,7 @@ internal sealed class CON112Analyzer : DiagnosticAnalyzer
 
         // A statement drops the task. An assignment, also to a discard, shows that it is on purpose.
         if (invocation.Parent is IExpressionStatementOperation
-            && method.Name is "ForAll" or "ForAllEqual" or "ForAllParallel" or "ForAllSizes"
+            && method.Name is "ForAll" or "ForAllEqual" or "ForAllParallel" or "ForAllSizes" or "ForAllFaults"
             && method.ContainingType.Name == "Property"
             && method.ContainingNamespace.ToDisplayString() == "Conjecture")
         {

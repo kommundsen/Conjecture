@@ -11,6 +11,8 @@ items:
     href: compare-old-and-new-code.md
   - name: Find race conditions
     href: find-race-conditions.md
+  - name: Test clean-up after failures
+    href: test-clean-up-after-failures.md
   - name: Test code for slowness
     href: test-for-slowness.md
   - name: See what a property tested
