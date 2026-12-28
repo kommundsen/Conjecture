@@ -29,14 +29,17 @@ public sealed class Stock(int count)
 Describe the commands, and how to run one:
 
 ```csharp
-[GenerateStrategy]
-public abstract partial record StockCommand;
+public abstract record StockCommand;
 
-[GenerateStrategy]
-public sealed partial record Reserve([property: StrategyRange(1, 5)] int Amount) : StockCommand;
+public sealed record Reserve(int Amount) : StockCommand;
 
-[GenerateStrategy]
-public sealed partial record ReadCount : StockCommand;
+public sealed record ReadCount : StockCommand;
+
+[DefaultStrategy]
+public class Reservations : IStrategyProvider<Reserve>
+{
+    public Strategy<Reserve> Create() => Strategy.For<Reserve>(c => c.Override(x => x.Amount, Strategy.Integers(1, 5)));
+}
 
 public class StockTests
 {

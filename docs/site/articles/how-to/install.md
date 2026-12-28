@@ -44,7 +44,7 @@ using Conjecture;   // [PropertyTest], Strategy, Property, ConjectureSettings, .
 
 ## Analyzers and source generator
 
-Roslyn analyzers and the `[GenerateStrategy]` source generator are bundled into `Conjecture.Core` and activate automatically — no additional packages needed.
+Roslyn analyzers and the source generator for your own types are bundled into `Conjecture.Core` and activate automatically — no additional packages needed.
 
 ## Next
 

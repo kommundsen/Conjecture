@@ -15,7 +15,7 @@ public static Strategy<T> For<T>();
 public static Strategy<T> For<T>(Action<ForConfiguration<T>> configure);
 ```
 
-`T` can be any type in [Supported types](#supported-types). For another type, a **CON312** error is raised at the call site. The second overload needs `[GenerateStrategy]` on `T`.
+`T` can be any type in [Supported types](#supported-types). For another type, the build fails with [the reason](#strategyfort-call-site-diagnostics). The second overload is for [your own types](#your-own-types).
 
 ## `ForConfiguration<T>`
 
@@ -40,11 +40,12 @@ Strategy<Order> orders = Strategy.For<Order>(cfg => cfg
 
 **Constraints:**
 - `selector` must name a property of `T` itself, such as `o => o.Total`. Anything else, such as `o => o.Customer.Name`, throws an `ArgumentException`.
+- The property must be one that the strategy sets. For another one, such as a calculated `Total`, `Strategy.For` throws an `ArgumentException`.
 - The strategy can give a more specific type than the property has. `Strategy.Lists(...)` works for an `IReadOnlyList<T>` property.
 
 ## Constraint attributes
 
-Constraint attributes are applied to constructor parameters or `init` properties of `[GenerateStrategy]` types. The source generator reads them at compile time.
+Constraint attributes go on the parameters of a `[PropertyTest]` method, or on constructor parameters and `init` properties of `[GenerateStrategy]` types. For types in production code, use [overrides in a `[DefaultStrategy]`](../how-to/use-source-generators.md#limit-the-values) instead, so that they don't depend on Conjecture.
 
 ### `[StrategyRange]`
 
@@ -147,7 +148,7 @@ At depth 0, nullable recursive parameters produce `null` (leaf nodes). At depth 
 
 ## Supported types
 
-These work as a `[PropertyTest]` parameter, in `Strategy.For<T>()`, and as a member of a `[GenerateStrategy]` type, without any attribute on the parameter. They also work inside each other, such as `Dictionary<string, List<(int, Guid)>>`.
+These work as a `[PropertyTest]` parameter, in `Strategy.For<T>()`, and as a part of your own types, without any attribute. They also work inside each other, such as `Dictionary<string, List<(int, Guid)>>`.
 
 | Type | Default strategy |
 |---|---|
@@ -184,11 +185,27 @@ These work as a `[PropertyTest]` parameter, in `Strategy.For<T>()`, and as a mem
 | `JsonElement`, `JsonDocument`, `JsonNode`, `JsonValue`, `JsonArray`, `JsonObject` | [Any JSON](#json) |
 | Tuples such as `(int, string)` | One value for each element |
 | [Unions](#unions) | One of the case types |
-| A type with `[GenerateStrategy]`, or with a provider that has it | That provider |
+| A type with a provider that has [`[DefaultStrategy]`](attributes.md#defaultstrategy) | That provider |
+| [Your own types](#your-own-types) | Made from their parts |
 
 A collection has 0 to 100 elements. [`[StrategySize]`](#strategysize) changes that.
 
 `[StrategyRange]`, `[StrategyStringLength]`, `[StrategySize]`, and `[StrategyRegex]` override the defaults for the individual parameter they are applied to. They work on `[PropertyTest]` parameters too.
+
+## Your own types
+
+Records, classes and structs from any referenced project need no attribute.
+
+| Part | Values |
+|---|---|
+| Constructor | The public one with the most parameters. Internal ones count only if there is no public one and the test project can see them |
+| Other public properties and fields | Set after the constructor, if they have a `set` or `init`. A `required` one too |
+| `string?` and other nullable references | `null` in about 10% of the values |
+| `[Range(1, 100)]` from `System.ComponentModel.DataAnnotations` | Limits the number |
+| Abstract class or interface | One of the types in the same project that implement it |
+| A type that contains itself | At most 5 levels deep. Collections of itself have 0 to 3 items |
+
+A type that no test names, because only generic code uses it, needs [`[assembly: GenerateStrategy<T>]`](attributes.md#assembly-generatestrategyt).
 
 ## Sorted collections
 
@@ -232,58 +249,58 @@ Each case is as likely as the others, and a failing example shrinks toward the f
 
 ## `Strategy.For<T>()` call-site diagnostics
 
-These diagnostics fire at the `Strategy.For<T>()` or `[From<T>]` call site, not on the type declaration.
+CON310, CON311 and CON312 are errors at a call of `Strategy.For<T>()`, or at `[assembly: GenerateStrategy<T>]`. For a `[PropertyTest]` parameter, the same reason is in the warning [CON109](analyzers.md#con109-no-strategy-found-for-propertytest-parameter), because another way to give the parameter a value may follow later.
 
-### CON310 — target is an interface
+The message says which part of the type is the reason. To generate the type anyway, write an `IStrategyProvider<T>` with [`[DefaultStrategy]`](attributes.md#defaultstrategy).
+
+### CON310: interface without a strategy
 
 **Severity:** Error
 
-`Strategy.For<T>()` cannot generate a strategy for an interface type, other than those of collections. Apply `[GenerateStrategy]` to each concrete implementation and use `Strategy.OneOf(...)` to combine them.
+No type in the project of the interface implements it.
 
 ```csharp
-// Error:
-Strategy<IShape> shapes = Strategy.For<IShape>();  // CON310
+public interface IDiscount;
 
-// Fix: use concrete types
-Strategy<IShape> shapes = Strategy.OneOf(
-    Strategy.For<Circle>().Select(c => (IShape)c),
-    Strategy.For<Rectangle>().Select(r => (IShape)r));
+Strategy<IDiscount> discounts = Strategy.For<IDiscount>();  // CON310
 ```
 
-### CON311 — abstract type with no `[GenerateStrategy]` subtypes
+### CON311: abstract type without a strategy
 
 **Severity:** Error
 
-The type is abstract but has no concrete subtypes decorated with `[GenerateStrategy]` in the compilation.
+No type in the project of the abstract class inherits from it.
 
 ```csharp
-// Error:
-public abstract partial class Animal { }
+public abstract class Animal { }
 
 Strategy<Animal> animals = Strategy.For<Animal>();  // CON311
-
-// Fix: add [GenerateStrategy] to it and to at least one concrete subtype
-[GenerateStrategy]
-public abstract partial class Animal { }
-
-[GenerateStrategy]
-public partial class Dog : Animal { }
 ```
 
-### CON312 — no registered provider
+### CON312: type without a strategy
 
 **Severity:** Error
 
-`Strategy.For<T>()` was called for a type that isn't [supported](#supported-types), or for one that is made of such a type, such as `List<Widget>` here.
+`T`, or a type that it is made of, can't be generated. For example, it has no public constructor, it is private, or it always contains another one of itself.
 
 ```csharp
-// Error:
-public class Widget { }
-Strategy<Widget> widgets = Strategy.For<Widget>();  // CON312
+public class Token
+{
+    private Token() { }
 
-// Fix: add [GenerateStrategy] and make the type partial
-[GenerateStrategy]
-public partial class Widget { }
+    public static Token Create(int number) => new();
+}
+
+Strategy<Token> tokens = Strategy.For<Token>();  // CON312
+
+// Fix: say how to make one
+[DefaultStrategy]
+public class Tokens : IStrategyProvider<Token>
+{
+    public Strategy<Token> Create() => Strategy.Integers<int>().Select(Token.Create);
+}
+
+Strategy<Token> tokens = Strategy.For<Token>();
 ```
 
 ### CON313 — mutual recursion without `[StrategyMaxDepth]`
@@ -304,6 +321,21 @@ public partial record Child(Parent? Parent);
 [GenerateStrategy]
 [StrategyMaxDepth(3)]
 public partial record Parent(Child? Child);
+```
+
+### CON314: `[DefaultStrategy]` can't be used
+
+**Severity:** Error
+
+The class doesn't implement `IStrategyProvider<T>`, is abstract, generic or private, has no constructor without parameters, or is for a built-in type. The same goes for a second one for the same type in a project.
+
+```csharp
+// Error:
+[DefaultStrategy]
+public class SmallNumbers : IStrategyProvider<int>  // CON314
+{
+    public Strategy<int> Create() => Strategy.Integers(1, 10);
+}
 ```
 
 ## See also

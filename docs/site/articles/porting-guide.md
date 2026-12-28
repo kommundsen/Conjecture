@@ -41,7 +41,7 @@ This guide maps Python Hypothesis concepts to their Conjecture equivalents. If y
 | `st.frozensets(st.integers())` | `Strategy.Sets(Strategy.Integers<int>())` | Returns `Strategy<HashSet<T>>` |
 | `st.dictionaries(st.text(), st.integers())` | `Strategy.Dictionaries(Strategy.Strings(), Strategy.Integers<int>())` | Returns `Strategy<Dictionary<TKey, TValue>>` |
 | `st.one_of(st_a, st_b)` | `Strategy.OneOf(stratA, stratB)` | Can have weights: `Strategy.OneOf((9, stratA), (1, stratB))` |
-| `st.builds(MyClass, ...)` | `[GenerateStrategy]` source generator | Compile-time code generation; see [Source Generators](how-to/use-source-generators.md) |
+| `st.builds(MyClass, ...)` | A parameter of that type, or `Strategy.For<MyClass>()` | A source generator writes the strategy; see [Your own types](how-to/use-source-generators.md) |
 
 ## Combinators
 
@@ -120,10 +120,10 @@ Python Hypothesis uses `settings.register_profile()`. In Conjecture, use the ass
 
 1. **Shrinking works the same way.** Like Hypothesis, Conjecture shrinks the choices behind a value, not the value itself. You never write shrink functions.
 
-2. **Strategies are resolved from types.** In Hypothesis you must pass strategies to `@given()`. In Conjecture, `[PropertyTest]` auto-resolves strategies for `int`, `string`, `List<T>`, etc. Use `[From<T>]` only when you need a custom strategy.
+2. **Strategies are resolved from types.** In Hypothesis you must pass strategies to `@given()`. In Conjecture, `[PropertyTest]` auto-resolves strategies for `int`, `string`, `List<T>`, your own types, etc. Use `[From<T>]` only when you need a custom strategy.
 
 3. **LINQ instead of `.map`/`.filter`/`.flatmap`.** Conjecture uses C# LINQ conventions, enabling query syntax (`from ... in ... select ...`).
 
-4. **Source generator instead of `st.builds()`.** Mark your type with `[GenerateStrategy]` and the source generator creates an `IStrategyProvider<T>` at compile time.
+4. **Source generator instead of `st.builds()`.** Use your type in a test, and the source generator writes a strategy for it. It takes the place of `st.register_type_strategy` too: put [`[DefaultStrategy]`](how-to/use-source-generators.md#limit-the-values) on a provider.
 
 5. **No profiles.** Use `[assembly: ConjectureSettings(...)]` for assembly-wide defaults and `[PropertyTest(MaxExamples = ...)]` for per-test overrides. `CONJECTURE_DURATION_SECONDS` makes one run longer without changing the code.

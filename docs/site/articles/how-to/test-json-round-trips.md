@@ -7,8 +7,7 @@ What you write with `System.Text.Json` should be the same when you read it back.
 ```csharp
 public enum OrderStatus { New, Paid, Shipped }
 
-[GenerateStrategy]
-public partial record Order(Guid Id, string Customer, decimal Total, DateTimeOffset Placed, OrderStatus Status, string? Note);
+public record Order(Guid Id, string Customer, decimal Total, DateTimeOffset Placed, OrderStatus Status, string? Note);
 
 public class OrderJsonTests
 {
@@ -32,8 +31,7 @@ Use the same `JsonSerializerOptions` as your application, because most surprises
 A record with a list or an array is never equal to its copy, because records compare collections by reference. Compare the JSON instead:
 
 ```csharp
-[GenerateStrategy]
-public partial record Basket(Guid Id, List<string> Items);
+public record Basket(Guid Id, List<string> Items);
 
 public class BasketJsonTests
 {
@@ -54,19 +52,16 @@ Keep the assertion on `Items`. A property that is never written gives the same J
 
 ## Test every type of a hierarchy
 
-Mark the base type and each derived type with `[GenerateStrategy]`, and the test gets all of them:
+A test with the base type gets all types that inherit from it:
 
 ```csharp
-[GenerateStrategy]
 [JsonDerivedType(typeof(Card), "card")]
 [JsonDerivedType(typeof(Invoice), "invoice")]
-public abstract partial record Payment;
+public abstract record Payment;
 
-[GenerateStrategy]
-public partial record Card(string Number) : Payment;
+public record Card(string Number) : Payment;
 
-[GenerateStrategy]
-public partial record Invoice(int DaysToPay) : Payment;
+public record Invoice(int DaysToPay) : Payment;
 
 public class PaymentJsonTests
 {
@@ -138,5 +133,5 @@ public class PercentageConverterTests
 
 ## See also
 
-- [How to use source generators](use-source-generators.md)
-- [How to use sealed hierarchy strategies](use-sealed-hierarchy-strategies.md)
+- [How to generate values of your own types](use-source-generators.md)
+- [How to generate each type of a hierarchy](use-sealed-hierarchy-strategies.md)

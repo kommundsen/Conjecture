@@ -55,23 +55,13 @@ public bool Should_be_fast(List<int> items) => ...;
 
 See [How to reproduce a failure](reproduce-a-failure.md).
 
-## `[GenerateStrategy]` type doesn't generate
+## A type has no strategy
 
-Check:
+The build says which part of the type is the reason, for example that its constructor is private. Write a provider with [`[DefaultStrategy]`](use-source-generators.md#for-all-tests) for that part.
 
-- The type must be `partial`
-- It must have a public constructor
-- All constructor parameter types must be [supported types](../reference/generate-for.md#supported-types)
+If a test fails with "there is no strategy" although the build has no error, only generic code uses the type. Add [`[assembly: GenerateStrategy<T>]`](use-source-generators.md#use-the-type-in-generic-code-only).
 
-The source generator reports diagnostics when requirements aren't met:
-
-| ID | Description |
-|---|---|
-| CON200 | No public constructor |
-| CON201 | Type is not `partial` |
-| CON202 | Parameter type has no strategy |
-
-See [How to use source generators](use-source-generators.md) for full requirements.
+If the example shows `throws the exception below`, the constructor refused a value. [Limit the values](use-source-generators.md#limit-the-values), or fix the constructor.
 
 ## Test not discovered by the runner
 

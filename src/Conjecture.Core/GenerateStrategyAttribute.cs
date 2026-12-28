@@ -3,6 +3,9 @@
 
 namespace Conjecture;
 
-/// <summary>Marks a type for automatic <c>IStrategyProvider</c> derivation by the source generator.</summary>
+/// <summary>
+/// Marks a type for automatic <c>IStrategyProvider</c> derivation by the source generator. A type that a test uses doesn't need it, so
+/// production code can do without Conjecture. Meant for exploration and for types in a test project.
+/// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, AllowMultiple = false)]
 public sealed class GenerateStrategyAttribute : Attribute { }

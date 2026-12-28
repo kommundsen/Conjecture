@@ -171,11 +171,41 @@ private static IEnumerable<(Order, decimal)> Discounts() =>
 
 The method must be `static`, take no parameters, and return an `IEnumerable<T>`, such as an array or a list. `T` must be the type of the parameter, or a tuple with the types of all parameters. Values are not converted as in `[Example]`, so an `int` doesn't fit a `long`. A method that doesn't fit is a build error, [CON116](analyzers.md#con116-example-doesnt-fit-the-parameters). The test fails if the method throws or returns no examples.
 
-The attribute only adds examples. The parameters still need a [strategy](generate-for.md#supported-types) for the generated ones, such as from `[GenerateStrategy]` on the record.
+The attribute only adds examples. The parameters still need a [strategy](generate-for.md#supported-types) for the generated ones. For a record, Conjecture makes one itself.
+
+## `[DefaultStrategy]`
+
+Makes a provider the default for its type. All `[PropertyTest]` parameters and `Strategy.For<T>()` use it, also for that type inside other types.
+
+**Valid targets:** Classes in the test project, or in a library for tests, that implement `IStrategyProvider<T>` for a type of your own.
+
+```csharp
+public record Price(decimal Amount, string Currency);
+
+[DefaultStrategy]
+public class Prices : IStrategyProvider<Price>
+{
+    public Strategy<Price> Create() => Strategy.For<Price>(price => price
+        .Override(x => x.Amount, Strategy.Decimals(0, 10_000))
+        .Override(x => x.Currency, Strategy.ElementOf(["EUR", "NOK"])));
+}
+```
+
+Inside `Create`, `Strategy.For<Price>` gives the strategy from the source generator. `[From<T>]` and `[FromMethod]` on a parameter win over the default. A class that can't be used is a build error, [CON314](generate-for.md#con314-defaultstrategy-cant-be-used).
+
+## `[assembly: GenerateStrategy<T>]`
+
+Writes a strategy for a type that the source generator can't see in the tests, because only generic code uses it.
+
+**Valid targets:** The assembly of the test project. Can be applied multiple times.
+
+```csharp
+[assembly: GenerateStrategy<Price>]
+```
 
 ## `[GenerateStrategy]`
 
-Marks a type for the source generator to derive an `IStrategyProvider<T>` implementation at compile time.
+Marks a type for the source generator to derive an `IStrategyProvider<T>` implementation at compile time. A type that a test uses doesn't need it. It is for types in the test project that have limits as attributes, and to explore. It makes production code depend on Conjecture, see [how to move it out](../how-to/use-source-generators.md#move-the-attributes-out-of-production-code).
 
 **Valid targets:** Classes, structs, and records with accessible constructors.
 
@@ -191,7 +221,7 @@ Requirements:
 - Must have at least one accessible constructor
 - All constructor parameter types must have auto-resolvable strategies
 
-See [How to use source generators](../how-to/use-source-generators.md) for full usage and supported types.
+See [How to generate values of your own types](../how-to/use-source-generators.md) for types without the attribute.
 
 ## Constraint attributes
 

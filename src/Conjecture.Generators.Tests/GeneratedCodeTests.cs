@@ -368,7 +368,7 @@ public sealed class GeneratedCodeTests
                 .WithSpecificDiagnosticOptions([new("CS0436", ReportDiagnostic.Suppress)]));
 
         CSharpGeneratorDriver
-            .Create(new StrategyProviderGenerator(), new GenerateForGenerator(), new PropertyStrategyRegistryGenerator())
+            .Create(new StrategyProviderGenerator(), new GenerateForGenerator(), new PropertyStrategyRegistryGenerator(), new PlainTypeGenerator())
             .RunGeneratorsAndUpdateCompilation(compilation, out var output, out var diagnostics);
         return (output, [.. diagnostics, .. output.GetDiagnostics()]);
     }

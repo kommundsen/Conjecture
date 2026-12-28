@@ -6,6 +6,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 using Conjecture;
@@ -25,9 +26,14 @@ public static class StrategyRegistry
 
     private static readonly ConcurrentDictionary<Type, Func<object, object>> OverrideProviders = new();
 
+    private static readonly ConcurrentDictionary<Type, Func<IStrategyProvider>> DefaultProviders = new();
+
     private static readonly AsyncLocal<IGenerationContext?> Context = new();
 
     private static Func<Type, object?>? parameterResolver;
+
+    [ThreadStatic]
+    private static HashSet<Type>? defaultsInCreation;
 
     /// <summary>
     /// Registers built-in primitive types whose factory has no required arguments so
@@ -92,6 +98,13 @@ public static class StrategyRegistry
         ResetStrategies();
     }
 
+    /// <summary>Registers a provider with <c>[DefaultStrategy]</c>, which wins over every other one for <paramref name="type"/>. Called by source-generated module initializers.</summary>
+    public static void RegisterDefault(Type type, Func<IStrategyProvider> factory)
+    {
+        DefaultProviders[type] = factory;
+        ResetStrategies();
+    }
+
     /// <summary>Registers the resolver for <c>[PropertyTest]</c> parameters. Called by source-generated module initializers.</summary>
     /// <param name="resolver">Returns a boxed <see cref="Strategy{T}"/> for the given type, or <see langword="null"/> if unsupported.</param>
     public static void RegisterParameterResolver(Func<Type, object?> resolver)
@@ -132,6 +145,42 @@ public static class StrategyRegistry
             ?? throw new NotSupportedException($"[StrategySize] doesn't work for {TypeName.Of(typeof(T))}.");
     }
 
+    /// <summary>The strategy for a member that can contain the type it is in. Called by source-generated providers.</summary>
+    /// <param name="strategy">Gives the strategy for a value that can go deeper.</param>
+    /// <param name="end">Gives the strategy for a value that ends as soon as it can.</param>
+    public static Strategy<T> Nested<T>(Func<Strategy<T>> strategy, Func<Strategy<T>> end)
+    {
+        return new NestedStrategy<T>(strategy, end);
+    }
+
+    /// <summary>A strategy that is looked up when it generates its first value, because it needs the one that asks for it. Called by source-generated providers.</summary>
+    /// <param name="strategy">Gives the strategy.</param>
+    public static Strategy<T> Later<T>(Func<Strategy<T>> strategy)
+    {
+        return new LazyStrategy<T>(strategy);
+    }
+
+    /// <summary>The strategy for a member with a nullable reference type. Called by source-generated providers.</summary>
+    /// <param name="strategy">Generates the values that aren't <see langword="null"/>.</param>
+    public static Strategy<T?> OrNull<T>(Strategy<T> strategy)
+        where T : class
+    {
+        return new NullableReferenceStrategy<T>(strategy);
+    }
+
+    /// <summary>
+    /// Remembers which values the constructor or a property of <paramref name="type"/> refused, so that the failure message can show them.
+    /// Called by source-generated providers.
+    /// </summary>
+    /// <param name="failure">What it threw.</param>
+    /// <param name="type">The type that couldn't be made.</param>
+    /// <param name="arguments">The arguments of the constructor.</param>
+    /// <param name="properties">The values of the properties.</param>
+    public static void Refused(Exception failure, Type type, (string Name, object? Value)[] arguments, (string Name, object? Value)[] properties)
+    {
+        FailedValue.Add(failure, () => RefusedValues.Format(type, arguments, properties));
+    }
+
     /// <summary>Gets the context that generated partial constructors draw their values from.</summary>
     /// <exception cref="InvalidOperationException">Thrown when no scope is active.</exception>
     public static IGenerationContext CurrentContext =>
@@ -160,10 +209,58 @@ public static class StrategyRegistry
         return Providers.GetValueOrDefault(type);
     }
 
+    /// <summary>
+    /// The strategy from the provider with <c>[DefaultStrategy]</c>, if any. There is none while that provider makes its strategy, so
+    /// that it can use the generated one.
+    /// </summary>
+    internal static IStrategyProvider? FindDefaultProvider(Type type)
+    {
+        return !IsCreatingDefault(type) && DefaultProviders.TryGetValue(type, out var factory) ? factory() : null;
+    }
+
+    /// <summary>What to do when nothing was generated for <paramref name="type"/>, which happens when only generic code names it.</summary>
+    internal static string HowToGenerate(Type type)
+    {
+        return $"Add [assembly: GenerateStrategy<{TypeName.Of(type)}>] to the test project, or write an IStrategyProvider<T> with [DefaultStrategy].";
+    }
+
+    /// <summary>Whether a provider with <c>[DefaultStrategy]</c> is making its strategy, so that other strategies found now can differ from later ones.</summary>
+    internal static bool IsCreatingDefaults => defaultsInCreation is { Count: > 0 };
+
+    internal static Strategy<T> CreateDefault<T>(IStrategyProvider provider)
+    {
+        if (!RuntimeHelpers.TryEnsureSufficientExecutionStack())
+        {
+            throw new ConjectureException(
+                $"{TypeName.Of(provider.GetType())} calls Strategy.For<{TypeName.Of(typeof(T))}>() while it generates a value, which never ends. Call it before, outside of Strategy.Compose.");
+        }
+
+        defaultsInCreation ??= [];
+        defaultsInCreation.Add(typeof(T));
+        try
+        {
+            return ((IStrategyProvider<T>)provider).Create();
+        }
+        finally
+        {
+            defaultsInCreation.Remove(typeof(T));
+        }
+    }
+
+    private static bool IsCreatingDefault(Type type)
+    {
+        return defaultsInCreation?.Contains(type) == true;
+    }
+
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "The caller names T, and a provider is only looked up by reflection when none is registered.")]
     [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Types with a registered provider don't need dynamic code. The rest fail with a clear exception.")]
     internal static Strategy<T> Resolve<T>()
     {
+        if (FindDefaultProvider(typeof(T)) is { } provider)
+        {
+            return CreateDefault<T>(provider);
+        }
+
         if (Providers.TryGetValue(typeof(T), out var factory))
         {
             return ((IStrategyProvider<T>)factory()).Create();
@@ -176,7 +273,7 @@ public static class StrategyRegistry
         catch (NotSupportedException ex)
         {
             throw new InvalidOperationException(
-                $"No IStrategyProvider<T> is registered for '{typeof(T)}'. {ex.Message}", ex);
+                $"Strategy.For<{TypeName.Of(typeof(T))}>() found no strategy. {ex.Message}", ex);
         }
     }
 
@@ -186,7 +283,7 @@ public static class StrategyRegistry
         var key = typeof(T);
         return !OverrideProviders.TryGetValue(key, out var factory)
             ? throw new InvalidOperationException(
-                $"No IStrategyProvider<T> is registered for '{key.FullName}'. Decorate the type with [GenerateStrategy].")
+                $"No strategy was generated for '{key.FullName}', so nothing can be overridden. {HowToGenerate(key)}")
             : (Strategy<T>)factory(cfg);
     }
 

@@ -16,6 +16,9 @@
   <ItemGroup>
     <!-- CON109 and the source generator must agree on which types have a strategy. -->
     <Compile Include="..\Conjecture.Generators\BuiltInTypes.cs" Link="Shared\BuiltInTypes.cs" />
+    <Compile Include="..\Conjecture.Generators\DefaultStrategies.cs" Link="Shared\DefaultStrategies.cs" />
+    <Compile Include="..\Conjecture.Generators\IsExternalInit.cs" Link="Shared\IsExternalInit.cs" />
+    <Compile Include="..\Conjecture.Generators\PlainTypes.cs" Link="Shared\PlainTypes.cs" />
     <Compile Include="..\Conjecture.Generators\ProviderRegistry.cs" Link="Shared\ProviderRegistry.cs" />
     <Compile Include="..\Conjecture.Generators\SymbolHelpers.cs" Link="Shared\SymbolHelpers.cs" />
   </ItemGroup>

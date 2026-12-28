@@ -75,21 +75,6 @@ internal static class PropertyTestHelper
         return false;
     }
 
-    internal static bool HasGenerateStrategyAttribute(ITypeSymbol typeSymbol)
-    {
-        foreach (var attr in typeSymbol.GetAttributes())
-        {
-            var attrClass = attr.AttributeClass;
-            if (attrClass?.Name is "GenerateStrategyAttribute" &&
-                attrClass.ContainingNamespace?.ToDisplayString() == "Conjecture")
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     /// <summary>
     /// Returns the unqualified type name of <c>T</c> in a <c>[From&lt;T&gt;]</c> attribute,
     /// or <see langword="null"/> if no such attribute is present.

@@ -7,9 +7,8 @@ The examples use MessagePack. The tests are the same for other serializers.
 ## Test a round trip
 
 ```csharp
-[GenerateStrategy]
 [MessagePackObject]
-public partial record Customer(
+public record Customer(
     [property: Key(0)] int Id,
     [property: Key(1)] string Name,
     [property: Key(2)] DateTime Created);

@@ -210,6 +210,22 @@ public bool Abs_doesnt_throw_for(int value)
 
 For records and other types that an attribute can't hold, use [`[ExamplesFromMethod]`](reference/attributes.md#examplesfrommethod).
 
+## Your Own Types
+
+A record or class works as a parameter too, without an attribute on it:
+
+```csharp
+public record Customer(string Name, int Age, List<string> Tags);
+
+[PropertyTest]
+public void Customer_equals_its_copy(Customer customer)
+{
+    Assert.Equal(customer, customer with { });
+}
+```
+
+See [How to generate values of your own types](how-to/use-source-generators.md) to limit the values.
+
 ## Custom Strategies
 
 Control how parameters are generated with `[From<T>]`:

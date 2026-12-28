@@ -5,11 +5,9 @@ public static class MySort
     public static List<int> Sort(List<int> items) => items;
 }
 
-[GenerateStrategy]
-public partial record MyType(int Value);
+public record MyType(int Value);
 
-[GenerateStrategy]
-public partial record Order(string Id, decimal Total);
+public record Order(string Id, decimal Total);
 
 private readonly HttpClient _client = new();
 

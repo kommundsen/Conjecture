@@ -37,7 +37,7 @@ No hand-written test cases. Conjecture generates random lists, runs the property
 - **Shows what was tested** — a passing test says what kinds of values it got, and `Property.Label` can require a share of them
 - **LINQ composition** — build complex strategies with `Select`, `Where`, `SelectMany`
 - **Test frameworks** — xUnit v3, NUnit and MSTest
-- **Source generators** — derive strategies for your types with `[GenerateStrategy]`
+- **Source generators** — make values of your own types, without attributes in production code
 - **Roslyn analyzers** — catch common mistakes at compile time
 - **Stateful testing** — model systems as state machines, sync or async, and explore command sequences
 - **Chains of calls** — generate LINQ queries and the calls of fluent APIs, and compare two implementations with `Strategy.CallChains`

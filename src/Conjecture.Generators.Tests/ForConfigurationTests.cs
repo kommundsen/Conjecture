@@ -229,7 +229,7 @@ public sealed class ForConfigurationTests
 
     // ── Supporting types for unit tests (local to test assembly) ─────────────
 
-    private sealed record SampleRecord(int Id, string Name);
+    internal sealed record SampleRecord(int Id, string Name);
     private sealed record ThreePropertyRecord(int Alpha, string Beta, bool Gamma);
     private sealed class UnregisteredType;
 }
