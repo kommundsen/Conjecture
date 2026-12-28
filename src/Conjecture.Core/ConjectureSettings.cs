@@ -59,6 +59,24 @@ public sealed record ConjectureSettings
     /// <summary>Optional deadline for each example. When <see langword="null"/> no deadline is enforced.</summary>
     public TimeSpan? Deadline { get; init; }
 
+    /// <summary>
+    /// How much memory an example may allocate in megabytes. Memory that is freed again counts too, and memory outside of .NET doesn't.
+    /// When <see langword="null"/>, the default, there is no limit.
+    /// </summary>
+    public int? MemoryLimitMegabytes
+    {
+        get => field;
+        init
+        {
+            if (value <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(MemoryLimitMegabytes), value, "Must be greater than 0.");
+            }
+
+            field = value;
+        }
+    }
+
     /// <summary>Maximum ratio of unsatisfied assumptions. Must be non-negative. Defaults to 200.</summary>
     public int MaxUnsatisfiedRatio
     {

@@ -11,3 +11,9 @@ Conjecture.InterfaceRules.Parsing = 64 -> Conjecture.InterfaceRules
 Conjecture.InterfaceRules.TextRoundTrip = 128 -> Conjecture.InterfaceRules
 Conjecture.InterfaceRules.Formatting = 256 -> Conjecture.InterfaceRules
 static Conjecture.Property.ForAllInterfaceRules<T>(Conjecture.Strategy<T>! strategy, Conjecture.InterfaceRules except = Conjecture.InterfaceRules.None, Conjecture.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Conjecture.Strategy.DamagedFiles(byte[]! validFile) -> Conjecture.Strategy<byte[]!>!
+static Conjecture.Strategy.DamagedFiles(Conjecture.Strategy<byte[]!>! validFiles, int maxChanges = 3) -> Conjecture.Strategy<byte[]!>!
+Conjecture.ConjectureSettingsAttribute.MemoryLimitMegabytes.get -> int
+Conjecture.ConjectureSettingsAttribute.MemoryLimitMegabytes.set -> void
+Conjecture.ConjectureSettings.MemoryLimitMegabytes.get -> int?
+Conjecture.ConjectureSettings.MemoryLimitMegabytes.init -> void

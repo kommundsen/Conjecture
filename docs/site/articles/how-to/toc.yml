@@ -7,6 +7,8 @@ items:
     href: reproduce-a-failure.md
   - name: Find the input that crashes or hangs a test
     href: find-crashes-and-hangs.md
+  - name: Test damaged files
+    href: test-damaged-files.md
   - name: Find several bugs in one run
     href: find-several-bugs.md
   - name: Export counterexamples to files

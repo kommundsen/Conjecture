@@ -147,6 +147,31 @@ public static partial class Strategy
         return new SubsetStrategy<T>([.. values], minSize, largest);
     }
 
+    /// <summary>
+    /// Returns a strategy that damages <paramref name="validFile"/>: some bytes get another value, are missing or come twice, or the file ends
+    /// too early. The result is never the same as <paramref name="validFile"/>, which isn't changed itself.
+    /// </summary>
+    /// <param name="validFile">A small file that the code under test can read. The smaller it is, the more changes hit something that matters.</param>
+    public static Strategy<byte[]> DamagedFiles(byte[] validFile)
+    {
+        ArgumentNullException.ThrowIfNull(validFile);
+        ArgumentOutOfRangeException.ThrowIfZero(validFile.Length, nameof(validFile));
+        return DamagedFiles(Constant(validFile));
+    }
+
+    /// <summary>
+    /// Returns a strategy that damages the files from <paramref name="validFiles"/>: some bytes get another value, are missing or come twice,
+    /// or the file ends too early. The result is never the same as the valid file.
+    /// </summary>
+    /// <param name="validFiles">Files that the code under test can read, such as from <see cref="ElementOf"/> or what it wrote itself.</param>
+    /// <param name="maxChanges">Largest number of changes in one file.</param>
+    public static Strategy<byte[]> DamagedFiles(Strategy<byte[]> validFiles, int maxChanges = 3)
+    {
+        ArgumentNullException.ThrowIfNull(validFiles);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxChanges, 1);
+        return new DamagedFileStrategy(validFiles, maxChanges);
+    }
+
     /// <summary>Returns a strategy that generates random <typeparamref name="T"/> enum values.</summary>
     public static Strategy<T> Enums<T>() where T : struct, Enum
     {

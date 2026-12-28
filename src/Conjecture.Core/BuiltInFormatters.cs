@@ -51,7 +51,7 @@ internal static class BuiltInFormatters
     private sealed class ByteArrayFormatter : IValueFormatter<byte[]>
     {
         public string Format(byte[] value) =>
-            $"new byte[] {{ {Join(value, value.Length, b => $"0x{b:X2}")} }}";
+            DamageNotes.Describe(value) ?? $"new byte[] {{ {Join(value, value.Length, b => $"0x{b:X2}")} }}";
     }
 
     private static string FormatElement<T>(T element) =>

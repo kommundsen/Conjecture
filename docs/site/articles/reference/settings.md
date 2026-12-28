@@ -21,6 +21,7 @@ Settings are resolved in this order (most specific wins):
 | `SaveExamples` | `bool` | `true` | Persist and replay failing examples across runs, and remember the input that [crashes the test process](../how-to/find-crashes-and-hangs.md). |
 | `ExamplesPath` | `string?` | `null` | Folder for the saved examples. A relative path starts at the project folder. By default, each example is next to the source file of its test. |
 | `Deadline` | `TimeSpan?` | `null` | Per-example timeout, which also ends [a test that hangs](../how-to/find-crashes-and-hangs.md#when-a-test-never-ends). `null` = no deadline. On the attributes, use `DeadlineMilliseconds` (int milliseconds; `0` = no deadline). |
+| `MemoryLimitMegabytes` | `int?` | `null` | How much memory an example may allocate. Memory that is freed again counts too, and memory outside of .NET doesn't. `null` = no limit. On the attributes, `0` = no limit. `Property.ForAllParallel` ignores it. See [How to test damaged files](../how-to/test-damaged-files.md). |
 | `MaxUnsatisfiedRatio` | `int` | `200` | How many examples may be rejected for each one that is tested, before Conjecture stops the test. Must be ≥ 0. |
 | `UseTargeting` | `bool` | `true` | Enable or disable the targeted testing phase (hill climbing after generation). |
 | `TargetingProportion` | `double` | `0.5` | Fraction of `MaxExamples` reserved for targeting. Must be in `[0.0, 1.0)`. |
@@ -42,6 +43,7 @@ Settings are resolved in this order (most specific wins):
 | `Seed` | `ulong` | not set | Not set = random seed |
 | `SaveExamples` | `bool` | `true` | |
 | `DeadlineMilliseconds` | `int` | `0` | `0` = no deadline |
+| `MemoryLimitMegabytes` | `int` | `0` | `0` = no limit |
 | `UseTargeting` | `bool` | `true` | |
 | `TargetingProportion` | `double` | `0.5` | |
 | `UseCodeConstants` | `bool` | `true` | |

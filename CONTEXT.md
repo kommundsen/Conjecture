@@ -31,6 +31,9 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 
 - **Call chain** — random calls that are each made on what the one before returned, from `Strategy.CallChains`. It is a value and runs when the test says so, unlike the **Commands** of a state machine. _Avoid:_ pipeline, query, call sequence, fluent chain.
 
+- **Damaged file** — valid file with a few changes that break readers, from `Strategy.DamagedFiles`. _Avoid:_ corrupted, mutated, fuzzed, malformed file.
+- **Change** — one edit that a **Damaged file** has, such as a removed part. _Avoid:_ mutation, corruption, fault, edit.
+
 ### Execution
 
 - **Property** — a test method decorated with the framework-specific `[PropertyTest]` attribute. _Avoid:_ invariant, predicate, spec, theorem, law.

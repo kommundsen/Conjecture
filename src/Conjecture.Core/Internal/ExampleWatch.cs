@@ -46,7 +46,7 @@ internal sealed class ExampleWatch : IDisposable
             data.StartNote(note, id);
         }
 
-        return thread is null ? test(data) : thread.Run(() => test(data), settings.Deadline!.Value) ?? Blocked;
+        return thread is null ? Test(data) : thread.Run(() => Test(data), settings.Deadline!.Value) ?? Blocked;
     }
 
     /// <summary>
@@ -102,6 +102,29 @@ internal sealed class ExampleWatch : IDisposable
         if (note is not null)
         {
             settings.Unfinished.Return(note);
+        }
+    }
+
+    private Task Test(ConjectureData data)
+    {
+        return settings.MemoryLimitMegabytes is { } limit ? TestWithin(limit, data) : test(data);
+    }
+
+    private async Task TestWithin(int megabytes, ConjectureData data)
+    {
+        AllocationMeter meter = new();
+        try
+        {
+            await test(data);
+        }
+        finally
+        {
+            meter.Stop();
+        }
+
+        if (meter.Bytes > megabytes * 1048576L)
+        {
+            throw new MemoryLimitException(meter.Bytes, megabytes);
         }
     }
 

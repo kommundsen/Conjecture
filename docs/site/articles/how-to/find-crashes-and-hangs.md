@@ -100,6 +100,7 @@ dotnet test || dotnet test
 
 ## See also
 
+- [How to test damaged files](test-damaged-files.md)
 - [How to reproduce a failure](reproduce-a-failure.md)
 - [How to test code for slowness](test-for-slowness.md)
 - [Reference: Settings](../reference/settings.md)

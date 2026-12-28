@@ -1,0 +1,158 @@
+# How to test damaged files
+
+Code that reads files, messages or uploads must also cope with broken ones. A wrong size in a file of a few bytes can take gigabytes of memory, or start a loop that never ends. Anyone who can send you a file can then stop your server.
+
+Random bytes rarely find such bugs, because a reader rejects them at the first check. `Strategy.DamagedFiles` starts with a valid file and changes a few bytes.
+
+## Damage a valid file
+
+This class writes the number of scores first, and then the scores:
+
+```csharp
+public static class ScoreFile
+{
+    public static byte[] Write(int[] scores)
+    {
+        using MemoryStream file = new();
+        using BinaryWriter writer = new(file);
+        writer.Write(scores.Length);
+        foreach (var score in scores)
+        {
+            writer.Write(score);
+        }
+
+        return file.ToArray();
+    }
+
+    public static int[] Read(byte[] file)
+    {
+        using BinaryReader reader = new(new MemoryStream(file));
+        var scores = new int[reader.ReadInt32()];
+        for (var i = 0; i < scores.Length; i++)
+        {
+            scores[i] = reader.ReadInt32();
+        }
+
+        return scores;
+    }
+}
+```
+
+Read damaged files, and catch the exceptions that your code uses to say that a file is broken, and no others:
+
+```csharp
+public class ScoreFileTests
+{
+    private static Strategy<byte[]> DamagedFiles()
+    {
+        return Strategy.DamagedFiles(ScoreFile.Write([10, 20, 30]));
+    }
+
+    [PropertyTest(MaxExamples = 1000, DeadlineMilliseconds = 1000, MemoryLimitMegabytes = 10)]
+    public void Read_DamagedFile_SaysSo([FromMethod(nameof(DamagedFiles))] byte[] file)
+    {
+        try
+        {
+            ScoreFile.Read(file);
+        }
+        catch (EndOfStreamException)
+        {
+        }
+    }
+}
+```
+
+The test finds three failures. These are two of them, shortened:
+
+```text
+file = valid file of 16 bytes: byte 2 set to 0x7F
+Conjecture.Internal.MemoryLimitException: The example allocated 31.8 MB of memory, more than the limit of 10 MB.
+
+file = valid file of 16 bytes: byte 3 set to 0xFF
+System.OverflowException: Arithmetic operation resulted in an overflow.
+```
+
+`Read` trusts the number of scores. The fix is to compare it with the size of the file:
+
+```csharp
+public static class CheckedScoreFile
+{
+    public static int[] Read(byte[] file)
+    {
+        using BinaryReader reader = new(new MemoryStream(file));
+        var count = reader.ReadInt32();
+        if (count < 0 || count > (file.Length - 4) / 4)
+        {
+            throw new InvalidDataException($"The file can't have {count} scores.");
+        }
+
+        var scores = new int[count];
+        for (var i = 0; i < scores.Length; i++)
+        {
+            scores[i] = reader.ReadInt32();
+        }
+
+        return scores;
+    }
+}
+```
+
+The test then also has to catch `InvalidDataException`.
+
+## Set limits
+
+- **`MemoryLimitMegabytes`** fails an example that allocates more than that. All memory that .NET allocates for the example counts, on every thread that it starts, also when it is freed again. Start with a hundred times the size of the file, and at least 10 MB.
+- **`DeadlineMilliseconds`** fails an example that takes too long or [never ends](find-crashes-and-hangs.md#when-a-test-never-ends). Choose a generous one, because a build server can be slow.
+- **`MaxExamples`** should be 1000 or more. Reading a small file takes microseconds, and the worst bugs need the right change in the right place. To try even more at night, [set a duration](test-longer-in-ci.md).
+
+## Choose good files
+
+- **Small ones.** In a file of a megabyte, most changes only hit the content. Half of the changes are close to the start or the end, where most formats have their sizes and offsets.
+- **Several ones,** with different features of the format. Save them next to the tests:
+
+  ```csharp
+  Strategy<byte[]> invoices = Strategy.DamagedFiles(
+      Strategy.ElementOf([.. Directory.GetFiles("Invoices").Select(File.ReadAllBytes)]));
+  ```
+
+- **Generated ones,** when your code can also write the format:
+
+  ```csharp
+  Strategy<byte[]> scores = Strategy.DamagedFiles(
+      Strategy.Arrays(Strategy.Integers<int>()).Select(ScoreFile.Write), maxChanges: 1);
+  ```
+
+- **With a correct checksum.** When a reader checks one first, it rejects nearly every damaged file, and the rest of it isn't tested. Turn the check off in the test, or calculate the checksum again with `Select`.
+
+## Test that changes are noticed
+
+A damaged file is never the same as the valid one. So it also tests that a signature or a checksum notices each change:
+
+```csharp
+public class SignatureTests
+{
+    private static readonly byte[] Key = [1, 2, 3, 4];
+
+    [Fact]
+    public Task Signature_ChangedMessage_IsWrong()
+    {
+        var message = "Pay 100 to Ann"u8.ToArray();
+        var signature = HMACSHA256.HashData(Key, message);
+
+        return Property.ForAll(
+            Strategy.DamagedFiles(message),
+            changed => Assert.NotEqual(signature, HMACSHA256.HashData(Key, changed)));
+    }
+}
+```
+
+## See the whole file
+
+The message shows the changes instead of the bytes, in the order they were made. Each position counts in the file as the changes before it left it. To get all bytes, set `ExportReproduction = true`. Conjecture then [writes a test](export-repros.md) with the smallest failing file as an array.
+
+## See also
+
+- [How to find the input that crashes or hangs a test](find-crashes-and-hangs.md)
+- [How to test parsers for Span&lt;byte&gt;](test-span-parsers.md)
+- [How to test code for slowness](test-for-slowness.md)
+- [Reference: Settings](../reference/settings.md)
