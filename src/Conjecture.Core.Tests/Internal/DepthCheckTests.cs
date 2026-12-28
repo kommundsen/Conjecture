@@ -51,6 +51,47 @@ public sealed class DepthCheckTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>A busy machine can hold up every run. The check then stopped at 8,192 items, so it never saw the limit.</summary>
+    [Fact]
+    public void FindTooDeep_RunsAreHeldUp_StillFindsTheLimit()
+    {
+        var runs = 0;
+
+        Assert.Null(FindTooDeep(size =>
+        {
+            if (size == 8_192)
+            {
+                runs++;
+                Thread.Sleep(200);
+            }
+
+            CallItself(Math.Min(size, 10_000));
+        }));
+
+        Assert.True(!StackDepth.IsSupported || runs == 3, $"{runs} runs with 8,192 items");
+    }
+
+    [Fact]
+    public void FindTooDeep_SlowMethod_DoesNotTryLargerInput()
+    {
+        Assert.SkipUnless(StackDepth.IsSupported, "This system can't tell.");
+        var largest = 0;
+
+        var result = FindTooDeep(size =>
+        {
+            largest = Math.Max(largest, size);
+            var started = ThreadClock.Nanoseconds;
+            while (size == 8_192 && ThreadClock.Nanoseconds - started < 100_000_000)
+            {
+            }
+
+            CallItself(size);
+        });
+
+        Assert.NotNull(result);
+        Assert.Equal(8_192, largest);
+    }
+
     [Fact]
     public void FindTooDeep_MethodThatCallsItself_SaysHowMuchAnItemTakes()
     {
