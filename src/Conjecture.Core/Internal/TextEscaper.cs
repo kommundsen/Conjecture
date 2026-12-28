@@ -84,7 +84,8 @@ internal static class TextEscaper
             };
     }
 
-    private static bool IsVisible(Rune rune, bool hasBase)
+    /// <summary>Whether a person can see a character. A space isn't visible, and a combining mark only is after another character.</summary>
+    internal static bool IsVisible(Rune rune, bool hasBase)
     {
         return Rune.GetUnicodeCategory(rune) switch
         {

@@ -1,10 +1,14 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Collections;
+using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Net;
 using System.Numerics;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 
 using Conjecture.Internal;
 
@@ -43,6 +47,14 @@ namespace Conjecture.Core.Tests.Internal
         [InlineData(typeof(IReadOnlyDictionary<string, List<int>>))]
         [InlineData(typeof(ImmutableArray<int>))]
         [InlineData(typeof(ImmutableList<int>))]
+        [InlineData(typeof(KeyValuePair<string, List<int>>))]
+        [InlineData(typeof(JsonElement))]
+        [InlineData(typeof(JsonDocument))]
+        [InlineData(typeof(JsonNode))]
+        [InlineData(typeof(JsonValue))]
+        [InlineData(typeof(JsonArray))]
+        [InlineData(typeof(JsonObject))]
+        [InlineData(typeof(FrozenDictionary<string, SortedSet<int>>))]
         [InlineData(typeof((int, string)))]
         [InlineData(typeof((int A, List<(int, bool)> B)))]
         [InlineData(typeof((int, int, int, int, int, int, int, int, string)))]
@@ -68,10 +80,102 @@ namespace Conjecture.Core.Tests.Internal
         [InlineData(typeof(List<int>))]
         public void For_AnyCollection_HasUpTo100Items(Type type)
         {
-            var sizes = Generate(TypeStrategies.For(type), 1000).Select(static value => ((System.Collections.ICollection)value!).Count).ToList();
+            var sizes = Generate(TypeStrategies.For(type), 1000).Select(static value => ((ICollection)value!).Count).ToList();
 
             Assert.Equal(0, sizes.Min());
             Assert.Equal(100, sizes.Max());
+        }
+
+        [Theory]
+        [MemberData(nameof(CollectionsOfInt))]
+        public void OfSize_EveryCollection_HasThatManyItems(Type type)
+        {
+            var values = Generate(TypeStrategies.OfSize(type, 2, 4)!, 200);
+
+            Assert.All(values, value => Assert.IsAssignableFrom(type, value));
+            Assert.Equal([2, 3, 4], values.Select(static value => (CollectionTypes.ArrayOf(value!) ?? (IEnumerable)value!).Cast<object>().Count()).Distinct().Order());
+        }
+
+        public static TheoryData<Type> CollectionsOfInt()
+        {
+            return
+            [
+                .. CollectionTypes.Lists.Concat(CollectionTypes.Sets).Concat(CollectionTypes.SortedSets).Select(static type => type.MakeGenericType(typeof(int))),
+                .. CollectionTypes.Dictionaries.Concat(CollectionTypes.SortedDictionaries).Select(static type => type.MakeGenericType(typeof(int), typeof(string))),
+            ];
+        }
+
+        [Theory]
+        [InlineData(typeof(SortedSet<Level>))]
+        [InlineData(typeof(ImmutableSortedSet<Level>))]
+        [InlineData(typeof(SortedDictionary<Level, int>))]
+        [InlineData(typeof(SortedList<Level, int>))]
+        [InlineData(typeof(ImmutableSortedDictionary<Level, int>))]
+        public void OfSize_ItemsThatCompareAsEqual_CountOnce(Type type)
+        {
+            var values = Generate(TypeStrategies.OfSize(type, 3, 3)!, 50);
+
+            Assert.All(values, static value => Assert.Equal(3, ((ICollection)value!).Count));
+        }
+
+        [Theory]
+        [InlineData(typeof(SortedSet<Uri>), "'System.Uri' has no order")]
+        [InlineData(typeof(SortedDictionary<int[], int>), "'System.Int32[]' has no order")]
+        [InlineData(typeof(ImmutableSortedSet<(int, Index)>), "has no order")]
+        public void For_SortedCollectionOfItemsWithoutOrder_SaysWhy(Type type, string reason)
+        {
+            var ex = Assert.Throws<NotSupportedException>(() => TypeStrategies.For(type));
+
+            Assert.Contains($"'{type}'", ex.Message);
+            Assert.Contains(reason, ex.Message);
+        }
+
+        [Theory]
+        [InlineData(typeof(SortedSet<int?>))]
+        [InlineData(typeof(SortedSet<(DayOfWeek, string)>))]
+        [InlineData(typeof(SortedSet<Version>))]
+        public void For_SortedCollectionOfItemsWithOrder_GeneratesValues(Type type)
+        {
+            Assert.Contains(Generate(TypeStrategies.For(type), 50), static value => ((ICollection)value!).Count > 1);
+        }
+
+        [Fact]
+        public void For_Json_HasEveryKindOfValue()
+        {
+            var elements = Generate(TypeStrategies.For(typeof(JsonElement)), 500).Cast<JsonElement>().ToList();
+
+            Assert.Equal(
+                [JsonValueKind.Object, JsonValueKind.Array, JsonValueKind.String, JsonValueKind.Number, JsonValueKind.True, JsonValueKind.False, JsonValueKind.Null],
+                elements.Select(static element => element.ValueKind).Distinct().Order());
+            Assert.Equal(4, elements.Max(Depth));
+
+            static int Depth(JsonElement element)
+            {
+                return element.ValueKind switch
+                {
+                    JsonValueKind.Array => 1 + element.EnumerateArray().Select(Depth).DefaultIfEmpty().Max(),
+                    JsonValueKind.Object => 1 + element.EnumerateObject().Select(static member => Depth(member.Value)).DefaultIfEmpty().Max(),
+                    _ => 1,
+                };
+            }
+        }
+
+        [Fact]
+        public async Task For_Json_ShrinksToTheSmallestValue()
+        {
+            var ex = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(
+                Strategy.For<JsonObject>(), static json => !json.Any(static member => member.Value is JsonArray { Count: > 0 }), new() { SaveExamples = false, Seed = 1 }));
+
+            Assert.Contains("""{"":[null]}""", ex.Message);
+        }
+
+        [Fact]
+        public async Task For_Queue_ShrinksToTheSmallestValue()
+        {
+            var ex = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(
+                Strategy.For<Queue<int>>(), static queue => queue.Count < 3 || queue.Dequeue() < 5, new() { SaveExamples = false, Seed = 1 }));
+
+            Assert.Contains("[5, 0, 0]", ex.Message);
         }
 
         [Fact]
@@ -166,6 +270,26 @@ namespace Conjecture.Core.Tests.Internal
             return [.. Enumerable.Range(0, count).Select(_ => strategy.GenerateBoxed(ConjectureData.ForGeneration(random.Split())))];
         }
 
+        /// <summary>Two levels with the same number are not equal, but none comes before the other.</summary>
+        private sealed class Level(int number) : IComparable<Level>
+        {
+            private int Number => number;
+
+            public int CompareTo(Level? other)
+            {
+                return other is null ? 1 : number.CompareTo(other.Number);
+            }
+        }
+
+        [GenerateStrategy]
+        private sealed class LevelStrategyProvider : IStrategyProvider<Level>
+        {
+            public Strategy<Level> Create()
+            {
+                return Strategy.Integers(1, 4).Select(static number => new Level(number));
+            }
+        }
+
         // What the compiler makes of `union Result(int, string)`, `union Tree(int, (Tree, Tree))` and `union Endless(List<Endless>)`.
         [System.Runtime.CompilerServices.Union]
         private readonly struct Result
@@ -188,11 +312,9 @@ namespace Conjecture.Core.Tests.Internal
         }
 
         [System.Runtime.CompilerServices.Union]
-        private readonly struct Endless
+        private readonly struct Endless(List<TypeStrategiesTests.Endless> value)
         {
-            public Endless(List<Endless> value) { Value = value; }
-
-            public object? Value { get; }
+            public object? Value { get; } = value;
         }
     }
 }

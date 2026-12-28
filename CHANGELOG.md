@@ -31,6 +31,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - `Property.ForAllSizes` finds [crashes from nested input](https://ommundsen.dev/Conjecture/articles/how-to/test-for-slowness.html#find-crashes-from-nested-input), such as a parser that calls itself for each `(`. The message shows the input, and how many items fill a stack of 1 MB
 - The analyzer rule CON119 warns about a setting that `Property.ForAllSizes` ignores, such as `MaxExamples`
 - `[StrategySize(1, 10)]` limits the number of items of an array, list, set or dictionary, for a test parameter or a member of a `[GenerateStrategy]` type
+- [More types](https://ommundsen.dev/Conjecture/articles/reference/generate-for.html#supported-types) work as a test parameter, in `Strategy.For<T>()` and in a `[GenerateStrategy]` type, without a provider: sorted, immutable, frozen, concurrent and read-only collections, `Queue`, `Stack`, `LinkedList`, `Memory`, `KeyValuePair`, and the JSON types, such as `JsonElement` and `JsonObject`. The collections also work with `[StrategySize]` and `[Example]`
 - `BigInteger` and `TimeZoneInfo` work as a test parameter, in `Strategy.For<T>()` and in a `[GenerateStrategy]` type, without a provider. `[StrategyRange]` works for `BigInteger` too
 
 ### Changed
@@ -44,6 +45,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 - `Property.ForAllSizes` no longer calls a fast method exponential when a few of its items cost much more work than others. It happened in about 1 of 20 tests of such methods
 - When the `ToString` of a value throws, a failure shows what is inside the value, such as `Money { cents = 0 } (ToString threw InvalidOperationException)`. It showed only `<InvalidOperationException>`. The same is true for a formatter in `FormatterRegistry`
+- A reproduction file has the value of an `ISet`, `Queue`, `Stack` or immutable or read-only dictionary, instead of `default!`
 - CON112 names the method that needs an `await`, such as `Property.ForAllSizes`. It always said `Property.ForAll`
 - `[StrategyRange]` on an `Int128?`, `UInt128?` or `Half?` member of a `[GenerateStrategy]` type works. It was ignored
 - A failing dictionary that depends on the sum of its values shrinks to one entry more often. The same is true for a collection of records or tuples

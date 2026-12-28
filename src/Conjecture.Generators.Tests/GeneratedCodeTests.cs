@@ -2,9 +2,13 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Collections;
+using System.Collections.Concurrent;
+using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 
 using Conjecture.Internal;
 
@@ -27,6 +31,15 @@ public sealed class GeneratedCodeTests
         """;
 
     private const string Inner = "[GenerateStrategy] public partial record Inner(int X);";
+
+    private const string Usings = """
+        using System.Collections.Concurrent;
+        using System.Collections.Frozen;
+        using System.Collections.ObjectModel;
+        using System.Text.Json;
+        using System.Text.Json.Nodes;
+
+        """;
 
     // What the compiler makes of `union Shape(int, Inner)`.
     private const string Union = Inner + """
@@ -65,6 +78,63 @@ public sealed class GeneratedCodeTests
     {
         Assert.NotNull(Generate(Union + $"[GenerateStrategy] public partial record Outer({type} Member);", "Outer"));
         Assert.NotNull(Generate(Union + $"[GenerateStrategy] public partial class Outer {{ public {type} Member {{ get; init; }} }}", "Outer"));
+    }
+
+    /// <summary><c>BuiltInTypes</c> says at compile time what <c>CollectionTypes</c> can make when the tests run.</summary>
+    [Theory]
+    [MemberData(nameof(CollectionsOfInt))]
+    public void MemberType_EveryCollection_IsSupported(Type type)
+    {
+        var name = TypeName.Of(type);
+
+        Assert.NotNull(Generate(Usings + $"[GenerateStrategy] public partial record Outer({name} Member);", "Outer"));
+    }
+
+    /// <summary>A reproduction is a file that has to compile, and to make the same value again.</summary>
+    [Theory]
+    [MemberData(nameof(CollectionsOfInt))]
+    [InlineData(typeof(Queue<string>))]
+    [InlineData(typeof(FrozenSet<string>))]
+    [InlineData(typeof(FrozenDictionary<string, KeyValuePair<int, string>>))]
+    [InlineData(typeof(ReadOnlyMemory<char>))]
+    [InlineData(typeof(JsonElement))]
+    [InlineData(typeof(JsonNode))]
+    [InlineData(typeof(JsonObject))]
+    [InlineData(typeof(JsonArray))]
+    [InlineData(typeof(JsonValue))]
+    [InlineData(typeof(JsonDocument))]
+    public void Reproduction_OfAnyCollectionOrJson_MakesTheSameValue(Type type)
+    {
+        SplittableRandom random = new(1UL);
+        var strategy = TypeStrategies.OfSize(type, 0, 4) ?? TypeStrategies.For(type);
+        List<object> values = [.. Enumerable.Range(0, 10).Select(_ => strategy.GenerateBoxed(ConjectureData.ForGeneration(random.Split()))!)];
+        CSharpLiteral literal = new();
+        var name = literal.Name(type);
+        var methods = values.Select((value, i) => $"public static {name} Make{i}() {{ {name} value = {literal.Of(value, type)}; return value; }}");
+        var source = string.Concat(literal.Usings.Select(static ns => $"using {ns}; ")) + $"public static class Made {{ {string.Join(" ", methods)} }}";
+
+        var (compilation, diagnostics) = Compile(source);
+
+        Assert.DoesNotContain(diagnostics, d => d.Severity >= DiagnosticSeverity.Error);
+        using MemoryStream stream = new();
+        compilation.Emit(stream);
+        var made = Assembly.Load(stream.ToArray()).GetType("MyApp.Made")!;
+        Assert.Equal(values.Select(Show), values.Select((_, i) => Show(made.GetMethod($"Make{i}")!.Invoke(null, null)!)));
+
+        // The order of a ConcurrentDictionary depends on how it was filled.
+        static string Show(object value)
+        {
+            return ValueDisplay.Format(value is ConcurrentDictionary<int, string> entries ? new SortedDictionary<int, string>(entries) : value);
+        }
+    }
+
+    public static TheoryData<Type> CollectionsOfInt()
+    {
+        return
+        [
+            .. CollectionTypes.Lists.Concat(CollectionTypes.Sets).Concat(CollectionTypes.SortedSets).Select(static type => type.MakeGenericType(typeof(int))),
+            .. CollectionTypes.Dictionaries.Concat(CollectionTypes.SortedDictionaries).Select(static type => type.MakeGenericType(typeof(int), typeof(string))),
+        ];
     }
 
     [Theory]
@@ -198,6 +268,9 @@ public sealed class GeneratedCodeTests
     [InlineData("int[]")]
     [InlineData("IReadOnlyList<Inner>")]
     [InlineData("(Guid, decimal)")]
+    [InlineData("SortedSet<(int, string)>")]
+    [InlineData("System.Text.Json.Nodes.JsonNode")]
+    [InlineData("System.Text.Json.JsonElement")]
     [InlineData("Shape")]
     public void StrategyFor_SupportedType_NoDiagnostic(string type)
     {
@@ -212,6 +285,7 @@ public sealed class GeneratedCodeTests
     [InlineData("Random", "CON312")]
     [InlineData("Random[]", "CON312")]
     [InlineData("List<Random>", "CON312")]
+    [InlineData("SortedSet<Uri>", "CON312")]
     public void StrategyFor_UnsupportedType_Reports(string type, string id)
     {
         var (_, diagnostics) = Compile($$"""class Tests { Strategy<{{type}}> S() => Strategy.For<{{type}}>(); }""");

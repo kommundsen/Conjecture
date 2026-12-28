@@ -2,11 +2,12 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Collections.Concurrent;
-using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Reflection;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 
 using Conjecture.Generated;
 
@@ -50,18 +51,13 @@ internal static class TypeStrategies
         [typeof(Range)] = static () => Strategy.Ranges(),
         [typeof(BigInteger)] = static () => Strategy.Integers(-LargestBigInteger, LargestBigInteger),
         [typeof(TimeZoneInfo)] = static () => Strategy.TimeZones(),
+        [typeof(JsonElement)] = JsonStrategies.Elements,
+        [typeof(JsonDocument)] = JsonStrategies.Documents,
+        [typeof(JsonNode)] = JsonStrategies.Nodes,
+        [typeof(JsonValue)] = JsonStrategies.ScalarNodes,
+        [typeof(JsonArray)] = JsonStrategies.ArrayNodes,
+        [typeof(JsonObject)] = JsonStrategies.ObjectNodes,
     };
-
-    private static readonly HashSet<Type> ListTypes =
-    [
-        typeof(List<>), typeof(IList<>), typeof(ICollection<>), typeof(IEnumerable<>),
-        typeof(IReadOnlyList<>), typeof(IReadOnlyCollection<>),
-    ];
-
-    private static readonly HashSet<Type> SetTypes = [typeof(HashSet<>), typeof(ISet<>), typeof(IReadOnlySet<>)];
-
-    private static readonly HashSet<Type> DictionaryTypes =
-        [typeof(Dictionary<,>), typeof(IDictionary<,>), typeof(IReadOnlyDictionary<,>)];
 
     [ThreadStatic]
     private static HashSet<Type>? inProgress;
@@ -113,12 +109,9 @@ internal static class TypeStrategies
         }
 
         // A provider is named after its type, which only works for a type with a plain name.
-        if (!type.IsArray && !type.IsGenericType && StrategyProviderScanner.FindProvider(type) is { } provider)
-        {
-            return Call(nameof(FromProvider), [type], Activator.CreateInstance(provider)!);
-        }
-
-        return StrategyRegistry.FindProvider(type) is { } factory
+        return !type.IsArray && !type.IsGenericType && StrategyProviderScanner.FindProvider(type) is { } provider
+            ? Call(nameof(FromProvider), [type], Activator.CreateInstance(provider)!)
+            : StrategyRegistry.FindProvider(type) is { } factory
             ? Call(nameof(FromProvider), [type], factory())
             : null;
     }
@@ -145,17 +138,13 @@ internal static class TypeStrategies
             return Call(nameof(Nullables), [underlying]);
         }
 
-        if (UnionCases(type) is { Length: > 0 } cases)
-        {
-            return CreateUnion(type, cases);
-        }
-
-        if (IsBinaryInteger(type))
-        {
-            return Call(nameof(Integers), [type]);
-        }
-
-        return type.IsConstructedGenericType && IsValueTuple(type.GetGenericTypeDefinition()) ? Call(nameof(Tuples), [type]) : null;
+        return UnionCases(type) is { Length: > 0 } cases
+            ? CreateUnion(type, cases)
+            : IsBinaryInteger(type)
+            ? Call(nameof(Integers), [type])
+            : CollectionTypes.IsPair(type) ? Call(nameof(Pairs), type.GetGenericArguments())
+            : type.IsConstructedGenericType && IsValueTuple(type.GetGenericTypeDefinition()) ? Call(nameof(Tuples), [type])
+            : null;
     }
 
     /// <summary>The strategy for a collection with a limited number of items, or <see langword="null"/> if <paramref name="type"/> isn't a collection.</summary>
@@ -175,13 +164,31 @@ internal static class TypeStrategies
         var arguments = type.GetGenericArguments();
         return definition switch
         {
-            _ when ListTypes.Contains(definition) => Call(nameof(Lists), [arguments[0], type], minSize, maxSize),
-            _ when SetTypes.Contains(definition) => Call(nameof(Sets), [arguments[0], type], minSize, maxSize),
-            _ when DictionaryTypes.Contains(definition) => Call(nameof(Dictionaries), [.. arguments, type], minSize, maxSize),
-            _ when definition == typeof(ImmutableArray<>) => Call(nameof(ImmutableArrays), arguments, minSize, maxSize),
-            _ when definition == typeof(ImmutableList<>) => Call(nameof(ImmutableLists), arguments, minSize, maxSize),
+            _ when CollectionTypes.Lists.Contains(definition) => Call(nameof(Lists), [arguments[0], type], minSize, maxSize),
+            _ when CollectionTypes.Sets.Contains(definition) => Call(nameof(Sets), [arguments[0], type], minSize, maxSize),
+            _ when CollectionTypes.SortedSets.Contains(definition) => Call(nameof(SortedSets), [Sortable(arguments[0], type), type], minSize, maxSize),
+            _ when CollectionTypes.Dictionaries.Contains(definition) => Call(nameof(Dictionaries), [.. arguments, type], minSize, maxSize),
+            _ when CollectionTypes.SortedDictionaries.Contains(definition) =>
+                Call(nameof(SortedDictionaries), [Sortable(arguments[0], type), arguments[1], type], minSize, maxSize),
             _ => null,
         };
+    }
+
+    /// <summary>Returns <paramref name="item"/> if a sorted <paramref name="collection"/> can compare it, because adding a second one throws otherwise.</summary>
+    /// <exception cref="NotSupportedException">Thrown when the type can't be compared.</exception>
+    private static Type Sortable(Type item, Type collection)
+    {
+        return IsSortable(item)
+            ? item
+            : throw new NotSupportedException(
+                $"There is no strategy for type '{collection}', because '{item}' has no order. It must implement IComparable<T>.");
+    }
+
+    private static bool IsSortable(Type type)
+    {
+        return Nullable.GetUnderlyingType(type) is { } underlying ? IsSortable(underlying)
+            : type.IsConstructedGenericType && IsValueTuple(type.GetGenericTypeDefinition()) ? type.GetGenericArguments().All(IsSortable)
+            : type.IsAssignableTo(typeof(IComparable)) || type.IsAssignableTo(typeof(IComparable<>).MakeGenericType(type));
     }
 
     private static bool IsValueTuple(Type definition)
@@ -293,29 +300,51 @@ internal static class TypeStrategies
     private static Strategy<TCollection> Lists<T, TCollection>(int minSize, int maxSize)
     {
         var lists = Strategy.Lists(For<T>(), minSize, maxSize);
-        return lists as Strategy<TCollection> ?? lists.Select(list => (TCollection)(object)list);
+        return lists as Strategy<TCollection> ?? lists.Select(static list => (TCollection)CollectionTypes.FromList(typeof(TCollection), list)!);
     }
 
     private static Strategy<TCollection> Sets<T, TCollection>(int minSize, int maxSize)
     {
-        var sets = Strategy.Sets(For<T>(), minSize, maxSize);
-        return sets as Strategy<TCollection> ?? sets.Select(set => (TCollection)(object)set);
+        return ToCollection<T, HashSet<T>, TCollection>(Strategy.Sets(For<T>(), minSize, maxSize));
     }
 
-    private static Strategy<TCollection> Dictionaries<TKey, TValue, TCollection>(int minSize, int maxSize) where TKey : notnull
+    // The sorted set itself says which items are the same. A type can compare fewer things than its Equals.
+    private static Strategy<TCollection> SortedSets<T, TCollection>(int minSize, int maxSize)
     {
-        var dictionaries = Strategy.Dictionaries(For<TKey>(), For<TValue>(), minSize, maxSize);
-        return dictionaries as Strategy<TCollection> ?? dictionaries.Select(dictionary => (TCollection)(object)dictionary);
+        return ToCollection<T, SortedSet<T>, TCollection>(new SetStrategy<T, SortedSet<T>>(For<T>(), static _ => [], minSize, maxSize));
     }
 
-    private static Strategy<ImmutableArray<T>> ImmutableArrays<T>(int minSize, int maxSize)
+    private static Strategy<TCollection> ToCollection<T, TSet, TCollection>(Strategy<TSet> sets)
+        where TSet : ISet<T>
     {
-        return Strategy.Lists(For<T>(), minSize, maxSize).Select(ImmutableArray.CreateRange);
+        return sets as Strategy<TCollection> ?? sets.Select(static set => (TCollection)CollectionTypes.FromSet(typeof(TCollection), set)!);
     }
 
-    private static Strategy<ImmutableList<T>> ImmutableLists<T>(int minSize, int maxSize)
+    private static Strategy<TCollection> Dictionaries<TKey, TValue, TCollection>(int minSize, int maxSize)
+        where TKey : notnull
     {
-        return Strategy.Lists(For<T>(), minSize, maxSize).Select(ImmutableList.CreateRange);
+        return ToDictionary<TKey, TValue, Dictionary<TKey, TValue>, TCollection>(
+            Strategy.Dictionaries(For<TKey>(), For<TValue>(), minSize, maxSize));
+    }
+
+    private static Strategy<TCollection> SortedDictionaries<TKey, TValue, TCollection>(int minSize, int maxSize)
+        where TKey : notnull
+    {
+        return ToDictionary<TKey, TValue, SortedDictionary<TKey, TValue>, TCollection>(
+            new DictionaryStrategy<TKey, TValue, SortedDictionary<TKey, TValue>>(For<TKey>(), For<TValue>(), static _ => [], minSize, maxSize));
+    }
+
+    private static Strategy<TCollection> ToDictionary<TKey, TValue, TDictionary, TCollection>(Strategy<TDictionary> dictionaries)
+        where TKey : notnull
+        where TDictionary : IDictionary<TKey, TValue>
+    {
+        return dictionaries as Strategy<TCollection>
+            ?? dictionaries.Select(static dictionary => (TCollection)CollectionTypes.FromDictionary(typeof(TCollection), dictionary)!);
+    }
+
+    private static Strategy<KeyValuePair<TKey, TValue>> Pairs<TKey, TValue>()
+    {
+        return For<TKey>().Zip(For<TValue>()).Select(static pair => KeyValuePair.Create(pair.Item1, pair.Item2));
     }
 
     private static TupleStrategy<T> Tuples<T>()

@@ -170,9 +170,18 @@ These work as a `[PropertyTest]` parameter, in `Strategy.For<T>()`, and as a mem
 | `Uri`, `IPAddress`, `IPEndPoint`, `MailAddress` | See [Network strategies](network-strategies.md) |
 | `T?` (value type) | `inner.OrNull()` (~10% null probability) |
 | Enum `T` | `Strategy.Enums<T>()` |
-| `T[]`, `List<T>`, `ImmutableArray<T>`, `ImmutableList<T>`, `IEnumerable<T>`, and the other list interfaces | `Strategy.Lists(inner)` |
+| `T[]`, `List<T>`, `IEnumerable<T>`, and the other list interfaces | `Strategy.Lists(inner)` |
+| `Queue<T>`, `Stack<T>`, `LinkedList<T>`, `Collection<T>`, `ObservableCollection<T>`, `ReadOnlyCollection<T>`, `Memory<T>`, `ReadOnlyMemory<T>` | Made from a list |
+| `ConcurrentQueue<T>`, `ConcurrentStack<T>`, `ConcurrentBag<T>` | Made from a list |
+| `ImmutableArray<T>`, `ImmutableList<T>`, `IImmutableList<T>`, `ImmutableQueue<T>`, `ImmutableStack<T>` | Made from a list |
 | `HashSet<T>`, `ISet<T>`, `IReadOnlySet<T>` | `Strategy.Sets(inner)` |
+| `ReadOnlySet<T>`, `ImmutableHashSet<T>`, `IImmutableSet<T>`, `FrozenSet<T>` | Made from a set |
+| `SortedSet<T>`, `ImmutableSortedSet<T>` | A set. [The items need an order](#sorted-collections) |
 | `Dictionary<K, V>`, `IDictionary<K, V>`, `IReadOnlyDictionary<K, V>` | `Strategy.Dictionaries(keys, values)` |
+| `ReadOnlyDictionary<K, V>`, `OrderedDictionary<K, V>`, `ConcurrentDictionary<K, V>`, `ImmutableDictionary<K, V>`, `IImmutableDictionary<K, V>`, `FrozenDictionary<K, V>` | Made from a dictionary |
+| `SortedDictionary<K, V>`, `SortedList<K, V>`, `ImmutableSortedDictionary<K, V>` | A dictionary. [The keys need an order](#sorted-collections) |
+| `KeyValuePair<K, V>` | One key and one value |
+| `JsonElement`, `JsonDocument`, `JsonNode`, `JsonValue`, `JsonArray`, `JsonObject` | [Any JSON](#json) |
 | Tuples such as `(int, string)` | One value for each element |
 | [Unions](#unions) | One of the case types |
 | A type with `[GenerateStrategy]`, or with a provider that has it | That provider |
@@ -180,6 +189,26 @@ These work as a `[PropertyTest]` parameter, in `Strategy.For<T>()`, and as a mem
 A collection has 0 to 100 elements. [`[StrategySize]`](#strategysize) changes that.
 
 `[StrategyRange]`, `[StrategyStringLength]`, `[StrategySize]`, and `[StrategyRegex]` override the defaults for the individual parameter they are applied to. They work on `[PropertyTest]` parameters too.
+
+## Sorted collections
+
+A sorted collection compares its items or keys, so their type must implement `IComparable<T>` or `IComparable`. A `SortedSet<Uri>` has no strategy, because a `Uri` has no order. Two items that compare as equal count as one, also when their `Equals` says something else.
+
+## JSON
+
+The JSON types get any kind of value: `null`, `true` and `false`, whole numbers of up to 64 bits, other numbers, strings, arrays and objects. Arrays and objects have 0 to 5 items, and nest at most 4 deep. The names in an object are all different.
+
+```csharp
+[PropertyTest]
+public void Any_json_can_be_written_and_read(JsonElement json)
+{
+    var text = JsonSerializer.Serialize(json);
+
+    Assert.True(JsonElement.DeepEquals(json, JsonSerializer.Deserialize<JsonElement>(text)));
+}
+```
+
+A failing example shrinks toward `null`. A `JsonNode` is never `null` itself, but an array or object can have `null` in it. For JSON of a certain shape, serialize a type of your own instead, as in [How to test JSON round trips](../how-to/test-json-round-trips.md).
 
 ## Unions
 

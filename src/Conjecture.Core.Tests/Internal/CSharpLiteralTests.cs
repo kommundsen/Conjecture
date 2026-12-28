@@ -4,6 +4,7 @@
 using System.Collections.Immutable;
 using System.IO;
 using System.Numerics;
+using System.Text.Json.Nodes;
 
 using Conjecture.Internal;
 
@@ -31,6 +32,12 @@ public class CSharpLiteralTests
         { new[] { new Point(1, 2) }, typeof(IReadOnlyList<Point>), "[new Point(1, 2)]" },
         { ImmutableArray.Create(1), typeof(ImmutableArray<int>), "[1]" },
         { new Dictionary<string, int> { ["a"] = 1 }, typeof(IReadOnlyDictionary<string, int>), "new Dictionary<string, int> { [\"a\"] = 1 }" },
+        { new Queue<int>([1, 2]), typeof(Queue<int>), "new Queue<int>([1, 2])" },
+        { new Stack<int>([1, 2]), typeof(Stack<int>), "new Stack<int>([1, 2])" },
+        { new SortedSet<int> { 1, 2 }, typeof(SortedSet<int>), "[1, 2]" },
+        { new Memory<int>([1, 2]), typeof(Memory<int>), "new int[] { 1, 2 }" },
+        { KeyValuePair.Create(1, "a"), typeof(KeyValuePair<int, string>), "new KeyValuePair<int, string>(1, \"a\")" },
+        { JsonNode.Parse("[\"a\"]"), typeof(JsonArray), """JsonNode.Parse("[\"a\"]")!.AsArray()""" },
         { new Point(1, 2), typeof(object), "new Point(1, 2)" },
         { new Order(new(1, 2)) { Note = "x" }, typeof(Order), "new Order(new Point(1, 2)) { Note = \"x\" }" },
         { new Settable { X = 1 }, typeof(Settable), "new Settable() { X = 1 }" },
@@ -51,7 +58,6 @@ public class CSharpLiteralTests
         Assert.Null(new CSharpLiteral().Of(new Counter(), typeof(Counter)));
         Assert.Null(new CSharpLiteral().Of(new List<Hidden> { new(3) }, typeof(List<Hidden>)));
         Assert.Null(new CSharpLiteral().Of(Endless(), typeof(IEnumerable<int>)));
-        Assert.Null(new CSharpLiteral().Of(new Stack<int>([1]), typeof(Stack<int>)));
     }
 
     [Fact]

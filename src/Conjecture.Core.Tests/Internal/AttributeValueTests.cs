@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Collections.Concurrent;
+using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Numerics;
 using System.Reflection;
@@ -56,6 +58,9 @@ public sealed class AttributeValueTests
 
     [Example(new[] { "2026-01-01" })]
     private static void ArrayOfDates(List<DateOnly> days) { }
+
+    [Example(new[] { 1, 2 }, new[] { 1, 2 }, new[] { 2, 1, 2 }, new[] { "a" }, new[] { 1, 2 })]
+    private static void OtherCollections(Queue<int> queue, ConcurrentStack<int> stack, SortedSet<int> sorted, FrozenSet<string> frozen, ReadOnlyMemory<byte> memory) { }
 
     [Example]
     private static void NoTexts(string[] texts) { }
@@ -124,6 +129,18 @@ public sealed class AttributeValueTests
         Assert.Equal([1, 2], Assert.IsType<ISet<int>>(arguments[3], exactMatch: false).Order());
         Assert.Equal([1], Assert.IsType<ImmutableArray<int>>(arguments[4]));
         Assert.Equal([1, null], Assert.IsType<IEnumerable<int?>>(arguments[5], exactMatch: false));
+    }
+
+    [Fact]
+    public void GetExamples_ArrayForAnotherCollection_ConvertsTheItems()
+    {
+        var arguments = Get(nameof(OtherCollections));
+
+        Assert.Equal([1, 2], Assert.IsType<Queue<int>>(arguments[0]));
+        Assert.Equal([2, 1], Assert.IsType<ConcurrentStack<int>>(arguments[1]));
+        Assert.Equal([1, 2], Assert.IsType<SortedSet<int>>(arguments[2]));
+        Assert.Equal(["a"], Assert.IsType<FrozenSet<string>>(arguments[3], exactMatch: false));
+        Assert.Equal([1, 2], Assert.IsType<ReadOnlyMemory<byte>>(arguments[4]).ToArray());
     }
 
     [Fact]

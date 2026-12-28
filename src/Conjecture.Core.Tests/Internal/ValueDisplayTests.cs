@@ -1,8 +1,11 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 
 using Conjecture.Internal;
 
@@ -26,7 +29,10 @@ public sealed class ValueDisplayTests
     {
         public int[] Numbers { get; } = [1];
 
-        public override string ToString() => "named";
+        public override string ToString()
+        {
+            return "named";
+        }
     }
 
     private sealed class Empty;
@@ -35,29 +41,44 @@ public sealed class ValueDisplayTests
     {
         private readonly string currency = "NOK";
 
-        public override string ToString() => cents > 0 ? $"{cents} {currency}" : throw new InvalidOperationException();
+        public override string ToString()
+        {
+            return cents > 0 ? $"{cents} {currency}" : throw new InvalidOperationException();
+        }
     }
 
     private sealed class Period
     {
         public int Days { get; init; }
 
-        public override string ToString() => throw new FormatException();
+        public override string ToString()
+        {
+            throw new FormatException();
+        }
     }
 
     private sealed class Lines : List<int>
     {
-        public override string ToString() => throw new FormatException();
+        public override string ToString()
+        {
+            throw new FormatException();
+        }
     }
 
     private sealed class NothingInside
     {
-        public override string ToString() => throw new FormatException();
+        public override string ToString()
+        {
+            throw new FormatException();
+        }
     }
 
     private sealed class BrokenFormatter : IValueFormatter<Named>
     {
-        public string Format(Named value) => throw new FormatException();
+        public string Format(Named value)
+        {
+            throw new FormatException();
+        }
     }
 
     private sealed class Outer<T>
@@ -81,6 +102,16 @@ public sealed class ValueDisplayTests
             { new HashSet<int> { 1, 2 }, "{1, 2}" },
             { new Dictionary<string, int[]> { ["a"] = [1] }, "{\"a\": [1]}" },
             { (1, new[] { 2 }), "(1, [2])" },
+            { KeyValuePair.Create("a", new[] { 1 }), "[\"a\", [1]]" },
+            { new Memory<int>([1, 2]), "[1, 2]" },
+            { "abcd".AsMemory(1, 2), "['b', 'c']" },
+            { new Queue<string>(["a"]), "[\"a\"]" },
+            { new[] { "a" }.ToFrozenSet(), "{\"a\"}" },
+            { new Dictionary<int, char> { [1] = 'a' }.ToFrozenDictionary(), "{1: 'a'}" },
+            { JsonElement.Parse("\"a\""), "\"a\"" },
+            { default(JsonElement), "undefined" },
+            { JsonNode.Parse("""{ "å": [1.0, null] }"""), """{"å":[1.0,null]}""" },
+            { new[] { JsonValue.Create("é") }, "[\"é\"]" },
             { new Order("a", [1, 2]), "Order { Name = \"a\", Lines = [1, 2] }" },
             { new Pair("a", ["b"]), "Pair { Left = \"a\", Right = [\"b\"] }" },
             { new { Lines = new[] { 1 } }, "{ Lines = [1] }" },
@@ -124,6 +155,17 @@ public sealed class ValueDisplayTests
             static () => Property.ForAll(Strategy.Integers(-100, 100).Select(static cents => new Money(cents)), static money => money.ToString() != "", new() { Seed = 1UL }));
 
         Assert.Contains("value = Money { cents = 0, currency = \"NOK\" } (ToString threw InvalidOperationException)", ex.Message);
+    }
+
+    [Fact]
+    public void HaveSameContent_ValuesOfDotNet_LooksInside()
+    {
+        Assert.True(ValueParts.HaveSameContent(JsonElement.Parse("[1]"), JsonElement.Parse("[1]")));
+        Assert.False(ValueParts.HaveSameContent(JsonElement.Parse("[1]"), JsonElement.Parse("[2]")));
+        Assert.True(ValueParts.HaveSameContent(new Memory<int>([1]), new Memory<int>([1])));
+        Assert.False(ValueParts.HaveSameContent(new Memory<int>([1]), new Memory<int>([2])));
+        Assert.False(ValueParts.HaveSameContent(1, 2));
+        Assert.False(ValueParts.HaveSameContent("a", "b"));
     }
 
     [Fact]

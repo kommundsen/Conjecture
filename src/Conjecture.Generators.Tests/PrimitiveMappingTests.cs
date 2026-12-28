@@ -90,7 +90,7 @@ public sealed class PrimitiveMappingTests
     public void Record_WithUnknownCollectionType_EmitsCon202Diagnostic()
     {
         var diagnostics = GetGeneratorDiagnostics(
-            "using Conjecture; using System.Collections.ObjectModel; namespace MyApp; [GenerateStrategy] public partial record Bag(ObservableCollection<int> Items);");
+            "using Conjecture; using System.Collections.Concurrent; namespace MyApp; [GenerateStrategy] public partial record Bag(BlockingCollection<int> Items);");
 
         Assert.Contains(diagnostics, d => d.Id == "CON202");
     }

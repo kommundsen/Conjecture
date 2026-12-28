@@ -8,14 +8,19 @@ using Conjecture.Internal;
 
 namespace Conjecture;
 
-internal sealed class SetStrategy<T>(Strategy<T> inner, int minSize, int maxSize) : Strategy<HashSet<T>>
+/// <param name="inner">Makes the elements.</param>
+/// <param name="create">Makes an empty set for a number of elements. The set decides which elements are the same.</param>
+/// <param name="minSize">The smallest number of elements.</param>
+/// <param name="maxSize">The largest number of elements.</param>
+internal sealed class SetStrategy<T, TSet>(Strategy<T> inner, Func<int, TSet> create, int minSize, int maxSize) : Strategy<TSet>
+    where TSet : ISet<T>
 {
     private const int MaxAttemptsPerElement = 200;
 
-    internal override HashSet<T> Generate(ConjectureData data)
+    internal override TSet Generate(ConjectureData data)
     {
         var size = CollectionElements.DrawSize(data, minSize, maxSize);
-        var set = new HashSet<T>(size);
+        var set = create(size);
         var starts = data.StartCollection(size);
         for (var i = 0; i < size; i++)
         {

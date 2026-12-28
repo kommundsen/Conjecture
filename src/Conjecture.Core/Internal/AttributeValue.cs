@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Numerics;
@@ -122,19 +121,18 @@ internal static class AttributeValue
     private static Type? GetElementType(Type type)
     {
         return type.IsSZArray ? type.GetElementType()
-            : type is { IsConstructedGenericType: true, Namespace: "System.Collections.Generic" or "System.Collections.Immutable" } && type.GetGenericArguments() is [var element] ? element
+            : type is { IsConstructedGenericType: true, Namespace: { } ns } && type.GetGenericArguments() is [var element]
+                && (ns.StartsWith("System.Collections.", StringComparison.Ordinal) || CollectionTypes.IsMemory(type)) ? element
             : null;
     }
 
     private static object ToCollection<T>(Type type, object?[] items)
     {
-        T[] array = [.. items.Cast<T>()];
-        return type.IsArray ? array
-            : type.IsAssignableFrom(typeof(List<T>)) ? array.ToList()
-            : type.IsAssignableFrom(typeof(HashSet<T>)) ? array.ToHashSet()
-            : type == typeof(ImmutableArray<T>) ? ImmutableArray.Create(array)
-            : type.IsAssignableFrom(typeof(ImmutableList<T>)) ? ImmutableList.Create(array)
-            : throw new InvalidCastException("There is no way to make this collection from an array.");
+        List<T> list = [.. items.Cast<T>()];
+        return type.IsArray ? list.ToArray()
+            : CollectionTypes.FromList(type, list)
+                ?? CollectionTypes.FromSet<T>(type, CollectionTypes.SortedSets.Contains(type.GetGenericTypeDefinition()) ? new SortedSet<T>(list) : list.ToHashSet())
+                ?? throw new InvalidCastException("There is no way to make this collection from an array.");
     }
 
     private static bool Implements([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.Interfaces)] Type type, Type definition)
