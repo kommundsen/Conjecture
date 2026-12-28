@@ -107,7 +107,7 @@ After the user commits:
 
 ### 9. Output the tag commands
 
-Once the PR is merged, wait until all checks on `main` pass. `slowness (macos-latest)` runs only there, not on pull requests. If GitHub cancelled it because no Mac was free, run it again. Then print the commands to tag and trigger the release workflow:
+Once the PR is merged, wait until all checks on `main` pass. The slowness check runs on an Intel Mac only there, not on pull requests. For Apple silicon, start the CI workflow by hand on `main` (`gh workflow run ci.yml --ref main`) and wait for `slowness (macos-latest)`. If GitHub cancelled it because no Mac was free, run it again. Then print the commands to tag and trigger the release workflow:
 
 ```bash
 git checkout main
