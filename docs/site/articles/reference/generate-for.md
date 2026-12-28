@@ -105,7 +105,7 @@ public partial record PhoneNumber(
     [StrategyRegex(@"^\+\d{7,15}$")] string Value);
 ```
 
-When a member also has `[StrategyStringLength]`, the pattern wins.
+It can't be combined with `[StrategyStringLength]`, which is error [CON115](analyzers.md#con115-parameter-has-no-strategy-of-its-type). Write the length in the pattern instead: `[a-z]{2,8}`.
 
 ### `[StrategyMaxDepth]`
 
@@ -157,7 +157,7 @@ These work as a `[PropertyTest]` parameter, in `Strategy.For<T>()`, and as a mem
 | [Unions](#unions) | One of the case types |
 | A type with `[GenerateStrategy]`, or with a provider that has it | That provider |
 
-A collection has 0 to 100 elements. An `int[]` or `byte[]` parameter has up to 32, and a `string[]` parameter up to 16.
+A collection has 0 to 100 elements.
 
 `[StrategyRange]`, `[StrategyStringLength]`, and `[StrategyRegex]` override the defaults for the individual parameter they are applied to. They work on `[PropertyTest]` parameters too.
 

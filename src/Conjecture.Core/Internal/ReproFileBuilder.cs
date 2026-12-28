@@ -28,8 +28,9 @@ internal static class ReproFileBuilder
         {
             var arguments = TestCaseHelper.Replay(result.Counterexample!, method.GetParameters()).ConvertAll(static object? (a) => a.Value);
             ReproContext context = new(testClass, method, arguments, result.Seed, framework, DateTimeOffset.UtcNow, result.Failure);
-            Directory.CreateDirectory(settings.ReproductionPath);
-            File.WriteAllText(Path.Combine(settings.ReproductionPath, $"{context.Name}.cs"), Build(context));
+            var folder = ExampleLocator.InProjectFolder(testClass, settings.ReproductionPath);
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, $"{context.Name}.cs"), Build(context));
         }
         catch (Exception ex)
         {

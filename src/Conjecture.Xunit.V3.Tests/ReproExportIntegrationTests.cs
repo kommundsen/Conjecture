@@ -2,6 +2,7 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using Conjecture;
+using Conjecture.Internal;
 
 using Xunit;
 using Xunit.Sdk;
@@ -14,7 +15,9 @@ namespace Conjecture.Xunit.V3.Tests;
 /// <summary>Runs failing properties through the adapter and reads the reproduction file.</summary>
 public sealed class ReproExportIntegrationTests : IDisposable
 {
-    private const string Folder = "exported-reproductions";
+    private const string Folder = ".conjecture/exported-reproductions";
+    private static readonly string FullPath =
+        Path.Combine(ExampleLocator.FindProjectFolder(typeof(ReproExportIntegrationTests).Assembly.Location), Folder);
 
     [Fact]
     public void PropertyTestAttribute_ExportReproduction_DefaultIsFalse()
@@ -55,16 +58,16 @@ public sealed class ReproExportIntegrationTests : IDisposable
 
     public void Dispose()
     {
-        if (Directory.Exists(Folder))
+        if (Directory.Exists(FullPath))
         {
-            Directory.Delete(Folder, recursive: true);
+            Directory.Delete(FullPath, recursive: true);
         }
     }
 
     private static async Task<string> Export(string methodName)
     {
         await TestCaseRunner.RunAsync(typeof(Fixture), methodName, new IgnoringMessageBus());
-        return await File.ReadAllTextAsync(Assert.Single(Directory.GetFiles(Folder, "*.cs")));
+        return await File.ReadAllTextAsync(Assert.Single(Directory.GetFiles(FullPath, "*.cs")));
     }
 
     private sealed class Fixture

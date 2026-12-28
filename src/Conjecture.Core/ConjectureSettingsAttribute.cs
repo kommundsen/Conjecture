@@ -94,7 +94,10 @@ public sealed class ConjectureSettingsAttribute : Attribute
         set => overrides.ExportReproduction = value;
     }
 
-    /// <summary>Output path for exported reproduction files. Defaults to <c>.conjecture/repros/</c>.</summary>
+    /// <summary>
+    /// Folder for exported reproduction files. A relative path starts at the project folder of the tests. The project also compiles the files,
+    /// unless a folder in the path starts with a dot. Defaults to <c>.conjecture/repros/</c>.
+    /// </summary>
     public string ReproductionPath
     {
         get => overrides.ReproductionPath ?? ".conjecture/repros/";

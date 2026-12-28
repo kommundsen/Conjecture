@@ -194,6 +194,16 @@ public class FailureExplainerTests
         Assert.Contains("Buyer.Age: fails from 18 up", await FailureOfAll(Orders, static order => order.Buyer.Age < 18));
     }
 
+    [Fact]
+    public async Task OnlyTheLowestOrHighestValueFails_SaysSo()
+    {
+        DateOnly first = new(2020, 1, 1);
+
+        Assert.Contains("value = 2020-01-01  // only this value fails", await FailureOfAll(Strategy.DateOnlyValues(first, first.AddDays(9)), day => day > first));
+        Assert.Contains("value = 9  // only this value fails", await FailureOfAll(Strategy.Integers(0, 9), static n => n < 9));
+        Assert.Contains("value = 0  // fails up to 1", await FailureOfAll(Strategy.Integers(0, 9), static n => n > 1));
+    }
+
     // The parts are drawn in another order than the properties have, and are equal in the smallest example.
     [Fact]
     public async Task Record_EqualValues_GetTheRightNames()

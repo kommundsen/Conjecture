@@ -83,7 +83,10 @@ public sealed record ConjectureSettings
     /// <summary>Whether to export a reproduction file on test failure. Defaults to <see langword="false"/>.</summary>
     public bool ExportReproduction { get; init; } = false;
 
-    /// <summary>Output path for exported reproduction files. Defaults to <c>.conjecture/repros/</c>.</summary>
+    /// <summary>
+    /// Folder for exported reproduction files. A relative path starts at the project folder of the tests. The project also compiles the files,
+    /// unless a folder in the path starts with a dot. Defaults to <c>.conjecture/repros/</c>.
+    /// </summary>
     public string ReproductionPath { get; init; } = ".conjecture/repros/";
 
     /// <summary>How long to look for a smaller failing example before reporting the smallest one so far.</summary>

@@ -89,7 +89,7 @@ All adapters support the same `[PropertyTest]` properties:
 | `UseCodeConstants` | `bool` | `true` | Try the constants in the code that a test calls |
 | `ExplainFailures` | `bool` | `true` | Say in the failure message which other values fail |
 | `ExportReproduction` | `bool` | `false` | Write a reproduction file on failure |
-| `ReproductionPath` | `string` | `.conjecture/repros/` | Output directory for reproduction files |
+| `ReproductionPath` | `string` | `.conjecture/repros/` | Folder for reproduction files, from the project folder |
 
 All adapters also support:
 - `[Example(...)]` — explicit test cases

@@ -6,8 +6,12 @@ using System.Numerics;
 
 namespace Conjecture.Internal;
 
-/// <summary>Where a number is among the other values of its type. <see cref="NumberLine{T}"/> says what the parts mean.</summary>
-internal sealed record NumberPosition(BigInteger Value, NumberKind Kind, IReadOnlyList<BigInteger> Units, BigInteger Step);
+/// <summary>
+/// Where a number is among the other values of its type. <see cref="NumberLine{T}"/> says what the parts mean.
+/// The lowest and highest one are those that the strategy can make.
+/// </summary>
+internal sealed record NumberPosition(
+    BigInteger Value, NumberKind Kind, IReadOnlyList<BigInteger> Units, BigInteger Step, bool IsLowest, bool IsHighest);
 
 /// <summary>An argument that a test got, or a part of one: its nodes, its value, and its position if it is a number.</summary>
 /// <param name="Path">The index of the argument, and those of the parts in it, such as <c>0.2</c>.</param>
@@ -142,7 +146,7 @@ internal sealed class Experiment(IReadOnlyDictionary<string, int> redrawn, BigIn
         var start = data.NodeCount;
         var value = IsRedrawing && position is { } wanted ? Take(wanted) : draw(data);
         lastNumber = line.PositionOf(value) is { } found
-            ? (value, new(found, line.Kind, line.Units, line.StepAt(found)), start, data.NodeCount)
+            ? (value, new(found, line.Kind, line.Units, line.StepAt(found), found == line.PositionOf(min), found == line.PositionOf(max)), start, data.NodeCount)
             : null;
         return value;
 

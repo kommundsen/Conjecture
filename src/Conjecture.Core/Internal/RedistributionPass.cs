@@ -6,7 +6,10 @@
 
 namespace Conjecture.Internal;
 
-/// <summary>Moves as much as possible from a number to the next one, for bugs that depend on both.</summary>
+/// <summary>
+/// Moves as much as possible from a number to the next one, or to the same one in the next element of a collection, for bugs that
+/// depend on both.
+/// </summary>
 internal sealed class RedistributionPass : IShrinkPass
 {
     // Numbers count 0, -1, 1, -2, 2, ... so steps of 2 keep the sign.
@@ -21,13 +24,52 @@ internal sealed class RedistributionPass : IShrinkPass
         {
             foreach (var step in Steps)
             {
-                progress |= await TryMove(state, i, step);
+                progress |= await TryMove(state, i, i + 1, step);
             }
 
             progress |= await TryBorrow(state, i);
         }
 
+        for (var i = 0; i < state.Collections.Count; i++)
+        {
+            for (var element = 0; i < state.Collections.Count && element < state.Collections[i].Count - 1; element++)
+            {
+                progress |= await TryMoveToNextElement(state, state.Collections[i], element);
+            }
+        }
+
         return progress;
+    }
+
+    /// <summary>Moves between numbers that aren't next to each other, such as the values of a dictionary, which have a key in between.</summary>
+    private static async ValueTask<bool> TryMoveToNextElement(ShrinkState state, CollectionSpan collection, int element)
+    {
+        var from = NumbersIn(element);
+        var to = NumbersIn(element + 1);
+        if (from.Length != to.Length)
+        {
+            return false;
+        }
+
+        foreach (var (left, right) in from.Zip(to))
+        {
+            foreach (var step in Steps)
+            {
+                // After a move, the elements can be somewhere else. The passes run again anyway.
+                if (right > left + 1 && await TryMove(state, left, right, step))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+
+        int[] NumbersIn(int index)
+        {
+            var start = collection.Starts[index];
+            return [.. Enumerable.Range(start, collection.Starts[index + 1] - start).Where(i => state.Nodes[i].Kind == IRNodeKind.Integer)];
+        }
     }
 
     /// <summary>
@@ -53,15 +95,15 @@ internal sealed class RedistributionPass : IShrinkPass
         return await state.TryUpdate(candidate);
     }
 
-    private static async ValueTask<bool> TryMove(ShrinkState state, int index, ulong step)
+    private static async ValueTask<bool> TryMove(ShrinkState state, int leftIndex, int rightIndex, ulong step)
     {
-        if (index >= state.Nodes.Count - 1)
+        if (rightIndex >= state.Nodes.Count)
         {
             return false;
         }
 
-        var left = state.Nodes[index];
-        var right = state.Nodes[index + 1];
+        var left = state.Nodes[leftIndex];
+        var right = state.Nodes[rightIndex];
         if (left.Kind != IRNodeKind.Integer || right.Kind != IRNodeKind.Integer)
         {
             return false;
@@ -71,13 +113,13 @@ internal sealed class RedistributionPass : IShrinkPass
         return await ShrinkHelper.Lower(left.Value, left.Value - largest, step, value =>
         {
             // The left number can decide whether the right one is drawn at all.
-            if (index >= state.Nodes.Count - 1)
+            if (rightIndex >= state.Nodes.Count)
             {
                 return ValueTask.FromResult(false);
             }
 
-            var candidate = ShrinkHelper.Replace(state.Nodes, index, left.WithValue(value));
-            candidate[index + 1] = right.WithValue(right.Value + (left.Value - value));
+            var candidate = ShrinkHelper.Replace(state.Nodes, leftIndex, left.WithValue(value));
+            candidate[rightIndex] = right.WithValue(right.Value + (left.Value - value));
             return state.TryUpdate(candidate);
         });
     }

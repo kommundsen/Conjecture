@@ -42,9 +42,6 @@ internal static class TypeStrategies
         [typeof(Rune)] = Strategy.Runes,
         [typeof(Index)] = static () => Strategy.Indices(),
         [typeof(Range)] = static () => Strategy.Ranges(),
-        [typeof(byte[])] = static () => Strategy.Arrays(Strategy.Integers<byte>(), 0, 32),
-        [typeof(int[])] = static () => Strategy.Arrays(Strategy.Integers<int>(), 0, 32),
-        [typeof(string[])] = static () => Strategy.Arrays(Strategy.Strings(), 0, 16),
     };
 
     private static readonly HashSet<Type> ListTypes =

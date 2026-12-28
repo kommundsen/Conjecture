@@ -19,10 +19,10 @@ Or at the assembly level to export all failures:
 
 ## Configure the output path
 
-By default, repros are written to `.conjecture/repros/`. Override with `ReproductionPath`:
+By default, repros are written to `.conjecture/repros/` in the project folder of the tests. Override with `ReproductionPath`:
 
 ```csharp
-[PropertyTest(ExportReproduction = true, ReproductionPath = "artifacts/repros/")]
+[PropertyTest(ExportReproduction = true, ReproductionPath = ".repros/")]
 public bool My_property(int value) => value < 1000;
 ```
 
@@ -31,15 +31,17 @@ Or assembly-wide:
 ```csharp
 [assembly: ConjectureSettings(
     ExportReproduction = true,
-    ReproductionPath = "artifacts/repros/")]
+    ReproductionPath = ".repros/")]
 ```
+
+A relative path starts at the project folder, as `ExamplesPath` does. Start the name of the folder with a dot, as above. In any other folder inside the project, the next build compiles the files as well, and a file with a `TODO` may not build. Add the folder to `.gitignore` if you don't want to commit the files.
 
 ## Output format
 
 Each exported file is named after the test class, the method and the time of the failure:
 
 ```text
-artifacts/repros/
+.repros/
   MyTests_My_property_20260509143000.cs
 ```
 
@@ -85,8 +87,11 @@ In a GitHub Actions workflow:
   uses: actions/upload-artifact@v4
   with:
     name: conjecture-repros
-    path: artifacts/repros/
+    path: tests/MyProject.Tests/.repros/
+    include-hidden-files: true
 ```
+
+`include-hidden-files` is needed because the name of the folder starts with a dot.
 
 ## See also
 

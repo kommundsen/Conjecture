@@ -82,6 +82,7 @@ Here the bug has nothing to do with the name, and the code goes wrong above 1000
 | `fails from 13 to 19` | The limits, found by bisection. The values next to them pass |
 | `fails above 1000` | 1000 passes, and the value right after it fails. For numbers with fractions, dates and times |
 | `-1 and 1 pass` | Only this value fails, as far as Conjecture can tell |
+| `only this value fails` | The same, for the lowest or highest value that the strategy makes |
 | `fails with 3 or more items` | The size of a list or string decides |
 | `fails like this from 13 to 19` | A value outside of the limits fails as well, but in another way |
 

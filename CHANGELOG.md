@@ -8,6 +8,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Breaking changes
+
+- An `int[]`, `byte[]` or `string[]` without a strategy of its own has 0 to 100 items, like every other array, list, set and dictionary. An `int[]` and a `byte[]` had up to 32, and a `string[]` up to 16. This also covers `Strategy.For<int[]>()` and members of a `[GenerateStrategy]` type. A slow test can keep the old limit with `[FromMethod]` and `Strategy.Arrays(Strategy.Integers<int>(), maxSize: 32)`. **Seeds give other examples than before** for tests with these arrays
+- A relative `ReproductionPath` starts at the project folder, as `ExamplesPath` does. It started at the working directory, so `dotnet test` put the files in the output folder, where a clean build can delete them. The default is still `.conjecture/repros/`. **If you set another relative path,** start a folder in it with a dot, such as `.repros/`, or the next build of the project compiles the files as well. A CI step that uploads the files needs the new path, and `include-hidden-files: true` for `actions/upload-artifact`
+
+### Added
+
+- The analyzer rule CON119 warns about a setting that `Property.ForAllSizes` ignores, such as `MaxExamples`
+
+### Changed
+
+- When only the lowest or highest value that a strategy makes fails, the remark says `only this value fails`. It said `fails up to 2020-01-01`
+
+### Fixed
+
+- A failing dictionary that depends on the sum of its values shrinks to one entry more often. The same is true for a collection of records or tuples
+
 ---
 
 ## [0.40.0] — 2026-12-28
