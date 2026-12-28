@@ -8,6 +8,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+---
+
+## [0.40.0] — 2026-12-28
+
+### Fixed
+
+- A failing test with a collection inside a collection, such as a `List<string>`, shows its failing example and seed again. In 0.39.0 and 0.39.1 it often showed only `ArgumentException: Offset and length were out of bounds`
+- An error inside Conjecture while it simplifies or explains an example no longer hides the failing example and its seed. The message shows the smallest example found so far, and asks you to report the error
+- CON101 no longer warns about filters that keep about half of the values, such as `n % 2 == 0`
+- `Property.ForAllSizes` could fail fast code when its input was spread out in memory. Large inputs like that take longer for each item, because they don't fit in the cache of the processor. An input four times as large now has to confirm such a result
+- The remarks of a failing value also cover a record or tuple that `from … select` or `Strategy.Compose` makes inside another one, such as `// Period.Days: fails from 20 up` for `select (Count: count, Period: (Start: start, Days: days))`. They left out those parts
+
 ### Added
 
 - `Property.ForAllSizes` can test code that works on a tree, a graph or anything else that isn't an array: [How to test code for slowness](https://ommundsen.dev/Conjecture/articles/how-to/test-for-slowness.html)
@@ -16,18 +28,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Changed
 
+- Bugs where one period ends exactly when the next one starts are found much more often. With a date and a number of nights, 94% of the test runs find one instead of 39%. With a `DateTime` and a `TimeSpan`, it's 93% instead of 2%. Such failures also shrink to the shortest periods. **Seeds give other examples than before**
 - `Property.ForAllSizes` finds slow regular expressions more often. It also finds slow code more often when the items are pieces of text. It takes a quick look at many long inputs that repeat a few items or a part of a string in the code under test, such as `<!--` from a pattern. A test usually takes 1 to 10 seconds
 - When one item is slow on its own, a failure of `Property.ForAllSizes` names it more often, such as `"  " repeated`, instead of `sorted items`
 - `Property.ForAllSizes` runs the method on a thread with a large stack. A method that calls itself for each item no longer ends the test run with a stack overflow
-- Bugs where one period ends exactly when the next one starts are found much more often. With a date and a number of nights, 94% of the test runs find one instead of 39%. With a `DateTime` and a `TimeSpan`, it's 93% instead of 2%. Such failures also shrink to the shortest periods. A seed gives other examples than before
-
-### Fixed
-
-- CON101 no longer warns about filters that keep about half of the values, such as `n % 2 == 0`
-- `Property.ForAllSizes` could fail fast code when its input was spread out in memory. Large inputs like that take longer for each item, because they don't fit in the cache of the processor. An input four times as large now has to confirm such a result
-- A failing test with a collection inside a collection, such as a `List<string>`, shows its failing example and seed again. In 0.39.0 and 0.39.1 it often showed only `ArgumentException: Offset and length were out of bounds`
-- An error inside Conjecture while it simplifies or explains an example no longer hides the failing example and its seed. The message shows the smallest example found so far, and asks you to report the error
-- The remarks of a failing value also cover a record or tuple that `from … select` or `Strategy.Compose` makes inside another one, such as `// Period.Days: fails from 20 up` for `select (Count: count, Period: (Start: start, Days: days))`. They left out those parts
 
 ---
 
