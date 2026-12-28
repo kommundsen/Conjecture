@@ -59,7 +59,7 @@ using Conjecture;
 [assembly: ConjectureSettings(MaxExamples = 500, SaveExamples = false)]
 ```
 
-A value on `[PropertyTest]` always wins, even when it equals the default. `Property.ForAll`, `Property.ForAllEqual`, `Property.ForAllParallel` and `Property.ForAllSizes` use the assembly settings too, unless you pass a `ConjectureSettings`. For `ForAllSizes`, only `Seed` and `UseCodeConstants` matter, and [CON119](analyzers.md#con119-setting-that-forallsizes-ignores) warns about others. The overload without a strategy takes no settings, because nothing in it is random.
+A value on `[PropertyTest]` always wins, even when it equals the default. `Property.ForAll`, `Property.ForAllEqual`, `Property.ForAllParallel` and `Property.ForAllSizes` use the assembly settings too, unless you pass a `ConjectureSettings`. For `ForAllSizes`, only `Seed` and `UseCodeConstants` matter, and [CON119](analyzers.md#con119-setting-that-forallsizes-ignores) warns about others. The overload without a strategy takes no settings, because nothing in it is random. `Property.ForAllFaults` takes none for the same reason.
 
 ## Run longer without changing the code
 
@@ -69,6 +69,7 @@ Set the environment variable `CONJECTURE_DURATION_SECONDS` to run every property
 - **It must be a whole number,** 1 or more. Any other value makes the tests fail, so that a typing error doesn't go unnoticed.
 - **`MaxExamples` still counts for each run.** The time can end in the middle of a run, but at least one example is tested.
 - **`Property.ForAllSizes` ignores it,** because it decides itself how long it measures.
+- **`Property.ForAllFaults` ignores it on its own,** because each run would be the same. Inside a `[PropertyTest]` or a `Property.ForAll`, it runs again for each new example.
 - **A `Property.ForAll` inside another property ignores it.** So do the assembly settings there. Only a `Duration` in its own settings counts.
 
 ## Programmatic settings

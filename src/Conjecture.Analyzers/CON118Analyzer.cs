@@ -79,6 +79,8 @@ internal sealed class CON118Analyzer : DiagnosticAnalyzer
             {
                 return call.TargetMethod.Name is "ForAll" or "ForAllEqual" or "ForAllParallel"
                     ? $"make the values part of the strategy that you pass to Property.{call.TargetMethod.Name}"
+                    : call.TargetMethod.Name == "ForAllFaults"
+                    ? "take the values from a parameter of the test, or from a Property.ForAll around this"
                     : "build the strategy with Strategy.Compose, and take the value with Generate";
             }
         }

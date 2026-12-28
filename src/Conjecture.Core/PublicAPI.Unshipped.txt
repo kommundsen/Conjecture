@@ -14,3 +14,19 @@ static Conjecture.Strategy.Lists<T>(Conjecture.Strategy<T>! elements, System.Fun
 static Conjecture.Strategy.ListsLinkedTo<TFirst, TSecond, T>(System.Collections.Generic.IReadOnlyList<TFirst>! first, System.Collections.Generic.IReadOnlyList<TSecond>! second, System.Func<TFirst, TSecond, Conjecture.Strategy<T>!>! create, System.Func<T, object?>? distinctBy = null, int minSize = 0, int maxSize = 100) -> Conjecture.Strategy<System.Collections.Generic.List<T>!>!
 static Conjecture.Strategy.ListsLinkedTo<TParent, T>(System.Collections.Generic.IReadOnlyList<TParent>! parents, System.Func<TParent, Conjecture.Strategy<T>!>! create, System.Func<T, object?>? distinctBy = null, int minSize = 0, int maxSize = 100) -> Conjecture.Strategy<System.Collections.Generic.List<T>!>!
 static Conjecture.Strategy.ListsLinkedToEarlier<T>(System.Func<System.Collections.Generic.IReadOnlyList<T>!, Conjecture.Strategy<T>!>! create, System.Func<T, object?>? distinctBy = null, int minSize = 0, int maxSize = 100) -> Conjecture.Strategy<System.Collections.Generic.List<T>!>!
+Conjecture.FaultKinds
+Conjecture.FaultKinds.Cancellation = 2 -> Conjecture.FaultKinds
+Conjecture.FaultKinds.Default = 0 -> Conjecture.FaultKinds
+Conjecture.FaultKinds.Exceptions = 1 -> Conjecture.FaultKinds
+Conjecture.FaultKinds.LostAnswers = 4 -> Conjecture.FaultKinds
+Conjecture.Faults
+Conjecture.Faults.CancellationToken.get -> System.Threading.CancellationToken
+Conjecture.Faults.Injected.get -> bool
+Conjecture.Faults.Point(string! name) -> void
+Conjecture.Faults.Run(System.Action! action) -> bool
+Conjecture.Faults.Run(System.Func<System.Threading.Tasks.Task!>! action) -> System.Threading.Tasks.Task<bool>!
+Conjecture.Faults.Run(System.Func<System.Threading.Tasks.ValueTask>! action) -> System.Threading.Tasks.Task<bool>!
+Conjecture.Faults.Wrap<T>(T! inner) -> T!
+static Conjecture.Property.ForAllFaults(System.Action<Conjecture.Faults!>! test, System.Func<System.Exception!>? exception = null, Conjecture.FaultKinds kinds = Conjecture.FaultKinds.Default, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Conjecture.Property.ForAllFaults(System.Func<Conjecture.Faults!, System.Threading.Tasks.Task!>! test, System.Func<System.Exception!>? exception = null, Conjecture.FaultKinds kinds = Conjecture.FaultKinds.Default, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Conjecture.Property.ForAllFaults(System.Func<Conjecture.Faults!, System.Threading.Tasks.ValueTask>! test, System.Func<System.Exception!>? exception = null, Conjecture.FaultKinds kinds = Conjecture.FaultKinds.Default, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

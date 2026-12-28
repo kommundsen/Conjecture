@@ -16,6 +16,7 @@ public sealed class CON112Tests
     [InlineData("void M() { {|CON112:Property.ForAllParallel(() => 1, Strategy.Booleans(), (x, y) => y)|}; }")]
     [InlineData("void M() { {|CON112:Property.ForAllEqual(Strategy.Booleans(), x => x, x => x)|}; }")]
     [InlineData("void M() { {|CON112:Property.ForAllSizes(Strategy.Booleans(), x => { })|}; }")]
+    [InlineData("void M() { {|CON112:Property.ForAllFaults(faults => { })|}; }")]
     public async Task TaskIsDropped_EmitsCon112(string method)
     {
         await VerifyAsync(method);
@@ -44,6 +45,7 @@ public sealed class CON112Tests
     [InlineData("ForAllEqual(Strategy.Booleans(), x => x, x => x)", "ForAllEqual")]
     [InlineData("ForAllParallel(() => 1, Strategy.Booleans(), (x, y) => y)", "ForAllParallel")]
     [InlineData("ForAllSizes(Strategy.Booleans(), x => { })", "ForAllSizes")]
+    [InlineData("ForAllFaults(faults => { })", "ForAllFaults")]
     public async Task TaskIsDropped_NamesTheMethod(string call, string name)
     {
         await VerifyAsync($"void M() {{ {{|#0:Property.{call}|}}; }}", new DiagnosticResult(CON112Analyzer.Rule).WithLocation(0).WithArguments(name));

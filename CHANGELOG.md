@@ -19,6 +19,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - [Linked data](https://ommundsen.dev/Conjecture/articles/how-to/generate-linked-data.html), such as customers with orders that refer to them. `Strategy.ListsLinkedTo` makes items that belong to a parent, or to one of each of two lists, and `Strategy.ListsLinkedToEarlier` makes items that refer to earlier ones, such as employees with a manager
 - `Strategy.Lists` takes a `distinctBy`, such as `c => c.Id`, for lists without two equal ids
 - `Strategy.ElementOfOrNull` picks an element, or `null`. It also works for an empty list
+- `Property.ForAllFaults` checks that code [cleans up after an exception or a cancellation](https://ommundsen.dev/Conjecture/articles/how-to/test-clean-up-after-failures.html). It runs a test once for each call to a wrapped object, with that call failing. It finds data that is saved halfway, connections that stay open and locks that are never released
 
 ### Changed
 
