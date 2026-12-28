@@ -172,6 +172,32 @@ Property.KnownBug("#125: undo is cancelled too", exception => exception.Message.
 
 Call it in the property, before `Property.ForAllFaults`. The function gets the message as shown above, and then the exception inside it, such as the one of an assertion. In a plain test without generated values, `Property.KnownBug` does nothing.
 
+Some interfaces can't be wrapped either, and `faults.Wrap` says so:
+
+- one with a method that takes or returns a `Span<T>`, or another `ref struct`
+- one with a method that returns a reference, such as `ref int Find()`
+- one with an `init` property
+
+Write a class that implements the interface, passes each call on, and calls `faults.Point` first:
+
+```csharp
+public interface IFile
+{
+    void Write(ReadOnlySpan<byte> data);
+}
+
+public sealed class FaultyFile(IFile inner, Faults faults) : IFile
+{
+    public void Write(ReadOnlySpan<byte> data)
+    {
+        faults.Point("IFile.Write");
+        inner.Write(data);
+    }
+}
+```
+
+When a wrapped object returns such an interface, it isn't wrapped. Its calls don't fail, and the test doesn't notice if it isn't disposed.
+
 ## Know the limits
 
 - **One fault in each run.** The clean-up itself doesn't fail on top of it.

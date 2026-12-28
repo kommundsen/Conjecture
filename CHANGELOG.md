@@ -10,6 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Fixed
 
+- `faults.Wrap` in `Property.ForAllFaults` refuses an interface that it can't implement, such as one with a method that takes a `Span<T>`, and says which member is the reason and [what to do instead](https://ommundsen.dev/Conjecture/articles/how-to/test-clean-up-after-failures.html#classes-that-cant-be-wrapped). A call to such a method ended in `InvalidProgramException`. When a wrapped object returns such an interface, it isn't wrapped, so its calls work but never fail
 - In rare cases, `Property.ForAllSizes` called a fast method slow when a large input no longer fit in the cache of the processor. It now confirms the result with an even larger input
 - A test could fail with `<InvalidOperationException>` as its value when a `Where` filter in `Strategy.Compose` rejected 200 values in a row. The same happened to generated sets, dictionaries and linked data in `Strategy.Compose` that ran out of distinct values, and to `Strategy.NotMatching` and `Strategy.Matching`. That example is now skipped, also when the code in `Strategy.Compose` catches the exception
 - A value that was generated after a slow one from `Strategy.ReDoSStrings` made the test fail with `<InvalidOperationException>`
