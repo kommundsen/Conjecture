@@ -142,17 +142,10 @@ internal sealed record ValueDifference(string Path, object? Expected, object? Ac
 
         var expectedItems = Read(expected);
         var actualItems = Read(actual);
-        if (expectedItems.Count != actualItems.Count)
-        {
-            return whole;
-        }
-
-        if (HasOrder(expected) && HasOrder(actual))
-        {
-            return FindFirst(Enumerable.Range(0, expectedItems.Count), i => Find(expectedItems[i], actualItems[i], $"{whole.Path}[{i}]", comparing));
-        }
-
-        return HaveSameItems(expectedItems, actualItems, comparing) ? null : whole;
+        return expectedItems.Count != actualItems.Count ? whole
+            : HasOrder(expected) && HasOrder(actual)
+                ? FindFirst(Enumerable.Range(0, expectedItems.Count), i => Find(expectedItems[i], actualItems[i], $"{whole.Path}[{i}]", comparing))
+                : HaveSameItems(expectedItems, actualItems, comparing) ? null : whole;
     }
 
     /// <summary>Whether each item has an equal one on the other side, in any order.</summary>
