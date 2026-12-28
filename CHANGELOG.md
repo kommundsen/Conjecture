@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+---
+
+## [0.42.0] — 2026-12-28
+
 ### Breaking changes
 
 - `Property.ForAllSizes` takes a `GrowthOptions` instead of `settings` and `allowDeepCalls`. It has only what `ForAllSizes` uses, so CON119 is gone:
@@ -19,6 +23,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 - `Strategy.DateOnlyValues()` and `Strategy.TimeOnlyValues()` are now `Strategy.DateOnlys()` and `Strategy.TimeOnlys()`, like `Strategy.DateTimes()` and `Strategy.TimeSpans()`
 - A collection or string gets at most 100,000 items or characters above its minimum, however high the maximum is. `[StrategySize(0, int.MaxValue)]` ran without end
+- A failing test can take up to 5 seconds longer and show several failures, because it now looks for [more than one bug](https://ommundsen.dev/Conjecture/articles/how-to/find-several-bugs.html). A test that counts its own runs after a failure can give another count. `ReportMultipleBugs = false` keeps the old behavior
 
 ### Added
 
