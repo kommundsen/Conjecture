@@ -18,9 +18,9 @@ Settings are resolved in this order (most specific wins):
 | `MaxExamples` | `int` | `100` | Number of generated examples per test. Must be > 0. |
 | `Duration` | `TimeSpan?` | `null` | How long to test. The usual run is repeated with new seeds until the time is up or an example fails. `null` = one run. On the attributes, use `DurationSeconds` (`0` = one run). |
 | `Seed` | `ulong?` | `null` | Fixed PRNG seed for reproducibility. `null` = random. On the attributes, leave it out for a random seed. Another version of Conjecture gives [other examples](versions.md#seeds) for the same seed. |
-| `SaveExamples` | `bool` | `true` | Persist and replay failing examples across runs. |
+| `SaveExamples` | `bool` | `true` | Persist and replay failing examples across runs, and remember the input that [crashes the test process](../how-to/find-crashes-and-hangs.md). |
 | `ExamplesPath` | `string?` | `null` | Folder for the saved examples. A relative path starts at the project folder. By default, each example is next to the source file of its test. |
-| `Deadline` | `TimeSpan?` | `null` | Per-example timeout. `null` = no deadline. On the attributes, use `DeadlineMilliseconds` (int milliseconds; `0` = no deadline). |
+| `Deadline` | `TimeSpan?` | `null` | Per-example timeout, which also ends [a test that hangs](../how-to/find-crashes-and-hangs.md#when-a-test-never-ends). `null` = no deadline. On the attributes, use `DeadlineMilliseconds` (int milliseconds; `0` = no deadline). |
 | `MaxUnsatisfiedRatio` | `int` | `200` | How many examples may be rejected for each one that is tested, before Conjecture stops the test. Must be ≥ 0. |
 | `UseTargeting` | `bool` | `true` | Enable or disable the targeted testing phase (hill climbing after generation). |
 | `TargetingProportion` | `double` | `0.5` | Fraction of `MaxExamples` reserved for targeting. Must be in `[0.0, 1.0)`. |

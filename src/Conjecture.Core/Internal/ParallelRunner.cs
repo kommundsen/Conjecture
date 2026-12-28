@@ -38,6 +38,7 @@ internal sealed class ParallelRunner<TSystem, TCommand>(
     internal async Task Run(ConjectureData data)
     {
         var example = Draw(data);
+        data.NoteInput();
         if (hungWhileShrinking || example.Lanes.Any(static lane => lane.Count == 0))
         {
             return;
@@ -77,6 +78,15 @@ internal sealed class ParallelRunner<TSystem, TCommand>(
         CounterexampleFormatter.AppendReproduceLine(message, result.Seed, hasAttribute: false);
         message.AppendLine().Append("The seed repeats the commands but not their timing, so the test can pass with it.");
         CounterexampleFormatter.AppendShrinkingStopped(message, result);
+        return message.ToString();
+    }
+
+    /// <summary>Lists the commands of an example without running them.</summary>
+    internal string DescribeExample(IReadOnlyList<IRNode> nodes, ulong? seed)
+    {
+        StringBuilder message = new();
+        AppendSteps(message, Draw(ConjectureData.ForRecord(nodes)), static step => Format(step.Command));
+        CounterexampleFormatter.AppendReproduceLine(message, seed, hasAttribute: false);
         return message.ToString();
     }
 

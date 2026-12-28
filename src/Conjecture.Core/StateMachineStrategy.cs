@@ -45,6 +45,7 @@ internal sealed class StateMachineStrategy<TState, TCommand>(IStateMachine<TStat
                 var command = new OneOfStrategy<TCommand>(commands).Generate(data);
                 data.EndElement(starts, i);
                 unfinished = formatter?.Format(command) ?? ValueDisplay.Format(command);
+                data.NoteCommand(unfinished);
                 state = machine.RunCommand(state, command);
                 steps.Add(new(state, unfinished));
                 unfinished = null;

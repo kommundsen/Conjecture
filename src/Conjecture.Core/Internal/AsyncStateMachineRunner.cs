@@ -38,6 +38,7 @@ internal sealed class AsyncStateMachineRunner<TState, TCommand>(
                 data.EndElement(starts, i);
                 var label = FormatterRegistry.Get<TCommand>()?.Format(command) ?? ValueDisplay.Format(command);
                 steps.Add(label);
+                data.NoteCommand(label);
                 state = await machine.RunCommand(state, command, cancellationToken);
                 steps[^1] = $"{label} → state={ValueDisplay.Format(state)}";
                 await machine.Invariant(state, cancellationToken);
@@ -55,7 +56,7 @@ internal sealed class AsyncStateMachineRunner<TState, TCommand>(
     }
 
     /// <summary>Lists the steps of the example that ran last. The last step can lack its state, because the command didn't finish.</summary>
-    internal string DescribeLastExample(ulong seed)
+    internal string DescribeLastExample(ulong? seed)
     {
         StringBuilder message = new();
         AppendSteps(message, [.. lastSteps], failedStep: null);

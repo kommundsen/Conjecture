@@ -74,6 +74,7 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 ### Persistence
 
 - **Example Database** — the smallest failing IR of each different failure of a test, in a `.conjecture.txt` file next to its source file; replayed on next run, and deleted when the test passes. _Avoid:_ cache, store, repository, db, recorder.
+- **Unfinished example** — example that was running when its test process ended; its input is in `.conjecture/running/` in the output folder, and the next run tries it first. _Avoid:_ crash dump, journal, checkpoint.
 - **Reproduction** — exported standalone failing example (`.conjecture/repros/`). _Avoid:_ repro, reproducer, replay file, regression case, snapshot.
 
 ### Adapters

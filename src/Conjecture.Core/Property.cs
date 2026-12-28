@@ -881,7 +881,7 @@ public static class Property
 
         // An example runs its commands many times, so the runner applies the deadline to each command instead.
         // A race doesn't show in every run, so one run can't tell which other values fail, or whether two failures are the same bug.
-        var result = await RunExamples(runner.Run, settings with { Deadline = null, ExplainFailures = false, ReportMultipleBugs = false }, describe: null, cancellationToken);
+        var result = await RunExamples(runner.Run, settings with { Deadline = null, ExplainFailures = false, ReportMultipleBugs = false }, runner.DescribeExample, cancellationToken);
         if (!result.Passed)
         {
             // The message says everything that the exception for a race does.
@@ -971,6 +971,7 @@ public static class Property
                 data.StartArgument();
                 var value = strategy.Generate(data);
                 data.EndArgument(strategy.Label ?? "value", value, names);
+                data.NoteInput();
                 return assertion(data, value);
             },
             settings,
@@ -981,7 +982,7 @@ public static class Property
     private static async Task<TestRunResult> RunExamples(
         Func<ConjectureData, Task> example,
         ConjectureSettings settings,
-        Func<IReadOnlyList<IRNode>, ulong, string>? describe,
+        Func<IReadOnlyList<IRNode>, ulong?, string>? describe,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

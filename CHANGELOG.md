@@ -8,6 +8,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Added
+
+- When an input ends the test process, such as with a stack overflow, the next run [shows that input](https://ommundsen.dev/Conjecture/articles/how-to/find-crashes-and-hangs.html) right before it tries it again. When someone stopped a test that never ended, the next run fails with the input after 30 seconds. `SaveExamples = false` turns this off
+
+### Changed
+
+- `Deadline` also stops a synchronous test that never ends, and the message shows the input. The test run waited forever. With a deadline, a synchronous test now runs on another thread than the constructor of its test class
+
 ### Fixed
 
 - `Property.ForAllSizes` found exponential time less often on a busy machine, or called it something like `n to the power of 8.8`. It now measures again before it stops at a small input, and always measures the slowest inputs that it found

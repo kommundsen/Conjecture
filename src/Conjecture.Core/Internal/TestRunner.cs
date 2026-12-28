@@ -27,12 +27,12 @@ internal static class TestRunner
         ExampleDatabase db,
         string testId)
     {
-        return RunCore(settings, WrapSync(test), db, testId, describe: null);
+        return RunCore(settings, WrapSync(test), new(db, testId), describe: null);
     }
 
     internal static Task<TestRunResult> Run(ConjectureSettings settings, Action<ConjectureData> test)
     {
-        return RunGenerationCore(settings, WrapSync(test), null, describe: null);
+        return RunCore(settings, WrapSync(test), null, describe: null);
     }
 
     /// <param name="settings">How to run the test.</param>
@@ -45,34 +45,35 @@ internal static class TestRunner
         Func<ConjectureData, Task> test,
         ExampleDatabase db,
         string testId,
-        Func<IReadOnlyList<IRNode>, ulong, string>? describe = null)
+        Func<IReadOnlyList<IRNode>, ulong?, string>? describe = null)
     {
-        return RunCore(settings, test, db, testId, describe);
+        return RunCore(settings, test, new(db, testId), describe);
     }
 
     internal static Task<TestRunResult> RunAsync(
         ConjectureSettings settings,
         Func<ConjectureData, Task> test,
-        Func<IReadOnlyList<IRNode>, ulong, string>? describe = null)
+        Func<IReadOnlyList<IRNode>, ulong?, string>? describe = null)
     {
-        return RunGenerationCore(settings, test, null, describe);
+        return RunCore(settings, test, null, describe);
     }
 
     private static async Task<TestRunResult> RunCore(
         ConjectureSettings settings,
-        Func<ConjectureData, Task> test,
-        ExampleDatabase db,
-        string testId,
-        Func<IReadOnlyList<IRNode>, ulong, string>? describe)
+        Func<ConjectureData, Task> run,
+        DbContext? database,
+        Func<IReadOnlyList<IRNode>, ulong?, string>? describe)
     {
-        var useDb = settings.SaveExamples && settings.Seed is null;
-
-        if (useDb)
+        using ExampleWatch watch = new(settings, run);
+        Func<ConjectureData, Task> test = watch.Run;
+        var dbContext = settings.SaveExamples && settings.Seed is null ? database : null;
+        var unfinished = await watch.RunUnfinished(describe);
+        var saved = dbContext is { } context ? context.Database.Load(context.TestId) ?? [] : [];
+        if (unfinished.Count > 0 || saved.Count > 0)
         {
-            var saved = db.Load(testId) ?? [];
             var failures = CollectFailures(test, settings);
             List<IReadOnlyList<IRNode>> notTried = [];
-            foreach (var nodes in saved)
+            foreach (var nodes in unfinished.Concat(saved))
             {
                 if (failures.Count > 0 && !settings.ReportMultipleBugs)
                 {
@@ -97,16 +98,15 @@ internal static class TestRunner
             if (failures.Count > 0)
             {
                 Instruments.FailuresTotal.Add(1);
-                return await ReportAsync(failures, test, settings, seed: null, new DbContext(db, testId), notTried);
+                return await ReportAsync(failures, test, settings, seed: null, dbContext, notTried);
             }
 
             if (saved.Count > 0)
             {
-                db.Delete(testId);
+                dbContext!.Value.Database.Delete(dbContext.Value.TestId);
             }
         }
 
-        DbContext? dbContext = useDb ? new(db, testId) : null;
         return await RunGenerationCore(settings, test, dbContext, describe);
     }
 
@@ -114,7 +114,7 @@ internal static class TestRunner
         ConjectureSettings settings,
         Func<ConjectureData, Task> test,
         DbContext? dbContext,
-        Func<IReadOnlyList<IRNode>, ulong, string>? describe)
+        Func<IReadOnlyList<IRNode>, ulong?, string>? describe)
     {
         var rootActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest");
         var seedTag = settings.Seed.HasValue ? $"0x{settings.Seed.Value:X16}" : "random";
@@ -168,7 +168,7 @@ internal static class TestRunner
         ConjectureSettings settings,
         Func<ConjectureData, Task> test,
         DbContext? dbContext,
-        Func<IReadOnlyList<IRNode>, ulong, string>? describe,
+        Func<IReadOnlyList<IRNode>, ulong?, string>? describe,
         TestRounds rounds)
     {
         var logger = rounds.ProgressLogger;
@@ -216,6 +216,7 @@ internal static class TestRunner
 
                 totalAttempts++;
                 var data = ConjectureData.ForGeneration(rng.Split(), constants, showsTested);
+                data.Seed = seed;
                 CurrentExample.Data.Value = data;
                 exampleSw.Restart();
                 try
@@ -536,6 +537,11 @@ internal static class TestRunner
     /// <summary>Waits for <paramref name="example"/>, and returns <see langword="false"/> if it takes longer than <paramref name="limit"/>.</summary>
     private static async Task<bool> FinishesWithin(TimeSpan? limit, Task example)
     {
+        if (ReferenceEquals(example, ExampleWatch.Blocked))
+        {
+            return false;
+        }
+
         if (limit is { } time && !example.IsCompleted)
         {
             using CancellationTokenSource stopTimer = new();
