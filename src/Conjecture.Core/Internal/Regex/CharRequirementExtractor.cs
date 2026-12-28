@@ -30,6 +30,8 @@ internal static class CharRequirementExtractor
 
             Dot => [FullRange],
 
+            WithOptions part => ExtractRequired(part.Inner),
+
             Quantifier q when q.Min >= 1 => ExtractRequired(q.Inner),
 
             Quantifier => [],

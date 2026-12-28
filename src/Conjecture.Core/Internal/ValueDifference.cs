@@ -152,18 +152,49 @@ internal sealed record ValueDifference(string Path, object? Expected, object? Ac
             return FindFirst(Enumerable.Range(0, expectedItems.Count), i => Find(expectedItems[i], actualItems[i], $"{whole.Path}[{i}]", comparing));
         }
 
-        foreach (var item in expectedItems)
+        return HaveSameItems(expectedItems, actualItems, comparing) ? null : whole;
+    }
+
+    /// <summary>Whether each item has an equal one on the other side, in any order.</summary>
+    private static bool HaveSameItems(List<object?> expected, List<object?> actual, HashSet<(Identity, Identity)> comparing)
+    {
+        // Most items have an equal key, which is fast to find. In a tuple, because a key can be null.
+        Dictionary<ValueTuple<object?>, List<object?>> actualByKey = [];
+        foreach (var item in actual)
         {
-            var index = actualItems.FindIndex(candidate => Find(item, candidate, "", comparing) is null);
-            if (index < 0)
+            ValueTuple<object?> key = new(KeyOf(item));
+            if (!actualByKey.TryGetValue(key, out var items))
             {
-                return whole;
+                actualByKey[key] = items = [];
             }
 
-            actualItems.RemoveAt(index);
+            items.Add(item);
         }
 
-        return null;
+        var left = expected.Where(item => !actualByKey.TryGetValue(new(KeyOf(item)), out var items) || !TryRemove(items, item)).ToList();
+
+        // Two arrays, for example, are never equal, although their items can be.
+        var candidates = actualByKey.Values.SelectMany(static items => items).ToList();
+        return left.TrueForAll(item => TryRemove(candidates, item));
+
+        bool TryRemove(List<object?> items, object? item)
+        {
+            var index = items.FindIndex(candidate => Find(item, candidate, "", comparing) is null);
+            if (index >= 0)
+            {
+                items.RemoveAt(index);
+            }
+
+            return index >= 0;
+        }
+    }
+
+    /// <summary>The key if <paramref name="item"/> is an entry of a dictionary, or else the item.</summary>
+    private static object? KeyOf(object? item)
+    {
+        return item is DictionaryEntry entry ? entry.Key
+            : item is not null && CollectionTypes.PartsOf(item) is (var key, _) ? key
+            : item;
     }
 
     private static List<object?> Read(IEnumerable items)

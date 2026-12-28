@@ -113,6 +113,12 @@ internal static class ShrinkHelper
     /// <summary>Lowers the nodes at <paramref name="indices"/> together. They all have the same value.</summary>
     internal static async ValueTask<bool> Lower(ShrinkState state, int[] indices, ulong step)
     {
+        // An earlier success can leave fewer nodes.
+        if (indices.Any(i => i >= state.Nodes.Count))
+        {
+            return false;
+        }
+
         var node = state.Nodes[indices[0]];
         return await Lower(node.Value, indices.Max(i => state.Nodes[i].Min), step, value => TrySet(state, indices, value));
     }

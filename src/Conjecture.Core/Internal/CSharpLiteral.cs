@@ -67,7 +67,7 @@ internal sealed class CSharpLiteral
     {
         return value is null ? (type.IsValueType ? "null" : "null!")
             : depth == MaxDepth ? null
-            : OfSimple(value) ?? OfParts(value, type, depth);
+            : OfSimple(value, type) ?? OfParts(value, type, depth);
     }
 
     private string? OfParts(object value, Type type, int depth)
@@ -121,7 +121,7 @@ internal sealed class CSharpLiteral
         }
     }
 
-    private string? OfSimple(object value)
+    private string? OfSimple(object value, Type type)
     {
         Use(value.GetType());
         return value switch
@@ -136,7 +136,11 @@ internal sealed class CSharpLiteral
             float.NaN => "float.NaN",
             float.PositiveInfinity => "float.PositiveInfinity",
             float.NegativeInfinity => "float.NegativeInfinity",
-            int or short or ushort or byte or sbyte => Invariant(value),
+            int => Invariant(value),
+
+            // C# has no suffix for these, so elsewhere, such as in an object, the number would be an int.
+            short or ushort or byte or sbyte when (Nullable.GetUnderlyingType(type) ?? type) == value.GetType() => Invariant(value),
+            short or ushort or byte or sbyte => $"({Name(value.GetType())}){Invariant(value)}",
             double => Invariant(value) + "d",
             float => Invariant(value) + "f",
             decimal => Invariant(value) + "m",
@@ -171,11 +175,18 @@ internal sealed class CSharpLiteral
 
     private string? OfTuple(ITuple tuple, Type type, int depth)
     {
-        var types = type.GetGenericArguments();
+        var types = ItemsOf(type);
         return tuple.Length < 2
             ? null
             : Join("(", Enumerable.Range(0, tuple.Length)
-                .Select(i => Of(tuple[i], i < 7 ? types[i] : tuple[i]?.GetType() ?? typeof(object), depth + 1)), ")");
+                .Select(i => Of(tuple[i], types[i], depth + 1)), ")");
+    }
+
+    /// <summary>The types of the items. From the eighth on, they are in another tuple.</summary>
+    private static Type[] ItemsOf(Type tuple)
+    {
+        var types = tuple.GetGenericArguments();
+        return types.Length < 8 ? types : [.. types[..7], .. ItemsOf(types[7])];
     }
 
     private string? OfDictionary(IDictionary dictionary, int depth)

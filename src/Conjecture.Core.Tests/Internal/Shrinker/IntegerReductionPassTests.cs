@@ -31,6 +31,17 @@ public class IntegerReductionPassTests
     }
 
     [Fact]
+    public async Task TryReduce_SmallerValueNeedsFewerNodes_GoesOn()
+    {
+        IRNode[] nodes = [IRNode.ForInteger(0, 0, 10), IRNode.ForInteger(10, 0, 10)];
+        ShrinkState state = new(
+            nodes, static candidate => new ValueTask<ShrinkAttempt>(new ShrinkAttempt(Status.Interesting, [candidate[0]], [])));
+
+        Assert.True(await new IntegerReductionPass().TryReduce(state));
+        Assert.Single(state.Nodes);
+    }
+
+    [Fact]
     public async Task TryReduce_NodeAtMin_SkipsAndReturnsFalse()
     {
         IRNode[] nodes = [IRNode.ForInteger(0, 0, 100)];

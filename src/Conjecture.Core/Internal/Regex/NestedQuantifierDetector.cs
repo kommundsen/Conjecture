@@ -20,6 +20,7 @@ internal static class NestedQuantifierDetector
             Alternation alt => insideQuantifier || ContainsNestedQuantifierInList(alt.Arms, insideQuantifier),
             Sequence seq => ContainsNestedQuantifierInList(seq.Items, insideQuantifier),
             Group grp => ContainsNestedQuantifier(grp.Inner, insideQuantifier),
+            Conditional choice => insideQuantifier || ContainsNestedQuantifierInList([choice.Yes, choice.No], insideQuantifier),
             LookaroundAssertion la => ContainsNestedQuantifier(la.Inner, insideQuantifier),
             _ => false,
         };
