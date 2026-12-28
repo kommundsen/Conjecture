@@ -79,7 +79,7 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Test for slowness
-        run: dotnet test src/Conjecture.Core.Tests -c Release --filter "FullyQualifiedName~GrowthCheck|FullyQualifiedName~ForAllSizes"
+        run: dotnet test src/Conjecture.Core.Tests -c Release --filter "FullyQualifiedName~GrowthCheck|FullyQualifiedName~DepthCheck|FullyQualifiedName~ForAllSizes"
 
   playground:
     runs-on: ubuntu-latest

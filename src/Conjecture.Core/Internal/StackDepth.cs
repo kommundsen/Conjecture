@@ -15,6 +15,7 @@ internal static class StackDepth
 {
     private const int WithoutHugePages = 15;
     private const uint Committed = 0x1000;
+    private const uint Writable = 0x04;
 
     private const int UnknownPart = 64 * 1024;
 
@@ -106,8 +107,25 @@ internal static class StackDepth
 
     private static long? FindCommitted(nint top)
     {
-        // The next page has a guard, which makes it a region of its own.
-        return QueryMemory(top - 1, out var region, Marshal.SizeOf<Region>()) != 0 && region.State == Committed ? top - region.Start : null;
+        var size = Marshal.SizeOf<Region>();
+        if (QueryMemory(top, out var region, size) == 0)
+        {
+            return null;
+        }
+
+        // From the end of the stack up: pages without memory, a few with a guard, and then all the used ones.
+        nint? used = null;
+        for (var address = region.AllocationStart; address < top; address = region.Start + region.Length)
+        {
+            if (QueryMemory(address, out region, size) == 0)
+            {
+                return null;
+            }
+
+            used = region is { State: Committed, Protection: Writable } ? used ?? region.Start : null;
+        }
+
+        return used is { } start ? Math.Max(0, top - start) : 0;
     }
 
     private static long? FindInMemory(nint top, nint length, int page)
