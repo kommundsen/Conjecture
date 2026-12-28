@@ -40,7 +40,7 @@ internal static class StrategyEmitter
     private static readonly HashSet<string> TypesWithRange =
     [
         "System.SByte", "System.Byte", "System.Int16", "System.UInt16", "System.Int32", "System.UInt32", "System.Int64", "System.UInt64",
-        "System.IntPtr", "System.UIntPtr", "System.Int128", "System.UInt128",
+        "System.IntPtr", "System.UIntPtr", "System.Int128", "System.UInt128", "System.Numerics.BigInteger",
         "System.Half", "System.Single", "System.Double", "System.Decimal",
         "System.DateOnly", "System.TimeOnly", "System.TimeSpan", "System.DateTime", "System.DateTimeOffset",
     ];
@@ -282,14 +282,14 @@ internal static class StrategyEmitter
                     ? "global::Conjecture.StrategyExtensions.OrNull(" + nv.GenExpr + ")"
                     : $"/* unsupported nullable inner type: {member.AuxiliaryTypeName} */",
             MemberGenerationKind.List =>
-                BuildCollectionExpr(member, "List", BuildWrappedExpr(member.AuxiliaryTypeName, "Lists")),
+                BuildCollectionExpr(member, "List", BuildWrappedExpr(member, "Lists")),
             MemberGenerationKind.Dictionary =>
-                BuildCollectionExpr(member, "Dictionary", BuildDictionaryGenExpr(member.AuxiliaryTypeName)),
+                BuildCollectionExpr(member, "Dictionary", BuildDictionaryGenExpr(member)),
             MemberGenerationKind.ImmutableArray =>
-                "global::Conjecture.StrategyExtensions.Select(" + BuildWrappedExpr(member.AuxiliaryTypeName, "Lists")
+                "global::Conjecture.StrategyExtensions.Select(" + BuildWrappedExpr(member, "Lists")
                     + ", global::System.Collections.Immutable.ImmutableArray.CreateRange)",
             MemberGenerationKind.Set =>
-                BuildCollectionExpr(member, "HashSet", BuildWrappedExpr(member.AuxiliaryTypeName, "Sets")),
+                BuildCollectionExpr(member, "HashSet", BuildWrappedExpr(member, "Sets")),
             MemberGenerationKind.ValueTuple =>
                 BuildValueTupleGenExpr(member.AuxiliaryTypeName),
             MemberGenerationKind.GenerateStrategyReference =>
@@ -300,6 +300,8 @@ internal static class StrategyEmitter
                 BuildPrimitiveExpr(member),
             MemberGenerationKind.Recursive =>
                 "inner",
+            MemberGenerationKind.BuiltIn when member.Size is { } size =>
+                $"global::Conjecture.Generated.StrategyRegistry.OfSize<{member.AuxiliaryTypeName}>({size.Min}, {size.Max})",
             MemberGenerationKind.BuiltIn =>
                 "global::Conjecture.Strategy.For<" + member.AuxiliaryTypeName + ">()",
             _ =>
@@ -335,8 +337,10 @@ internal static class StrategyEmitter
     // The library makes the range, so that a member gets the same values as a test parameter.
     private static string? BuildRangeExpr(MemberModel m)
     {
-        var isNullable = m.Kind == MemberGenerationKind.NullableValue;
-        var typeName = isNullable ? m.AuxiliaryTypeName : m.TypeFullName;
+        // Only the most common types have a kind of their own when they are nullable.
+        const string nullable = "System.Nullable<";
+        var isNullable = m.TypeFullName.StartsWith(nullable, System.StringComparison.Ordinal);
+        var typeName = isNullable ? m.TypeFullName.Substring(nullable.Length).TrimEnd('>') : m.TypeFullName;
         if (m.RangeMin is null || m.RangeMax is null || !TypesWithRange.Contains(typeName))
         {
             return null;
@@ -346,11 +350,17 @@ internal static class StrategyEmitter
         return isNullable ? $"global::Conjecture.StrategyExtensions.OrNull({range})" : range;
     }
 
-    private static string BuildWrappedExpr(string innerFqn, string wrapper)
+    private static string BuildWrappedExpr(MemberModel member, string wrapper)
     {
+        var innerFqn = member.AuxiliaryTypeName;
         return PrimitiveData.TryGetValue(innerFqn, out var data)
-            ? "global::Conjecture.Strategy." + wrapper + "(" + data.GenExpr + ")"
+            ? "global::Conjecture.Strategy." + wrapper + "(" + data.GenExpr + BuildSizeArguments(member) + ")"
             : $"/* unsupported {wrapper} inner type: {innerFqn} */";
+    }
+
+    private static string BuildSizeArguments(MemberModel member)
+    {
+        return member.Size is { } size ? $", minSize: {size.Min}, maxSize: {size.Max}" : "";
     }
 
     /// <summary>Makes the strategy for a member of an interface type, such as <c>IReadOnlySet&lt;int&gt;</c>, have that type too, so that an override fits it.</summary>
@@ -363,8 +373,9 @@ internal static class StrategyEmitter
             : "global::Conjecture.StrategyExtensions.Select<global::" + made + ", global::" + declared + ">(" + expression + ", static value => value)";
     }
 
-    private static string BuildDictionaryGenExpr(string aux)
+    private static string BuildDictionaryGenExpr(MemberModel member)
     {
+        var aux = member.AuxiliaryTypeName;
         var pipe = aux.IndexOf('|');
         if (pipe < 0)
         {
@@ -375,7 +386,7 @@ internal static class StrategyEmitter
         var valFqn = aux.Substring(pipe + 1);
         var keyExpr = PrimitiveData.TryGetValue(keyFqn, out var k) ? k.GenExpr : "/* unsupported */";
         var valExpr = PrimitiveData.TryGetValue(valFqn, out var v) ? v.GenExpr : "/* unsupported */";
-        return "global::Conjecture.Strategy.Dictionaries(" + keyExpr + ", " + valExpr + ")";
+        return "global::Conjecture.Strategy.Dictionaries(" + keyExpr + ", " + valExpr + BuildSizeArguments(member) + ")";
     }
 
     private static string BuildValueTupleStrategyType(string aux)

@@ -121,6 +121,17 @@ public static class StrategyRegistry
             ?? throw new NotSupportedException($"[Range] doesn't work for {TypeName.Of(typeof(T))}.");
     }
 
+    /// <summary>The strategy for a collection with <c>[StrategySize]</c>. Called by source-generated providers.</summary>
+    /// <param name="minSize">The lowest number of items.</param>
+    /// <param name="maxSize">The highest number of items.</param>
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "The caller names T, as in Strategy.For.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Collections of simple types don't use this. The rest fail with a clear exception.")]
+    public static Strategy<T> OfSize<T>(int minSize, int maxSize)
+    {
+        return (Strategy<T>?)TypeStrategies.OfSize(typeof(T), minSize, maxSize)
+            ?? throw new NotSupportedException($"[StrategySize] doesn't work for {TypeName.Of(typeof(T))}.");
+    }
+
     /// <summary>Gets the context that generated partial constructors draw their values from.</summary>
     /// <exception cref="InvalidOperationException">Thrown when no scope is active.</exception>
     public static IGenerationContext CurrentContext =>

@@ -59,7 +59,7 @@ public sealed class StrategyRangeAttribute : Attribute
 }
 ```
 
-Limits a number, date or time to [`min`, `max`]. Applies to all number types of .NET, `DateOnly`, `TimeOnly`, `DateTime`, `DateTimeOffset` and `TimeSpan`. Write dates, times and exact decimals as text, because an attribute can't hold them. Text is read the same way on every machine.
+Limits a number, date or time to [`min`, `max`]. Applies to all number types of .NET, `BigInteger`, `DateOnly`, `TimeOnly`, `DateTime`, `DateTimeOffset` and `TimeSpan`. Write dates, times and exact decimals as text, because an attribute can't hold them. Text is read the same way on every machine.
 
 A limit that the type doesn't have, such as 300 for a `byte`, is a build error, [CON117](analyzers.md#con117-strategyrange-doesnt-fit-the-type). `[Range]` from `System.ComponentModel.DataAnnotations` works too, and may have limits outside of the type.
 
@@ -86,6 +86,24 @@ public partial record Customer(
     [StrategyStringLength(1, 100)] string Name,
     [StrategyStringLength(5, 254)] string Email);
 ```
+
+### `[StrategySize]`
+
+```csharp
+[AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Property)]
+public sealed class StrategySizeAttribute(int minSize, int maxSize) : Attribute
+```
+
+Limits the number of items in an array, list, set or dictionary to [`minSize`, `maxSize`]. Without it, a collection has 0 to 100 items.
+
+```csharp
+[GenerateStrategy]
+public partial record Basket(
+    [StrategySize(1, 10)] List<string> Products,
+    [StrategySize(0, 3)] string[] Vouchers);
+```
+
+To limit the items too, use [`[FromMethod]`](attributes.md#frommethod) with `Strategy.Lists(Strategy.Integers(1, 6), minSize: 2, maxSize: 5)`.
 
 ### `[StrategyRegex]`
 
@@ -135,6 +153,7 @@ These work as a `[PropertyTest]` parameter, in `Strategy.For<T>()`, and as a mem
 |---|---|
 | `bool` | `Strategy.Booleans()` |
 | Integer types, also `nint`, `Int128` and their unsigned versions | `Strategy.Integers<T>()` (full range) |
+| `BigInteger` | `Strategy.Integers(min, max)` with numbers of up to 255 bits, positive and negative |
 | `Half`, `float` | `Strategy.Halves()`, `Strategy.Floats()` |
 | `double` | `Strategy.Doubles()` |
 | `decimal` | `Strategy.Decimals()` |
@@ -146,6 +165,7 @@ These work as a `[PropertyTest]` parameter, in `Strategy.For<T>()`, and as a mem
 | `DateOnly` | `Strategy.DateOnlyValues()` |
 | `TimeOnly` | `Strategy.TimeOnlyValues()` |
 | `TimeSpan` | `Strategy.TimeSpans()` |
+| `TimeZoneInfo` | `Strategy.TimeZones()` |
 | `Rune`, `Index`, `Range`, `Version` | `Strategy.Runes()`, `Strategy.Indices()`, `Strategy.Ranges()`, `Strategy.Versions()` |
 | `Uri`, `IPAddress`, `IPEndPoint`, `MailAddress` | See [Network strategies](network-strategies.md) |
 | `T?` (value type) | `inner.OrNull()` (~10% null probability) |
@@ -157,9 +177,9 @@ These work as a `[PropertyTest]` parameter, in `Strategy.For<T>()`, and as a mem
 | [Unions](#unions) | One of the case types |
 | A type with `[GenerateStrategy]`, or with a provider that has it | That provider |
 
-A collection has 0 to 100 elements.
+A collection has 0 to 100 elements. [`[StrategySize]`](#strategysize) changes that.
 
-`[StrategyRange]`, `[StrategyStringLength]`, and `[StrategyRegex]` override the defaults for the individual parameter they are applied to. They work on `[PropertyTest]` parameters too.
+`[StrategyRange]`, `[StrategyStringLength]`, `[StrategySize]`, and `[StrategyRegex]` override the defaults for the individual parameter they are applied to. They work on `[PropertyTest]` parameters too.
 
 ## Unions
 

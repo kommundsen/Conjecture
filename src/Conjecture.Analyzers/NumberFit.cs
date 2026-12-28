@@ -43,7 +43,7 @@ internal static class NumberFit
 
     internal static bool IsNumber(ITypeSymbol type)
     {
-        return type.ContainingNamespace?.ToDisplayString() == "System" && (Whole.ContainsKey(type.MetadataName) || Fractional.ContainsKey(type.MetadataName));
+        return IsBigInteger(type) || (type.ContainingNamespace?.ToDisplayString() == "System" && (Whole.ContainsKey(type.MetadataName) || Fractional.ContainsKey(type.MetadataName)));
     }
 
     /// <summary>Why a type with <see cref="IsNumber"/> doesn't have <paramref name="value"/>, or <see langword="null"/> if it does, or if only running the test can tell.</summary>
@@ -58,14 +58,24 @@ internal static class NumberFit
                 return text.IndexOfAny(['e', 'E', 'i', 'I', '\u221E']) >= 0 || text.Trim() == "NaN" ? null : "that isn't a number";
             }
 
-            if (Whole.ContainsKey(type.MetadataName))
+            if (IsWhole(type))
             {
                 return match.Groups["fraction"].Value.Trim('0').Length > 0 ? $"{Show(type)} has only whole numbers"
                     : CheckWhole(type, BigInteger.Parse(text.Trim().Split('.')[0] is "" or "+" or "-" ? "0" : text.Trim().Split('.')[0], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture));
             }
         }
 
-        return Whole.ContainsKey(type.MetadataName) ? CheckWhole(type, value) : CheckFractional(type, value);
+        return IsWhole(type) ? CheckWhole(type, value) : CheckFractional(type, value);
+    }
+
+    private static bool IsWhole(ITypeSymbol type)
+    {
+        return Whole.ContainsKey(type.MetadataName) || IsBigInteger(type);
+    }
+
+    private static bool IsBigInteger(ITypeSymbol type)
+    {
+        return type.ToDisplayString() == "System.Numerics.BigInteger";
     }
 
     private static string? CheckWhole(ITypeSymbol type, object value)
@@ -78,8 +88,7 @@ internal static class NumberFit
 
     private static string? CheckWhole(ITypeSymbol type, BigInteger number)
     {
-        (var min, var max) = Whole[type.MetadataName];
-        return number < min || number > max ? DescribeRange(type) : null;
+        return Whole.TryGetValue(type.MetadataName, out var limits) && (number < limits.Min || number > limits.Max) ? DescribeRange(type) : null;
     }
 
     private static string? CheckFractional(ITypeSymbol type, object value)
@@ -100,8 +109,8 @@ internal static class NumberFit
 
     private static string DescribeRange(ITypeSymbol type)
     {
-        return Whole.TryGetValue(type.MetadataName, out var whole)
-            ? $"{Show(type)} goes from {whole.Min} to {whole.Max}"
+        return IsBigInteger(type) ? $"{Show(type)} has only whole numbers"
+            : Whole.TryGetValue(type.MetadataName, out var whole) ? $"{Show(type)} goes from {whole.Min} to {whole.Max}"
             : $"{Show(type)} goes from -{Fractional[type.MetadataName].Max} to {Fractional[type.MetadataName].Max}";
     }
 

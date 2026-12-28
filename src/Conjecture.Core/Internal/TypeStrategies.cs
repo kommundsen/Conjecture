@@ -22,6 +22,12 @@ internal static class TypeStrategies
 {
     private const BindingFlags Helpers = BindingFlags.NonPublic | BindingFlags.Static;
 
+    // The same as in Strategy.Lists.
+    private const int DefaultMaxSize = 100;
+
+    /// <summary>A <see cref="BigInteger"/> has no limits. These are far outside of every other number type.</summary>
+    private static readonly BigInteger LargestBigInteger = BigInteger.Pow(2, 255) - 1;
+
     private static readonly ConcurrentDictionary<Type, IGeneratableStrategy> Cache = new();
 
     private static readonly Dictionary<Type, Func<IGeneratableStrategy>> Simple = new()
@@ -42,6 +48,8 @@ internal static class TypeStrategies
         [typeof(Rune)] = Strategy.Runes,
         [typeof(Index)] = static () => Strategy.Indices(),
         [typeof(Range)] = static () => Strategy.Ranges(),
+        [typeof(BigInteger)] = static () => Strategy.Integers(-LargestBigInteger, LargestBigInteger),
+        [typeof(TimeZoneInfo)] = static () => Strategy.TimeZones(),
     };
 
     private static readonly HashSet<Type> ListTypes =
@@ -127,9 +135,9 @@ internal static class TypeStrategies
             return Call(nameof(Enums), [type]);
         }
 
-        if (type.IsSZArray)
+        if (OfSize(type, 0, DefaultMaxSize) is { } collection)
         {
-            return Call(nameof(Arrays), [type.GetElementType()!]);
+            return collection;
         }
 
         if (Nullable.GetUnderlyingType(type) is { } underlying)
@@ -147,6 +155,17 @@ internal static class TypeStrategies
             return Call(nameof(Integers), [type]);
         }
 
+        return type.IsConstructedGenericType && IsValueTuple(type.GetGenericTypeDefinition()) ? Call(nameof(Tuples), [type]) : null;
+    }
+
+    /// <summary>The strategy for a collection with a limited number of items, or <see langword="null"/> if <paramref name="type"/> isn't a collection.</summary>
+    internal static IGeneratableStrategy? OfSize(Type type, int minSize, int maxSize)
+    {
+        if (type.IsSZArray)
+        {
+            return Call(nameof(Arrays), [type.GetElementType()!], minSize, maxSize);
+        }
+
         if (!type.IsConstructedGenericType)
         {
             return null;
@@ -156,12 +175,11 @@ internal static class TypeStrategies
         var arguments = type.GetGenericArguments();
         return definition switch
         {
-            _ when ListTypes.Contains(definition) => Call(nameof(Lists), [arguments[0], type]),
-            _ when SetTypes.Contains(definition) => Call(nameof(Sets), [arguments[0], type]),
-            _ when DictionaryTypes.Contains(definition) => Call(nameof(Dictionaries), [.. arguments, type]),
-            _ when definition == typeof(ImmutableArray<>) => Call(nameof(ImmutableArrays), arguments),
-            _ when definition == typeof(ImmutableList<>) => Call(nameof(ImmutableLists), arguments),
-            _ when IsValueTuple(definition) => Call(nameof(Tuples), [type]),
+            _ when ListTypes.Contains(definition) => Call(nameof(Lists), [arguments[0], type], minSize, maxSize),
+            _ when SetTypes.Contains(definition) => Call(nameof(Sets), [arguments[0], type], minSize, maxSize),
+            _ when DictionaryTypes.Contains(definition) => Call(nameof(Dictionaries), [.. arguments, type], minSize, maxSize),
+            _ when definition == typeof(ImmutableArray<>) => Call(nameof(ImmutableArrays), arguments, minSize, maxSize),
+            _ when definition == typeof(ImmutableList<>) => Call(nameof(ImmutableLists), arguments, minSize, maxSize),
             _ => null,
         };
     }
@@ -267,37 +285,37 @@ internal static class TypeStrategies
         return new(For<T>());
     }
 
-    private static Strategy<T[]> Arrays<T>()
+    private static Strategy<T[]> Arrays<T>(int minSize, int maxSize)
     {
-        return Strategy.Arrays(For<T>());
+        return Strategy.Arrays(For<T>(), minSize, maxSize);
     }
 
-    private static Strategy<TCollection> Lists<T, TCollection>()
+    private static Strategy<TCollection> Lists<T, TCollection>(int minSize, int maxSize)
     {
-        var lists = Strategy.Lists(For<T>());
+        var lists = Strategy.Lists(For<T>(), minSize, maxSize);
         return lists as Strategy<TCollection> ?? lists.Select(list => (TCollection)(object)list);
     }
 
-    private static Strategy<TCollection> Sets<T, TCollection>()
+    private static Strategy<TCollection> Sets<T, TCollection>(int minSize, int maxSize)
     {
-        var sets = Strategy.Sets(For<T>());
+        var sets = Strategy.Sets(For<T>(), minSize, maxSize);
         return sets as Strategy<TCollection> ?? sets.Select(set => (TCollection)(object)set);
     }
 
-    private static Strategy<TCollection> Dictionaries<TKey, TValue, TCollection>() where TKey : notnull
+    private static Strategy<TCollection> Dictionaries<TKey, TValue, TCollection>(int minSize, int maxSize) where TKey : notnull
     {
-        var dictionaries = Strategy.Dictionaries(For<TKey>(), For<TValue>());
+        var dictionaries = Strategy.Dictionaries(For<TKey>(), For<TValue>(), minSize, maxSize);
         return dictionaries as Strategy<TCollection> ?? dictionaries.Select(dictionary => (TCollection)(object)dictionary);
     }
 
-    private static Strategy<ImmutableArray<T>> ImmutableArrays<T>()
+    private static Strategy<ImmutableArray<T>> ImmutableArrays<T>(int minSize, int maxSize)
     {
-        return Strategy.Lists(For<T>()).Select(ImmutableArray.CreateRange);
+        return Strategy.Lists(For<T>(), minSize, maxSize).Select(ImmutableArray.CreateRange);
     }
 
-    private static Strategy<ImmutableList<T>> ImmutableLists<T>()
+    private static Strategy<ImmutableList<T>> ImmutableLists<T>(int minSize, int maxSize)
     {
-        return Strategy.Lists(For<T>()).Select(ImmutableList.CreateRange);
+        return Strategy.Lists(For<T>(), minSize, maxSize).Select(ImmutableList.CreateRange);
     }
 
     private static TupleStrategy<T> Tuples<T>()

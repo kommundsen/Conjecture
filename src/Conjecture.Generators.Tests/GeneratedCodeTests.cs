@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Collections;
 using System.Collections.Immutable;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -43,6 +44,8 @@ public sealed class GeneratedCodeTests
     [InlineData("int[]")]
     [InlineData("Half")]
     [InlineData("Uri")]
+    [InlineData("System.Numerics.BigInteger")]
+    [InlineData("TimeZoneInfo")]
     [InlineData("List<int>")]
     [InlineData("IList<string>")]
     [InlineData("IEnumerable<int>")]
@@ -62,6 +65,45 @@ public sealed class GeneratedCodeTests
     {
         Assert.NotNull(Generate(Union + $"[GenerateStrategy] public partial record Outer({type} Member);", "Outer"));
         Assert.NotNull(Generate(Union + $"[GenerateStrategy] public partial class Outer {{ public {type} Member {{ get; init; }} }}", "Outer"));
+    }
+
+    [Theory]
+    [InlineData("int[]")]
+    [InlineData("List<int>")]
+    [InlineData("IReadOnlyList<string>")]
+    [InlineData("ISet<int>")]
+    [InlineData("Dictionary<int, string>")]
+    [InlineData("ImmutableArray<int>")]
+    [InlineData("List<Inner>")]
+    [InlineData("Dictionary<string, List<int>>")]
+    public void MemberWithStrategySize_HasThatManyItems(string type)
+    {
+        AssertSizes($"[GenerateStrategy] public partial record Outer([StrategySize(2, 4)] {type} Member);");
+        AssertSizes($"[GenerateStrategy] public partial record Outer([property: StrategySize(2, 4)] {type} Member);");
+        AssertSizes($"[GenerateStrategy] public partial class Outer {{ [StrategySize(2, 4)] public {type} Member {{ get; init; }} }}");
+
+        static void AssertSizes(string source)
+        {
+            var sizes = GenerateMany(Inner + source, "Outer").Select(static outer => ((IEnumerable)GetMember(outer)!).Cast<object>().Count());
+            Assert.Equal([2, 3, 4], sizes.Distinct().Order());
+        }
+    }
+
+    [Theory]
+    [InlineData("System.Numerics.BigInteger")]
+    [InlineData("System.Numerics.BigInteger?")]
+    [InlineData("Int128")]
+    [InlineData("Int128?")]
+    public void LargeNumberWithStrategyRange_StaysInTheRange(string type)
+    {
+        var values = GenerateMany($"[GenerateStrategy] public partial record Outer([StrategyRange(5, 7)] {type} Member);", "Outer").Select(GetMember);
+
+        Assert.Equal(["5", "6", "7"], values.Where(static value => value is not null).Select(static value => value!.ToString()).Distinct().Order());
+    }
+
+    private static object? GetMember(object? outer)
+    {
+        return outer!.GetType().GetProperty("Member")!.GetValue(outer);
     }
 
     [Fact]

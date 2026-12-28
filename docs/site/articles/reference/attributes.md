@@ -200,10 +200,11 @@ Applied to the parameters of a `[PropertyTest]` method, or to constructor parame
 |---|---|---|
 | `[StrategyRange(min, max)]` | Numbers, dates and times | Constrains generated value to [`min`, `max`] |
 | `[StrategyStringLength(min, max)]` | `string` parameters | Constrains generated string length |
+| `[StrategySize(min, max)]` | Arrays, lists, sets and dictionaries | Limits the number of items |
 | `[StrategyRegex(pattern)]` | `string` parameters | Constrains generated strings to match the pattern |
 | `[StrategyMaxDepth(n)]` | The type itself | Caps recursive generation depth to `n` |
 
-A parameter can have one attribute that chooses its values: `[From<T>]`, `[FromMethod]`, `[StrategyRange]`, `[StrategyStringLength]` or `[StrategyRegex]`. Two of them are error [CON115](analyzers.md#con115-parameter-has-no-strategy-of-its-type). To limit the length of text that matches a pattern, write the length in the pattern: `[a-z]{2,8}`.
+A parameter can have one attribute that chooses its values: `[From<T>]`, `[FromMethod]`, `[StrategyRange]`, `[StrategyStringLength]`, `[StrategySize]` or `[StrategyRegex]`. Two of them are error [CON115](analyzers.md#con115-parameter-has-no-strategy-of-its-type). To limit the length of text that matches a pattern, write the length in the pattern: `[a-z]{2,8}`.
 
 ## `[assembly: ConjectureSettings]`
 

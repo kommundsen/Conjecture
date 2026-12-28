@@ -332,8 +332,9 @@ internal static class TypeModelExtractor
 
             (var rMin, var rMax, var isValidRange, var sMin, var sMax) = ReadConstraints(param, containingType);
             var (pattern, usesUnicode) = ReadRegex(param, containingType);
+            var size = FindSize(param) ?? (FindProperty(containingType, param.Name) is { } property ? FindSize(property) : null);
 
-            builder.Add(new(param.Name, typeName, kind, innerFqn, rMin, rMax, isValidRange, sMin, sMax, pattern, usesUnicode));
+            builder.Add(new(param.Name, typeName, kind, innerFqn, rMin, rMax, isValidRange, sMin, sMax, pattern, usesUnicode, size));
         }
 
         return builder.ToImmutable();
@@ -381,7 +382,7 @@ internal static class TypeModelExtractor
             (var rMin, var rMax, var isValidRange, var sMin, var sMax) = ReadConstraints(prop);
             var (pattern, usesUnicode) = ReadRegex(prop, symbol);
 
-            builder.Add(new(prop.Name, typeName, kind, innerFqn, rMin, rMax, isValidRange, sMin, sMax, pattern, usesUnicode));
+            builder.Add(new(prop.Name, typeName, kind, innerFqn, rMin, rMax, isValidRange, sMin, sMax, pattern, usesUnicode, FindSize(prop)));
         }
 
         return builder.ToImmutable();
@@ -456,6 +457,22 @@ internal static class TypeModelExtractor
                 }
 
                 return (attribute.ConstructorArguments[0].Value as string, usesUnicode);
+            }
+        }
+
+        return null;
+    }
+
+    private static (int Min, int Max)? FindSize(ISymbol symbol)
+    {
+        foreach (var attribute in symbol.GetAttributes())
+        {
+            if (attribute.AttributeClass?.ToDisplayString() == "Conjecture.StrategySizeAttribute"
+                && attribute.ConstructorArguments.Length == 2
+                && attribute.ConstructorArguments[0].Value is int min
+                && attribute.ConstructorArguments[1].Value is int max)
+            {
+                return (min, max);
             }
         }
 

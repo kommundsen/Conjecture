@@ -18,7 +18,7 @@ Reflection works — but it has three costs that source generation avoids:
 
 When the Roslyn incremental generator sees `[GenerateStrategy]` on a `partial` type, it performs three steps at build time:
 
-**1. Type model extraction.** The generator reads the type's constructor — the public constructor with the most parameters. It maps each parameter to a strategy expression using the primitive mapping table, respecting `[StrategyRange]`, `[StrategyStringLength]`, `[StrategyRegex]`, and `[StrategyMaxDepth]` attributes.
+**1. Type model extraction.** The generator reads the type's constructor — the public constructor with the most parameters. It maps each parameter to a strategy expression using the primitive mapping table, respecting `[StrategyRange]`, `[StrategyStringLength]`, `[StrategySize]`, `[StrategyRegex]`, and `[StrategyMaxDepth]` attributes.
 
 **2. Code emission.** The generator emits two things alongside the type:
 - An `IStrategyProvider<T>` implementation (e.g. `OrderStrategyProvider`) that calls `Strategy.Compose` with the resolved strategies.
