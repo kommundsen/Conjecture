@@ -427,6 +427,11 @@ Conjecture.ExamplesFromMethodAttribute.MethodName.get -> string!
 Conjecture.Growth
 Conjecture.Growth.Linear = 0 -> Conjecture.Growth
 Conjecture.Growth.Quadratic = 1 -> Conjecture.Growth
-static Conjecture.Property.ForAllSizes<T>(Conjecture.Strategy<T>! items, System.Action<T[]!>! run, Conjecture.Growth limit = Conjecture.Growth.Linear, Conjecture.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static Conjecture.Property.ForAllSizes<TInput>(System.Func<int, TInput>! create, System.Action<TInput>! run, Conjecture.Growth limit = Conjecture.Growth.Linear, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static Conjecture.Property.ForAllSizes<TItem, TInput>(Conjecture.Strategy<TItem>! items, System.Func<TItem[]!, TInput>! create, System.Action<TInput>! run, Conjecture.Growth limit = Conjecture.Growth.Linear, Conjecture.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Conjecture.StrategySizeAttribute
+Conjecture.StrategySizeAttribute.MaxSize.get -> int
+Conjecture.StrategySizeAttribute.MinSize.get -> int
+Conjecture.StrategySizeAttribute.StrategySizeAttribute(int minSize, int maxSize) -> void
+static Conjecture.Generated.StrategyRegistry.OfSize<T>(int minSize, int maxSize) -> Conjecture.Strategy<T>!
+static Conjecture.Property.ForAllSizes<T>(Conjecture.Strategy<T>! items, System.Action<T[]!>! run, Conjecture.Growth limit = Conjecture.Growth.Linear, Conjecture.ConjectureSettings? settings = null, bool allowDeepCalls = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Conjecture.Property.ForAllSizes<TInput>(System.Func<int, TInput>! create, System.Action<TInput>! run, Conjecture.Growth limit = Conjecture.Growth.Linear, bool allowDeepCalls = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Conjecture.Property.ForAllSizes<TItem, TInput>(Conjecture.Strategy<TItem>! items, System.Func<TItem[]!, TInput>! create, System.Action<TInput>! run, Conjecture.Growth limit = Conjecture.Growth.Linear, Conjecture.ConjectureSettings? settings = null, bool allowDeepCalls = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

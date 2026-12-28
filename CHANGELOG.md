@@ -8,7 +8,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+---
+
+## [0.41.0] — 2026-12-28
+
 ### Breaking changes
+
+**Build your tests again after the update,** and read this list, because the build doesn't report these changes.
 
 - An `int[]`, `byte[]` or `string[]` without a strategy of its own has 0 to 100 items, like every other array, list, set and dictionary. An `int[]` and a `byte[]` had up to 32, and a `string[]` up to 16. This also covers `Strategy.For<int[]>()` and members of a `[GenerateStrategy]` type. A slow test can keep the old limit with `[FromMethod]` and `Strategy.Arrays(Strategy.Integers<int>(), maxSize: 32)`. **Seeds give other examples than before** for tests with these arrays
 - A relative `ReproductionPath` starts at the project folder, as `ExamplesPath` does. It started at the working directory, so `dotnet test` put the files in the output folder, where a clean build can delete them. The default is still `.conjecture/repros/`. **If you set another relative path,** start a folder in it with a dot, such as `.repros/`, or the next build of the project compiles the files as well. A CI step that uploads the files needs the new path, and `include-hidden-files: true` for `actions/upload-artifact`
