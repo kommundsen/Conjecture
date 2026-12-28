@@ -63,6 +63,28 @@ jobs:
       - name: Use the packages on .NET 11
         run: tests/PackageSmokeTest/run.sh /tmp/packages net11.0 11.0.100
 
+  # The packages target .NET 10, and .NET 11 projects use the same files. So these are the same tests, on the newer runtime.
+  test-on-net11:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Build
+        run: dotnet build src/Conjecture.slnx -c Release
+
+      - name: Test on .NET 11
+        run: |
+          dotnet --list-runtimes | grep "Microsoft.NETCore.App 11"
+          dotnet test src/Conjecture.slnx -c Release --no-build
+        env:
+          DOTNET_ROLL_FORWARD: LatestMajor
+
   # Each system has its own way to tell the time of a thread.
   # Pull requests skip macOS, because GitHub often has no free Mac and then cancels the job.
   slowness:

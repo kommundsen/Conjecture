@@ -110,7 +110,8 @@ public sealed class DepthCheckTests(ITestOutputHelper output)
     {
         Assert.SkipUnless(StackDepth.IsSupported, "This system can't tell.");
 
-        Assert.InRange(StackDepth.Measure(static () => FillStack())!.Value, 100_000, 200_000);
+        // Counting starts at a whole page, so the first part of the array can be missing.
+        Assert.InRange(StackDepth.Measure(static () => FillStack())!.Value, 100_000 - Environment.SystemPageSize, 200_000);
         Assert.InRange(StackDepth.Measure(static () => { })!.Value, 0, 50_000);
     }
 

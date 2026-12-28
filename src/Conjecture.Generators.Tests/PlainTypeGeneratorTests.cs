@@ -431,7 +431,9 @@ public sealed class PlainTypeGeneratorTests
         // IPropertyTest is internal, so an attribute that implements it needs a name that Conjecture.Core knows.
         var usesAttribute = test.Contains("[PropertyTest]", StringComparison.Ordinal);
         var testName = usesAttribute ? "Conjecture.NUnit" : "Tests" + id;
-        CSharpCompilationOptions options = new(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable);
+        // CS1701: on .NET 11, Conjecture.Core still refers to .NET 10. The SDK turns this warning off for every project.
+        var options = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)
+            .WithSpecificDiagnosticOptions([new("CS1701", ReportDiagnostic.Suppress)]);
         List<MetadataReference> system = [.. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
             .Split(Path.PathSeparator)
             .Where(static path => Path.GetFileName(path).StartsWith("System.", StringComparison.Ordinal))
