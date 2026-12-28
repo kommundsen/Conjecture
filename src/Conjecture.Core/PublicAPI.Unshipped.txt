@@ -1,1 +1,4 @@
 #nullable enable
+static Conjecture.Strategy.OneOf<T>(params System.ReadOnlySpan<(int Weight, Conjecture.Strategy<T>! Strategy)> choices) -> Conjecture.Strategy<T>!
+static Conjecture.Strategy.Permutations<T>(System.Collections.Generic.IReadOnlyList<T>! values) -> Conjecture.Strategy<T[]!>!
+static Conjecture.Strategy.Subsets<T>(System.Collections.Generic.IReadOnlyList<T>! values, int minSize = 0, int? maxSize = null) -> Conjecture.Strategy<T[]!>!

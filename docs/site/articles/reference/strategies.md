@@ -15,6 +15,8 @@ About half of the values come from chance alone. The others are values that ofte
 | `TimeOnlyValues`, `TimeSpans` | Both limits, `0`, noon, whole hours, minutes and seconds |
 | `Strings`, `Chars`, `Runes` | Empty, only white space, one character repeated, and within the allowed characters: control characters, line breaks, combining marks, emoji |
 | Lists, arrays, sets, dictionaries | Empty, one element, the largest size. Lists and arrays also repeat elements |
+| `Subsets` | None and all of the values, or the smallest and largest size |
+| `Permutations` | The given order and the opposite one |
 
 They stay within the limits you give, and shrink like any other value. A range of 16 or fewer steps has no edge cases, because chance covers it.
 
@@ -390,13 +392,60 @@ Strategy<T> Strategy.OneOf<T>(params Strategy<T>[] strategies)
 
 Picks one strategy per example uniformly at random, then generates a value from it.
 
+### `Strategy.OneOf<T>(params ReadOnlySpan<(int Weight, Strategy<T> Strategy)> choices)`
+
+```csharp
+Strategy<T> Strategy.OneOf<T>(params ReadOnlySpan<(int Weight, Strategy<T> Strategy)> choices)
+```
+
+Picks some strategies more often than others. Here, 9 of 10 values are positive on average:
+
+```csharp
+Strategy<int> amounts = Strategy.OneOf(
+    (9, Strategy.Integers(1, 1000)),
+    (1, Strategy.Integers(-1000, 0)));
+```
+
+A weight must be 1 or more. As with the other `OneOf`, a failing example shrinks to the first strategy that also fails, whatever the weights are, so put the simplest one first.
+
 ### `Strategy.ElementOf<T>(IReadOnlyList<T> values)`
 
 ```csharp
 Strategy<T> Strategy.ElementOf<T>(IReadOnlyList<T> values)
 ```
 
-Picks one element from `values` uniformly at random. `values` must be non-empty.
+Picks one element from `values` uniformly at random. `values` must be non-empty. For some elements more often than others, use [`OneOf` with weights](#strategyoneoftparams-readonlyspanint-weight-strategyt-strategy-choices) and `Constant`.
+
+### `Strategy.Subsets<T>(IReadOnlyList<T> values, ...)`
+
+```csharp
+Strategy<T[]> Strategy.Subsets<T>(IReadOnlyList<T> values, int minSize = 0, int? maxSize = null)
+```
+
+Picks some of `values`, each at most once and in the same order as in the list. Every size within the limits is about as likely, and by default that includes none and all of them.
+
+```csharp
+Strategy<string[]> roles = Strategy.Subsets(["reader", "writer", "admin"], minSize: 1);
+```
+
+A failing example shrinks to the values that it needs. If any values will do, it keeps the first ones.
+
+### `Strategy.Permutations<T>(IReadOnlyList<T> values)`
+
+```csharp
+Strategy<T[]> Strategy.Permutations<T>(IReadOnlyList<T> values)
+```
+
+Returns all of `values` in a random order. Use it to test that the order doesn't matter. The values can be generated too:
+
+```csharp
+Strategy<(List<int> Sent, int[] Received)> deliveries =
+    from sent in Strategy.Lists(Strategy.Integers<int>())
+    from received in Strategy.Permutations(sent)
+    select (sent, received);
+```
+
+A failing example shrinks toward the order of `values`, so often only one value is in another place.
 
 ### `Strategy.Enums<T>()`
 

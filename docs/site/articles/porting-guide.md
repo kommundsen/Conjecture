@@ -29,6 +29,8 @@ This guide maps Python Hypothesis concepts to their Conjecture equivalents. If y
 | `st.binary(min_size=a, max_size=b)` | `Strategy.Arrays<byte>(Strategy.Integers<byte>(), a, b)` | Generic array factory, any element strategy |
 | `st.just(value)` | `Strategy.Constant(value)` | |
 | `st.sampled_from([a, b, c])` | `Strategy.ElementOf([a, b, c])` | Accepts `IReadOnlyList<T>` |
+| `st.permutations(values)` | `Strategy.Permutations(values)` | Returns `Strategy<T[]>` |
+| `st.lists(st.sampled_from(values), unique=True)` | `Strategy.Subsets(values)` | Keeps the order of `values` |
 | `st.from_type(MyEnum)` | `Strategy.Enums<MyEnum>()` | |
 | `st.none() \| strategy` | `strategy.OrNull()` | About 10% of the values are `null` |
 | `st.tuples(st.integers(), st.text())` | `Strategy.Tuples(Strategy.Integers<int>(), Strategy.Strings())` | Up to 4 elements |
@@ -37,7 +39,7 @@ This guide maps Python Hypothesis concepts to their Conjecture equivalents. If y
 | `arrays(...)` for NumPy | `Strategy.Arrays(Strategy.Integers<int>(), minSize: 0, maxSize: 100)` | Returns `Strategy<T[]>` |
 | `st.frozensets(st.integers())` | `Strategy.Sets(Strategy.Integers<int>())` | Returns `Strategy<HashSet<T>>` |
 | `st.dictionaries(st.text(), st.integers())` | `Strategy.Dictionaries(Strategy.Strings(), Strategy.Integers<int>())` | Returns `Strategy<Dictionary<TKey, TValue>>` |
-| `st.one_of(st_a, st_b)` | `Strategy.OneOf(stratA, stratB)` | |
+| `st.one_of(st_a, st_b)` | `Strategy.OneOf(stratA, stratB)` | Can have weights: `Strategy.OneOf((9, stratA), (1, stratB))` |
 | `st.builds(MyClass, ...)` | `[GenerateStrategy]` source generator | Compile-time code generation; see [Source Generators](how-to/use-source-generators.md) |
 
 ## Combinators
