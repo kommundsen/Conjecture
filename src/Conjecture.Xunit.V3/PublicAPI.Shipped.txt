@@ -21,3 +21,7 @@ Conjecture.PropertyTestAttribute.ExplainFailures.get -> bool
 Conjecture.PropertyTestAttribute.ExplainFailures.set -> void
 Conjecture.PropertyTestAttribute.UseCodeConstants.get -> bool
 Conjecture.PropertyTestAttribute.UseCodeConstants.set -> void
+Conjecture.PropertyTestAttribute.DurationSeconds.get -> int
+Conjecture.PropertyTestAttribute.DurationSeconds.set -> void
+Conjecture.PropertyTestAttribute.ReportMultipleBugs.get -> bool
+Conjecture.PropertyTestAttribute.ReportMultipleBugs.set -> void

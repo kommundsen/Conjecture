@@ -75,3 +75,17 @@ CON118 | Conjecture | Warning | Sample() or Stream() inside a property
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 CON119 | Conjecture | Warning | Setting that ForAllSizes ignores
+
+## Release 0.42.0
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+CON120 | Conjecture | Error | [StrategySize] or [StrategyStringLength] can't work
+
+### Removed Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+CON119 | Conjecture | Warning | GrowthOptions only has settings that ForAllSizes uses
