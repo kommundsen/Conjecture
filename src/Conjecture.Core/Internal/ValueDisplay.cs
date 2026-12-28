@@ -23,6 +23,11 @@ internal static class ValueDisplay
     // A sequence without a known length may never end.
     private const int MaxSequenceLength = 100;
 
+    // Nobody reads thousands of items, and a message of a megabyte is hard to open.
+    private const int LargestFullSize = 1_000;
+    private const int LongestFullText = 10_000;
+    private const int ShownCharacters = 1_000;
+
     internal static string Format(object? value)
     {
         return Format(value, new Path(null, null, 0));
@@ -143,6 +148,12 @@ internal static class ValueDisplay
         List<string> entries = [];
         foreach (DictionaryEntry entry in dictionary)
         {
+            if (Omitted(dictionary.Count, entries.Count) is { } omitted)
+            {
+                entries.Add(omitted);
+                break;
+            }
+
             entries.Add($"{Format(entry.Key, path)}: {Format(entry.Value, path)}");
         }
 
@@ -166,10 +177,37 @@ internal static class ValueDisplay
                 break;
             }
 
+            if (items is ICollection { Count: var count } && Omitted(count, elements.Count) is { } omitted)
+            {
+                elements.Add(omitted);
+                break;
+            }
+
             elements.Add(Format(item, path));
         }
 
         return $"{brackets[0]}{string.Join(", ", elements)}{brackets[1]}";
+    }
+
+    /// <summary>What stands for the rest of a large collection once <paramref name="shown"/> items are there, or <see langword="null"/> before that.</summary>
+    internal static string? Omitted(int count, int shown)
+    {
+        return count > LargestFullSize && shown == MaxSequenceLength
+            ? string.Create(CultureInfo.InvariantCulture, $"… {count - shown:N0} more")
+            : null;
+    }
+
+    /// <summary>Shows a text in quotes, but only the start of a very long one.</summary>
+    internal static string FormatText(string text)
+    {
+        var quoted = TextEscaper.Quote(text);
+        if (quoted.Length <= LongestFullText)
+        {
+            return quoted;
+        }
+
+        var end = char.IsHighSurrogate(text[ShownCharacters - 1]) ? ShownCharacters - 1 : ShownCharacters;
+        return string.Create(CultureInfo.InvariantCulture, $"{TextEscaper.Quote(text[..end])} … {text.Length - end:N0} more characters");
     }
 
     [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "A trimmed member is only missing from the message.")]

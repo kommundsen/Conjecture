@@ -131,6 +131,14 @@ public class PropertyTestLifecycleTests
         Assert.That(result.Output, Does.Contain("known bug \"#1\": skipped").And.Contain("known bug \"#2\": skipped"));
     }
 
+    [Test]
+    public void PropertyInATest_WritesToTheOutput()
+    {
+        var result = Run(typeof(WithSetUp), nameof(WithSetUp.PlainTestWithAFixedBug));
+
+        Assert.That(result.Output, Does.Contain("known bug \"#3\": may be fixed"));
+    }
+
     private static ITestResult Run(Type fixture, string method)
     {
         NUnitTestAssemblyRunner runner = new(new DefaultTestAssemblyBuilder());
@@ -176,6 +184,12 @@ public class PropertyTestLifecycleTests
             Property.KnownBug("#1", x < 0);
             Property.KnownBug("#2", exception => exception is AssertionException && x > 100);
             HasTwoBugs(x);
+        }
+
+        [Test]
+        public async Task PlainTestWithAFixedBug()
+        {
+            await Property.ForAll(Strategy.Integers<int>(), static _ => Property.KnownBug("#3", true));
         }
 
         [PropertyTest(MaxExamples = 5, Seed = 1)]

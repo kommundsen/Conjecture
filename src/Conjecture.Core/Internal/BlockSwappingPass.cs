@@ -110,6 +110,18 @@ internal sealed class BlockSwappingPass : IShrinkPass
             return false;
         }
 
+        // Copying thousands of nodes for each part that is in order already takes longer than all the rest.
+        var isSorted = true;
+        for (var i = start + 1; isSorted && i < start + count; i++)
+        {
+            isSorted = state.Nodes[i - 1].Value <= state.Nodes[i].Value;
+        }
+
+        if (isSorted)
+        {
+            return false;
+        }
+
         IRNode[] candidate = [.. state.Nodes];
         IRNode[] sorted = [.. candidate.Skip(start).Take(count).OrderBy(static node => node.Value)];
         sorted.CopyTo(candidate, start);

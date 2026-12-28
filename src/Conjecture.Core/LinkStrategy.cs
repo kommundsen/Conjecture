@@ -21,8 +21,25 @@ internal sealed class ElementOfOrNullStrategy<T>(IReadOnlyList<T> values) : Stra
 {
     internal override T? Generate(ConjectureData data)
     {
+        return OptionalIndex.Draw(data, values.Count) is { } index ? values[index] : null;
+    }
+}
+
+/// <summary>Chooses a value of a value type, or <see langword="null"/> when there is none.</summary>
+internal sealed class ElementOfOrNullValueStrategy<T>(IReadOnlyList<T> values) : Strategy<T?> where T : struct
+{
+    internal override T? Generate(ConjectureData data)
+    {
+        return OptionalIndex.Draw(data, values.Count) is { } index ? values[index] : null;
+    }
+}
+
+internal static class OptionalIndex
+{
+    internal static int? Draw(ConjectureData data, int count)
+    {
         // Drawn also without values, so that the other values of an item stay the same when shrinking removes the items before it.
         var isNull = data.NextInteger(0, 9) == 0;
-        return isNull || values.Count == 0 ? null : values[(int)data.NextInteger(0, (ulong)(values.Count - 1))];
+        return isNull || count == 0 ? null : (int)data.NextInteger(0, (ulong)(count - 1));
     }
 }

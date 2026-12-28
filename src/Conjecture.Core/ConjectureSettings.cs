@@ -90,8 +90,18 @@ public sealed record ConjectureSettings
     /// <summary>Folder for the example database. A relative path starts at the project folder of the tests. By default, <see langword="null"/>, each example is next to the source file of its test.</summary>
     public string? ExamplesPath { get; init; }
 
-    /// <summary>Logger for structured test-run output. Defaults to <see cref="NullLogger.Instance"/>.</summary>
-    public ILogger Logger { get; init; } = NullLogger.Instance;
+    /// <summary>
+    /// Logger for structured test-run output. By default, the methods of <see cref="Property"/> write to the output of the test that xUnit v3,
+    /// NUnit or MSTest runs. Set <see cref="NullLogger.Instance"/> to write nothing.
+    /// </summary>
+    public ILogger Logger
+    {
+        get => ChosenLogger ?? NullLogger.Instance;
+        init => ChosenLogger = value;
+    }
+
+    /// <summary>The logger that someone set, or <see langword="null"/>.</summary>
+    internal ILogger? ChosenLogger { get; private init; }
 
     /// <summary>Whether to say in the failure message which other values fail. Runs a failing test up to a few hundred more times, for at most 2 seconds. Defaults to <see langword="true"/>.</summary>
     public bool ExplainFailures { get; init; } = true;

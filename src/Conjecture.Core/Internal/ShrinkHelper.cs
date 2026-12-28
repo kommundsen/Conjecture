@@ -7,6 +7,14 @@ namespace Conjecture.Internal;
 
 internal static class ShrinkHelper
 {
+    /// <summary>
+    /// In a larger example or collection, each run takes long and trying every position would take hours. So the parts to change don't
+    /// overlap, and after <see cref="MostFailuresInLarge"/> in a row, smaller parts are next.
+    /// </summary>
+    internal const int Large = 1_000;
+
+    internal const int MostFailuresInLarge = 30;
+
     /// <summary>A hash of everything that decides which example the nodes stand for.</summary>
     internal static UInt128 Hash(IReadOnlyList<IRNode> nodes)
     {
@@ -171,6 +179,17 @@ internal static class ShrinkHelper
         }
 
         return arr;
+    }
+
+    /// <summary>
+    /// Whether removing the nodes from <paramref name="start"/> leaves the same as removing as many from the one before it, such as in a
+    /// long row of zeros. That was tried already, and finding out by comparing whole candidates takes long for thousands of nodes.
+    /// </summary>
+    internal static bool LeavesSameAsBefore(IReadOnlyList<IRNode> nodes, int start, int length)
+    {
+        return start > 0
+            && nodes[start - 1].Kind == nodes[start + length - 1].Kind
+            && nodes[start - 1].Value == nodes[start + length - 1].Value;
     }
 
     internal static IRNode[] WithoutInterval(IReadOnlyList<IRNode> nodes, int start, int length)

@@ -24,6 +24,12 @@ internal sealed class PeriodLengthPass : IShrinkPass
         var progress = false;
         for (var i = 0; i < state.Nodes.Count; i++)
         {
+            // Without this, thousands of zeros are compared with each other.
+            if (state.Nodes[i].Kind != IRNodeKind.Integer || state.Nodes[i].Value <= state.Nodes[i].Min)
+            {
+                continue;
+            }
+
             var partners = 0;
             for (var j = i + 1; j < state.Nodes.Count && partners < MaxPartners; j++)
             {

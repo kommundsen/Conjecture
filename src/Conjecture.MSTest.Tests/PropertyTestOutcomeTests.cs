@@ -4,6 +4,7 @@
 using System.Reflection;
 
 using Conjecture;
+using Conjecture.Internal;
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -67,6 +68,12 @@ public class PropertyTestOutcomeTests
         Property.KnownBug("#1", x < 0);
         Property.KnownBug("#2", exception => exception is AssertFailedException && x > 100);
         Assert.IsTrue(x is >= 0 and <= 100);
+    }
+
+    [TestMethod]
+    public void PropertyInATestMethod_WritesToTheOutput()
+    {
+        Assert.IsTrue(TestOutput.CreateLogger().IsEnabled(Microsoft.Extensions.Logging.LogLevel.Information));
     }
 
     [TestMethod]

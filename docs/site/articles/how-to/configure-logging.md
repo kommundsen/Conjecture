@@ -64,6 +64,8 @@ public class MyTests
 
 ***
 
+`Property.ForAll` and the other methods of `Property` do the same in a `[Fact]`, `[Test]` or `[TestMethod]`, unless you pass a logger.
+
 ## Typical output
 
 A passing run:

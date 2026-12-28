@@ -19,7 +19,8 @@ internal static class TestCaseHelper
         return CounterexampleFormatter.FormatAll(
             result,
             first => DescribeFailure(first, parameters, withStackTrace),
-            other => DescribeFailure(other, parameters, withStackTrace: true, withInner: true));
+            other => DescribeFailure(other, parameters, withStackTrace: true, withInner: true),
+            withStackTrace ? null : "The stack trace below is from failure 1.");
     }
 
     [RequiresUnreferencedCode("Resolves parameter strategies by Type, which may be trimmed.")]

@@ -30,6 +30,13 @@ jobs:
 
 **Every property takes the full time,** so count them first: 90 properties of one minute take 90 minutes if they run one after another. xUnit runs test classes at the same time, NUnit and MSTest only when you turn that on. Finding the smallest failing example can take another minute, so leave some room in the limits of the build and of the test framework, such as `Timeout`.
 
+Some tests don't run longer:
+
+- `Property.ForAllSizes` decides itself how long it measures.
+- `Property.ForAllFaults` in a `[Fact]`, `[Test]` or `[TestMethod]` has no random values, so each run would be the same.
+- A `Property.ForAll` inside another property. The outer one runs longer.
+- Tests that don't use Conjecture.
+
 ## Repeat a failure
 
 You don't need the long run again. The message has the values and a seed as usual, and with that seed the normal, short run finds the failure:

@@ -72,4 +72,25 @@ public class ShrinkingSpeedE2ETests
             [1000],
             300);
     }
+
+    [Fact]
+    public async Task LargeCollections_GetSmallerWithinAFewHundredCalls()
+    {
+        var calls = 0;
+
+        var failure = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(
+            Strategy.Lists(Strategy.Integers<int>(), maxSize: 20_000),
+            list =>
+            {
+                calls++;
+                if (list.Count >= 3_000)
+                {
+                    throw new InvalidOperationException($"{list.Count} items, {list.Count(static item => item != 0)} not 0");
+                }
+            },
+            new() { Seed = 1, SaveExamples = false, ExplainFailures = false }));
+
+        Assert.Equal("3000 items, 0 not 0", failure.InnerException!.Message);
+        Assert.InRange(calls, 1, 1_000);
+    }
 }

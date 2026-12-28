@@ -18,6 +18,7 @@ Hypothesis reports several bugs by default (`report_multiple_bugs`). It has no w
 - **On by default,** with `ReportMultipleBugs` to turn it off. Defaults can't change after 1.0.
 - **`Property.KnownBug(description, condition)`** and an overload that looks at the exception. A failure that matches rejects the example, so shrinking never ends on it either.
 - **A known bug that no longer fails is only reported in the summary.** Failing the test would make it depend on chance whether the bug came up.
+- **The summary also goes to the output of a `[Fact]`, `[Test]` or `[TestMethod]`.** It went nowhere without a logger, so nobody saw that a bug was fixed. (Added after 0.42.0.)
 - **With `ForAllFaults`, a known bug skips one fault and not the example.** A bug at one call often fails every example, so rejecting them would leave nothing to test.
 
 ## Consequences

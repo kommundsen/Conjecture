@@ -269,4 +269,36 @@ public sealed class ValueDisplayTests
     {
         public Parent? Parent { get; init; }
     }
+
+    [Fact]
+    public void Format_ThousandsOfItems_ShowsTheFirstOnes()
+    {
+        var start = "[" + string.Join(", ", Enumerable.Range(0, 100));
+        List<int> items = [.. Enumerable.Range(0, 1_001)];
+
+        Assert.Equal($"{start}, … 901 more]", ValueDisplay.Format(items));
+        Assert.Equal($"{start}, … 901 more]", ValueDisplay.Format(items.ToArray()));
+        Assert.EndsWith(", 999]", ValueDisplay.Format(items[..1_000]));
+        Assert.EndsWith(", … 901 more}", ValueDisplay.Format(items.ToDictionary(static i => i)));
+        Assert.EndsWith(", … 901 more}", ValueDisplay.Format(items.ToDictionary(static i => i, static i => $"{i}")));
+        Assert.EndsWith(", … 901 more }", ValueDisplay.Format(new byte[1_001]));
+    }
+
+    [Fact]
+    public void Format_ThousandsOfCharacters_ShowsTheFirstOnes()
+    {
+        var start = Repeat("ab", 500);
+
+        Assert.Equal($"\"{start}\" … 9,000 more characters", ValueDisplay.Format(Repeat("ab", 5_000)));
+        Assert.Equal(9_002, ValueDisplay.Format(Repeat("ab", 4_500)).Length);
+        Assert.Equal("new string('a', 50000)", ValueDisplay.Format(new string('a', 50_000)));
+
+        // An emoji stays whole.
+        Assert.StartsWith($"\"{start[..^1]}\" … 10,000 more", ValueDisplay.Format(start[..^1] + Repeat("😀", 5_000)));
+
+        static string Repeat(string text, int count)
+        {
+            return string.Concat(Enumerable.Repeat(text, count));
+        }
+    }
 }

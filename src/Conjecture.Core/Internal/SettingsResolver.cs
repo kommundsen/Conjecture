@@ -24,7 +24,7 @@ internal static class SettingsResolver
     /// <summary>
     /// Settings for a property without a test attribute: <paramref name="settings"/>, or those of the first assembly with the
     /// attribute, or else the defaults. A property inside another one runs once for each example of that, so only its own
-    /// settings give it a duration.
+    /// settings give it a duration or a logger.
     /// </summary>
     internal static ConjectureSettings Resolve(ConjectureSettings? settings, params IEnumerable<Assembly> assemblies)
     {
@@ -37,7 +37,13 @@ internal static class SettingsResolver
             settings = isInside ? settings with { Duration = null } : settings;
         }
 
-        return isInside ? settings : WithDuration(settings, Environment.GetEnvironmentVariable(DurationVariable));
+        if (isInside)
+        {
+            return settings;
+        }
+
+        settings = settings.ChosenLogger is null ? settings with { Logger = TestOutput.CreateLogger() } : settings;
+        return WithDuration(settings, Environment.GetEnvironmentVariable(DurationVariable));
     }
 
     /// <summary>The variable wins, because it's there to change a run without changing the code.</summary>

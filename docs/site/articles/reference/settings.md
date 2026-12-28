@@ -24,7 +24,7 @@ Settings are resolved in this order (most specific wins):
 | `MaxUnsatisfiedRatio` | `int` | `200` | How many examples may be rejected for each one that is tested, before Conjecture stops the test. Must be ≥ 0. |
 | `UseTargeting` | `bool` | `true` | Enable or disable the targeted testing phase (hill climbing after generation). |
 | `TargetingProportion` | `double` | `0.5` | Fraction of `MaxExamples` reserved for targeting. Must be in `[0.0, 1.0)`. |
-| `Logger` | `ILogger` | `NullLogger.Instance` | Structured logging sink. Adapters auto-wire framework output. |
+| `Logger` | `ILogger` | the test output | Structured logging sink. Without a test of xUnit v3, NUnit or MSTest, and in a property inside another one, it writes nothing by default. |
 | `UseCodeConstants` | `bool` | `true` | Try the constants in the code that a test calls. See [Constants from your code](strategies.md#constants-from-your-code). |
 | `ExplainFailures` | `bool` | `true` | Say in the failure message which other values fail. See [Which other values fail](../explanation/shrinking.md#which-other-values-fail). |
 | `ReportMultipleBugs` | `bool` | `true` | Look for other bugs after the first failing example, for at most 5 seconds, and report up to 5 different failures. See [How to find several bugs in one run](../how-to/find-several-bugs.md). |

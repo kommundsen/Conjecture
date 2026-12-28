@@ -208,6 +208,8 @@ await Property.ForAllSizes(size => MakeDeepTree(size), tree => tree.ToText());
 - **Making the input should be fast too.** Its time doesn't count, but when it takes long, the sizes stay small, and a slow method can be missed.
 - **Only work on the test's own thread counts.** Waiting, `async` code, databases and `Parallel` can't be tested.
 - **Nested input is only found on 64-bit Windows, Linux and macOS,** and only when a few items that repeat make it. For text such as `{"a":{"a":`, use a strategy with pieces like `{"a":`.
+- **Test one method at a time for nested input.** When a method in the test stops with `EnsureSufficientExecutionStack()`, the whole test counts as safe, also when another method in it isn't.
+- **Methods that use much of the stack for each call can be missed,** from about 64 KB, such as with a large `stackalloc`. Then it isn't clear whether the method stops in time.
 - **Read a LINQ query to its end.** `numbers => numbers.Where(IsValid)` does no work. Add `.ToList()`.
 - **Code that is always slow passes.** The test only looks at how the time grows.
 - **The method must not throw.** If it does for some items, catch the exception in the test, or use a strategy that only gives valid ones.

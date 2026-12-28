@@ -34,8 +34,15 @@ internal sealed class DeleteElementsPass : IShrinkPass
         for (var count = state.Collections[index].Count; count > 0; count /= 2)
         {
             // From the end, because the first elements are the ones that decide what the others mean.
+            var failures = 0;
             for (var end = state.Collections[index].Count; end >= count;)
             {
+                var isLarge = state.Collections[index].Count > ShrinkHelper.Large;
+                if (isLarge && failures == ShrinkHelper.MostFailuresInLarge)
+                {
+                    break;
+                }
+
                 var targets = together ? SameSize(state, index) : [state.Collections[index]];
                 if (together && targets.Length < 2)
                 {
@@ -46,11 +53,13 @@ internal sealed class DeleteElementsPass : IShrinkPass
                 if (!await state.TryUpdate(together ? candidate : WithMovedLinks(candidate, targets[0], end - count, count))
                     && !await state.TryUpdate(candidate))
                 {
-                    end--;
+                    end -= isLarge ? count : 1;
+                    failures++;
                     continue;
                 }
 
                 progress = true;
+                failures = 0;
                 if (index >= state.Collections.Count)
                 {
                     return progress;
