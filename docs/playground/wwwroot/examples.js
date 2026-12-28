@@ -125,7 +125,7 @@ public class OrderTests
 {
     static Strategy<DateOnly> Days()
     {
-        return Strategy.DateOnlyValues(new(2024, 1, 1), new(2025, 12, 31));
+        return Strategy.DateOnlys(new(2024, 1, 1), new(2025, 12, 31));
     }
 
     // Fails near the end of a month: a month after January 31 is February 29.

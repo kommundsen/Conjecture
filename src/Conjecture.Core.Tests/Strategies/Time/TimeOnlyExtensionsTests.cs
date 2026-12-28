@@ -12,7 +12,7 @@ public class TimeOnlyExtensionsTests
     {
         TimeOnly min = new(8, 0);
         TimeOnly max = new(18, 0);
-        var strategy = Strategy.TimeOnlyValues(min, max);
+        var strategy = Strategy.TimeOnlys(min, max);
 
         var samples = strategy.WithSeed(1UL).Sample(50);
 
@@ -26,7 +26,7 @@ public class TimeOnlyExtensionsTests
     [Fact]
     public void NearMidnight_ValuesAreWithin30SecondsOfMidnight()
     {
-        var strategy = Strategy.TimeOnlyValues().NearMidnight();
+        var strategy = Strategy.TimeOnlys().NearMidnight();
         var threshold = 30 * TimeSpan.TicksPerSecond;
 
         var samples = strategy.WithSeed(1UL).Sample(50);
@@ -42,7 +42,7 @@ public class TimeOnlyExtensionsTests
     [Fact]
     public void NearNoon_ValuesAreWithin30SecondsOfNoon()
     {
-        var strategy = Strategy.TimeOnlyValues().NearNoon();
+        var strategy = Strategy.TimeOnlys().NearNoon();
         TimeOnly noon = new(12, 0, 0);
         var threshold = 30 * TimeSpan.TicksPerSecond;
 
@@ -58,7 +58,7 @@ public class TimeOnlyExtensionsTests
     [Fact]
     public void NearEndOfDay_ValuesAreWithin30SecondsOfEndOfDay()
     {
-        var strategy = Strategy.TimeOnlyValues().NearEndOfDay();
+        var strategy = Strategy.TimeOnlys().NearEndOfDay();
         TimeOnly threshold = new(23, 59, 29);
 
         var samples = strategy.WithSeed(1UL).Sample(50);

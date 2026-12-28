@@ -99,8 +99,8 @@ public class EdgeCaseTests
         AssertFinds(Strategy.DateTimes(), value => value.Date > DateTime.MinValue && value.TimeOfDay == TimeSpan.Zero);
         AssertFinds(Strategy.DateTimes(), value => value is { Month: 2, Day: 29 });
         AssertFinds(Strategy.DateTimeOffsets(), DateTimeOffset.MinValue, DateTimeOffset.MaxValue);
-        AssertFinds(Strategy.DateOnlyValues(), DateOnly.MinValue, DateOnly.MaxValue);
-        AssertFinds(Strategy.DateOnlyValues(), value => value is { Month: 2, Day: 29 });
+        AssertFinds(Strategy.DateOnlys(), DateOnly.MinValue, DateOnly.MaxValue);
+        AssertFinds(Strategy.DateOnlys(), value => value is { Month: 2, Day: 29 });
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public class EdgeCaseTests
     [Fact]
     public void Times_FindLimitsAndZero()
     {
-        AssertFinds(Strategy.TimeOnlyValues(), TimeOnly.MinValue, TimeOnly.MaxValue, new TimeOnly(12, 0));
+        AssertFinds(Strategy.TimeOnlys(), TimeOnly.MinValue, TimeOnly.MaxValue, new TimeOnly(12, 0));
         AssertFinds(Strategy.TimeSpans(), TimeSpan.Zero, TimeSpan.MinValue, TimeSpan.MaxValue);
     }
 

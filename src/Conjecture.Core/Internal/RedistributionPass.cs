@@ -73,7 +73,7 @@ internal sealed class RedistributionPass : IShrinkPass
     }
 
     /// <summary>
-    /// Lowers a number by 1 and raises the next one to its maximum. A strategy for large numbers draws them in parts,
+    /// Lowers a number by 1 and raises the next one to its maximum, or the one before that. A strategy for large numbers draws them in parts,
     /// and this gets from 1 followed by 0 to something smaller.
     /// </summary>
     private static async ValueTask<bool> TryBorrow(ShrinkState state, int index)
@@ -90,9 +90,15 @@ internal sealed class RedistributionPass : IShrinkPass
             return false;
         }
 
-        var candidate = ShrinkHelper.Replace(state.Nodes, index, left.WithValue(left.Value - 1));
-        candidate[index + 1] = right.WithValue(right.Max);
-        return await state.TryUpdate(candidate);
+        // Numbers count 0, -1, 1, -2, 2, ... so the last one has the other sign than the first one of the next part.
+        return await TrySet(right.Max) || (right.Max - right.Min > 1 && await TrySet(right.Max - 1));
+
+        ValueTask<bool> TrySet(ulong value)
+        {
+            var candidate = ShrinkHelper.Replace(state.Nodes, index, left.WithValue(left.Value - 1));
+            candidate[index + 1] = right.WithValue(value);
+            return state.TryUpdate(candidate);
+        }
     }
 
     private static async ValueTask<bool> TryMove(ShrinkState state, int leftIndex, int rightIndex, ulong step)

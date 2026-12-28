@@ -12,11 +12,11 @@ public class DateOnlyStrategyTests
         ConjectureData.ForGeneration(new SplittableRandom(seed));
 
     [Fact]
-    public void DateOnlyValues_BoundedRange_ReturnsInRange()
+    public void DateOnlys_BoundedRange_ReturnsInRange()
     {
         DateOnly min = new(2000, 1, 1);
         DateOnly max = new(2030, 12, 31);
-        var strategy = Strategy.DateOnlyValues(min, max);
+        var strategy = Strategy.DateOnlys(min, max);
         var data = MakeData();
 
         for (var i = 0; i < 1000; i++)
@@ -27,9 +27,9 @@ public class DateOnlyStrategyTests
     }
 
     [Fact]
-    public void DateOnlyValues_DefaultRange_DoesNotThrow()
+    public void DateOnlys_DefaultRange_DoesNotThrow()
     {
-        var strategy = Strategy.DateOnlyValues();
+        var strategy = Strategy.DateOnlys();
         var data = MakeData();
 
         for (var i = 0; i < 100; i++)
@@ -39,10 +39,10 @@ public class DateOnlyStrategyTests
     }
 
     [Fact]
-    public void DateOnlyValues_MinEqualsMax_ReturnsConstant()
+    public void DateOnlys_MinEqualsMax_ReturnsConstant()
     {
         DateOnly t = new(2025, 3, 14);
-        var strategy = Strategy.DateOnlyValues(t, t);
+        var strategy = Strategy.DateOnlys(t, t);
         var data = MakeData();
 
         for (var i = 0; i < 20; i++)
@@ -52,11 +52,11 @@ public class DateOnlyStrategyTests
     }
 
     [Fact]
-    public void DateOnlyValues_MinGreaterThanMax_Throws()
+    public void DateOnlys_MinGreaterThanMax_Throws()
     {
         DateOnly later = new(2030, 1, 1);
         DateOnly earlier = new(2020, 1, 1);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => Strategy.DateOnlyValues(later, earlier));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Strategy.DateOnlys(later, earlier));
     }
 }

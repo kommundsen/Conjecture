@@ -33,13 +33,13 @@ public sealed class PrimitiveMappingTests
     }
 
     [Fact]
-    public void Record_WithDateOnlyProperty_EmitsDateOnlyValues()
+    public void Record_WithDateOnlyProperty_EmitsDateOnlys()
     {
         var text = GetGeneratedText(
             "using Conjecture; namespace MyApp; [GenerateStrategy] public partial record Event(System.DateOnly PlacedOn);",
             "Event.g.cs");
 
-        Assert.Contains("Strategy.DateOnlyValues()", text);
+        Assert.Contains("Strategy.DateOnlys()", text);
     }
 
     [Fact]

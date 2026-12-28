@@ -27,6 +27,12 @@ internal sealed class DepthCheck<TInput>(Func<int, TInput, Action> prepare)
     /// <summary>Less than this can be a single method with large variables.</summary>
     private const long FewestBytes = 32 * 1024;
 
+    /// <summary>
+    /// Far more than most threads have, so no larger input is needed to be sure. The inputs also stay small enough for the stack that
+    /// the check has itself.
+    /// </summary>
+    private const long CertainBytes = 16 * 1024 * 1024;
+
     private const int Factor = 4;
     private const int MostItems = 65_536;
 
@@ -43,6 +49,9 @@ internal sealed class DepthCheck<TInput>(Func<int, TInput, Action> prepare)
 
     /// <summary>How much a method can need more or less than the last time, without being another method.</summary>
     private const int Tolerance = Block / 4;
+
+    /// <summary>How many sizes to try, to find one that almost fills a small stack.</summary>
+    private const int AttemptsToFit = 10;
 
     private static readonly TimeSpan LongestSearch = TimeSpan.FromSeconds(4);
 
@@ -91,13 +100,18 @@ internal sealed class DepthCheck<TInput>(Func<int, TInput, Action> prepare)
             }
 
             points.Add((size, bytes));
-            if (size >= MostItems || Stopwatch.GetElapsedTime(started).TotalNanoseconds > LongEnough)
+            if (points.Count > 1 && bytes >= CertainBytes)
+            {
+                break;
+            }
+
+            if (size >= MostItems || (points.Count > 1 && Stopwatch.GetElapsedTime(started).TotalNanoseconds > LongEnough))
             {
                 break;
             }
         }
 
-        if (points.Count < 2 || size < FewestItems)
+        if (points.Count < 2 || (size < FewestItems && points[^1].Bytes < CertainBytes))
         {
             return null;
         }
@@ -115,19 +129,42 @@ internal sealed class DepthCheck<TInput>(Func<int, TInput, Action> prepare)
     /// </summary>
     private bool IsGuarded(InputShape<TInput> shape, int size, long bytes, double bytesPerItem)
     {
-        // A little less than a whole number of blocks, so that the smallest stack that is safe is small enough on every system.
-        size -= (int)(((bytes % Block) + Tolerance) / bytesPerItem);
+        for (var attempt = 0; attempt < AttemptsToFit; attempt++)
+        {
+            // A little less than a whole number of blocks, so that the smallest stack that is safe is small enough on every system.
+            size = Math.Max(1, size - Math.Max(1, (int)(((bytes % Block) + Tolerance) / bytesPerItem)));
 
-        // The same input each time, because another random one could need more.
-        var input = shape.Create(size);
-        if (Measure(input, size) is not { } needed)
+            // The same input each time, because another random one could need more.
+            var input = shape.Create(size);
+            if (Measure(input, size) is not { } needed)
+            {
+                return true;
+            }
+
+            var stackSize = (int)((needed + (2 * Block) - 1) / Block) * Block;
+            if (stackSize - needed < Sufficient - (2 * Tolerance))
+            {
+                return IsStopped(input, size, needed, stackSize);
+            }
+
+            // Calls with large variables don't fit into the blocks each time.
+            bytes = needed;
+        }
+
+        return true;
+    }
+
+    private bool IsStopped(TInput input, int size, long needed, int stackSize)
+    {
+        try
+        {
+            var (used, isStopped) = StackDepth.MeasureGuarded(prepare(size, input), stackSize);
+            return isStopped || !(used > needed - Tolerance);
+        }
+        catch (RunFailedException)
         {
             return true;
         }
-
-        var stackSize = (int)((needed + (2 * Block) - 1) / Block) * Block;
-        var isSmallEnough = stackSize - needed < Sufficient - (2 * Tolerance);
-        return !isSmallEnough || !(Measure(input, size, stackSize) > needed - Tolerance);
     }
 
     private long? Measure(InputShape<TInput> shape, int size)
@@ -135,11 +172,11 @@ internal sealed class DepthCheck<TInput>(Func<int, TInput, Action> prepare)
         return Measure(shape.Create(size), size);
     }
 
-    private long? Measure(TInput input, int size, int stackSize = LargeStack.Bytes64)
+    private long? Measure(TInput input, int size)
     {
         try
         {
-            return StackDepth.Measure(prepare(size, input), stackSize);
+            return StackDepth.Measure(prepare(size, input));
         }
         catch (RunFailedException)
         {

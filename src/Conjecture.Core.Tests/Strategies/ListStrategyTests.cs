@@ -64,4 +64,13 @@ public class ListStrategyTests
         var result = strategy.Sample();
         Assert.All(result, x => Assert.Equal(7, x));
     }
+
+    [Fact]
+    public void Lists_NoPracticalMaxSize_StaysSmallEnoughToFinish()
+    {
+        var samples = Strategy.Lists(Strategy.Booleans(), minSize: 1, maxSize: int.MaxValue).WithSeed(1UL).Sample(20);
+
+        Assert.All(samples, static list => Assert.InRange(list.Count, 1, 100_001));
+        Assert.All(Strategy.Strings(maxLength: int.MaxValue).WithSeed(1UL).Sample(20), static text => Assert.InRange(text.Length, 0, 100_000));
+    }
 }

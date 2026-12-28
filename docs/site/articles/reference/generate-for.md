@@ -94,7 +94,7 @@ public partial record Customer(
 public sealed class StrategySizeAttribute(int minSize, int maxSize) : Attribute
 ```
 
-Limits the number of items in an array, list, set or dictionary to [`minSize`, `maxSize`]. Without it, a collection has 0 to 100 items.
+Limits the number of items in an array, list, set or dictionary to [`minSize`, `maxSize`]. Without it, a collection has 0 to 100 items. A collection never gets more than 100,000 items above `minSize`, however high `maxSize` is. A wrong limit, or another type, is a build error, [CON120](analyzers.md#con120-strategysize-or-strategystringlength-cant-work).
 
 ```csharp
 [GenerateStrategy]
@@ -162,8 +162,8 @@ These work as a `[PropertyTest]` parameter, in `Strategy.For<T>()`, and as a mem
 | `Guid` | `Strategy.Guids()` |
 | `DateTime` | `Strategy.DateTimes()` |
 | `DateTimeOffset` | `Strategy.DateTimeOffsets()` |
-| `DateOnly` | `Strategy.DateOnlyValues()` |
-| `TimeOnly` | `Strategy.TimeOnlyValues()` |
+| `DateOnly` | `Strategy.DateOnlys()` |
+| `TimeOnly` | `Strategy.TimeOnlys()` |
 | `TimeSpan` | `Strategy.TimeSpans()` |
 | `TimeZoneInfo` | `Strategy.TimeZones()` |
 | `Rune`, `Index`, `Range`, `Version` | `Strategy.Runes()`, `Strategy.Indices()`, `Strategy.Ranges()`, `Strategy.Versions()` |

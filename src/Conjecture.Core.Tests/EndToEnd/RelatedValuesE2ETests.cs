@@ -6,7 +6,7 @@ namespace Conjecture.Core.Tests.EndToEnd;
 /// <summary>Bugs that need two values to be equal or close to each other, or a text with something that the code looks for.</summary>
 public class RelatedValuesE2ETests
 {
-    private static readonly Strategy<DateOnly> Days = Strategy.DateOnlyValues(new(2020, 1, 1), new(2030, 12, 31));
+    private static readonly Strategy<DateOnly> Days = Strategy.DateOnlys(new(2020, 1, 1), new(2030, 12, 31));
     private static readonly Strategy<int> Nights = Strategy.Integers(1, 30);
     private static readonly Strategy<DateTime> Times = Strategy.DateTimes(new(2020, 1, 1), new(2030, 1, 1));
 

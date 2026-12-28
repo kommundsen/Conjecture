@@ -114,7 +114,7 @@ internal sealed class StringStrategy : Strategy<string>
     {
         parts = new(this);
         this.minLength = (ulong)minLength;
-        this.maxLength = (ulong)maxLength;
+        this.maxLength = (ulong)CollectionElements.LimitSize(minLength, maxLength);
         this.first = first;
         this.last = last;
         this.lastNarrow = lastNarrow;

@@ -92,12 +92,8 @@ static Conjecture.Strategy.IdentifierStrings(int minPrefixLength = 1, int maxPre
 static Conjecture.Strategy.NumericStrings(int minDigits = 1, int maxDigits = 6, string? prefix = null, string? suffix = null) -> Conjecture.Strategy<string!>!
 static Conjecture.Strategy.VersionStrings(int maxMajor = 9, int maxMinor = 9, int maxPatch = 9) -> Conjecture.Strategy<string!>!
 static Conjecture.Strategy.HostNameStrings(int minLabels = 1, int maxLabels = 3) -> Conjecture.Strategy<string!>!
-static Conjecture.Strategy.DateOnlyValues() -> Conjecture.Strategy<System.DateOnly>!
-static Conjecture.Strategy.DateOnlyValues(System.DateOnly min, System.DateOnly max) -> Conjecture.Strategy<System.DateOnly>!
 static Conjecture.Strategy.DateTimeOffsets() -> Conjecture.Strategy<System.DateTimeOffset>!
 static Conjecture.Strategy.DateTimeOffsets(System.DateTimeOffset min, System.DateTimeOffset max) -> Conjecture.Strategy<System.DateTimeOffset>!
-static Conjecture.Strategy.TimeOnlyValues() -> Conjecture.Strategy<System.TimeOnly>!
-static Conjecture.Strategy.TimeOnlyValues(System.TimeOnly min, System.TimeOnly max) -> Conjecture.Strategy<System.TimeOnly>!
 static Conjecture.Strategy.TimeSpans() -> Conjecture.Strategy<System.TimeSpan>!
 static Conjecture.Strategy.TimeSpans(System.TimeSpan min, System.TimeSpan max) -> Conjecture.Strategy<System.TimeSpan>!
 static Conjecture.Strategy.For<T>(System.Action<Conjecture.ForConfiguration<T>!>! configure) -> Conjecture.Strategy<T>!
@@ -432,6 +428,3 @@ Conjecture.StrategySizeAttribute.MaxSize.get -> int
 Conjecture.StrategySizeAttribute.MinSize.get -> int
 Conjecture.StrategySizeAttribute.StrategySizeAttribute(int minSize, int maxSize) -> void
 static Conjecture.Generated.StrategyRegistry.OfSize<T>(int minSize, int maxSize) -> Conjecture.Strategy<T>!
-static Conjecture.Property.ForAllSizes<T>(Conjecture.Strategy<T>! items, System.Action<T[]!>! run, Conjecture.Growth limit = Conjecture.Growth.Linear, Conjecture.ConjectureSettings? settings = null, bool allowDeepCalls = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static Conjecture.Property.ForAllSizes<TInput>(System.Func<int, TInput>! create, System.Action<TInput>! run, Conjecture.Growth limit = Conjecture.Growth.Linear, bool allowDeepCalls = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static Conjecture.Property.ForAllSizes<TItem, TInput>(Conjecture.Strategy<TItem>! items, System.Func<TItem[]!, TInput>! create, System.Action<TInput>! run, Conjecture.Growth limit = Conjecture.Growth.Linear, Conjecture.ConjectureSettings? settings = null, bool allowDeepCalls = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

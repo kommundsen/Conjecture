@@ -122,4 +122,15 @@ public class BigIntegerStrategyTests
         BigInteger max = new(5);
         Assert.Throws<ArgumentOutOfRangeException>(() => Strategy.Integers(min, max));
     }
+
+    // The number is drawn in parts of 64 bits, and shrinking must get from the first value of one part to the values below it.
+    [Fact]
+    public async Task Integers_BigInteger_LargeRange_ShrinksToTheSmallestThatFails()
+    {
+        var limit = BigInteger.One << 200;
+
+        var shrunk = await Shrunk.Values(Strategy.Integers(-limit, limit), static value => value < 1_000_000_000_000);
+
+        Assert.All(shrunk, static value => Assert.Equal(1_000_000_000_000, value));
+    }
 }

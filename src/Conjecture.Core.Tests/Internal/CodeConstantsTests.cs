@@ -110,9 +110,9 @@ public class CodeConstantsTests
         await AssertFinds(Strategy.Chars(), x => !IsEuro(x));
         await AssertFinds(Strategy.Runes(), x => !IsEuro((char)x.Value));
         await AssertFinds(Strategy.DateTimes(), x => !IsSpecial(x, default, default, default));
-        await AssertFinds(Strategy.DateOnlyValues(), x => !IsSpecial(default, x, default, default));
+        await AssertFinds(Strategy.DateOnlys(), x => !IsSpecial(default, x, default, default));
         await AssertFinds(Strategy.TimeSpans(), x => !IsSpecial(default, default, x, default));
-        await AssertFinds(Strategy.TimeOnlyValues(), x => !IsSpecial(default, default, default, x));
+        await AssertFinds(Strategy.TimeOnlys(), x => !IsSpecial(default, default, default, x));
     }
 
     [Fact]

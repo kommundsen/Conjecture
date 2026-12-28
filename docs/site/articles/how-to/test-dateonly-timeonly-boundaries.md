@@ -9,7 +9,7 @@ The end of a month, 29 February, midnight and noon cause many bugs in date arith
 | `.NearMonthBoundary()` | The first or last day of a month, from 2000 to 2099 |
 | `.NearLeapDay()` | 28 or 29 February or 1 March of a leap year, from 1970 to 2400 |
 
-Chain them after `Strategy.DateOnlyValues()`. With limits, such as `Strategy.DateOnlyValues(from, to)`, the dates stay within them instead of the years in the table:
+Chain them after `Strategy.DateOnlys()`. With limits, such as `Strategy.DateOnlys(from, to)`, the dates stay within them instead of the years in the table:
 
 ```csharp
 using Conjecture;
@@ -18,7 +18,7 @@ public class SubscriptionTests
 {
     private static Strategy<DateOnly> MonthBoundaries()
     {
-        return Strategy.DateOnlyValues().NearMonthBoundary();
+        return Strategy.DateOnlys().NearMonthBoundary();
     }
 
     [PropertyTest]
@@ -39,7 +39,7 @@ This test fails for a start such as 31 January: one month later is 28 February, 
 | `.NearNoon()` | Times within 30 seconds of 12:00 |
 | `.NearEndOfDay()` | Times in the last 30 seconds of the day |
 
-Chain them after `Strategy.TimeOnlyValues()`:
+Chain them after `Strategy.TimeOnlys()`:
 
 ```csharp
 public class NightShiftTests
@@ -49,7 +49,7 @@ public class NightShiftTests
 
     private static Strategy<TimeOnly> AroundMidnight()
     {
-        return Strategy.TimeOnlyValues().NearMidnight();
+        return Strategy.TimeOnlys().NearMidnight();
     }
 
     [PropertyTest]

@@ -3,10 +3,33 @@
 
 using Conjecture.Internal;
 
+using Microsoft.Extensions.Logging;
+
 namespace Conjecture.Core.Tests.Internal;
 
 public class TestRunnerMeasuringTests
 {
+    private sealed class CollectingLogger : ILogger
+    {
+        internal List<string> Entries { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull
+        {
+            return null;
+        }
+
+        public bool IsEnabled(LogLevel logLevel)
+        {
+            return true;
+        }
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            Entries.Add(formatter(state, exception));
+        }
+    }
+
     [Fact]
     public async Task TestThatMeasuresTime_StopsAfterTheTimeLimit()
     {
@@ -20,6 +43,19 @@ public class TestRunnerMeasuringTests
 
         Assert.True(result.Passed);
         Assert.Equal(1, count);
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public async Task TestThatMeasuresTime_SaysWhyItStopped(int minutes, bool stops)
+    {
+        CollectingLogger logger = new();
+
+        await TestRunner.Run(Settings(TimeSpan.FromMinutes(minutes)) with { Logger = logger }, static data => data.MeasuresTime = true);
+
+        var summary = Assert.Single(logger.Entries, static entry => entry.StartsWith("Tested ", StringComparison.Ordinal));
+        Assert.Equal(stops, summary.Contains("Stopped before 20, because each one repeats", StringComparison.Ordinal));
     }
 
     [Fact]

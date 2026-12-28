@@ -43,7 +43,7 @@ public async Task<bool> Api_returns_200(int id)
 | `ExplainFailures` | `bool` | `true` | Say in the failure message which other values fail |
 | `ReportMultipleBugs` | `bool` | `true` | Look for other bugs after the first failing example |
 | `ExportReproduction` | `bool` | `false` | Write shrunk counterexample to file on failure |
-| `ReproductionPath` | `string` | `".conjecture/repros/"` | Folder for repro files. A relative path starts at the project folder |
+| `ReproductionPath` | `string` | `".conjecture/repros/"` | Folder for repro files. A relative path starts at the project folder. Start the name of the folder with a dot, or the next build [compiles the files too](../how-to/export-repros.md#configure-the-output-path) |
 
 ## `[From<TProvider>]`
 

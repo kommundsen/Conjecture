@@ -29,7 +29,7 @@ Settings are resolved in this order (most specific wins):
 | `ExplainFailures` | `bool` | `true` | Say in the failure message which other values fail. See [Which other values fail](../explanation/shrinking.md#which-other-values-fail). |
 | `ReportMultipleBugs` | `bool` | `true` | Look for other bugs after the first failing example, for at most 5 seconds, and report up to 5 different failures. See [How to find several bugs in one run](../how-to/find-several-bugs.md). |
 | `ExportReproduction` | `bool` | `false` | Write the shrunk counterexample to a `.cs` file when a `[PropertyTest]` fails. |
-| `ReproductionPath` | `string` | `".conjecture/repros/"` | Folder for exported repro files. A relative path starts at the project folder. See [Configure the output path](../how-to/export-repros.md#configure-the-output-path). Used when `ExportReproduction = true`. |
+| `ReproductionPath` | `string` | `".conjecture/repros/"` | Folder for exported repro files. A relative path starts at the project folder. **Start the name of the folder with a dot,** or the next build compiles the files too. See [Configure the output path](../how-to/export-repros.md#configure-the-output-path). Used when `ExportReproduction = true`. |
 
 ## `[PropertyTest]` attribute properties
 
@@ -48,7 +48,7 @@ Settings are resolved in this order (most specific wins):
 | `ExplainFailures` | `bool` | `true` | |
 | `ReportMultipleBugs` | `bool` | `true` | |
 | `ExportReproduction` | `bool` | `false` | |
-| `ReproductionPath` | `string` | `".conjecture/repros/"` | |
+| `ReproductionPath` | `string` | `".conjecture/repros/"` | Start the name of the folder with a dot, or the next build compiles the files too |
 
 ## Assembly-level defaults
 
@@ -61,7 +61,23 @@ using Conjecture;
 [assembly: ConjectureSettings(MaxExamples = 500, SaveExamples = false)]
 ```
 
-A value on `[PropertyTest]` always wins, even when it equals the default. `Property.ForAll`, `Property.ForAllEqual`, `Property.ForAllParallel` and `Property.ForAllSizes` use the assembly settings too, unless you pass a `ConjectureSettings`. For `ForAllSizes`, only `Seed` and `UseCodeConstants` matter, and [CON119](analyzers.md#con119-setting-that-forallsizes-ignores) warns about others. The overload without a strategy takes no settings, because nothing in it is random. `Property.ForAllFaults` takes none for the same reason.
+A value on `[PropertyTest]` always wins, even when it equals the default. `Property.ForAll`, `Property.ForAllEqual` and `Property.ForAllParallel` use the assembly settings too, unless you pass a `ConjectureSettings`. `Property.ForAllSizes` has [options of its own](#options-of-propertyforallsizes). `Property.ForAllFaults` takes no settings, because nothing in it is random.
+
+## Options of `Property.ForAllSizes`
+
+`ForAllSizes` decides itself how many inputs it tries and for how long, so it takes a `GrowthOptions` instead of a `ConjectureSettings`:
+
+```csharp
+await Property.ForAllSizes(Strategy.Integers<int>(), numbers => Array.Sort(numbers), options: new() { Seed = 42 });
+```
+
+| Property | Type | Default | Notes |
+|---|---|---|---|
+| `AllowDeepCalls` | `bool` | `false` | Whether the calls may [get deeper with each item](../how-to/test-for-slowness.md#find-crashes-from-nested-input) |
+| `Seed` | `ulong?` | `null` | `null` = the seed of the assembly settings, or a random one |
+| `UseCodeConstants` | `bool?` | `null` | `null` = as in the assembly settings, or `true` |
+
+The overload without a strategy only takes `AllowDeepCalls`. With one of the others it throws an `ArgumentException`, because nothing in it is random.
 
 ## Run longer without changing the code
 

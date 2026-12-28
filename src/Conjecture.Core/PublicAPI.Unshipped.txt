@@ -36,3 +36,18 @@ Conjecture.ConjectureSettingsAttribute.ReportMultipleBugs.get -> bool
 Conjecture.ConjectureSettingsAttribute.ReportMultipleBugs.set -> void
 static Conjecture.Property.KnownBug(string! description, bool condition) -> void
 static Conjecture.Property.KnownBug(string! description, System.Func<System.Exception!, bool>! isBug) -> void
+static Conjecture.Strategy.DateOnlys() -> Conjecture.Strategy<System.DateOnly>!
+static Conjecture.Strategy.DateOnlys(System.DateOnly min, System.DateOnly max) -> Conjecture.Strategy<System.DateOnly>!
+static Conjecture.Strategy.TimeOnlys() -> Conjecture.Strategy<System.TimeOnly>!
+static Conjecture.Strategy.TimeOnlys(System.TimeOnly min, System.TimeOnly max) -> Conjecture.Strategy<System.TimeOnly>!
+static Conjecture.Property.ForAllSizes<T>(Conjecture.Strategy<T>! items, System.Action<T[]!>! run, Conjecture.Growth limit = Conjecture.Growth.Linear, Conjecture.GrowthOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Conjecture.Property.ForAllSizes<TInput>(System.Func<int, TInput>! create, System.Action<TInput>! run, Conjecture.Growth limit = Conjecture.Growth.Linear, Conjecture.GrowthOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Conjecture.Property.ForAllSizes<TItem, TInput>(Conjecture.Strategy<TItem>! items, System.Func<TItem[]!, TInput>! create, System.Action<TInput>! run, Conjecture.Growth limit = Conjecture.Growth.Linear, Conjecture.GrowthOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Conjecture.GrowthOptions
+Conjecture.GrowthOptions.AllowDeepCalls.get -> bool
+Conjecture.GrowthOptions.AllowDeepCalls.init -> void
+Conjecture.GrowthOptions.GrowthOptions() -> void
+Conjecture.GrowthOptions.Seed.get -> ulong?
+Conjecture.GrowthOptions.Seed.init -> void
+Conjecture.GrowthOptions.UseCodeConstants.get -> bool?
+Conjecture.GrowthOptions.UseCodeConstants.init -> void
