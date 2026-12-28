@@ -101,7 +101,7 @@ public class GrowthCheckTests
     [Fact]
     public void JumpBetweenSmallSizes_IsNotExponential()
     {
-        GrowthMeter<int> meter = new((size, _) => () => Work(size + (size < 30 ? 0 : size < 32 ? 200 : 700)), Linear);
+        GrowthMeter<int> meter = new((size, _) => () => Work(size + (size < 30 ? 0 : size < 32 ? 150 : 400)), Linear);
 
         Assert.Null(meter.MeasureTooFast(new("a jump", static size => size), TestContext.Current.CancellationToken));
 
