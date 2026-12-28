@@ -522,7 +522,8 @@ public static class Property
     /// <param name="options">Options for this run, such as <c>new() { AllowDeepCalls = true }</c>. When <see langword="null"/>, the defaults apply.</param>
     /// <param name="cancellationToken">Stops the search between two runs when cancelled.</param>
     /// <exception cref="PropertyFailedException">
-    /// Thrown when the time grows too fast, when a long input would overflow the stack, or when <paramref name="run"/> throws.
+    /// Thrown when the time grows too fast, when a long input would overflow the stack, when a call takes longer than
+    /// 30 seconds, or when <paramref name="run"/> throws.
     /// </exception>
     /// <example>
     /// <code>
@@ -560,8 +561,8 @@ public static class Property
     /// <param name="options">Options for this run, such as <c>new() { AllowDeepCalls = true }</c>. When <see langword="null"/>, the defaults apply.</param>
     /// <param name="cancellationToken">Stops the search between two runs when cancelled.</param>
     /// <exception cref="PropertyFailedException">
-    /// Thrown when the time grows too fast, when a long input would overflow the stack, or when <paramref name="create"/> or
-    /// <paramref name="run"/> throws.
+    /// Thrown when the time grows too fast, when a long input would overflow the stack, when a call takes longer than
+    /// 30 seconds, or when <paramref name="create"/> or <paramref name="run"/> throws.
     /// </exception>
     /// <example>
     /// <code>
@@ -604,8 +605,8 @@ public static class Property
     /// </param>
     /// <param name="cancellationToken">Stops the check between two runs when cancelled.</param>
     /// <exception cref="PropertyFailedException">
-    /// Thrown when the time grows too fast, when a long input would overflow the stack, or when <paramref name="create"/> or
-    /// <paramref name="run"/> throws.
+    /// Thrown when the time grows too fast, when a long input would overflow the stack, when a call takes longer than
+    /// 30 seconds, or when <paramref name="create"/> or <paramref name="run"/> throws.
     /// </exception>
     /// <example>
     /// <code>
@@ -626,9 +627,18 @@ public static class Property
             throw new ArgumentException("Seed and UseCodeConstants need a strategy for the items. Here the test makes the input itself, and nothing is random.", nameof(options));
         }
 
-        GrowthMeter<int> meter = new(
-            (size, _) => GrowthRun.Prepare(size, () => create(size), run, static () => null), GrowthReport.HighestPower(limit));
-        return RunSizes(meter, () => FindTooFast(meter, cancellationToken), limit, options?.AllowDeepCalls == true, seed: null, cancellationToken);
+        options ??= new();
+        RunWatch<int> watch = new((size, _) => GrowthRun.Prepare(size, () => create(size), run, static () => null));
+        GrowthMeter<int> meter = new(watch.Prepare, GrowthReport.HighestPower(limit));
+        return RunSizes(
+            meter,
+            watch,
+            () => FindTooFast(meter, cancellationToken),
+            call => Task.FromResult(GrowthReport.FormatHang(call, options.CallTimeLimit, input: null, part: null, partLimit: default, seed: null)),
+            limit,
+            options,
+            seed: null,
+            cancellationToken);
     }
 
     /// <summary>
@@ -791,19 +801,34 @@ public static class Property
         var seed = options.Seed ?? settings.Seed ?? (ulong)Random.Shared.NextInt64();
 
         // The method may change its array, so each run gets a copy.
-        GrowthMeter<TItem[]> meter = new(
-            (size, input) => GrowthRun.Prepare(size, () => create([.. input]), run, () => ValueDisplay.Format(input)),
-            GrowthReport.HighestPower(limit));
+        RunWatch<TItem[]> watch = new(Prepare);
+        GrowthMeter<TItem[]> meter = new(watch.Prepare, GrowthReport.HighestPower(limit));
         GrowthCheck<TItem> check = new(items, meter, seed, settings.FindConstants());
-        return RunSizes(meter, () => check.FindTooFast(cancellationToken), limit, options.AllowDeepCalls, seed, cancellationToken);
+        return RunSizes(meter, watch, () => check.FindTooFast(cancellationToken), DescribeHang, limit, options, seed, cancellationToken);
+
+        Action Prepare(int size, TItem[] input)
+        {
+            return GrowthRun.Prepare(size, () => create([.. input]), run, () => ValueDisplay.Format(input));
+        }
+
+        async Task<string> DescribeHang(WatchedCall<TItem[]> call)
+        {
+            // Small inputs come first, so a part takes far less than a second unless it hangs too.
+            var partLimit = options.CallTimeLimit / 10;
+            var harmless = watch.LastEnded?.Input ?? [];
+            var part = await new HangSearch<TItem>(Prepare, partLimit).FindPart(call.Input, harmless, cancellationToken);
+            return GrowthReport.FormatHang(call, options.CallTimeLimit, call.Input, part, partLimit, seed);
+        }
     }
 
     /// <summary>Async to report every failure through the task, as the other methods do.</summary>
     private static async Task RunSizes<TInput>(
         GrowthMeter<TInput> meter,
+        RunWatch<TInput> watch,
         Func<GrowthResult<TInput>?> findTooFast,
+        Func<WatchedCall<TInput>, Task<string>> describeHang,
         Growth limit,
-        bool allowDeepCalls,
+        GrowthOptions options,
         ulong? seed,
         CancellationToken cancellationToken)
     {
@@ -816,12 +841,17 @@ public static class Property
         {
             GrowthResult<TInput>? result = null;
             DepthResult<TInput>? depth = null;
-            await LargeStack.Run(() =>
+            var work = LargeStack.Run(() =>
             {
                 meter.WatchStack(StackDepth.WatchHere(LargeStack.Bytes64));
                 result = findTooFast();
-                depth = result is null && !allowDeepCalls ? meter.FindTooDeep(cancellationToken) : null;
+                depth = result is null && !options.AllowDeepCalls ? meter.FindTooDeep(cancellationToken) : null;
             });
+            if (await watch.WaitFor(work, options.CallTimeLimit, cancellationToken) is { } hanging)
+            {
+                throw new PropertyFailedException(await describeHang(hanging), null) { IsHanging = true };
+            }
+
             if (result is not null || depth is not null)
             {
                 throw new PropertyFailedException(

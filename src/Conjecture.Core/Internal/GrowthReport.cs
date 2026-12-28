@@ -66,6 +66,31 @@ internal static class GrowthReport
         return Finish(sb, exception.Input, seed);
     }
 
+    /// <summary>The message when a call never ended.</summary>
+    /// <param name="call">The call.</param>
+    /// <param name="limit">How long it took at least.</param>
+    /// <param name="input">All items, or <see langword="null"/> when the test makes the input itself.</param>
+    /// <param name="part">A part of the items that takes too long as well, if one was found.</param>
+    /// <param name="partLimit">How long that part took at least.</param>
+    /// <param name="seed">What the items came from.</param>
+    internal static string FormatHang<T>(WatchedCall<T> call, TimeSpan limit, Array? input, Array? part, TimeSpan partLimit, ulong? seed)
+    {
+        StringBuilder sb = new();
+        sb.AppendLine($"{call.Caller} didn't finish within {Seconds(limit)} with {Amount.Of(call.Size, "item")}. It never ends, or a few more items multiply its time.");
+        sb.AppendLine("The call can't be stopped, so it goes on until the test process ends, and can slow down other tests.");
+        if (part is not null)
+        {
+            sb.AppendLine($"{part.Length} of the items {(part.Length == 1 ? "is" : "are")} enough: the call didn't finish within {Seconds(partLimit)} either.");
+        }
+
+        return Finish(sb, (part ?? input) is { } shown ? $"Input: {ValueDisplay.Format(shown)}" : null, seed);
+
+        static string Seconds(TimeSpan time)
+        {
+            return string.Create(CultureInfo.InvariantCulture, $"{time.TotalSeconds:0.#} seconds");
+        }
+    }
+
     /// <summary>Ends the message. Both are missing when the test makes the input itself: nothing was random then.</summary>
     private static string Finish(StringBuilder sb, string? input, ulong? seed)
     {
