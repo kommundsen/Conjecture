@@ -463,6 +463,24 @@ Strategy<string[]> roles = Strategy.Subsets(["reader", "writer", "admin"], minSi
 
 A failing example shrinks to the values that it needs. If any values will do, it keeps the first ones.
 
+### `Strategy.DamagedFiles(...)`
+
+```csharp
+Strategy<byte[]> Strategy.DamagedFiles(byte[] validFile)
+Strategy<byte[]> Strategy.DamagedFiles(Strategy<byte[]> validFiles, int maxChanges = 3)
+```
+
+Makes one or more changes to a valid file, and never returns the valid file itself. Each change is one of these:
+
+| Change | Values |
+|---|---|
+| Set a byte, or 2, 4 or 8 bytes | `0`, `1` and numbers around the limits of their type, in both byte orders |
+| Change a byte | One more, one less, or one bit turned |
+| Remove bytes | Up to 16, or all until the end |
+| Repeat bytes | Up to 64 |
+
+A failing example shrinks to fewer changes. See [How to test damaged files](../how-to/test-damaged-files.md).
+
 ### `Strategy.Permutations<T>(IReadOnlyList<T> values)`
 
 ```csharp

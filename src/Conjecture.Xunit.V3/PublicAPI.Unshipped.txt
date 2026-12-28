@@ -1,1 +1,3 @@
 #nullable enable
+Conjecture.PropertyTestAttribute.MemoryLimitMegabytes.get -> int
+Conjecture.PropertyTestAttribute.MemoryLimitMegabytes.set -> void

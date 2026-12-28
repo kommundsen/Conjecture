@@ -62,6 +62,16 @@ public sealed class ConjectureSettingsAttribute : Attribute
         set => overrides.DeadlineMilliseconds = value;
     }
 
+    /// <summary>
+    /// How much memory an example may allocate in megabytes. Memory that is freed again counts too, and memory outside of .NET doesn't.
+    /// 0, the default, means no limit.
+    /// </summary>
+    public int MemoryLimitMegabytes
+    {
+        get => overrides.MemoryLimitMegabytes ?? 0;
+        set => overrides.MemoryLimitMegabytes = value;
+    }
+
     /// <summary>Maximum ratio of unsatisfied assumptions. Defaults to 200.</summary>
     public int MaxUnsatisfiedRatio
     {

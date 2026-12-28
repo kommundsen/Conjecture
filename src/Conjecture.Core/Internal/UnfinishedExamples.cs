@@ -12,7 +12,7 @@ namespace Conjecture.Internal;
 
 /// <summary>
 /// Remembers which example each test runs, in files next to the test assembly. When the process ends during one, the next run of the
-/// test finds it there (ADR-0080).
+/// test finds it there (ADR-0081).
 /// </summary>
 internal sealed class UnfinishedExamples
 {

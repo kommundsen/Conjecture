@@ -89,12 +89,10 @@ public class BrokenFrameTests
 {
     private static readonly Strategy<byte[]> Bytes = Strategy.Arrays(Strategy.Integers<byte>(), maxSize: 32);
 
-    private static readonly Strategy<byte[]> BrokenFrames = Strategy.Compose(context =>
-    {
-        var bytes = new Frame(context.Generate(Strategy.Integers<byte>()), context.Generate(Bytes)).ToBytes();
-        bytes[context.Generate(Strategy.Integers(0, bytes.Length - 1))] = context.Generate(Strategy.Integers<byte>());
-        return bytes;
-    });
+    private static readonly Strategy<byte[]> BrokenFrames = Strategy.DamagedFiles(
+        from type in Strategy.Integers<byte>()
+        from content in Bytes
+        select new Frame(type, content).ToBytes());
 
     [Fact]
     public Task TryParse_BrokenInput_NeverThrowsOrReadsTooFar()

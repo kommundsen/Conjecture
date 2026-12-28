@@ -9,7 +9,7 @@ namespace Conjecture.Internal;
 
 /// <summary>
 /// A file that has the input of the example that runs now. It is mapped into memory, so writing takes no system call, and the system
-/// keeps what was written when the process ends without a warning, such as after a stack overflow (ADR-0080).
+/// keeps what was written when the process ends without a warning, such as after a stack overflow (ADR-0081).
 /// </summary>
 internal sealed class ExampleNote : IDisposable
 {

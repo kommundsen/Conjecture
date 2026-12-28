@@ -18,6 +18,8 @@ internal sealed class SettingsOverrides
 
     internal int? DeadlineMilliseconds { get; set; }
 
+    internal int? MemoryLimitMegabytes { get; set; }
+
     internal int? MaxUnsatisfiedRatio { get; set; }
 
     internal bool? UseTargeting { get; set; }
@@ -44,6 +46,7 @@ internal sealed class SettingsOverrides
             SaveExamples = SaveExamples ?? baseline.SaveExamples,
             ExamplesPath = ExamplesPath ?? baseline.ExamplesPath,
             Deadline = DeadlineMilliseconds is { } deadlineMs ? ToTime(deadlineMs) : baseline.Deadline,
+            MemoryLimitMegabytes = MemoryLimitMegabytes is { } megabytes ? (megabytes == 0 ? null : megabytes) : baseline.MemoryLimitMegabytes,
             MaxUnsatisfiedRatio = MaxUnsatisfiedRatio ?? baseline.MaxUnsatisfiedRatio,
             UseTargeting = UseTargeting ?? baseline.UseTargeting,
             TargetingProportion = TargetingProportion ?? baseline.TargetingProportion,

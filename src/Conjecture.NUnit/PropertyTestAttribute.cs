@@ -59,6 +59,16 @@ public sealed class PropertyTestAttribute([CallerFilePath] string sourceFilePath
         set => Overrides.DeadlineMilliseconds = value;
     }
 
+    /// <summary>
+    /// How much memory an example may allocate in megabytes. Memory that is freed again counts too, and memory outside of .NET doesn't.
+    /// 0, the default, means no limit.
+    /// </summary>
+    public int MemoryLimitMegabytes
+    {
+        get => Overrides.MemoryLimitMegabytes ?? 0;
+        set => Overrides.MemoryLimitMegabytes = value;
+    }
+
     /// <summary>Whether to run a targeting phase after generation. Defaults to <see langword="true"/>.</summary>
     public bool UseTargeting
     {
