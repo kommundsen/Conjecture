@@ -366,7 +366,7 @@ public static class Property
         AsyncStateMachineRunner<TState, TCommand> runner = new(machine, maxSteps, cancellationToken);
         var result = await RunExamples(
             runner.Run,
-            (settings ?? SettingsResolver.Resolve(machine.GetType().Assembly)) with { Test = machine.GetType() },
+            SettingsResolver.Resolve(settings, machine.GetType().Assembly) with { Test = machine.GetType() },
             (_, seed) => runner.DescribeLastExample(seed),
             cancellationToken);
         if (!result.Passed)
@@ -710,14 +710,13 @@ public static class Property
 
     private static ConjectureSettings SettingsFor(Delegate assertion, ConjectureSettings? settings)
     {
-        return (settings ?? SettingsResolver.Resolve(assertion.Method.Module.Assembly)) with { Test = assertion.Method };
+        return SettingsResolver.Resolve(settings, assertion.Method.Module.Assembly) with { Test = assertion.Method };
     }
 
     private static ConjectureSettings SettingsFor(Delegate expected, Delegate actual, ConjectureSettings? settings)
     {
         MethodInfo[] methods = [actual.Method, expected.Method];
-        settings ??= methods.Select(static method => method.Module.Assembly.GetCustomAttribute<ConjectureSettingsAttribute>())
-            .FirstOrDefault(static attribute => attribute is not null)?.Apply(new()) ?? new();
+        settings = SettingsResolver.Resolve(settings, methods.Select(static method => method.Module.Assembly));
 
         // A method of .NET can be the right implementation, but its code has nothing to do with the project.
         var tests = methods.Where(static method => method.DeclaringType is not { } type || !ValueDisplay.IsFrameworkType(type)).ToList();

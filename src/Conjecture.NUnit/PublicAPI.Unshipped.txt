@@ -1,1 +1,3 @@
 #nullable enable
+Conjecture.PropertyTestAttribute.DurationSeconds.get -> int
+Conjecture.PropertyTestAttribute.DurationSeconds.set -> void

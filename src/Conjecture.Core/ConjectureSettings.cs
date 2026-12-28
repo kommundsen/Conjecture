@@ -31,6 +31,25 @@ public sealed record ConjectureSettings
         }
     } = 100;
 
+    /// <summary>
+    /// How long to test. The usual run is repeated with new seeds until the time is up or an example fails. When <see langword="null"/>,
+    /// the default, there is one run. The environment variable <c>CONJECTURE_DURATION_SECONDS</c> sets it for all tests, and wins
+    /// over this value. Simplifying a failing example can take another minute.
+    /// </summary>
+    public TimeSpan? Duration
+    {
+        get => field;
+        init
+        {
+            if (value <= TimeSpan.Zero)
+            {
+                throw new ArgumentOutOfRangeException(nameof(Duration), value, "Must be greater than 0.");
+            }
+
+            field = value;
+        }
+    }
+
     /// <summary>Optional fixed seed for the PRNG. When <see langword="null"/> a random seed is used.</summary>
     public ulong? Seed { get; init; }
 

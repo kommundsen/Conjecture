@@ -6,15 +6,17 @@
 
 Settings are resolved in this order (most specific wins):
 
-1. `[PropertyTest]` attribute — per-test overrides
-2. `[assembly: ConjectureSettings]` — assembly-level defaults
-3. Built-in defaults — `ConjectureSettings` record defaults
+1. The environment variable [`CONJECTURE_DURATION_SECONDS`](#run-longer-without-changing-the-code), which only sets the duration
+2. `[PropertyTest]` attribute — per-test overrides
+3. `[assembly: ConjectureSettings]` — assembly-level defaults
+4. Built-in defaults — `ConjectureSettings` record defaults
 
 ## Complete settings table
 
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `MaxExamples` | `int` | `100` | Number of generated examples per test. Must be > 0. |
+| `Duration` | `TimeSpan?` | `null` | How long to test. The usual run is repeated with new seeds until the time is up or an example fails. `null` = one run. On the attributes, use `DurationSeconds` (`0` = one run). |
 | `Seed` | `ulong?` | `null` | Fixed PRNG seed for reproducibility. `null` = random. On the attributes, leave it out for a random seed. Another version of Conjecture gives [other examples](versions.md#seeds) for the same seed. |
 | `SaveExamples` | `bool` | `true` | Persist and replay failing examples across runs. |
 | `ExamplesPath` | `string?` | `null` | Folder for the saved examples. A relative path starts at the project folder. By default, each example is next to the source file of its test. |
@@ -35,6 +37,7 @@ Settings are resolved in this order (most specific wins):
 | Property | Type | Default | Notes |
 |---|---|---|---|
 | `MaxExamples` | `int` | `100` | |
+| `DurationSeconds` | `int` | `0` | `0` = one run |
 | `Seed` | `ulong` | not set | Not set = random seed |
 | `SaveExamples` | `bool` | `true` | |
 | `DeadlineMilliseconds` | `int` | `0` | `0` = no deadline |
@@ -57,6 +60,16 @@ using Conjecture;
 ```
 
 A value on `[PropertyTest]` always wins, even when it equals the default. `Property.ForAll`, `Property.ForAllEqual`, `Property.ForAllParallel` and `Property.ForAllSizes` use the assembly settings too, unless you pass a `ConjectureSettings`. For `ForAllSizes`, only `Seed` and `UseCodeConstants` matter, and [CON119](analyzers.md#con119-setting-that-forallsizes-ignores) warns about others. The overload without a strategy takes no settings, because nothing in it is random.
+
+## Run longer without changing the code
+
+Set the environment variable `CONJECTURE_DURATION_SECONDS` to run every property for that many seconds, for example in a build at night. See [How to test longer in CI](../how-to/test-longer-in-ci.md).
+
+- **It wins over all other settings,** also over a duration in the code.
+- **It must be a whole number,** 1 or more. Any other value makes the tests fail, so that a typing error doesn't go unnoticed.
+- **`MaxExamples` still counts for each run.** The time can end in the middle of a run, but at least one example is tested.
+- **`Property.ForAllSizes` ignores it,** because it decides itself how long it measures.
+- **A `Property.ForAll` inside another property ignores it.** So do the assembly settings there. Only a `Duration` in its own settings counts.
 
 ## Programmatic settings
 

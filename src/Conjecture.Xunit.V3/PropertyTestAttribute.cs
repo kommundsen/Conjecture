@@ -27,6 +27,16 @@ public sealed class PropertyTestAttribute(
         set => Overrides.MaxExamples = value;
     }
 
+    /// <summary>
+    /// How long to run the test in seconds. The usual run is repeated with new seeds until the time is up or an example fails.
+    /// 0, the default, means one run. The environment variable <c>CONJECTURE_DURATION_SECONDS</c> wins over this value.
+    /// </summary>
+    public int DurationSeconds
+    {
+        get => Overrides.DurationSeconds ?? 0;
+        set => Overrides.DurationSeconds = value;
+    }
+
     /// <summary>Fixed seed for deterministic runs. When not set, each run uses a random seed.</summary>
     public ulong Seed
     {

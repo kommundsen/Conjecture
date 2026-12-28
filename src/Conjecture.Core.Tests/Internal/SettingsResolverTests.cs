@@ -38,6 +38,7 @@ public class SettingsResolverTests
         ConjectureSettingsAttribute assemblyLevel = new()
         {
             MaxExamples = 7,
+            DurationSeconds = 60,
             Seed = 42,
             SaveExamples = false,
             ExamplesPath = "db/",
@@ -54,6 +55,7 @@ public class SettingsResolverTests
         ConjectureSettings expected = new()
         {
             MaxExamples = 7,
+            Duration = TimeSpan.FromMinutes(1),
             Seed = 42,
             SaveExamples = false,
             ExamplesPath = "db/",
@@ -102,5 +104,33 @@ public class SettingsResolverTests
         var logger = TestOutputLogger.FromWriteLine(_ => { });
 
         Assert.Same(logger, SettingsResolver.Resolve(new ConjectureSettingsAttribute(), new(), logger).Logger);
+    }
+
+    [Fact]
+    public void Resolve_DurationOfZeroOnTheTest_TurnsOffTheAssemblyLevel()
+    {
+        Assert.Null(Resolve(new() { DurationSeconds = 60 }, new() { DurationSeconds = 0 }).Duration);
+    }
+
+    [Fact]
+    public void WithDuration_VariableIsSet_WinsOverTheSettings()
+    {
+        ConjectureSettings settings = new() { Duration = TimeSpan.FromSeconds(5) };
+
+        Assert.Equal(TimeSpan.FromMinutes(1), SettingsResolver.WithDuration(settings, "60").Duration);
+        Assert.Equal(TimeSpan.FromSeconds(5), SettingsResolver.WithDuration(settings, null).Duration);
+        Assert.Equal(TimeSpan.FromSeconds(5), SettingsResolver.WithDuration(settings, "").Duration);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("1.5")]
+    [InlineData("1m")]
+    [InlineData("99999999999")]
+    public void WithDuration_VariableIsNoNumberOfSeconds_Throws(string variable)
+    {
+        var error = Assert.Throws<ConjectureException>(() => SettingsResolver.WithDuration(new(), variable));
+        Assert.Contains($"CONJECTURE_DURATION_SECONDS is \"{variable}\"", error.Message);
     }
 }

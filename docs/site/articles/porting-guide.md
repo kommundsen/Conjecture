@@ -95,7 +95,7 @@ var personStrategy = Strategy.Compose<Person>(ctx =>
 
 ### Assembly-Level Defaults
 
-Python Hypothesis uses `settings.register_profile()`. In Conjecture, use the assembly-level attribute:
+Python Hypothesis uses `settings.register_profile()`. In Conjecture, use the assembly-level attribute. For a longer run in CI, set the environment variable `CONJECTURE_DURATION_SECONDS`: [How to test longer in CI](how-to/test-longer-in-ci.md).
 
 ```csharp
 // Python:
@@ -124,4 +124,4 @@ Python Hypothesis uses `settings.register_profile()`. In Conjecture, use the ass
 
 4. **Source generator instead of `st.builds()`.** Mark your type with `[GenerateStrategy]` and the source generator creates an `IStrategyProvider<T>` at compile time.
 
-5. **No profiles.** Use `[assembly: ConjectureSettings(...)]` for assembly-wide defaults and `[PropertyTest(MaxExamples = ...)]` for per-test overrides.
+5. **No profiles.** Use `[assembly: ConjectureSettings(...)]` for assembly-wide defaults and `[PropertyTest(MaxExamples = ...)]` for per-test overrides. `CONJECTURE_DURATION_SECONDS` makes one run longer without changing the code.
