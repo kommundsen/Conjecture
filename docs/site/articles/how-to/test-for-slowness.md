@@ -1,6 +1,6 @@
 # How to test code for slowness
 
-`Property.ForAllSizes` runs a method with larger and larger inputs, and fails when the time grows too fast. It finds a loop inside a loop, which is quick with the ten items of a normal test and slow with a hundred thousand. It also finds [input that is nested so deep](#find-crashes-from-nested-input) that it would end the process.
+`Property.ForAllSizes` runs a method with larger and larger inputs, and fails when the time grows too fast. It finds a loop inside a loop, which is quick with the ten items of a normal test and slow with a hundred thousand. It also finds [input that is nested so deep](#find-crashes-from-nested-input) that it would end the process, and [calls that never end](#find-calls-that-never-end).
 
 ## Write the test
 
@@ -128,6 +128,50 @@ If the input can't get that deep, such as a tree that keeps itself balanced in r
 await Property.ForAllSizes(size => MakeDeepTree(size), tree => tree.ToText(), options: new() { AllowDeepCalls = true });
 ```
 
+## Find calls that never end
+
+A loop that doesn't move on for some inputs runs forever. This method counts the names in a text such as `Dear {name}`. When a `}` is missing, `IndexOf` returns -1, and the search starts again at 0:
+
+```csharp
+public static class Template
+{
+    public static int CountNames(string text)
+    {
+        var count = 0;
+        var start = 0;
+        while ((start = text.IndexOf('{', start)) >= 0)
+        {
+            count++;
+            start = text.IndexOf('}', start) + 1;
+        }
+
+        return count;
+    }
+}
+```
+
+The test fails when one call takes longer than 30 seconds:
+
+```csharp
+await Property.ForAllSizes(
+    Strategy.ElementOf(['{', '}', 'a']),
+    characters => Template.CountNames(new string(characters)));
+```
+
+```text
+The method didn't finish within 30 seconds with 12 items. It never ends, or a few more items multiply its time.
+The call can't be stopped, so it goes on until the test process ends, and can slow down other tests.
+1 of the items is enough: the call didn't finish within 3 seconds either.
+Input: ['{']
+Reproduce with: new GrowthOptions { Seed = 0x2A }
+```
+
+Conjecture also looks for a smaller input. It tries longer and longer parts of the one that didn't finish, so the items in `Input` are next to each other there. It shows the whole input when no smaller part is slow, or when the call that didn't finish holds a lock that the others need.
+
+.NET can't stop a call. Up to three go on in the background until the test process ends, and each can keep a processor busy. So fix this failure before others in the same run, such as a test that took too long.
+
+There is no time limit while a debugger is attached, so you can pause the test and see where the call is.
+
 ## Test a method that takes a tree
 
 Some code is only slow for some shapes of a tree. This search tree doesn't keep itself balanced, and `ToText` copies the text of a node again for each node above it. That is fast, until the tree is deep:
@@ -213,7 +257,7 @@ await Property.ForAllSizes(size => MakeDeepTree(size), tree => tree.ToText());
 - **Read a LINQ query to its end.** `numbers => numbers.Where(IsValid)` does no work. Add `.ToList()`.
 - **Code that is always slow passes.** The test only looks at how the time grows.
 - **The method must not throw.** If it does for some items, catch the exception in the test, or use a strategy that only gives valid ones.
-- **A method that never ends blocks the test,** because .NET can't stop it. The sizes go up in small steps, so this is unlikely.
+- **In a browser, a method that never ends blocks the test,** because it runs on the only thread.
 
 A busy machine makes the test slower, but should not make it fail: it measures the time that the processor works for the test, and measures again before it fails. On a system other than Linux, macOS and Windows, such as a browser, it uses the time on the clock, and a busy machine can make it fail.
 

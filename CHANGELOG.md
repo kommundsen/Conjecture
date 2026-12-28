@@ -27,6 +27,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 - `Strategy.ElementOfOrNull` also takes value types, such as a list of `int` ids
 - The summary of a passing test says when a collection or string could have been larger than the 100,000 items or characters that Conjecture makes at most
+- `Property.ForAllSizes` fails when [a call never ends](https://ommundsen.dev/Conjecture/articles/how-to/test-for-slowness.html#find-calls-that-never-end), and shows the few items that cause it. It waited forever, without a message. The limit is 30 seconds for each call
 
 ### Changed
 

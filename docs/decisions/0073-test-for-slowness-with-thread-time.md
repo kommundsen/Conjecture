@@ -30,6 +30,10 @@ A prototype compared the lowest of five times on the clock for a size and for an
 - **Exponential time is found on the way up:** two steps in a row above a power of 5, measured twice. Then the size goes up until the time is 32 times as long, or the size has doubled. When a run takes more than 125 ms before that, 8 times as long is enough. (Added after 0.40.0, because small inputs of random items differ: a few that cost much work looked like exponential time. With items like that, 4 of 88 tests of harmless methods failed, and now none does.)
 - **A `[PropertyTest]` without parameters stops repeating it after 30 seconds.** Each example is a full search of 2 to 12 seconds with another seed, so 100 of them took many minutes. A few still find more than one does. Examples with drawn values all run, because each one tests something else. A failure without drawn values isn't run again, because there is nothing to shrink. (Added after 0.40.0.)
 
+- **A call that takes longer than 30 seconds fails the test.** .NET can't stop it, so nobody waits for it any more, and its thread goes on until the process ends. The steps keep a call that ends below about 4 seconds, unless its time is exponential. The limit counts 30 looks at the running call, one each second, so a computer that sleeps or is too busy to look doesn't fail a test. It isn't an option, because no useful test needs another one. (Added after 0.42.0, because a method that never returned blocked the test run without a message.)
+- **Then it looks for a part of the input that is enough,** with a limit of 3 seconds. Each call that doesn't end keeps a processor busy, so it can't shrink as usual. It tries longer and longer parts from the start and stops at the first one that hangs, and then does the same from the end of that part. That costs two more such calls. First it repeats a call that ended: if that hangs too, the first one probably holds a lock, and no part says anything.
+- **A `[PropertyTest]` doesn't shrink this failure,** because each try would leave another call behind.
+
 ## Consequences
 
 - While 8 or 15 other threads kept 4 cores busy, 0 of 61 tests of harmless methods failed (17 of them with the final settings), each with about 10 kinds of input. Every quadratic method was found. This was on Linux.
@@ -39,7 +43,7 @@ A prototype compared the lowest of five times on the clock for a size and for an
 - A test takes 0.4 to 7 seconds, and up to 11 with those 8 threads. After 10 seconds, no more kinds of input are tried.
 - Linear and n log n can't be told apart.
 - Waiting and other threads don't count, so asynchronous code can't be tested. An async lambda is refused.
-- .NET can't stop a method that never ends. The steps are chosen so that a run should take at most about eight times as long as the one before.
+- .NET can't stop a method that never ends, so up to three calls go on after the failure, and can slow down other tests. The steps are chosen so that a run should take at most about eight times as long as the one before.
 - A regex that explodes needs the right characters. For `^(a+)+$` in the code under test, the characters of its pattern raise the chance from about 4 to 8 of 8 seeds.
 
 ## Alternatives Considered

@@ -22,6 +22,12 @@ public sealed class PropertyFailedException : Exception
         this.stackTrace = stackTrace;
     }
 
+    /// <summary>
+    /// Whether a call of the code under test still runs, because it never ended. Running the example again would start another one, and
+    /// each keeps a processor busy.
+    /// </summary>
+    internal bool IsHanging { get; init; }
+
     /// <inheritdoc/>
     public override string? StackTrace => stackTrace ?? base.StackTrace;
 

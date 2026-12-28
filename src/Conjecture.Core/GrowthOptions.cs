@@ -24,4 +24,9 @@ public sealed class GrowthOptions
     /// <c>[assembly: ConjectureSettings]</c> decides, and the default is <see langword="true"/>.
     /// </summary>
     public bool? UseCodeConstants { get; init; }
+
+    /// <summary>
+    /// How long one call may take. The sizes go up in steps that keep a call below about 4 seconds, unless its time is exponential.
+    /// </summary>
+    internal TimeSpan CallTimeLimit { get; init; } = TimeSpan.FromSeconds(30);
 }

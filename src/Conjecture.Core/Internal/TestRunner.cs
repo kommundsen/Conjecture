@@ -564,6 +564,11 @@ internal static class TestRunner
     {
         var smallestNodes = nodes;
         var smallestFailure = failure;
+        if (failure is PropertyFailedException { IsHanging: true })
+        {
+            return new(nodes, 0, failure, Stopped: true, null, null);
+        }
+
         var origin = FailureOrigin.Of(failure);
         var started = Stopwatch.GetTimestamp();
 
