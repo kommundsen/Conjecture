@@ -162,6 +162,16 @@ public sealed class FaultyHandler(Faults faults) : HttpMessageHandler
 
 For EF Core, call it in a `DbCommandInterceptor`. For a function, call it in the lambda: `key => { faults.Point("load"); return Load(key); }`.
 
+## Skip a bug that you know
+
+`Property.KnownBug` [skips a bug](find-several-bugs.md#skip-a-bug-that-you-know) that you can't fix yet. After a fault that fails because of it, the example goes on with the next call:
+
+```csharp
+Property.KnownBug("#125: undo is cancelled too", exception => exception.Message.StartsWith("Fails when cancelled right before IStore.Add"));
+```
+
+Call it in the property, before `Property.ForAllFaults`. The function gets the message as shown above, and then the exception inside it, such as the one of an assertion. In a plain test without generated values, `Property.KnownBug` does nothing.
+
 ## Know the limits
 
 - **One fault in each run.** The clean-up itself doesn't fail on top of it.

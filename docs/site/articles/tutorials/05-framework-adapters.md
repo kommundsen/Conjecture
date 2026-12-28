@@ -88,6 +88,7 @@ All adapters support the same `[PropertyTest]` properties:
 | `TargetingProportion` | `double` | 0.5 | Fraction of `MaxExamples` budget for targeting |
 | `UseCodeConstants` | `bool` | `true` | Try the constants in the code that a test calls |
 | `ExplainFailures` | `bool` | `true` | Say in the failure message which other values fail |
+| `ReportMultipleBugs` | `bool` | `true` | Look for other bugs after the first failing example |
 | `ExportReproduction` | `bool` | `false` | Write a reproduction file on failure |
 | `ReproductionPath` | `string` | `.conjecture/repros/` | Folder for reproduction files, from the project folder |
 

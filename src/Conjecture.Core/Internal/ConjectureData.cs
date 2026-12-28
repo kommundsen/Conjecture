@@ -33,6 +33,9 @@ internal sealed class ConjectureData
     private readonly bool notesArguments;
     private readonly Dictionary<string, ExampleLabel> labels = [];
     private readonly List<(string Name, ValueKind Kind)> argumentKinds = [];
+    private readonly Lock knownBugsLock = new();
+    private readonly HashSet<string> skippedBugs = [];
+    private Dictionary<string, KnownBug>? knownBugs;
 
     internal Status Status { get; private set; } = Status.Valid;
     internal IReadOnlyList<IRNode> IRNodes => nodes;
@@ -43,6 +46,12 @@ internal sealed class ConjectureData
 
     /// <summary>The labels that the test asked about, and whether they apply to this example.</summary>
     internal IReadOnlyDictionary<string, ExampleLabel> Labels => labels;
+
+    /// <summary>The known bugs that the test named, or <see langword="null"/> if it named none.</summary>
+    internal IReadOnlyDictionary<string, KnownBug>? KnownBugs => knownBugs;
+
+    /// <summary>The known bugs that failed a part of this example, which went on without that part.</summary>
+    internal IReadOnlySet<string> SkippedBugs => skippedBugs;
 
     /// <summary>What kinds of arguments the test got. Empty when nobody needs to know.</summary>
     internal IReadOnlyList<(string Name, ValueKind Kind)> ArgumentKinds => argumentKinds;
@@ -361,6 +370,82 @@ internal sealed class ConjectureData
             var known = labels.GetValueOrDefault(label);
             labels[label] = new(known.Applies || applies, Math.Max(known.AtLeast, atLeast));
         }
+    }
+
+    /// <summary>Notes whether each failure of this example is a known bug. When a test says so more than once, one <see langword="true"/> is enough.</summary>
+    internal void AddKnownBug(string description, bool applies)
+    {
+        lock (knownBugsLock)
+        {
+            GetKnownBug(description).Applies |= applies;
+        }
+    }
+
+    /// <summary>Notes how to tell whether a failure of this example is a known bug.</summary>
+    internal void AddKnownBug(string description, Func<Exception, bool> isBug)
+    {
+        lock (knownBugsLock)
+        {
+            GetKnownBug(description).Add(isBug);
+        }
+    }
+
+    /// <summary>Returns the description of the known bug that <paramref name="failure"/> comes from, or <see langword="null"/>.</summary>
+    internal string? FindKnownBug(Exception failure)
+    {
+        if (knownBugs is null || failure is ConjectureException or TestStoppedException or UnsatisfiedAssumptionException)
+        {
+            return null;
+        }
+
+        // The test knows what its code throws, and not how ForAllEqual reports it.
+        failure = AnswersDifferException.FindThrown(failure) ?? failure;
+        var inner = failure is PropertyFailedException ? failure.InnerException : null;
+        lock (knownBugsLock)
+        {
+            foreach ((var description, var bug) in knownBugs)
+            {
+                if (bug.Explains(failure) || (inner is not null && bug.Explains(inner)))
+                {
+                    return description;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Returns whether <paramref name="failure"/> of a part of this example is a known bug, and remembers which.</summary>
+    internal bool SkipKnownBug(Exception failure)
+    {
+        if (FindKnownBug(failure) is not { } description)
+        {
+            return false;
+        }
+
+        lock (knownBugsLock)
+        {
+            skippedBugs.Add(description);
+        }
+
+        return true;
+    }
+
+    private KnownBug GetKnownBug(string description)
+    {
+        if (frozen)
+        {
+            throw new InvalidOperationException("Cannot add a known bug to an example that has ended.");
+        }
+
+        knownBugs ??= [];
+        if (!knownBugs.TryGetValue(description, out var bug))
+        {
+            bug = new();
+            knownBugs.Add(description, bug);
+        }
+
+        return bug;
     }
 
     /// <summary>Tells an experiment that the next draws are for one argument of the test, up to <see cref="EndArgument"/>.</summary>

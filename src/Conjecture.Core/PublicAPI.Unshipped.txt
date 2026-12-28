@@ -30,3 +30,9 @@ Conjecture.Faults.Wrap<T>(T! inner) -> T!
 static Conjecture.Property.ForAllFaults(System.Action<Conjecture.Faults!>! test, System.Func<System.Exception!>? exception = null, Conjecture.FaultKinds kinds = Conjecture.FaultKinds.Default, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Conjecture.Property.ForAllFaults(System.Func<Conjecture.Faults!, System.Threading.Tasks.Task!>! test, System.Func<System.Exception!>? exception = null, Conjecture.FaultKinds kinds = Conjecture.FaultKinds.Default, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Conjecture.Property.ForAllFaults(System.Func<Conjecture.Faults!, System.Threading.Tasks.ValueTask>! test, System.Func<System.Exception!>? exception = null, Conjecture.FaultKinds kinds = Conjecture.FaultKinds.Default, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Conjecture.ConjectureSettings.ReportMultipleBugs.get -> bool
+Conjecture.ConjectureSettings.ReportMultipleBugs.init -> void
+Conjecture.ConjectureSettingsAttribute.ReportMultipleBugs.get -> bool
+Conjecture.ConjectureSettingsAttribute.ReportMultipleBugs.set -> void
+static Conjecture.Property.KnownBug(string! description, bool condition) -> void
+static Conjecture.Property.KnownBug(string! description, System.Func<System.Exception!, bool>! isBug) -> void

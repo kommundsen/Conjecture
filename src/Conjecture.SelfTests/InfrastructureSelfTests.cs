@@ -37,7 +37,7 @@ public class InfrastructureSelfTests
         {
             ExampleDatabase db = new(tempDir);
             db.Save("key", [.. buffer.Select(static value => IRNode.ForInteger(value, 0, 255))]);
-            Assert.Equal(buffer, db.Load("key")!.Select(static node => (byte)node.Value));
+            Assert.Equal(buffer, Assert.Single(db.Load("key")!).Select(static node => (byte)node.Value));
         }
         finally
         {

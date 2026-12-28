@@ -41,6 +41,7 @@ public async Task<bool> Api_returns_200(int id)
 | `TargetingProportion` | `double` | `0.5` | Fraction of examples spent on targeting |
 | `UseCodeConstants` | `bool` | `true` | Try the constants in the code that a test calls |
 | `ExplainFailures` | `bool` | `true` | Say in the failure message which other values fail |
+| `ReportMultipleBugs` | `bool` | `true` | Look for other bugs after the first failing example |
 | `ExportReproduction` | `bool` | `false` | Write shrunk counterexample to file on failure |
 | `ReproductionPath` | `string` | `".conjecture/repros/"` | Folder for repro files. A relative path starts at the project folder |
 

@@ -26,6 +26,8 @@ internal sealed class SettingsOverrides
 
     internal bool? ExplainFailures { get; set; }
 
+    internal bool? ReportMultipleBugs { get; set; }
+
     internal bool? UseCodeConstants { get; set; }
 
     internal bool? ExportReproduction { get; set; }
@@ -46,6 +48,7 @@ internal sealed class SettingsOverrides
             UseTargeting = UseTargeting ?? baseline.UseTargeting,
             TargetingProportion = TargetingProportion ?? baseline.TargetingProportion,
             ExplainFailures = ExplainFailures ?? baseline.ExplainFailures,
+            ReportMultipleBugs = ReportMultipleBugs ?? baseline.ReportMultipleBugs,
             UseCodeConstants = UseCodeConstants ?? baseline.UseCodeConstants,
             ExportReproduction = ExportReproduction ?? baseline.ExportReproduction,
             ReproductionPath = ReproductionPath ?? baseline.ReproductionPath,

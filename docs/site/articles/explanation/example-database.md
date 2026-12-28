@@ -17,6 +17,8 @@ Integer 12 0 4294967295
 
 The file doesn't contain the value itself. It contains the choices that the engine made to generate the value: here the number 12, from the range 0 to 4,294,967,295. The strategy turns that into the `int` 6. The same choices always give the same value, as long as the strategy and the version of Conjecture stay the same.
 
+When a run finds [several failures](../how-to/find-several-bugs.md), the file has an example of each, one after the other.
+
 Saving the choices instead of the value has an advantage: it works for every type, also for types that can't be serialized.
 
 ## What happens on subsequent runs
@@ -24,6 +26,8 @@ Saving the choices instead of the value has an advantage: it works for every typ
 1. Before it generates new examples, Conjecture tries the saved example
 2. If it still fails, the test fails immediately, and Conjecture tries to shrink the example further
 3. If it passes, because you fixed the bug, Conjecture deletes the file and generates new examples
+
+With several saved examples, Conjecture tries them all, and keeps the ones that still fail.
 
 A file therefore means that a failure is still open. To guard against a bug that comes back, add its input as an [`[Example]`](../reference/attributes.md#example), which runs every time.
 

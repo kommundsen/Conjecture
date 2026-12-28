@@ -20,12 +20,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - `Strategy.Lists` takes a `distinctBy`, such as `c => c.Id`, for lists without two equal ids
 - `Strategy.ElementOfOrNull` picks an element, or `null`. It also works for an empty list
 - `Property.ForAllFaults` checks that code [cleans up after an exception or a cancellation](https://ommundsen.dev/Conjecture/articles/how-to/test-clean-up-after-failures.html). It runs a test once for each call to a wrapped object, with that call failing. It finds data that is saved halfway, connections that stay open and locks that are never released
+- A failing test shows [each different failure](https://ommundsen.dev/Conjecture/articles/how-to/find-several-bugs.html), up to 5, with its own smallest example. After the first failure, the other examples run too, for at most 5 seconds. `ReportMultipleBugs = false` stops at the first one, as before
+- `Property.KnownBug` [skips a bug that you can't fix yet](https://ommundsen.dev/Conjecture/articles/how-to/find-several-bugs.html#skip-a-bug-that-you-know), by its input or its exception, so that the test finds the next one. The summary says when the bug may be fixed
 
 ### Changed
 
 - When an item in one list refers to an item in another by its position, such as with `Strategy.ElementOf(customers)`, shrinking keeps that link while it removes other items. An example with two linked customers kept customers that didn't matter in about 1 of 5 failures
 - Numbers in the items of a list shrink to increasing ones where that still fails, such as the ids 1, 2, 3
 - An object that contains itself is shown only once in a failure, with `…` for the second time. It was repeated up to five levels deep
+- The file with the saved example of a failing test can have several examples, one for each different failure
 
 ### Fixed
 

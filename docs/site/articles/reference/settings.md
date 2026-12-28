@@ -27,6 +27,7 @@ Settings are resolved in this order (most specific wins):
 | `Logger` | `ILogger` | `NullLogger.Instance` | Structured logging sink. Adapters auto-wire framework output. |
 | `UseCodeConstants` | `bool` | `true` | Try the constants in the code that a test calls. See [Constants from your code](strategies.md#constants-from-your-code). |
 | `ExplainFailures` | `bool` | `true` | Say in the failure message which other values fail. See [Which other values fail](../explanation/shrinking.md#which-other-values-fail). |
+| `ReportMultipleBugs` | `bool` | `true` | Look for other bugs after the first failing example, for at most 5 seconds, and report up to 5 different failures. See [How to find several bugs in one run](../how-to/find-several-bugs.md). |
 | `ExportReproduction` | `bool` | `false` | Write the shrunk counterexample to a `.cs` file when a `[PropertyTest]` fails. |
 | `ReproductionPath` | `string` | `".conjecture/repros/"` | Folder for exported repro files. A relative path starts at the project folder. See [Configure the output path](../how-to/export-repros.md#configure-the-output-path). Used when `ExportReproduction = true`. |
 
@@ -45,6 +46,7 @@ Settings are resolved in this order (most specific wins):
 | `TargetingProportion` | `double` | `0.5` | |
 | `UseCodeConstants` | `bool` | `true` | |
 | `ExplainFailures` | `bool` | `true` | |
+| `ReportMultipleBugs` | `bool` | `true` | |
 | `ExportReproduction` | `bool` | `false` | |
 | `ReproductionPath` | `string` | `".conjecture/repros/"` | |
 

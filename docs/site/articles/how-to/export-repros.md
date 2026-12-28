@@ -45,6 +45,8 @@ Each exported file is named after the test class, the method and the time of the
   MyTests_My_property_20260509143000.cs
 ```
 
+When a run finds [several failures](find-several-bugs.md), each has its own file. The names of the other ones end with a number, such as `_2`.
+
 The file contains a test that calls the property with the shrunk values. For the property above:
 
 ```csharp

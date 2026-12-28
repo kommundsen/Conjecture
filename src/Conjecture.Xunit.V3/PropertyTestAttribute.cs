@@ -79,6 +79,13 @@ public sealed class PropertyTestAttribute(
         set => Overrides.ExplainFailures = value;
     }
 
+    /// <summary>Whether to look for other bugs after the first failing example, and report up to 5 different failures. A failing test then runs its other examples too, for at most 5 seconds. Defaults to <see langword="true"/>.</summary>
+    public bool ReportMultipleBugs
+    {
+        get => Overrides.ReportMultipleBugs ?? true;
+        set => Overrides.ReportMultipleBugs = value;
+    }
+
     /// <summary>Whether to try the constants in the code that a test calls, such as 4096 for <c>if (size == 4096)</c>. Defaults to <see langword="true"/>.</summary>
     public bool UseCodeConstants
     {

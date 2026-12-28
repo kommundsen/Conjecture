@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -9,6 +10,9 @@ namespace Conjecture.Internal;
 
 /// <summary>How many examples have a label, and the lowest share that is enough.</summary>
 internal readonly record struct LabelCount(int Count, double AtLeast);
+
+/// <summary>How many examples could fail because of a known bug, and how many did.</summary>
+internal readonly record struct KnownBugCount(int Possible, int Failed);
 
 /// <summary>Counts what kinds of examples a test got, and decides whether a label is too rare.</summary>
 /// <param name="extraTime">How long to run more examples for, unless the first ones took longer.</param>
@@ -21,12 +25,15 @@ internal sealed class ExampleTally(TimeSpan extraTime)
 
     private const int MostLabels = 20;
     private const int MostArguments = 20;
+    private const int MostKnownBugs = 20;
 
     // A wrong answer is less likely than one in 10^9.
     private static readonly double Certain = Math.Log(1e9);
 
     private readonly Dictionary<string, LabelCount> labels = [];
     private readonly OrderedDictionary<string, ArgumentTally> arguments = [];
+    private readonly OrderedDictionary<string, KnownBugCount> knownBugs = [];
+    private int rejectedAsKnown;
     private readonly long started = Stopwatch.GetTimestamp();
     private TimeSpan? stopAfter;
     private int nextCheck;
@@ -36,6 +43,7 @@ internal sealed class ExampleTally(TimeSpan extraTime)
     internal void Add(ConjectureData data)
     {
         ExampleCount++;
+        AddKnownBugs(data, failed: null);
         foreach ((var name, var label) in data.Labels)
         {
             var known = labels.GetValueOrDefault(name);
@@ -51,6 +59,17 @@ internal sealed class ExampleTally(TimeSpan extraTime)
             }
 
             argument.Add(kind);
+        }
+    }
+
+    /// <summary>Counts an example that is rejected because of the known bug <paramref name="failed"/>, or one that passed.</summary>
+    internal void AddKnownBugs(ConjectureData data, string? failed)
+    {
+        rejectedAsKnown += failed is null ? 0 : 1;
+        foreach ((var name, var bug) in data.KnownBugs ?? ReadOnlyDictionary<string, KnownBug>.Empty)
+        {
+            var known = knownBugs.GetValueOrDefault(name);
+            knownBugs[name] = new(known.Possible + (bug.IsPossible ? 1 : 0), known.Failed + (name == failed || data.SkippedBugs.Contains(name) ? 1 : 0));
         }
     }
 
@@ -94,6 +113,7 @@ internal sealed class ExampleTally(TimeSpan extraTime)
     internal string Describe(int rejected)
     {
         StringBuilder text = new();
+        rejected -= rejectedAsKnown;
         text.Append(CultureInfo.InvariantCulture, $"Tested {Amount.Of(ExampleCount, "example")}");
         text.Append(rejected > 0 ? string.Create(CultureInfo.InvariantCulture, $", and rejected {rejected} more.") : ".");
         var described = arguments.Values.Select(static argument => (argument.Name, Kinds: argument.Describe())).Where(static a => a.Kinds is not null).ToList();
@@ -117,7 +137,27 @@ internal sealed class ExampleTally(TimeSpan extraTime)
             text.AppendLine().Append(CultureInfo.InvariantCulture, $"  and {labels.Count - MostLabels} more labels");
         }
 
+        foreach ((var name, var bug) in knownBugs.Take(MostKnownBugs))
+        {
+            text.AppendLine().Append(CultureInfo.InvariantCulture, $"  known bug \"{name}\": {DescribeCount(bug)}");
+        }
+
+        if (knownBugs.Count > MostKnownBugs)
+        {
+            text.AppendLine().Append(CultureInfo.InvariantCulture, $"  and {knownBugs.Count - MostKnownBugs} more known bugs");
+        }
+
         return text.ToString();
+    }
+
+    private static string DescribeCount(KnownBugCount bug)
+    {
+        return bug switch
+        {
+            { Failed: > 0 } => $"skipped {Amount.Of(bug.Failed, "failing example")}",
+            { Possible: > 0 } => $"may be fixed, because {Amount.Of(bug.Possible, "example")} passed that could fail with it",
+            _ => "no example could fail with it",
+        };
     }
 
     private string DescribeCount(int count)

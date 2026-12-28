@@ -12,12 +12,13 @@ internal sealed record ReproContext(
     ulong? Seed,
     TestFramework Framework,
     DateTimeOffset GeneratedAt,
-    Exception? Failure = null)
+    Exception? Failure = null,
+    int Number = 1)
 {
     internal bool IsAsync => TestCaseHelper.IsAsyncReturnType(Method.ReturnType);
 
     internal bool ReturnsBool => TestCaseHelper.ReturnsBool(Method.ReturnType);
 
-    /// <summary>The name of the file and of the class in it. Has the time in it, so that a project can hold several of them.</summary>
-    internal string Name => $"{TestClass.Name}_{Method.Name}_{GeneratedAt:yyyyMMddHHmmss}";
+    /// <summary>The name of the file and of the class in it. Has the time in it, so that a project can hold several of them, and a number for each other failure of the run.</summary>
+    internal string Name => $"{TestClass.Name}_{Method.Name}_{GeneratedAt:yyyyMMddHHmmss}{(Number > 1 ? $"_{Number}" : "")}";
 }

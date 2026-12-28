@@ -122,7 +122,7 @@ public sealed class TestRunnerFailureTests
     public async Task RunAsync_ShrinkingTakesTooLong_ReportsSmallestSoFar()
     {
         var failures = 0;
-        var settings = Settings() with { ShrinkTimeLimit = TimeSpan.FromMilliseconds(200) };
+        var settings = Settings() with { ShrinkTimeLimit = TimeSpan.FromMilliseconds(200), ReportMultipleBugs = false };
         var sw = Stopwatch.StartNew();
 
         var result = await TestRunner.RunAsync(settings, async data =>

@@ -96,6 +96,9 @@ public sealed record ConjectureSettings
     /// <summary>Whether to say in the failure message which other values fail. Runs a failing test up to a few hundred more times, for at most 2 seconds. Defaults to <see langword="true"/>.</summary>
     public bool ExplainFailures { get; init; } = true;
 
+    /// <summary>Whether to look for other bugs after the first failing example, and report up to 5 different failures. A failing test then runs its other examples too, for at most 5 seconds. Defaults to <see langword="true"/>.</summary>
+    public bool ReportMultipleBugs { get; init; } = true;
+
     /// <summary>Whether to try the constants in the code that a test calls, such as 4096 for <c>if (size == 4096)</c>. Defaults to <see langword="true"/>.</summary>
     public bool UseCodeConstants { get; init; } = true;
 
@@ -110,6 +113,9 @@ public sealed record ConjectureSettings
 
     /// <summary>How long to look for a smaller failing example before reporting the smallest one so far.</summary>
     internal TimeSpan ShrinkTimeLimit { get; init; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>How long to run more examples after one failed, to find other bugs.</summary>
+    internal TimeSpan OtherBugsTimeLimit { get; init; } = TimeSpan.FromSeconds(5);
 
     /// <summary>How long to look for other values that fail.</summary>
     internal TimeSpan ExplainTimeLimit { get; init; } = TimeSpan.FromSeconds(2);

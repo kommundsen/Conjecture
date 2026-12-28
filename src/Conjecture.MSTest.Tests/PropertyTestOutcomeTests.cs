@@ -50,6 +50,26 @@ public class PropertyTestOutcomeTests
     }
 
     [TestMethod]
+    public async Task TwoBugs_ShowsBothInOneMessage()
+    {
+        var result = await Run(static x =>
+            x > 100 ? new FormatException("large") : x < 0 ? new InvalidOperationException("negative") : null);
+
+        var message = result.TestFailureException!.Message;
+        Assert.StartsWith("Found 2 different failures.", message);
+        Assert.Contains("x = -1", message);
+        Assert.Contains("x = 101", message);
+    }
+
+    [PropertyTest(Seed = 1, SaveExamples = false)]
+    public void KnownBugs_AreSkipped(int x)
+    {
+        Property.KnownBug("#1", x < 0);
+        Property.KnownBug("#2", exception => exception is AssertFailedException && x > 100);
+        Assert.IsTrue(x is >= 0 and <= 100);
+    }
+
+    [TestMethod]
     public async Task Result_HasTheDuration()
     {
         var result = await Run(static _ => null);
