@@ -8,6 +8,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Breaking changes
+
+- `Property.ForAllFaults` takes a `FaultOptions`, like the `GrowthOptions` of `ForAllSizes`:
+
+  | Before | Now |
+  |---|---|
+  | `exception: () => new HttpRequestException()` | `new() { Exception = () => new HttpRequestException() }` |
+  | `kinds: FaultKinds.LostAnswers` | `new() { Kinds = FaultKinds.LostAnswers }` |
+
+- `FaultKinds.Default` is `Exceptions | Cancellation`, so `Default | LostAnswers` tries all three. It was 0, and only the lost answers were tried. `default(FaultKinds)` is no longer allowed
+- Calls fail only inside of `faults.Run`. **A test that calls a wrapped object or `faults.Point` elsewhere must move that call into `faults.Run`.** A second call after it, to check that the code still works, no longer fails for correct code
+- `Property.ForAllFaults` fails when no call could fail, for example because `faults.Wrap` is missing, and when the test doesn't wait for `faults.Run`. Such a test passed without testing anything. Inside a property, some examples may have no such call, but not all of them
+- CON112 also reports a `faults.Run` with an async function that isn't awaited, as an error
+
 ### Fixed
 
 - `faults.Wrap` in `Property.ForAllFaults` refuses an interface that it can't implement, such as one with a method that takes a `Span<T>`, and says which member is the reason and [what to do instead](https://ommundsen.dev/Conjecture/articles/how-to/test-clean-up-after-failures.html#classes-that-cant-be-wrapped). A call to such a method ended in `InvalidProgramException`. When a wrapped object returns such an interface, it isn't wrapped, so its calls work but never fail

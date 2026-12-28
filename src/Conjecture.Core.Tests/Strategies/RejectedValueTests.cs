@@ -173,7 +173,7 @@ public class RejectedValueTests
     {
         await Property.ForAll(
             Strategy.Compose(static c => c.Generate(Sometimes)),
-            static _ => Property.ForAllFaults(static _ => { }),
+            static _ => Property.ForAllFaults(static faults => { faults.Run(() => faults.Point("save")); }),
             Settings);
     }
 

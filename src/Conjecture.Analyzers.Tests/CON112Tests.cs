@@ -35,6 +35,23 @@ public sealed class CON112Tests
     }
 
     [Fact]
+    public async Task RunOfFaultsIsDropped_EmitsCon112()
+    {
+        await VerifyAsync(
+            "Task M() => Property.ForAllFaults(faults => { {|#0:faults.Run(async () => { await Task.Yield(); })|}; });",
+            new DiagnosticResult(CON112Analyzer.Rule).WithLocation(0).WithArguments("faults.Run"));
+    }
+
+    [Theory]
+    [InlineData("Task M() => Property.ForAllFaults(faults => { faults.Run(() => { }); });")]
+    [InlineData("Task M() => Property.ForAllFaults(faults => faults.Run(async () => { await Task.Yield(); }));")]
+    [InlineData("Task M() => Property.ForAllFaults(async faults => { await faults.Run(async () => { await Task.Yield(); }); });")]
+    public async Task RunOfFaultsIsUsed_NoDiagnostic(string method)
+    {
+        await VerifyAsync(method);
+    }
+
+    [Fact]
     public async Task OtherForAll_NoDiagnostic()
     {
         await VerifyAsync("static void ForAll() { } void M() { ForAll(); }");
@@ -48,7 +65,7 @@ public sealed class CON112Tests
     [InlineData("ForAllFaults(faults => { })", "ForAllFaults")]
     public async Task TaskIsDropped_NamesTheMethod(string call, string name)
     {
-        await VerifyAsync($"void M() {{ {{|#0:Property.{call}|}}; }}", new DiagnosticResult(CON112Analyzer.Rule).WithLocation(0).WithArguments(name));
+        await VerifyAsync($"void M() {{ {{|#0:Property.{call}|}}; }}", new DiagnosticResult(CON112Analyzer.Rule).WithLocation(0).WithArguments($"Property.{name}"));
     }
 
     [Fact]

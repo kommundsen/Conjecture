@@ -40,9 +40,19 @@ internal sealed class ExampleTally(TimeSpan extraTime)
 
     internal int ExampleCount { get; private set; }
 
+    /// <summary>
+    /// Whether a call could fail in <c>Property.ForAllFaults</c> in at least one example, or <see langword="null"/> if none used it.
+    /// </summary>
+    internal bool? HadFaults { get; private set; }
+
     internal void Add(ConjectureData data)
     {
         ExampleCount++;
+        if (data.HadFaults is { } hadFaults)
+        {
+            HadFaults = hadFaults || HadFaults is true;
+        }
+
         AddKnownBugs(data, failed: null);
         foreach ((var name, var label) in data.Labels)
         {

@@ -7,9 +7,6 @@ namespace Conjecture;
 [Flags]
 public enum FaultKinds
 {
-    /// <summary><see cref="Exceptions"/> and <see cref="Cancellation"/>.</summary>
-    Default = 0,
-
     /// <summary>A call throws instead of doing its work.</summary>
     Exceptions = 1,
 
@@ -23,4 +20,7 @@ public enum FaultKinds
     /// <see cref="Default"/> leaves this out. Use it for code that must be safe to try again.
     /// </summary>
     LostAnswers = 4,
+
+    /// <summary><see cref="Exceptions"/> and <see cref="Cancellation"/>.</summary>
+    Default = Exceptions | Cancellation,
 }

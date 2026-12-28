@@ -15,7 +15,7 @@ internal sealed class CON112Analyzer : DiagnosticAnalyzer
     internal static readonly DiagnosticDescriptor Rule = new(
         id: "CON112",
         title: "Property.ForAll is not awaited",
-        messageFormat: "Await Property.{0}; without it the test passes even if the property is false",
+        messageFormat: "Await {0}; without it the test passes even if the property is false",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
@@ -38,11 +38,22 @@ internal sealed class CON112Analyzer : DiagnosticAnalyzer
 
         // A statement drops the task. An assignment, also to a discard, shows that it is on purpose.
         if (invocation.Parent is IExpressionStatementOperation
-            && method.Name is "ForAll" or "ForAllEqual" or "ForAllParallel" or "ForAllSizes" or "ForAllFaults"
-            && method.ContainingType.Name == "Property"
-            && method.ContainingNamespace.ToDisplayString() == "Conjecture")
+            && method.ContainingNamespace.ToDisplayString() == "Conjecture"
+            && NameOf(method) is { } name)
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rule, invocation.Syntax.GetLocation(), method.Name));
+            context.ReportDiagnostic(Diagnostic.Create(Rule, invocation.Syntax.GetLocation(), name));
         }
+    }
+
+    private static string? NameOf(IMethodSymbol method)
+    {
+        return method.ContainingType.Name switch
+        {
+            "Property" when method.Name is "ForAll" or "ForAllEqual" or "ForAllParallel" or "ForAllSizes" or "ForAllFaults" => $"Property.{method.Name}",
+
+            // The overload without a task has nothing to wait for.
+            "Faults" when method.Name == "Run" && method.ReturnType.Name == "Task" => "faults.Run",
+            _ => null,
+        };
     }
 }

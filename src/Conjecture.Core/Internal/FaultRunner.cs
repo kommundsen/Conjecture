@@ -9,6 +9,10 @@ namespace Conjecture.Internal;
 /// <summary>Runs a test without a fault, and then once for each call that can fail and each way to fail.</summary>
 internal sealed class FaultRunner(Func<Faults, Task> test, Func<Exception> exception, FaultKinds kinds, CancellationToken cancellationToken)
 {
+    internal const string NothingTested =
+        "No call could fail in Property.ForAllFaults, so nothing was tested. Call the code under test in faults.Run, and give it an object from "
+        + "faults.Wrap or call faults.Point. To test only cancellation, it also has to use faults.CancellationToken.";
+
     /// <summary>Every call up to here fails once. Of the later ones, fewer and fewer do, so that many calls don't take forever.</summary>
     private const int CallsInFull = 100;
 
@@ -17,18 +21,26 @@ internal sealed class FaultRunner(Func<Faults, Task> test, Func<Exception> excep
     /// <summary>How long a run with a fault may take, plus ten times as long as the one without.</summary>
     internal TimeSpan ShortestLimit { get; init; } = TimeSpan.FromSeconds(10);
 
-    internal async Task Run()
+    /// <summary>Returns whether a call could fail.</summary>
+    internal async Task<bool> Run()
     {
         cancellationToken.ThrowIfCancellationRequested();
 
         Faults normal = new(new(0, FaultKind.Throws, exception));
         var clock = Stopwatch.StartNew();
         await test(normal);
+        CheckEnded(normal);
 
         // A fault often makes a run shorter. One that takes much longer waits for something that never happens.
         var limit = ShortestLimit + (10 * clock.Elapsed);
         var undisposed = normal.FindUndisposed();
-        foreach (var kind in FindKinds(normal.UsesCancellation))
+        var kindsToTry = FindKinds(normal.UsesCancellation).ToList();
+        if (normal.CopyCalls().Count == 0 || kindsToTry.Count == 0)
+        {
+            return false;
+        }
+
+        foreach (var kind in kindsToTry)
         {
             // Ends at the first run without a fault, because the number of calls can differ from run to run.
             var call = 1;
@@ -37,23 +49,33 @@ internal sealed class FaultRunner(Func<Faults, Task> test, Func<Exception> excep
                 call += Math.Max(1, call / CallsInFull);
             }
         }
+
+        return true;
+    }
+
+    /// <summary>The compiler doesn't notice a missing await in a function that isn't async, and the failure would be lost.</summary>
+    private static void CheckEnded(Faults faults)
+    {
+        if (faults.IsRunning)
+        {
+            throw new ConjectureException("The test ended before faults.Run did, so its result was lost. Await it, and make the test async.");
+        }
     }
 
     private IEnumerable<FaultKind> FindKinds(bool usesCancellation)
     {
-        var chosen = kinds == FaultKinds.Default ? FaultKinds.Exceptions | FaultKinds.Cancellation : kinds;
-        if (chosen.HasFlag(FaultKinds.Exceptions))
+        if (kinds.HasFlag(FaultKinds.Exceptions))
         {
             yield return FaultKind.Throws;
         }
 
-        if (chosen.HasFlag(FaultKinds.Cancellation) && usesCancellation)
+        if (kinds.HasFlag(FaultKinds.Cancellation) && usesCancellation)
         {
             yield return FaultKind.CancelsBefore;
             yield return FaultKind.CancelsAfter;
         }
 
-        if (chosen.HasFlag(FaultKinds.LostAnswers))
+        if (kinds.HasFlag(FaultKinds.LostAnswers))
         {
             yield return FaultKind.LosesAnswer;
         }
@@ -78,13 +100,14 @@ internal sealed class FaultRunner(Func<Faults, Task> test, Func<Exception> excep
             SkipOrThrow(Fail(faults, $"The test didn't finish within {limit.TotalSeconds:0} seconds. Without the fault, it does.", null));
             return true;
         }
-        catch (Exception e) when (faults.Injected && run.IsCompleted && e is not (UnsatisfiedAssumptionException or TestStoppedException))
+        catch (Exception e) when (faults.Injected && run.IsCompleted && e is not (UnsatisfiedAssumptionException or TestStoppedException or ConjectureException))
         {
             NUnitAssertions.TakeBack(assertions, assertionCount);
             SkipOrThrow(Fail(faults, null, e));
             return true;
         }
 
+        CheckEnded(faults);
         if (faults.Injected && faults.FindUndisposed().Except(undisposedWithoutFault).FirstOrDefault() is { } leak)
         {
             SkipOrThrow(Fail(faults, $"{leak} was never disposed. Without the fault, it is.", null));
