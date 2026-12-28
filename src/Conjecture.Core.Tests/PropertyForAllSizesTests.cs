@@ -89,6 +89,19 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
         Assert.Contains("Input: \"[\" repeated", exception.Message);
     }
 
+    // A long run of spaces is only slow after a "z", which sorting never puts right before them.
+    [Fact]
+    public async Task PieceOfTextThatIsSlowBetweenOthers_IsShown()
+    {
+        var pieces = Strategy.ElementOf(["a", "b", " ", "z"]);
+
+        var exception = await Assert.ThrowsAsync<PropertyFailedException>(
+            () => Property.ForAllSizes(pieces, text => TrimAndFindSpacesAfterZ(string.Concat(text)), settings: new() { Seed = 1 }));
+
+        output.WriteLine(exception.Message);
+        Assert.Contains(", then [\" \"] repeated, then [", exception.Message);
+    }
+
     [Fact]
     public async Task MethodThatThrows_FailsWithTheException()
     {
@@ -254,6 +267,30 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
             for (var j = i; j < pieces.Length && pieces[j] == slow; j++)
             {
                 steps++;
+            }
+        }
+
+        GC.KeepAlive(steps);
+    }
+
+    /// <summary>Counts the rest of a run of spaces again for each space in it, if a "z" is before the run.</summary>
+    private static void TrimAndFindSpacesAfterZ(string text)
+    {
+        text = text.Trim();
+        var steps = 0;
+        for (var i = 1; i < text.Length; i++)
+        {
+            if (text[i] != ' ' || text[i - 1] != 'z')
+            {
+                continue;
+            }
+
+            for (var start = i; text[start] == ' '; start++)
+            {
+                for (var j = start; text[j] == ' '; j++)
+                {
+                    steps++;
+                }
             }
         }
 
