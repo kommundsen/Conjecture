@@ -38,6 +38,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 - [How to add Conjecture to an existing solution](https://ommundsen.dev/Conjecture/articles/how-to/add-to-existing-solution.html), also next to xUnit v2, where `dotnet test` stopped with an error about VSTest
 - What to do when the build fails with CA1707 because of underscores in the names of tests
+- [How to test an ASP.NET Core app for security gaps](https://ommundsen.dev/Conjecture/articles/how-to/test-aspnetcore-security.html), such as an endpoint that shows the data of another user
 
 ---
 
