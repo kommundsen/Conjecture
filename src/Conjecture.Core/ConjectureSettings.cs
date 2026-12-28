@@ -107,6 +107,9 @@ public sealed record ConjectureSettings
     /// <summary>The test method or state machine type, which leads to the code under test.</summary>
     internal MemberInfo? Test { get; init; }
 
+    /// <summary>Another method that leads to code under test, when two implementations are compared.</summary>
+    internal MemberInfo? OtherTest { get; init; }
+
     /// <summary>Set by test framework adapters to populate the <c>test.name</c> tag on trace spans.</summary>
     internal string? TestName { get; init; }
 
@@ -116,6 +119,8 @@ public sealed record ConjectureSettings
     /// <summary>The constants to try, or <see langword="null"/> when they are turned off or the test isn't known.</summary>
     internal CodeConstants? FindConstants()
     {
-        return UseCodeConstants && Test is not null ? CodeConstants.For(Test) : null;
+        return !UseCodeConstants || Test is null ? null
+            : OtherTest is null ? CodeConstants.For(Test)
+            : CodeConstants.Combine(CodeConstants.For(Test), CodeConstants.For(OtherTest));
     }
 }

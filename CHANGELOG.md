@@ -13,6 +13,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - `Strategy.Permutations(values)` puts values in a random order, to test that the order doesn't matter. A failing example shrinks toward the given order
 - `Strategy.Subsets(values)` picks some of the values, each at most once and in the same order. A failing example shrinks to the ones that it needs
 - `Strategy.OneOf((9, validOrders), (1, cancelledOrders))` picks some strategies more often than others
+- `Property.ForAllEqual` checks that [old and new code give the same answers](https://ommundsen.dev/Conjecture/articles/how-to/compare-old-and-new-code.html), for example after refactoring. It compares results and exceptions, also inside of records, collections and classes without `Equals`, and shows the first difference for the smallest input
 
 ---
 

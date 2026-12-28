@@ -39,6 +39,7 @@ public sealed class CON118Tests
     [InlineData("Task M() => Property.ForAll(Ints, async ValueTask (x) => { await Task.Yield(); _ = {|CON118:Ints.Sample()|}; });")]
     [InlineData("Task M() => Property.ForAllParallel(() => {|CON118:Ints.Sample()|}, Ints, (system, x) => x);")]
     [InlineData("Task M() => Property.ForAllParallel(() => 1, Ints, (system, x) => {|CON118:Ints.Sample()|});")]
+    [InlineData("Task M() => Property.ForAllEqual(Ints, x => x, x => {|CON118:Ints.Sample()|});")]
     public async Task InForAll_EmitsCon118(string method)
     {
         await VerifyAsync(method);

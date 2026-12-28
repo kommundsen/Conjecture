@@ -210,7 +210,7 @@ internal static class ValueDisplay
     }
 
     /// <summary>The compiler names a field <c>&lt;Name&gt;k__BackingField</c> for a property, and <c>&lt;name&gt;P</c> for a parameter of the class.</summary>
-    private static string NameInSource(FieldInfo field)
+    internal static string NameInSource(FieldInfo field)
     {
         return field.Name is ['<', ..] && field.Name.IndexOf('>') is > 1 and var end ? field.Name[1..end] : field.Name;
     }
@@ -255,6 +255,12 @@ internal static class ValueDisplay
     {
         return type.Namespace is { } ns
             && (ns == "System" || ns.StartsWith("System.", StringComparison.Ordinal) || ns.StartsWith("Microsoft.", StringComparison.Ordinal));
+    }
+
+    /// <summary>Whether the type comes from .NET, or from the compiler for a method with <c>yield</c>.</summary>
+    internal static bool IsFrameworkOrGenerated(Type type)
+    {
+        return IsFrameworkType(type) || type.IsArray || type.IsDefined(typeof(CompilerGeneratedAttribute));
     }
 
     internal static bool IsAnonymous(Type type)

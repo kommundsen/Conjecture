@@ -66,6 +66,33 @@ internal sealed class CodeConstants
         return Cache.GetValue(test, static test => CodeReader.Read(test));
     }
 
+    /// <summary>The constants of both. One that is in both keeps the place that is nearest to its test.</summary>
+    internal static CodeConstants Combine(CodeConstants first, CodeConstants second)
+    {
+        CodeConstants all = new();
+        foreach (var constants in (CodeConstants[])[first, second])
+        {
+            Add(all.Integers, constants.Integers);
+            Add(all.Doubles, constants.Doubles);
+            Add(all.Decimals, constants.Decimals);
+            Add(all.Strings, constants.Strings);
+            Add(all.Moments, constants.Moments);
+            Add(all.Durations, constants.Durations);
+            Add(all.TimesOfDay, constants.TimesOfDay);
+        }
+
+        return all;
+
+        static void Add<T>(Dictionary<T, int> all, Dictionary<T, int> more)
+            where T : notnull
+        {
+            foreach ((var value, var depth) in more)
+            {
+                all[value] = Math.Min(depth, all.GetValueOrDefault(value, depth));
+            }
+        }
+    }
+
     /// <summary>
     /// Chooses a constant for some of the values. Always takes one number from <paramref name="random"/>, so that a seed gives
     /// the same other values when the code gets other constants.

@@ -227,6 +227,121 @@ public static class Property
     }
 
     /// <summary>
+    /// Checks that two implementations give the same answers, such as old and new code after refactoring, or a fast method and a
+    /// simple one. An exception is an answer too, and only its type counts.
+    /// </summary>
+    /// <remarks>
+    /// Without a <paramref name="comparer"/>, collections are equal when their elements are. An <c>Equals</c> that someone wrote decides
+    /// for its type. Other records and structs compare their fields, and other classes their public properties and fields.
+    /// </remarks>
+    /// <typeparam name="T">The type of the input.</typeparam>
+    /// <typeparam name="TResult">The type of the result.</typeparam>
+    /// <param name="strategy">Strategy for the input. Both implementations get an equal input of their own, so they may change it.</param>
+    /// <param name="expected">The implementation that is right, such as the old code.</param>
+    /// <param name="actual">The implementation to check, such as the new code.</param>
+    /// <param name="comparer">Decides whether two results are equal, for example when small differences don't matter.</param>
+    /// <param name="settings">
+    /// Settings for this run. When <see langword="null"/>, <c>[assembly: ConjectureSettings]</c> of the assembly that has
+    /// <paramref name="actual"/> or <paramref name="expected"/> applies, or else the defaults. A lambda is in the assembly of the test,
+    /// and a method that is passed by its name is where it was written.
+    /// </param>
+    /// <param name="cancellationToken">Stops the run when cancelled.</param>
+    /// <exception cref="PropertyFailedException">Thrown when the answers differ.</exception>
+    /// <exception cref="ConjectureException">Thrown when both implementations throw for every input, so no result was compared.</exception>
+    /// <example>
+    /// <code>
+    /// await Property.ForAllEqual(Strategy.Strings(), title => OldSlug.From(title), title => NewSlug.From(title));
+    /// </code>
+    /// </example>
+    public static Task ForAllEqual<T, TResult>(
+        Strategy<T> strategy,
+        Func<T, TResult> expected,
+        Func<T, TResult> actual,
+        IEqualityComparer<TResult>? comparer = null,
+        ConjectureSettings? settings = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(expected);
+        ArgumentNullException.ThrowIfNull(actual);
+        return RunEqual(
+            strategy, input => expected(input), input => actual(input), comparer, SettingsFor(expected, actual, settings), cancellationToken);
+    }
+
+    /// <summary>
+    /// Checks that two asynchronous implementations give the same answers, such as old and new code after refactoring. Works like
+    /// the overload without tasks.
+    /// </summary>
+    /// <remarks>
+    /// Without a <paramref name="comparer"/>, collections are equal when their elements are. An <c>Equals</c> that someone wrote decides
+    /// for its type. Other records and structs compare their fields, and other classes their public properties and fields.
+    /// </remarks>
+    /// <typeparam name="T">The type of the input.</typeparam>
+    /// <typeparam name="TResult">The type of the result.</typeparam>
+    /// <param name="strategy">Strategy for the input. Both implementations get an equal input of their own, so they may change it.</param>
+    /// <param name="expected">The implementation that is right, such as the old code.</param>
+    /// <param name="actual">The implementation to check, such as the new code.</param>
+    /// <param name="comparer">Decides whether two results are equal, for example when small differences don't matter.</param>
+    /// <param name="settings">
+    /// Settings for this run. When <see langword="null"/>, <c>[assembly: ConjectureSettings]</c> of the assembly that has
+    /// <paramref name="actual"/> or <paramref name="expected"/> applies, or else the defaults. A lambda is in the assembly of the test,
+    /// and a method that is passed by its name is where it was written.
+    /// </param>
+    /// <param name="cancellationToken">Stops the run when cancelled.</param>
+    /// <exception cref="PropertyFailedException">Thrown when the answers differ.</exception>
+    /// <exception cref="ConjectureException">Thrown when both implementations throw for every input, so no result was compared.</exception>
+    [OverloadResolutionPriority(TaskPriority)]
+    public static Task ForAllEqual<T, TResult>(
+        Strategy<T> strategy,
+        Func<T, Task<TResult>> expected,
+        Func<T, Task<TResult>> actual,
+        IEqualityComparer<TResult>? comparer = null,
+        ConjectureSettings? settings = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(expected);
+        ArgumentNullException.ThrowIfNull(actual);
+        return RunEqual(
+            strategy, input => expected(input), input => actual(input), comparer, SettingsFor(expected, actual, settings), cancellationToken);
+    }
+
+    /// <summary>
+    /// Checks that two asynchronous implementations give the same answers, such as old and new code after refactoring. Works like
+    /// the overload without tasks.
+    /// </summary>
+    /// <remarks>
+    /// Without a <paramref name="comparer"/>, collections are equal when their elements are. An <c>Equals</c> that someone wrote decides
+    /// for its type. Other records and structs compare their fields, and other classes their public properties and fields.
+    /// </remarks>
+    /// <typeparam name="T">The type of the input.</typeparam>
+    /// <typeparam name="TResult">The type of the result.</typeparam>
+    /// <param name="strategy">Strategy for the input. Both implementations get an equal input of their own, so they may change it.</param>
+    /// <param name="expected">The implementation that is right, such as the old code.</param>
+    /// <param name="actual">The implementation to check, such as the new code.</param>
+    /// <param name="comparer">Decides whether two results are equal, for example when small differences don't matter.</param>
+    /// <param name="settings">
+    /// Settings for this run. When <see langword="null"/>, <c>[assembly: ConjectureSettings]</c> of the assembly that has
+    /// <paramref name="actual"/> or <paramref name="expected"/> applies, or else the defaults. A lambda is in the assembly of the test,
+    /// and a method that is passed by its name is where it was written.
+    /// </param>
+    /// <param name="cancellationToken">Stops the run when cancelled.</param>
+    /// <exception cref="PropertyFailedException">Thrown when the answers differ.</exception>
+    /// <exception cref="ConjectureException">Thrown when both implementations throw for every input, so no result was compared.</exception>
+    [OverloadResolutionPriority(ValueTaskPriority)]
+    public static Task ForAllEqual<T, TResult>(
+        Strategy<T> strategy,
+        Func<T, ValueTask<TResult>> expected,
+        Func<T, ValueTask<TResult>> actual,
+        IEqualityComparer<TResult>? comparer = null,
+        ConjectureSettings? settings = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(expected);
+        ArgumentNullException.ThrowIfNull(actual);
+        return RunEqual(
+            strategy, input => expected(input), input => actual(input), comparer, SettingsFor(expected, actual, settings), cancellationToken);
+    }
+
+    /// <summary>
     /// Runs random command sequences against <paramref name="machine"/> and checks its invariant after each command.
     /// </summary>
     /// <typeparam name="TState">The type representing the system's state.</typeparam>
@@ -598,31 +713,81 @@ public static class Property
         return (settings ?? SettingsResolver.Resolve(assertion.Method.Module.Assembly)) with { Test = assertion.Method };
     }
 
+    private static ConjectureSettings SettingsFor(Delegate expected, Delegate actual, ConjectureSettings? settings)
+    {
+        MethodInfo[] methods = [actual.Method, expected.Method];
+        settings ??= methods.Select(static method => method.Module.Assembly.GetCustomAttribute<ConjectureSettingsAttribute>())
+            .FirstOrDefault(static attribute => attribute is not null)?.Apply(new()) ?? new();
+
+        // A method of .NET can be the right implementation, but its code has nothing to do with the project.
+        var tests = methods.Where(static method => method.DeclaringType is not { } type || !ValueDisplay.IsFrameworkType(type)).ToList();
+        return settings with { Test = tests.ElementAtOrDefault(0), OtherTest = tests.ElementAtOrDefault(1) };
+    }
+
+    private static async Task RunEqual<T, TResult>(
+        Strategy<T> strategy,
+        Func<T, object?> expected,
+        Func<T, object?> actual,
+        IEqualityComparer<TResult>? comparer,
+        ConjectureSettings settings,
+        CancellationToken cancellationToken)
+    {
+        ImplementationComparer<T> implementations = new(
+            expected, actual, comparer is null ? null : (left, right) => comparer.Equals((TResult?)left, (TResult?)right));
+        var result = await RunValues(
+            strategy,
+            (data, value) => implementations.Compare(value, strategy.Generate(ConjectureData.ForRecord(data.IRNodes))),
+            settings,
+            cancellationToken);
+        if (!result.Passed)
+        {
+            var message = FormatFailure(result, strategy);
+            throw result.Failure is AnswersDifferException different
+                ? new PropertyFailedException($"{message}{Environment.NewLine}{different.Message}", different.InnerException)
+                : new PropertyFailedException(message, result.Failure);
+        }
+
+        if (implementations.OnlyException is { } exception)
+        {
+            throw new ConjectureException(
+                "Both implementations threw an exception for every input, so no result was compared. Use a strategy that also makes valid input. "
+                + $"The last exception was {exception.GetType().FullName}: {exception.Message}");
+        }
+    }
+
     private static async Task Run<T>(
         Strategy<T> strategy,
         Func<T, Task> assertion,
         ConjectureSettings settings,
         CancellationToken cancellationToken)
     {
+        var result = await RunValues(strategy, (_, value) => assertion(value), settings, cancellationToken);
+        if (!result.Passed)
+        {
+            throw new PropertyFailedException(FormatFailure(result, strategy), result.Failure);
+        }
+    }
+
+    private static async Task<TestRunResult> RunValues<T>(
+        Strategy<T> strategy,
+        Func<ConjectureData, T, Task> assertion,
+        ConjectureSettings settings,
+        CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(strategy);
 
         var names = (settings.Test as MethodInfo)?.GetParameters() is [.., var parameter] && parameter.ParameterType == typeof(T) ? TupleNames.Of(parameter, typeof(T)) : null;
-        var result = await RunExamples(
+        return await RunExamples(
             data =>
             {
                 data.StartArgument();
                 var value = strategy.Generate(data);
                 data.EndArgument(strategy.Label ?? "value", value, names);
-                return assertion(value);
+                return assertion(data, value);
             },
             settings,
             (nodes, seed) => CounterexampleFormatter.FormatExample(Replay(nodes, strategy), seed, hasAttribute: false),
             cancellationToken);
-
-        if (!result.Passed)
-        {
-            throw new PropertyFailedException(FormatFailure(result, strategy), result.Failure);
-        }
     }
 
     private static async Task<TestRunResult> RunExamples(
