@@ -69,7 +69,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["windows-latest"]' || '["windows-latest", "macos-latest"]') }}
+        # GitHub often has no free Mac with Apple silicon, and then cancels the job after 15 minutes. So main
+        # uses an Intel Mac, and only a run started by hand also tests on Apple silicon. Start one before a release.
+        os: >-
+          ${{ fromJSON(github.event_name == 'pull_request' && '["windows-latest"]'
+          || github.event_name == 'workflow_dispatch' && '["windows-latest", "macos-26-intel", "macos-latest"]'
+          || '["windows-latest", "macos-26-intel"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
