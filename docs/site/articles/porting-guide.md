@@ -28,6 +28,7 @@ This guide maps Python Hypothesis concepts to their Conjecture equivalents. If y
 | `st.text(min_size=1, max_size=50)` | `Strategy.Strings(minLength: 1, maxLength: 50)` | `size` → `length` |
 | `st.binary(min_size=a, max_size=b)` | `Strategy.Arrays<byte>(Strategy.Integers<byte>(), a, b)` | Generic array factory, any element strategy |
 | `st.just(value)` | `Strategy.Constant(value)` | |
+| `st.lists(x, unique_by=f)` | `Strategy.Lists(x, distinctBy: f)` | |
 | `st.sampled_from([a, b, c])` | `Strategy.ElementOf([a, b, c])` | Accepts `IReadOnlyList<T>` |
 | `st.permutations(values)` | `Strategy.Permutations(values)` | Returns `Strategy<T[]>` |
 | `st.lists(st.sampled_from(values), unique=True)` | `Strategy.Subsets(values)` | Keeps the order of `values` |

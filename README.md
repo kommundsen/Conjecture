@@ -57,6 +57,7 @@ Run with `dotnet test`. Conjecture generates random lists, runs the property 100
 - **Stateful testing** — model systems as state machines, sync or async, and explore command sequences
 - **Race conditions** — run commands on two threads, and check that some order of them explains the answers
 - **Targeted testing** — steer generation toward extremes with `Property.Maximize` / `Property.Minimize`
+- **Linked data** — generate orders that belong to a customer, or employees with a manager, with links that stay right while an example shrinks
 - **Recursive strategies** — generate bounded-depth trees and self-referential types
 - **Example database** — persist failing inputs for automatic regression prevention
 - **Reproduction export** — write a runnable `.cs` repro of any failing input via `ExportReproduction`

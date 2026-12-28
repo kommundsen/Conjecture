@@ -16,10 +16,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - A build at night can test for longer than one on every push, without changing the code: `CONJECTURE_DURATION_SECONDS=60` repeats each property with new seeds for a minute. The seed of a failure also finds it in a short run. For one property, set `[PropertyTest(DurationSeconds = 10)]` or `ConjectureSettings.Duration`: [How to test longer in CI](https://ommundsen.dev/Conjecture/articles/how-to/test-longer-in-ci.html)
 - `Property.ForAllEqual` checks that [old and new code give the same answers](https://ommundsen.dev/Conjecture/articles/how-to/compare-old-and-new-code.html), for example after refactoring. It compares results and exceptions, also inside of records, collections and classes without `Equals`, and shows the first difference for the smallest input
 - [More types](https://ommundsen.dev/Conjecture/articles/reference/generate-for.html#supported-types) work as a test parameter, in `Strategy.For<T>()` and in a `[GenerateStrategy]` type, without a provider: sorted, immutable, frozen, concurrent and read-only collections, `Queue`, `Stack`, `LinkedList`, `Memory`, `KeyValuePair`, and the JSON types, such as `JsonElement` and `JsonObject`. The collections also work with `[StrategySize]` and `[Example]`
+- [Linked data](https://ommundsen.dev/Conjecture/articles/how-to/generate-linked-data.html), such as customers with orders that refer to them. `Strategy.ListsLinkedTo` makes items that belong to a parent, or to one of each of two lists, and `Strategy.ListsLinkedToEarlier` makes items that refer to earlier ones, such as employees with a manager
+- `Strategy.Lists` takes a `distinctBy`, such as `c => c.Id`, for lists without two equal ids
+- `Strategy.ElementOfOrNull` picks an element, or `null`. It also works for an empty list
+
+### Changed
+
+- When an item in one list refers to an item in another by its position, such as with `Strategy.ElementOf(customers)`, shrinking keeps that link while it removes other items. An example with two linked customers kept customers that didn't matter in about 1 of 5 failures
+- Numbers in the items of a list shrink to increasing ones where that still fails, such as the ids 1, 2, 3
+- An object that contains itself is shown only once in a failure, with `…` for the second time. It was repeated up to five levels deep
 
 ### Fixed
 
 - A reproduction file has the value of an `ISet`, `Queue`, `Stack` or immutable or read-only dictionary, instead of `default!`
+- A failure with a `List<object>` that contains itself no longer ends the test process with a stack overflow
+- Writing a [reproduction](https://ommundsen.dev/Conjecture/articles/how-to/export-repros.html) no longer takes very long for objects that contain each other
 
 ---
 

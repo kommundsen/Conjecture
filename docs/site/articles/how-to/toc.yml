@@ -21,6 +21,8 @@ items:
     href: use-targeted-testing.md
   - name: Generate recursive structures
     href: generate-recursive-structures.md
+  - name: Generate linked data
+    href: generate-linked-data.md
   - name: Manage the example database
     href: manage-example-database.md
   - name: Use source generators

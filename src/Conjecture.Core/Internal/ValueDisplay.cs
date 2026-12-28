@@ -25,10 +25,10 @@ internal static class ValueDisplay
 
     internal static string Format(object? value)
     {
-        return Format(value, 0);
+        return Format(value, new Path(null, null, 0));
     }
 
-    private static string Format(object? value, int depth)
+    private static string Format(object? value, Path path)
     {
         if (value is null)
         {
@@ -37,7 +37,7 @@ internal static class ValueDisplay
 
         try
         {
-            return Format(value, value.GetType(), depth);
+            return Format(value, value.GetType(), path);
         }
         catch (Exception ex)
         {
@@ -46,14 +46,14 @@ internal static class ValueDisplay
         }
     }
 
-    private static string Format(object value, Type type, int depth)
+    private static string Format(object value, Type type, Path path)
     {
         if (FormatterRegistry.GetUntyped(type) is { } formatter)
         {
-            return Try(() => formatter(value), "The formatter", () => FormatWithoutFormatter(value, type, depth));
+            return Try(() => formatter(value), "The formatter", () => FormatWithoutFormatter(value, type, path));
         }
 
-        return FormatWithoutFormatter(value, type, depth);
+        return FormatWithoutFormatter(value, type, path);
     }
 
     /// <summary>Code of the user can fail for the value that the message is about, so another way to show the value stands in for it.</summary>
@@ -69,13 +69,13 @@ internal static class ValueDisplay
         }
     }
 
-    private static string FormatWithoutFormatter(object value, Type type, int depth)
+    private static string FormatWithoutFormatter(object value, Type type, Path path)
     {
         if (value is ITuple tuple)
         {
-            return depth == MaxDepth
+            return path.IsFull
                 ? "(…)"
-                : $"({string.Join(", ", Enumerable.Range(0, tuple.Length).Select(i => Format(tuple[i], depth + 1)))})";
+                : $"({string.Join(", ", Enumerable.Range(0, tuple.Length).Select(i => Format(tuple[i], path.Into(value))))})";
         }
 
         if (value is char c)
@@ -85,12 +85,12 @@ internal static class ValueDisplay
 
         if (CollectionTypes.ArrayOf(value) is { } array)
         {
-            return Format(array, depth);
+            return Format(array, path);
         }
 
         if (CollectionTypes.PartsOf(value) is var (key, item))
         {
-            return depth == MaxDepth ? "[…]" : $"[{Format(key, depth + 1)}, {Format(item, depth + 1)}]";
+            return path.IsFull ? "[…]" : $"[{Format(key, path.Into(value))}, {Format(item, path.Into(value))}]";
         }
 
         if ((JsonText.Of(value) ?? FormatNumberOrTime(value)) is { } text)
@@ -100,20 +100,20 @@ internal static class ValueDisplay
 
         if (OwnToString.GetOrAdd(type, HasOwnToString))
         {
-            return Try(value.ToString, nameof(ToString), () => FormatContents(value, type, depth, showHidden: true));
+            return Try(value.ToString, nameof(ToString), () => FormatContents(value, type, path, showHidden: true));
         }
 
-        return FormatContents(value, type, depth, showHidden: false);
+        return FormatContents(value, type, path, showHidden: false);
     }
 
-    private static string FormatContents(object value, Type type, int depth, bool showHidden)
+    private static string FormatContents(object value, Type type, Path path, bool showHidden)
     {
         return value switch
         {
-            IDictionary dictionary => FormatDictionary(dictionary, depth),
-            IEnumerable items => FormatSequence(items, IsSet(type) ? "{}" : "[]", depth),
+            IDictionary dictionary => FormatDictionary(dictionary, path),
+            IEnumerable items => FormatSequence(items, IsSet(type) ? "{}" : "[]", path),
             _ when showHidden && IsFrameworkType(type) => TypeName.Of(type),
-            _ => FormatMembers(value, type, depth, showHidden),
+            _ => FormatMembers(value, type, path, showHidden),
         };
     }
 
@@ -132,29 +132,31 @@ internal static class ValueDisplay
         return format == "" ? null : ((IFormattable)value).ToString(format, CultureInfo.InvariantCulture);
     }
 
-    private static string FormatDictionary(IDictionary dictionary, int depth)
+    private static string FormatDictionary(IDictionary dictionary, Path path)
     {
-        if (depth == MaxDepth)
+        if (path.IsFull || path.Contains(dictionary))
         {
             return "{…}";
         }
 
+        path = path.Into(dictionary);
         List<string> entries = [];
         foreach (DictionaryEntry entry in dictionary)
         {
-            entries.Add($"{Format(entry.Key, depth + 1)}: {Format(entry.Value, depth + 1)}");
+            entries.Add($"{Format(entry.Key, path)}: {Format(entry.Value, path)}");
         }
 
         return $"{{{string.Join(", ", entries)}}}";
     }
 
-    private static string FormatSequence(IEnumerable items, string brackets, int depth)
+    private static string FormatSequence(IEnumerable items, string brackets, Path path)
     {
-        if (depth == MaxDepth)
+        if (path.IsFull || path.Contains(items))
         {
             return $"{brackets[0]}…{brackets[1]}";
         }
 
+        path = path.Into(items);
         List<string> elements = [];
         foreach (var item in items)
         {
@@ -164,31 +166,32 @@ internal static class ValueDisplay
                 break;
             }
 
-            elements.Add(Format(item, depth + 1));
+            elements.Add(Format(item, path));
         }
 
         return $"{brackets[0]}{string.Join(", ", elements)}{brackets[1]}";
     }
 
     [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "A trimmed member is only missing from the message.")]
-    private static string FormatMembers(object value, Type type, int depth, bool showHidden)
+    private static string FormatMembers(object value, Type type, Path path, bool showHidden)
     {
         var name = IsAnonymous(type) ? "" : TypeName.Of(type) + " ";
-        if (depth == MaxDepth)
+        if (path.IsFull || path.Contains(value))
         {
             return $"{name}{{ … }}";
         }
 
+        path = path.Into(value);
         var members = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(static p => p.GetMethod is { IsPublic: true } && p.GetIndexParameters().Length == 0)
-            .Select(p => (p.Name, Value: FormatProperty(p, value, depth)))
+            .Select(p => (p.Name, Value: FormatProperty(p, value, path)))
             .Concat(type.GetFields(BindingFlags.Public | BindingFlags.Instance)
-                .Select(f => (f.Name, Value: Format(f.GetValue(value), depth + 1))))
+                .Select(f => (f.Name, Value: Format(f.GetValue(value), path))))
             .Select(static m => $"{m.Name} = {m.Value}")
             .ToList();
         if (members.Count == 0 && showHidden)
         {
-            members = [.. HiddenFields(type).Select(f => $"{NameInSource(f)} = {Format(f.GetValue(value), depth + 1)}")];
+            members = [.. HiddenFields(type).Select(f => $"{NameInSource(f)} = {Format(f.GetValue(value), path)}")];
         }
 
         return members.Count > 0 ? $"{name}{{ {string.Join(", ", members)} }}"
@@ -215,11 +218,11 @@ internal static class ValueDisplay
         return field.Name is ['<', ..] && field.Name.IndexOf('>') is > 1 and var end ? field.Name[1..end] : field.Name;
     }
 
-    private static string FormatProperty(PropertyInfo property, object value, int depth)
+    private static string FormatProperty(PropertyInfo property, object value, Path path)
     {
         try
         {
-            return Format(property.GetValue(value), depth + 1);
+            return Format(property.GetValue(value), path);
         }
         catch (TargetInvocationException ex) when (ex.InnerException is not null)
         {
@@ -273,5 +276,29 @@ internal static class ValueDisplay
     {
         return type.GetInterfaces().Any(static i => i.IsGenericType
             && (i.GetGenericTypeDefinition() == typeof(ISet<>) || i.GetGenericTypeDefinition() == typeof(IReadOnlySet<>)));
+    }
+
+    /// <summary>The values around the one that is shown, from the inside out. An object can contain itself, such as an order with a customer with orders.</summary>
+    private sealed record Path(object? Value, Path? Outer, int Depth)
+    {
+        internal bool IsFull => Depth == MaxDepth;
+
+        internal Path Into(object value)
+        {
+            return new(value, this, Depth + 1);
+        }
+
+        internal bool Contains(object value)
+        {
+            for (var current = this; current is not null; current = current.Outer)
+            {
+                if (ReferenceEquals(current.Value, value))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
     }
 }

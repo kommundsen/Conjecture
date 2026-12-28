@@ -24,6 +24,9 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 - **IStrategyProvider\<T\>** — source-generated strategy adapter emitted from `[GenerateStrategy]`. _Avoid:_ factory, registration, adapter.
 - **`[GenerateStrategy]`** — attribute marking a type for `IStrategyProvider` generation. _Avoid:_ `[Arbitrary]`, `[Generate]`, `[Strategy]`, `[Gen]`.
 
+- **Linked data** — generated items that refer to other generated items, such as orders of a customer. _Avoid:_ graph, entity graph, relational data.
+- **Parent** — item that a linked item belongs to, in `Strategy.ListsLinkedTo`. _Avoid:_ target, owner, principal.
+
 ### Execution
 
 - **Property** — a test method decorated with the framework-specific `[PropertyTest]` attribute. _Avoid:_ invariant, predicate, spec, theorem, law.

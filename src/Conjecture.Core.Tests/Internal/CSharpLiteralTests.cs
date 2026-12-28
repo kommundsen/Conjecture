@@ -77,6 +77,23 @@ public class CSharpLiteralTests
         }
     }
 
+    [Fact]
+    public void Of_ManyObjectsThatContainEachOther_ReturnsNullAtOnce()
+    {
+        List<Group> groups = [.. Enumerable.Range(0, 6).Select(static _ => new Group())];
+        foreach (var group in groups)
+        {
+            group.Others = groups;
+        }
+
+        Assert.Null(new CSharpLiteral().Of(groups, typeof(List<Group>)));
+    }
+
+    private sealed class Group
+    {
+        public List<Group>? Others { get; set; }
+    }
+
     private sealed record Point(int X, int Y);
 
     private sealed record Order(Point At)

@@ -24,6 +24,9 @@ public static class FormatterRegistry
         Register(new BuiltInFormatters.DictionaryFormatter<int, string>());
         Register(new BuiltInFormatters.DictionaryFormatter<string, int>());
         Register(new BuiltInFormatters.TupleFormatter<int, string>());
+
+        // ValueDisplay shows it the same way, and notices when the list contains itself.
+        UntypedFormatters.TryRemove(typeof(List<object>), out _);
     }
 
     /// <summary>Registers <paramref name="formatter"/> for type <typeparamref name="T"/>, replacing any existing registration.</summary>

@@ -21,7 +21,6 @@ namespace Conjecture.Internal;
 [RequiresUnreferencedCode("Reads the constructors and properties of a type, which may be trimmed.")]
 internal sealed class CSharpLiteral
 {
-    // An object can contain itself.
     private const int MaxDepth = 20;
 
     private static readonly HashSet<Type> ListInterfaces =
@@ -42,6 +41,9 @@ internal sealed class CSharpLiteral
         [typeof(Stack<>), typeof(ConcurrentStack<>), typeof(ConcurrentBag<>), typeof(ImmutableStack<>)];
 
     private readonly SortedSet<string> usings = new(StringComparer.Ordinal);
+
+    // The objects around the one that is written.
+    private readonly HashSet<object> outer = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>What the expressions need in the <c>using</c> directives of a file, such as <c>System</c> or <c>static Shop.Order</c>.</summary>
     internal IReadOnlyCollection<string> Usings => usings;
@@ -65,16 +67,29 @@ internal sealed class CSharpLiteral
     {
         return value is null ? (type.IsValueType ? "null" : "null!")
             : depth == MaxDepth ? null
-            : OfSimple(value) ?? value switch
-            {
-                _ when CollectionTypes.ArrayOf(value) is { } array => OfMemory(array, depth),
-                _ when CollectionTypes.IsPair(value.GetType()) => OfObject(value, depth),
-                JsonElement or JsonDocument or JsonNode => OfJson(value, type),
-                ITuple tuple when value is ValueType => OfTuple(tuple, value.GetType(), depth),
-                IDictionary dictionary => OfDictionary(dictionary, depth),
-                IEnumerable items => OfList(items, type, depth),
-                _ => OfObject(value, depth),
-            };
+            : OfSimple(value) ?? OfParts(value, type, depth);
+    }
+
+    private string? OfParts(object value, Type type, int depth)
+    {
+        // No expression makes an object that contains itself.
+        if (!outer.Add(value))
+        {
+            return null;
+        }
+
+        var text = value switch
+        {
+            _ when CollectionTypes.ArrayOf(value) is { } array => OfMemory(array, depth),
+            _ when CollectionTypes.IsPair(value.GetType()) => OfObject(value, depth),
+            JsonElement or JsonDocument or JsonNode => OfJson(value, type),
+            ITuple tuple when value is ValueType => OfTuple(tuple, value.GetType(), depth),
+            IDictionary dictionary => OfDictionary(dictionary, depth),
+            IEnumerable items => OfList(items, type, depth),
+            _ => OfObject(value, depth),
+        };
+        outer.Remove(value);
+        return text;
     }
 
     private void Use(Type type)

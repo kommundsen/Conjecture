@@ -353,6 +353,39 @@ Strategy<List<T>> Strategy.Lists<T>(Strategy<T> elements, int minSize = 0, int m
 
 Generates `List<T>` with length in `[minSize, maxSize]`. `minSize` must be ≥ 0 and ≤ `maxSize`.
 
+### `Strategy.Lists<T>(Strategy<T> elements, Func<T, object?> distinctBy, int minSize = 0, int maxSize = 100)`
+
+```csharp
+Strategy<List<T>> Strategy.Lists<T>(Strategy<T> elements, Func<T, object?> distinctBy, int minSize = 0, int maxSize = 100)
+```
+
+Generates `List<T>` in which no two items have the same `distinctBy`, such as `c => c.Id`. When there are too few different values, the list is shorter, but never below `minSize`: the example is skipped instead.
+
+### `Strategy.ListsLinkedTo` and `Strategy.ListsLinkedToEarlier`
+
+```csharp
+Strategy<List<T>> Strategy.ListsLinkedTo<TParent, T>(
+    IReadOnlyList<TParent> parents,
+    Func<TParent, Strategy<T>> create,
+    Func<T, object?>? distinctBy = null,
+    int minSize = 0,
+    int maxSize = 100)
+Strategy<List<T>> Strategy.ListsLinkedTo<TFirst, TSecond, T>(
+    IReadOnlyList<TFirst> first,
+    IReadOnlyList<TSecond> second,
+    Func<TFirst, TSecond, Strategy<T>> create,
+    Func<T, object?>? distinctBy = null,
+    int minSize = 0,
+    int maxSize = 100)
+Strategy<List<T>> Strategy.ListsLinkedToEarlier<T>(
+    Func<IReadOnlyList<T>, Strategy<T>> create,
+    Func<T, object?>? distinctBy = null,
+    int minSize = 0,
+    int maxSize = 100)
+```
+
+Generate items that belong to other ones, such as orders of a customer, or that refer to earlier items in the same list, such as employees with a manager. See [How to generate linked data](../how-to/generate-linked-data.md).
+
 ### `Strategy.Sets<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)`
 
 ```csharp
@@ -446,6 +479,15 @@ Strategy<(List<int> Sent, int[] Received)> deliveries =
 ```
 
 A failing example shrinks toward the order of `values`, so often only one value is in another place.
+
+### `Strategy.ElementOfOrNull<T>(IReadOnlyList<T> values)`
+
+```csharp
+Strategy<T?> Strategy.ElementOfOrNull<T>(IReadOnlyList<T> values)
+    where T : class
+```
+
+Picks one element from `values`, and `null` for about 10% of the values. When `values` is empty, it is always `null`.
 
 ### `Strategy.Enums<T>()`
 
