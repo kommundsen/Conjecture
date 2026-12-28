@@ -17,6 +17,11 @@ internal sealed record GrowthResult<TInput>(InputShape<TInput> Shape, double Pow
 {
     /// <summary>A few items of the largest input, in their order, when the description doesn't name them.</summary>
     internal string? Sample { get; init; }
+
+    internal static double PowerBetween((int Size, double Nanoseconds) small, (int Size, double Nanoseconds) large)
+    {
+        return Math.Log(large.Nanoseconds / small.Nanoseconds) / Math.Log((double)large.Size / small.Size);
+    }
 }
 
 /// <summary>Measures how the time of a method grows with its input.</summary>
@@ -74,8 +79,19 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
 
     private readonly List<(InputShape<TInput> Shape, int Size)> tried = [];
 
-    /// <summary>Every kind of input so far, with a size that doesn't take long.</summary>
-    internal IReadOnlyList<(InputShape<TInput> Shape, int Size)> Tried => tried;
+    private StackGauge? stack;
+    private InputShape<TInput>? deepest;
+
+    /// <summary>Every kind of input so far, with a size that doesn't take long. The one that seems to need the most of the stack comes first.</summary>
+    internal IEnumerable<(InputShape<TInput> Shape, int Size)> Tried => tried.OrderBy(input => input.Shape == deepest ? 0 : 1);
+
+    private int MostItemsForStack => stack?.MostItems ?? int.MaxValue;
+
+    /// <summary>Keeps the inputs small enough for the stack of this thread, which runs the method from now on.</summary>
+    internal void WatchStack(StackGauge? gauge)
+    {
+        stack = gauge;
+    }
 
     /// <summary>Looks for a kind of input that fills the stack, among the ones that were tried.</summary>
     internal DepthResult<TInput>? FindTooDeep(CancellationToken cancellationToken)
@@ -119,7 +135,7 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
             }
         }
 
-        return result with { Points = [.. result.Points, (larger, largerTime)] };
+        return result with { Points = [.. result.Points.SkipLast(1), (size, time), (larger, largerTime)] };
     }
 
     /// <summary>The runtime compiles a method again after 30 calls, in the background, which would make later runs faster.</summary>
@@ -135,6 +151,8 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
             // The runtime waits until no new code has started for 100 ms.
             Thread.Sleep(110);
         }
+
+        stack?.Start();
     }
 
     /// <summary>
@@ -168,11 +186,12 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
         var size = points[^1].Size;
         tried.Add((shape, size));
         var result = PowerAt(shape, size, cancellationToken);
-        while (result.Power > limit - Suspicious && result.Power <= limit && size < MostItems
+        while (result.Power > limit - Suspicious && result.Power <= limit && size < Math.Min(MostItems, MostItemsForStack)
             && result.Time < LongEnoughToStop && result.Preparation < LongEnough)
         {
-            size = Math.Min(MostItems, size * 2);
+            size = Math.Min(Math.Min(MostItems, MostItemsForStack), size * 2);
             result = PowerAt(shape, size, cancellationToken);
+            NoteStack(shape, size);
             points.Add((size, result.Time));
         }
 
@@ -197,6 +216,7 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
             cancellationToken.ThrowIfCancellationRequested();
             var (time, preparation) = LowestTimes([(size, shape.Create(size))], runs);
             points.Add((size, time));
+            NoteStack(shape, size);
             if (points.Count > 2 && time > Noticeable && IsExplosiveAt(points, points.Count - 1) && IsExplosiveAt(points, points.Count - 2))
             {
                 // Measured again, because one slow moment must not fail a test.
@@ -208,12 +228,21 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
             }
 
             // An input that takes long to make stops at a smaller size, because each run needs a new one.
-            if (time > longEnough || preparation > longEnough || size == mostItems)
+            var most = Math.Min(mostItems, MostItemsForStack);
+            if (time > longEnough || preparation > longEnough || size >= most)
             {
                 return null;
             }
 
-            size = Math.Min(mostItems, size + NextStep(points));
+            size = Math.Min(most, size + NextStep(points));
+        }
+    }
+
+    private void NoteStack(InputShape<TInput> shape, int size)
+    {
+        if (stack?.Note(size) == true)
+        {
+            deepest = shape;
         }
     }
 
@@ -237,7 +266,7 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
             // A larger input could take minutes.
             if (last.Nanoseconds > LongEnoughToStop)
             {
-                return growth >= ExplosiveGrowthOfLongRuns && PowerBetween(first, last) > ExplosivePower;
+                return growth >= ExplosiveGrowthOfLongRuns && GrowthResult<TInput>.PowerBetween(first, last) > ExplosivePower;
             }
 
             if (last.Size >= first.Size * 2 || growth <= 1)
@@ -267,12 +296,7 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
 
     private static bool IsExplosiveAt(IReadOnlyList<(int Size, double Nanoseconds)> points, int index)
     {
-        return PowerBetween(points[index - 1], points[index]) > ExplosivePower;
-    }
-
-    private static double PowerBetween((int Size, double Nanoseconds) small, (int Size, double Nanoseconds) large)
-    {
-        return Math.Log(large.Nanoseconds / small.Nanoseconds) / Math.Log((double)large.Size / small.Size);
+        return GrowthResult<TInput>.PowerBetween(points[index - 1], points[index]) > ExplosivePower;
     }
 
     /// <summary>

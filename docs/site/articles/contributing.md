@@ -21,7 +21,7 @@ src/
 ├── Conjecture.Core.Tests       # Core unit tests
 ├── Conjecture.Generators       # Source generator ([GenerateStrategy]) — bundled into Conjecture.Core.nupkg
 ├── Conjecture.Generators.Tests # Source generator tests
-├── Conjecture.Analyzers        # Roslyn analyzers (CON101–CON119) — bundled into Conjecture.Core.nupkg
+├── Conjecture.Analyzers        # Roslyn analyzers (CON101–CON120) — bundled into Conjecture.Core.nupkg
 ├── Conjecture.Analyzers.CodeFixes # Code fixes for analyzer diagnostics — bundled into Conjecture.Core.nupkg
 ├── Conjecture.Analyzers.Tests  # Roslyn analyzer tests
 ├── Conjecture.Xunit.V3         # xUnit v3 adapter

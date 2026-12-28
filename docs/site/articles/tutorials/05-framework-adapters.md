@@ -90,7 +90,7 @@ All adapters support the same `[PropertyTest]` properties:
 | `ExplainFailures` | `bool` | `true` | Say in the failure message which other values fail |
 | `ReportMultipleBugs` | `bool` | `true` | Look for other bugs after the first failing example |
 | `ExportReproduction` | `bool` | `false` | Write a reproduction file on failure |
-| `ReproductionPath` | `string` | `.conjecture/repros/` | Folder for reproduction files, from the project folder |
+| `ReproductionPath` | `string` | `.conjecture/repros/` | Folder for reproduction files, from the project folder. Start its name with a dot, or the next build compiles the files too |
 
 All adapters also support:
 - `[Example(...)]` — explicit test cases

@@ -170,7 +170,7 @@ Pairs each value with a copy that has the UTC offset removed (`Offset = Zero`), 
 
 ## DateOnly extension methods
 
-Chain after `Strategy.DateOnlyValues()`. The limits of the strategy hold, and the method throws an `ArgumentException` if no such date is within them.
+Chain after `Strategy.DateOnlys()`. The limits of the strategy hold, and the method throws an `ArgumentException` if no such date is within them.
 
 ### `.NearMonthBoundary()`
 
@@ -192,7 +192,7 @@ Generates dates within ±1 day of February 29 in a leap year. Without limits, th
 
 ## TimeOnly extension methods
 
-Chain after `Strategy.TimeOnlyValues()`. The limits of the strategy hold, and the method throws an `ArgumentException` if no such time is within them.
+Chain after `Strategy.TimeOnlys()`. The limits of the strategy hold, and the method throws an `ArgumentException` if no such time is within them.
 
 ### `.NearMidnight()`
 

@@ -1,0 +1,53 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- https://learn.microsoft.com/dotnet/fundamentals/package-validation/diagnostic-ids -->
+<Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Conjecture.Property.ForAllSizes``1(Conjecture.Strategy{``0},System.Action{``0[]},Conjecture.Growth,Conjecture.ConjectureSettings,System.Boolean,System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0/Conjecture.Core.dll</Left>
+    <Right>lib/net10.0/Conjecture.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Conjecture.Property.ForAllSizes``1(System.Func{System.Int32,``0},System.Action{``0},Conjecture.Growth,System.Boolean,System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0/Conjecture.Core.dll</Left>
+    <Right>lib/net10.0/Conjecture.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Conjecture.Property.ForAllSizes``2(Conjecture.Strategy{``0},System.Func{``0[],``1},System.Action{``1},Conjecture.Growth,Conjecture.ConjectureSettings,System.Boolean,System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0/Conjecture.Core.dll</Left>
+    <Right>lib/net10.0/Conjecture.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Conjecture.Strategy.DateOnlyValues</Target>
+    <Left>lib/net10.0/Conjecture.Core.dll</Left>
+    <Right>lib/net10.0/Conjecture.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Conjecture.Strategy.DateOnlyValues(System.DateOnly,System.DateOnly)</Target>
+    <Left>lib/net10.0/Conjecture.Core.dll</Left>
+    <Right>lib/net10.0/Conjecture.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Conjecture.Strategy.TimeOnlyValues</Target>
+    <Left>lib/net10.0/Conjecture.Core.dll</Left>
+    <Right>lib/net10.0/Conjecture.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Conjecture.Strategy.TimeOnlyValues(System.TimeOnly,System.TimeOnly)</Target>
+    <Left>lib/net10.0/Conjecture.Core.dll</Left>
+    <Right>lib/net10.0/Conjecture.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+</Suppressions>

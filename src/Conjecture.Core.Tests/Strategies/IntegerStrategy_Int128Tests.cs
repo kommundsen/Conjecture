@@ -116,4 +116,12 @@ public class IntegerStrategy_Int128Tests
         Assert.Contains(samples, v => v < 0);
         Assert.Contains(samples, v => v > 0);
     }
+
+    [Fact]
+    public async Task Integers_Int128_DefaultRange_ShrinksToTheSmallestThatFails()
+    {
+        var shrunk = await Shrunk.Values(Strategy.Integers<Int128>(), static value => value < 1_000_000_000_000);
+
+        Assert.All(shrunk, static value => Assert.Equal(1_000_000_000_000, value));
+    }
 }

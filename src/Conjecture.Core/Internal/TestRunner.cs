@@ -337,7 +337,9 @@ internal static class TestRunner
 
             if (showsTested && !rounds.IsTimed)
             {
-                Log.Tested(logger, tally.Describe(unsatisfied));
+                Log.Tested(logger, measuredEnough && valid < settings.MaxExamples
+                    ? $"{tally.Describe(unsatisfied)}{Environment.NewLine}Stopped before {settings.MaxExamples}, because each one repeats the whole search of Property.ForAllSizes. One is usually enough: use [Fact], [Test] or [TestMethod] instead of [PropertyTest]."
+                    : tally.Describe(unsatisfied));
             }
 
             // Targeting phase: the labels take turns, one example each.

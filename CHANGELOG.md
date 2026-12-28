@@ -8,6 +8,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Breaking changes
+
+- `Property.ForAllSizes` takes a `GrowthOptions` instead of `settings` and `allowDeepCalls`. It has only what `ForAllSizes` uses, so CON119 is gone:
+
+  | Before | Now |
+  |---|---|
+  | `settings: new() { Seed = 1 }` | `options: new() { Seed = 1 }` |
+  | `allowDeepCalls: true` | `options: new() { AllowDeepCalls = true }` |
+
+- `Strategy.DateOnlyValues()` and `Strategy.TimeOnlyValues()` are now `Strategy.DateOnlys()` and `Strategy.TimeOnlys()`, like `Strategy.DateTimes()` and `Strategy.TimeSpans()`
+- A collection or string gets at most 100,000 items or characters above its minimum, however high the maximum is. `[StrategySize(0, int.MaxValue)]` ran without end
+
 ### Added
 
 - `Strategy.Permutations(values)` puts values in a random order, to test that the order doesn't matter. A failing example shrinks toward the given order
@@ -22,6 +34,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - `Property.ForAllFaults` checks that code [cleans up after an exception or a cancellation](https://ommundsen.dev/Conjecture/articles/how-to/test-clean-up-after-failures.html). It runs a test once for each call to a wrapped object, with that call failing. It finds data that is saved halfway, connections that stay open and locks that are never released
 - A failing test shows [each different failure](https://ommundsen.dev/Conjecture/articles/how-to/find-several-bugs.html), up to 5, with its own smallest example. After the first failure, the other examples run too, for at most 5 seconds. `ReportMultipleBugs = false` stops at the first one, as before
 - `Property.KnownBug` [skips a bug that you can't fix yet](https://ommundsen.dev/Conjecture/articles/how-to/find-several-bugs.html#skip-a-bug-that-you-know), by its input or its exception, so that the test finds the next one. The summary says when the bug may be fixed
+- The build reports a `[StrategySize]` or `[StrategyStringLength]` with a minimum above the maximum, a negative one, or on a type that it doesn't work for, as error CON120. It only failed when the test ran, and a member of a `[GenerateStrategy]` type ignored the wrong type
 
 ### Changed
 
@@ -32,6 +45,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Fixed
 
+- `Property.ForAllSizes` no longer fails a method that calls `RuntimeHelpers.EnsureSufficientExecutionStack()` when the method or the test catches the exception
+- `Property.ForAllSizes` no longer ends the test run when a method that calls itself needs much of the stack for each call, such as 8 KB. It reports the method, as it does for others. A method that never stops calling itself still ends the test run
+- The message of `Property.ForAllSizes` agrees with its own table. It could say that twice as many items take 2.9 times as long, below two rows that say 4 times
+- A `[PropertyTest]` that stops early because it repeats `Property.ForAllSizes` says so in its output, and that `[Fact]`, `[Test]` or `[TestMethod]` is enough. It said only `Tested 35 examples.`
+- A failing `BigInteger`, `Int128` or `UInt128` shrinks fully. Most tests that fail from 1000000000000 up stopped at 9223372036854775808
 - A reproduction file has the value of an `ISet`, `Queue`, `Stack` or immutable or read-only dictionary, instead of `default!`
 - A failure with a `List<object>` that contains itself no longer ends the test process with a stack overflow
 - Writing a [reproduction](https://ommundsen.dev/Conjecture/articles/how-to/export-repros.html) no longer takes very long for objects that contain each other

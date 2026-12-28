@@ -12,11 +12,11 @@ public class TimeOnlyStrategyTests
         ConjectureData.ForGeneration(new SplittableRandom(seed));
 
     [Fact]
-    public void TimeOnlyValues_BoundedRange_ReturnsInRange()
+    public void TimeOnlys_BoundedRange_ReturnsInRange()
     {
         TimeOnly min = new(6, 0, 0);
         TimeOnly max = new(18, 0, 0);
-        var strategy = Strategy.TimeOnlyValues(min, max);
+        var strategy = Strategy.TimeOnlys(min, max);
         var data = MakeData();
 
         for (var i = 0; i < 1000; i++)
@@ -27,9 +27,9 @@ public class TimeOnlyStrategyTests
     }
 
     [Fact]
-    public void TimeOnlyValues_DefaultRange_DoesNotThrow()
+    public void TimeOnlys_DefaultRange_DoesNotThrow()
     {
-        var strategy = Strategy.TimeOnlyValues();
+        var strategy = Strategy.TimeOnlys();
         var data = MakeData();
 
         for (var i = 0; i < 100; i++)
@@ -39,10 +39,10 @@ public class TimeOnlyStrategyTests
     }
 
     [Fact]
-    public void TimeOnlyValues_MinEqualsMax_ReturnsConstant()
+    public void TimeOnlys_MinEqualsMax_ReturnsConstant()
     {
         TimeOnly t = new(14, 30, 0);
-        var strategy = Strategy.TimeOnlyValues(t, t);
+        var strategy = Strategy.TimeOnlys(t, t);
         var data = MakeData();
 
         for (var i = 0; i < 20; i++)
@@ -52,11 +52,11 @@ public class TimeOnlyStrategyTests
     }
 
     [Fact]
-    public void TimeOnlyValues_MinGreaterThanMax_Throws()
+    public void TimeOnlys_MinGreaterThanMax_Throws()
     {
         TimeOnly later = new(20, 0, 0);
         TimeOnly earlier = new(8, 0, 0);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => Strategy.TimeOnlyValues(later, earlier));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Strategy.TimeOnlys(later, earlier));
     }
 }

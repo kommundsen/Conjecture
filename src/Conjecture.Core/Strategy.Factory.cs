@@ -375,26 +375,26 @@ public static partial class Strategy
     }
 
     /// <summary>Returns a strategy that generates random <see cref="DateOnly"/> values across the full range.</summary>
-    public static Strategy<DateOnly> DateOnlyValues()
+    public static Strategy<DateOnly> DateOnlys()
     {
         return new DateOnlyStrategy(DateOnly.MinValue, DateOnly.MaxValue);
     }
 
     /// <summary>Returns a strategy that generates random <see cref="DateOnly"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
-    public static Strategy<DateOnly> DateOnlyValues(DateOnly min, DateOnly max)
+    public static Strategy<DateOnly> DateOnlys(DateOnly min, DateOnly max)
     {
         ThrowIfWrongOrder(min, max);
         return new DateOnlyStrategy(min, max);
     }
 
     /// <summary>Returns a strategy that generates random <see cref="TimeOnly"/> values across the full range.</summary>
-    public static Strategy<TimeOnly> TimeOnlyValues()
+    public static Strategy<TimeOnly> TimeOnlys()
     {
         return new TimeOnlyStrategy(TimeOnly.MinValue, TimeOnly.MaxValue);
     }
 
     /// <summary>Returns a strategy that generates random <see cref="TimeOnly"/> values in [<paramref name="min"/>, <paramref name="max"/>].</summary>
-    public static Strategy<TimeOnly> TimeOnlyValues(TimeOnly min, TimeOnly max)
+    public static Strategy<TimeOnly> TimeOnlys(TimeOnly min, TimeOnly max)
     {
         ThrowIfWrongOrder(min, max);
         return new TimeOnlyStrategy(min, max);

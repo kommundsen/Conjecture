@@ -27,7 +27,7 @@ internal static class GrowthReport
         AppendTable(sb, result.Points.TakeLast(MostPoints).Select(p => (p.Size, p.Bytes / 1024.0)), "#,0", "KB of the stack");
         var fullAt = (int)(1024 * 1024 / result.BytesPerItem);
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"About {RoundDown(fullAt):N0} items fill a stack of 1 MB, and most threads have 1 to 8 MB."));
-        sb.AppendLine("If the input is never that deep, pass allowDeepCalls: true.");
+        sb.AppendLine("If the input is never that deep, pass options: new() { AllowDeepCalls = true }.");
         return Finish(sb, result.Shape.Description is { } input ? $"Input: {input}" : null, seed);
     }
 
@@ -40,12 +40,23 @@ internal static class GrowthReport
     internal static string Format<T>(GrowthResult<T> result, Growth limit, ulong? seed)
     {
         StringBuilder sb = new();
+        var points = ChoosePoints(result);
+
         sb.AppendLine($"The time grows too fast: about {Describe(result)}, but Growth.{limit} is allowed.");
-        AppendPoints(sb, ChoosePoints(result));
+        AppendPoints(sb, points);
         sb.AppendLine(result.IsExplosive
             ? "A few more items multiply the time."
-            : string.Create(CultureInfo.InvariantCulture, $"Twice as many items take about {Math.Pow(2, result.Power):0.0} times as long."));
+            : string.Create(CultureInfo.InvariantCulture, $"Twice as many items take about {Math.Pow(2, ShownPower(points, limit) ?? result.Power):0.0} times as long."));
         return Finish(sb, result.Shape.Description is { } input ? $"Input: {input}{(result.Sample is { } sample ? $", such as {sample}" : "")}" : null, seed);
+    }
+
+    /// <summary>
+    /// What the last two rows show, so that the message agrees with them. The other work of a method hides a part of the growth in small
+    /// inputs. Not used to name the growth, because a full cache or a garbage collection can make a single row slower.
+    /// </summary>
+    private static double? ShownPower(List<(int Size, double Nanoseconds)> points, Growth limit)
+    {
+        return points.Count > 1 && GrowthResult<object>.PowerBetween(points[^2], points[^1]) is var shown && shown > HighestPower(limit) ? shown : null;
     }
 
     internal static string FormatException(RunFailedException exception, ulong? seed)
@@ -65,7 +76,7 @@ internal static class GrowthReport
 
         if (seed is { } value)
         {
-            CounterexampleFormatter.AppendReproduceLine(sb, value, hasAttribute: false);
+            sb.Append(CultureInfo.InvariantCulture, $"Reproduce with: new GrowthOptions {{ Seed = 0x{value:X} }}");
         }
 
         return sb.ToString().TrimEnd();

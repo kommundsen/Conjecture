@@ -8,7 +8,7 @@ namespace Conjecture.Core.Tests.Strategies.Time;
 /// <summary>The limits of a strategy hold for the methods that move its values near an edge case.</summary>
 public sealed class NearLimitsTests
 {
-    private static readonly Strategy<DateOnly> Dates = Strategy.DateOnlyValues(new(2023, 3, 2), new(2025, 1, 31));
+    private static readonly Strategy<DateOnly> Dates = Strategy.DateOnlys(new(2023, 3, 2), new(2025, 1, 31));
     private static readonly Strategy<DateTimeOffset> Period = Strategy.DateTimeOffsets(Utc(2023, 3, 2), Utc(2038, 1, 19).AddMinutes(20));
 
     [Fact]
@@ -22,7 +22,7 @@ public sealed class NearLimitsTests
     [Fact]
     public void NearLeapDay_LimitNextToIt_GivesTheDaysThatFit()
     {
-        var strategy = Strategy.DateOnlyValues(new(2024, 3, 1), new(2024, 12, 31)).NearLeapDay();
+        var strategy = Strategy.DateOnlys(new(2024, 3, 1), new(2024, 12, 31)).NearLeapDay();
 
         Assert.All(strategy.WithSeed(1).Sample(50), static date => Assert.Equal(new(2024, 3, 1), date));
     }
@@ -78,9 +78,9 @@ public sealed class NearLimitsTests
     }
 
     [Fact]
-    public void TimeOnlyValues_StayWithinTheLimits()
+    public void TimeOnlys_StayWithinTheLimits()
     {
-        var strategy = Strategy.TimeOnlyValues(new(12, 0, 10), new(23, 59, 40));
+        var strategy = Strategy.TimeOnlys(new(12, 0, 10), new(23, 59, 40));
 
         Assert.All(strategy.NearNoon().WithSeed(1).Sample(100), static time => Assert.InRange(time, new(12, 0, 10), new(12, 0, 30)));
         Assert.All(strategy.NearMidnight().WithSeed(1).Sample(100), static time => Assert.InRange(time, new(23, 59, 30), new(23, 59, 40)));
@@ -90,14 +90,14 @@ public sealed class NearLimitsTests
     [Fact]
     public void NothingNearWithinTheLimits_Throws()
     {
-        var office = Strategy.TimeOnlyValues(new(9, 0), new(11, 0));
+        var office = Strategy.TimeOnlys(new(9, 0), new(11, 0));
         var year = Strategy.DateTimeOffsets(Utc(2026, 7, 1), Utc(2026, 7, 2));
 
         var ex = Assert.Throws<ArgumentException>(office.NearMidnight);
         Assert.StartsWith("No value from 09:00:00.0000000 to 11:00:00.0000000 is near midnight.", ex.Message);
         Assert.Throws<ArgumentException>(office.NearNoon);
         Assert.Throws<ArgumentException>(office.NearEndOfDay);
-        Assert.Throws<ArgumentException>(() => Strategy.DateOnlyValues(new(2026, 1, 2), new(2026, 1, 30)).NearMonthBoundary());
+        Assert.Throws<ArgumentException>(() => Strategy.DateOnlys(new(2026, 1, 2), new(2026, 1, 30)).NearMonthBoundary());
         Assert.Throws<ArgumentException>(year.NearLeapDay);
         Assert.Throws<ArgumentException>(year.NearEpoch);
         Assert.Throws<ArgumentException>(() => year.NearDstTransition());

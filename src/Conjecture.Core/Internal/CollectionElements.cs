@@ -6,8 +6,21 @@ namespace Conjecture.Internal;
 /// <summary>Draws the size and the elements of a collection.</summary>
 internal static class CollectionElements
 {
+    /// <summary>
+    /// How many more items than it must a collection gets at most, and a string how many more characters. With no limit but
+    /// <see cref="int.MaxValue"/>, a test would never end.
+    /// </summary>
+    private const int LargestRange = 100_000;
+
+    /// <summary>The largest size that is drawn, which is lower than a very high <paramref name="maxSize"/>.</summary>
+    internal static int LimitSize(int minSize, int maxSize)
+    {
+        return maxSize - minSize > LargestRange ? minSize + LargestRange : maxSize;
+    }
+
     internal static int DrawSize(ConjectureData data, int minSize, int maxSize)
     {
+        maxSize = LimitSize(minSize, maxSize);
         var chosen = EdgeCases.Size(data.EdgeCaseRandom, (ulong)(maxSize - minSize));
         return (int)data.NextInteger((ulong)minSize, (ulong)maxSize, chosen + (ulong)minSize);
     }

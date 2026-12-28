@@ -1,6 +1,10 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Runtime.CompilerServices;
+
+using Conjecture.Internal;
+
 namespace Conjecture.Core.Tests;
 
 public class PropertyForAllSizesTests(ITestOutputHelper output)
@@ -17,13 +21,13 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
     public async Task QuadraticMethod_FailsWithSizesAndSeed()
     {
         var exception = await Assert.ThrowsAsync<PropertyFailedException>(
-            () => Property.ForAllSizes(Numbers, RemoveDuplicates, settings: new() { Seed = 42 }));
+            () => Property.ForAllSizes(Numbers, RemoveDuplicates, options: new() { Seed = 42 }));
 
         output.WriteLine(exception.Message);
         Assert.StartsWith("The time grows too fast: about quadratic, but Growth.Linear is allowed.", exception.Message);
         // Which input goes over the limit first differs between machines.
         Assert.Contains("Input: ", exception.Message);
-        Assert.EndsWith("Reproduce with: new ConjectureSettings { Seed = 0x2A }", exception.Message);
+        Assert.EndsWith("Reproduce with: new GrowthOptions { Seed = 0x2A }", exception.Message);
     }
 
     [Fact]
@@ -32,7 +36,7 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
         var characters = Strategy.Integers<int>(' ', '~').Select(c => (char)c);
 
         var exception = await Assert.ThrowsAsync<PropertyFailedException>(
-            () => Property.ForAllSizes(characters, CountSpaces, settings: new() { Seed = 1 }));
+            () => Property.ForAllSizes(characters, CountSpaces, options: new() { Seed = 1 }));
 
         output.WriteLine(exception.Message);
         Assert.Contains("Input: ' ' repeated", exception.Message);
@@ -42,7 +46,7 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
     public async Task OrderThatIsSlow_IsShownWithASample()
     {
         var exception = await Assert.ThrowsAsync<PropertyFailedException>(
-            () => Property.ForAllSizes(Strategy.Integers<int>(1, int.MaxValue), CompareWithSmaller, settings: new() { Seed = 1 }));
+            () => Property.ForAllSizes(Strategy.Integers<int>(1, int.MaxValue), CompareWithSmaller, options: new() { Seed = 1 }));
 
         output.WriteLine(exception.Message);
         Assert.Matches(@"Input: sorted items, such as \d+(, \d+){7}\r?\n", exception.Message);
@@ -71,7 +75,7 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
     public async Task RegexThatIsSlowAfterItsStart_IsFoundWithTheTextInItsPattern()
     {
         var exception = await Assert.ThrowsAsync<PropertyFailedException>(
-            () => Property.ForAllSizes(Strategy.Chars(), text => Comments.Remove(new(text)), settings: new() { Seed = 1 }));
+            () => Property.ForAllSizes(Strategy.Chars(), text => Comments.Remove(new(text)), options: new() { Seed = 1 }));
 
         output.WriteLine(exception.Message);
         Assert.Contains("Input: ['<', '!', '-', '-'", exception.Message);
@@ -83,7 +87,7 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
         var pieces = Strategy.ElementOf(["one", "two", "[", "]", "\n", ", ", ".", "3"]);
 
         var exception = await Assert.ThrowsAsync<PropertyFailedException>(
-            () => Property.ForAllSizes(pieces, text => CountSame(text, "["), settings: new() { Seed = 1 }));
+            () => Property.ForAllSizes(pieces, text => CountSame(text, "["), options: new() { Seed = 1 }));
 
         output.WriteLine(exception.Message);
         Assert.Contains("Input: \"[\" repeated", exception.Message);
@@ -96,7 +100,7 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
         var pieces = Strategy.ElementOf(["a", "b", " ", "z"]);
 
         var exception = await Assert.ThrowsAsync<PropertyFailedException>(
-            () => Property.ForAllSizes(pieces, text => TrimAndFindSpacesAfterZ(string.Concat(text)), settings: new() { Seed = 1 }));
+            () => Property.ForAllSizes(pieces, text => TrimAndFindSpacesAfterZ(string.Concat(text)), options: new() { Seed = 1 }));
 
         output.WriteLine(exception.Message);
         Assert.Contains(", then [\" \"] repeated, then [", exception.Message);
@@ -116,18 +120,18 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
     [Fact]
     public async Task Tree_FastMethod_Passes()
     {
-        await Property.ForAllSizes(Numbers, SearchTree.From, tree => tree.Count(), allowDeepCalls: true);
+        await Property.ForAllSizes(Numbers, SearchTree.From, tree => tree.Count(), options: new() { AllowDeepCalls = true });
     }
 
     [Fact]
     public async Task Tree_MethodThatIsSlowWhenDeep_FailsWithSortedItems()
     {
         var exception = await Assert.ThrowsAsync<PropertyFailedException>(
-            () => Property.ForAllSizes(Numbers, SearchTree.From, tree => tree.ToText(), settings: new() { Seed = 1 }));
+            () => Property.ForAllSizes(Numbers, SearchTree.From, tree => tree.ToText(), options: new() { Seed = 1 }));
 
         output.WriteLine(exception.Message);
         Assert.Matches("Input: (sorted items|items sorted backwards), such as ", exception.Message);
-        Assert.EndsWith("Reproduce with: new ConjectureSettings { Seed = 0x1 }", exception.Message);
+        Assert.EndsWith("Reproduce with: new GrowthOptions { Seed = 0x1 }", exception.Message);
     }
 
     [Fact]
@@ -140,20 +144,20 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
     [Fact]
     public async Task TreeOfAGivenSize_FastMethodThatCallsItself_PassesWhenAllowed()
     {
-        await Property.ForAllSizes(SearchTree.Deep, tree => tree.Count(), allowDeepCalls: true);
+        await Property.ForAllSizes(SearchTree.Deep, tree => tree.Count(), options: new() { AllowDeepCalls = true });
     }
 
     [Fact]
     public async Task MethodThatCallsItselfForEachItem_FailsWithTheInput()
     {
         var exception = await Assert.ThrowsAsync<PropertyFailedException>(
-            () => Property.ForAllSizes(Strategy.Chars(), text => Lists.CountLevels(new(text)), settings: new() { Seed = 1 }));
+            () => Property.ForAllSizes(Strategy.Chars(), text => Lists.CountLevels(new(text)), options: new() { Seed = 1 }));
 
         output.WriteLine(exception.Message);
         Assert.StartsWith("A larger input ends the process with a stack overflow, ", exception.Message);
-        Assert.Contains("allowDeepCalls: true", exception.Message);
+        Assert.Contains("AllowDeepCalls = true", exception.Message);
         Assert.Contains("'['", exception.Message);
-        Assert.EndsWith("Reproduce with: new ConjectureSettings { Seed = 0x1 }", exception.Message);
+        Assert.EndsWith("Reproduce with: new GrowthOptions { Seed = 0x1 }", exception.Message);
     }
 
     [Fact]
@@ -170,7 +174,7 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
 
         output.WriteLine(exception.Message);
         Assert.StartsWith("A larger input ends the process with a stack overflow, ", exception.Message);
-        Assert.EndsWith("pass allowDeepCalls: true.", exception.Message);
+        Assert.EndsWith("AllowDeepCalls = true }.", exception.Message);
     }
 
     [Fact]
@@ -187,7 +191,7 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
     [Fact]
     public async Task TreeOfAGivenSize_SlowMethod_PassesWhenAllowed()
     {
-        await Property.ForAllSizes(SearchTree.Deep, tree => tree.ToText(), Growth.Quadratic, allowDeepCalls: true);
+        await Property.ForAllSizes(SearchTree.Deep, tree => tree.ToText(), Growth.Quadratic, options: new() { AllowDeepCalls = true });
     }
 
     // A large tree like this doesn't fit in the cache of the processor. Each item takes 15 times longer then, but no more in a larger one.
@@ -265,12 +269,66 @@ public class PropertyForAllSizesTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task OptionsForRandomItems_ThrowWhenTheTestMakesTheInput()
+    {
+        await Property.ForAllSizes(static size => size, static _ => { }, options: new());
+        Assert.Throws<ArgumentException>(() => { _ = Property.ForAllSizes(SearchTree.Deep, _ => { }, options: new() { Seed = 1 }); });
+        Assert.Throws<ArgumentException>(() => { _ = Property.ForAllSizes(SearchTree.Deep, _ => { }, options: new() { UseCodeConstants = false }); });
+    }
+
+    // Without a limit, 65,536 items would fill 1 GB of the stack and end the process.
+    [Fact]
+    public async Task MethodThatNeedsMuchOfTheStackForEachItem_FailsWithoutACrash()
+    {
+        Assert.SkipUnless(StackDepth.IsSupported, "This system can't tell.");
+
+        var exception = await Assert.ThrowsAsync<PropertyFailedException>(
+            () => Property.ForAllSizes(static size => size, static size => FillStack(size)));
+
+        output.WriteLine(exception.Message);
+        Assert.StartsWith("A larger input ends the process with a stack overflow, ", exception.Message);
+        await Property.ForAllSizes(static size => size, static size => FillStack(size), options: new() { AllowDeepCalls = true });
+    }
+
+    [Fact]
+    public async Task MethodThatStopsWhenTheStackIsAlmostFull_PassesWhenTheTestCatchesTheException()
+    {
+        await Property.ForAllSizes(
+            static size => size,
+            static size =>
+            {
+                try
+                {
+                    CallItselfCarefully(size);
+                }
+                catch (InsufficientExecutionStackException)
+                {
+                }
+            });
+    }
+
+    [Fact]
     public async Task CancelledToken_Stops()
     {
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => Property.ForAllSizes(Numbers, _ => { }, cancellationToken: new(canceled: true)));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => Property.ForAllSizes(SearchTree.Deep, _ => { }, cancellationToken: new(canceled: true)));
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int FillStack(int times)
+    {
+        Span<byte> bytes = stackalloc byte[16 * 1024];
+        bytes[times % bytes.Length] = 1;
+        return times == 0 ? 0 : FillStack(times - 1) + bytes[^1];
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int CallItselfCarefully(int times)
+    {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+        return times == 0 ? 0 : CallItselfCarefully(times - 1) + 1;
     }
 
     /// <summary>Looks at the rest of a row of spaces again for each space in it.</summary>

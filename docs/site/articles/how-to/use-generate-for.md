@@ -48,7 +48,7 @@ Use `Strategy.For<T>(cfg => cfg.Override(...))` to substitute a different strate
 ```csharp
 Strategy<Order> highValueOrders = Strategy.For<Order>(cfg => cfg
     .Override(o => o.Total, Strategy.Decimals(1_000m, 100_000m))
-    .Override(o => o.PlacedOn, Strategy.DateOnlyValues(
+    .Override(o => o.PlacedOn, Strategy.DateOnlys(
         new DateOnly(2020, 1, 1),
         new DateOnly(2026, 12, 31))));
 ```

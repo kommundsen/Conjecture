@@ -3,6 +3,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 
 namespace Conjecture.Internal;
@@ -24,6 +25,9 @@ internal static class StackDepth
 
     /// <summary>The stack is used from one end to the other, so after this many unused windows, the rest is unused too.</summary>
     private const int UnusedWindows = 2;
+
+    [ThreadStatic]
+    private static Action? onGuard;
 
     /// <summary>Whether this system can tell. If not, <see cref="Measure"/> returns <see langword="null"/>.</summary>
     internal static bool IsSupported { get; } =
@@ -65,7 +69,63 @@ internal static class StackDepth
         return depth;
     }
 
+    /// <summary>
+    /// Runs a method like <see cref="Measure"/>, and also tells whether <c>RuntimeHelpers.EnsureSufficientExecutionStack</c> stopped it,
+    /// even when the method caught that exception. Its handling uses the rest of the stack, so the number of bytes doesn't show it.
+    /// </summary>
+    internal static (long? Bytes, bool IsStopped) MeasureGuarded(Action run, int stackSize)
+    {
+        var isStopped = false;
+        AppDomain.CurrentDomain.FirstChanceException += Watch;
+        try
+        {
+            var bytes = Measure(
+                () =>
+                {
+                    onGuard = () => isStopped = true;
+                    run();
+                },
+                stackSize);
+            return (bytes, isStopped);
+        }
+        finally
+        {
+            AppDomain.CurrentDomain.FirstChanceException -= Watch;
+        }
+
+        // Runs in the thread that throws, and other tests can throw at the same time.
+        static void Watch(object? sender, FirstChanceExceptionEventArgs e)
+        {
+            if (e.Exception is InsufficientExecutionStackException)
+            {
+                onGuard?.Invoke();
+            }
+        }
+    }
+
+    /// <summary>Starts to watch the stack of this thread, or returns <see langword="null"/> when the system can't tell how much is used.</summary>
+    /// <param name="stackSize">The size of the stack.</param>
+    internal static StackGauge? WatchHere(int stackSize)
+    {
+        if (!IsSupported)
+        {
+            return null;
+        }
+
+        var (top, length, page) = PrepareHere(stackSize);
+        return new(known => OperatingSystem.IsWindows() ? FindUsed(top, length, page) : known + FindUsed(top - (nint)known, length - (nint)known, page));
+    }
+
     private static long? MeasureHere(Action run, int stackSize)
+    {
+        var (top, length, page) = PrepareHere(stackSize);
+        var before = FindUsed(top, length, page);
+        run();
+        var after = FindUsed(top, length, page);
+        return after > before ? after : after is null || before is null ? null : 0;
+    }
+
+    private static (nint Top, nint Length, int Page) PrepareHere(int stackSize)
     {
         var page = Environment.SystemPageSize;
         var top = Address() / page * page;
@@ -78,10 +138,7 @@ internal static class StackDepth
             _ = SetAdvice(top - length, length, WithoutHugePages);
         }
 
-        var before = FindUsed(top, length, page);
-        run();
-        var after = FindUsed(top, length, page);
-        return after > before ? after : after is null || before is null ? null : 0;
+        return (top, length, page);
     }
 
     /// <summary>An address in the stack of this thread, below everything that is in use.</summary>

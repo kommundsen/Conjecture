@@ -12,7 +12,7 @@ public class DateOnlyExtensionsTests
     {
         DateOnly min = new(2020, 1, 1);
         DateOnly max = new(2025, 12, 31);
-        var strategy = Strategy.DateOnlyValues(min, max);
+        var strategy = Strategy.DateOnlys(min, max);
 
         var samples = strategy.WithSeed(1UL).Sample(50);
 
@@ -26,7 +26,7 @@ public class DateOnlyExtensionsTests
     [Fact]
     public void NearMonthBoundary_ValuesAreOnLastOrFirstDay()
     {
-        var strategy = Strategy.DateOnlyValues().NearMonthBoundary();
+        var strategy = Strategy.DateOnlys().NearMonthBoundary();
 
         var samples = strategy.WithSeed(1UL).Sample(50);
 
@@ -41,7 +41,7 @@ public class DateOnlyExtensionsTests
     [Fact]
     public void NearLeapDay_ValuesAreWithinOneDayOfFeb29()
     {
-        var strategy = Strategy.DateOnlyValues().NearLeapDay();
+        var strategy = Strategy.DateOnlys().NearLeapDay();
 
         var samples = strategy.WithSeed(1UL).Sample(50);
 

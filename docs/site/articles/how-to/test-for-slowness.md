@@ -46,7 +46,7 @@ public class NumbersTests
 
 A test usually takes up to 10 seconds, sometimes a few seconds more, and longer on a busy machine. After 10 seconds, it tries no more kinds of input, but it still finishes the one that it measures. Conjecture tries random, sorted, reversed and equal items. It also searches for small inputs that are slow, and repeats a part of them.
 
-Use `[Fact]`, `[Test]` or `[TestMethod]`, not `[PropertyTest]`. One call already tries many inputs, and `[PropertyTest]` repeats all of it for each example. A `[PropertyTest]` without parameters stops after 30 seconds, when the call in progress has finished. With parameters it runs every example, which can take many minutes, so set `MaxExamples` to a low number.
+Use `[Fact]`, `[Test]` or `[TestMethod]`, not `[PropertyTest]`. One call already tries many inputs, and `[PropertyTest]` repeats all of it for each example. A `[PropertyTest]` without parameters stops after 30 seconds, when the call in progress has finished, and says so in its output. With parameters it runs every example, which can take many minutes, so set `MaxExamples` to a low number.
 
 ## Read the failure
 
@@ -58,10 +58,10 @@ The time grows too fast: about quadratic, but Growth.Linear is allowed.
   58,094 items  30.726 ms
 Twice as many items take about 3.4 times as long.
 Input: random items, such as -26480, -406332936, -726168933, 1668315371, 16216358, 1073741825, -2147483647, 1261621915
-Reproduce with: new ConjectureSettings { Seed = 0x2A }
+Reproduce with: new GrowthOptions { Seed = 0x2A }
 ```
 
-`Input` says which kind of input was slow, with a few of its items. When one item is slow on its own, it shows that instead, such as `' ' repeated`. The seed repeats the inputs, but the times differ a little in each run.
+`Input` says which kind of input was slow, with a few of its items. When one item is slow on its own, it shows that instead, such as `' ' repeated`. To use the seed, pass `options: new() { Seed = 0x2A }`. It repeats the inputs, but the times differ a little in each run.
 
 Here, a `HashSet<int>` instead of the list fixes it.
 
@@ -113,17 +113,19 @@ A larger input ends the process with a stack overflow, because the calls get dee
   32,768 items  2,048 KB of the stack
   65,536 items  4,096 KB of the stack
 About 16,000 items fill a stack of 1 MB, and most threads have 1 to 8 MB.
-If the input is never that deep, pass allowDeepCalls: true.
+If the input is never that deep, pass options: new() { AllowDeepCalls = true }.
 Input: '(' repeated
-Reproduce with: new ConjectureSettings { Seed = 0x2A }
+Reproduce with: new GrowthOptions { Seed = 0x2A }
 ```
 
-The test itself doesn't crash, because it runs the method on a thread with a stack of 512 MB. To fix the method, refuse input that is nested too deep, as `System.Text.Json` does after 64 levels, or use a loop with a `Stack<T>`. A method that calls `RuntimeHelpers.EnsureSufficientExecutionStack()` for each level passes too.
+The test itself runs the method on a thread with a stack of 512 MB, and keeps its inputs small enough for that. It still crashes when the method never stops calling itself, also for a small input.
+
+To fix the method, refuse input that is nested too deep, as `System.Text.Json` does after 64 levels, or use a loop with a `Stack<T>`. A method that calls `RuntimeHelpers.EnsureSufficientExecutionStack()` for each level passes too, whether the exception leaves the method or something catches it.
 
 If the input can't get that deep, such as a tree that keeps itself balanced in real use, turn the check off:
 
 ```csharp
-await Property.ForAllSizes(size => MakeDeepTree(size), tree => tree.ToText(), allowDeepCalls: true);
+await Property.ForAllSizes(size => MakeDeepTree(size), tree => tree.ToText(), options: new() { AllowDeepCalls = true });
 ```
 
 ## Test a method that takes a tree
@@ -182,7 +184,7 @@ The time grows too fast: about quadratic, but Growth.Linear is allowed.
   5,005 items  35.331 ms
 Twice as many items take about 3.2 times as long.
 Input: sorted items, such as -2147483648, -1553158459, -424124987, -14, 7, 383318867, 1579605322, 2147483647
-Reproduce with: new ConjectureSettings { Seed = 0x2A }
+Reproduce with: new GrowthOptions { Seed = 0x2A }
 ```
 
 `ToText` also calls itself for each level, so once it's fast, the test reports [that it can fill the stack](#find-crashes-from-nested-input).

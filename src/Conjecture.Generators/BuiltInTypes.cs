@@ -101,6 +101,15 @@ internal static class BuiltInTypes
         };
     }
 
+    /// <summary>Whether <paramref name="type"/> is an array, list, set or dictionary, so that <c>[StrategySize]</c> works for it.</summary>
+    internal static bool IsCollection(ITypeSymbol type)
+    {
+        return type is IArrayTypeSymbol { IsSZArray: true }
+            || (type is INamedTypeSymbol { IsGenericType: true, IsTupleType: false } named
+                && ((Generic.Contains(GetMetadataName(named)) && named.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T && named.Name != "KeyValuePair")
+                    || IsSorted(named)));
+    }
+
     /// <summary>Whether <paramref name="type"/> is a C# union, which has one public constructor for each case type.</summary>
     internal static bool IsUnion(INamedTypeSymbol type)
     {

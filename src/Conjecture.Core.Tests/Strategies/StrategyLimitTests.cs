@@ -37,8 +37,8 @@ public sealed class StrategyLimitTests
         ["Runes"] = static () => Strategy.Runes(new Rune('b'), new Rune('a')),
         ["DateTimes"] = static () => Strategy.DateTimes(Day.AddDays(1), Day),
         ["DateTimeOffsets"] = static () => Strategy.DateTimeOffsets(DateTimeOffset.MaxValue, DateTimeOffset.MinValue),
-        ["DateOnlyValues"] = static () => Strategy.DateOnlyValues(DateOnly.MaxValue, DateOnly.MinValue),
-        ["TimeOnlyValues"] = static () => Strategy.TimeOnlyValues(TimeOnly.MaxValue, TimeOnly.MinValue),
+        ["DateOnlys"] = static () => Strategy.DateOnlys(DateOnly.MaxValue, DateOnly.MinValue),
+        ["TimeOnlys"] = static () => Strategy.TimeOnlys(TimeOnly.MaxValue, TimeOnly.MinValue),
         ["TimeSpans"] = static () => Strategy.TimeSpans(TimeSpan.MaxValue, TimeSpan.MinValue),
     };
 

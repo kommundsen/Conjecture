@@ -29,6 +29,7 @@ public sealed class DepthCheckTests(ITestOutputHelper output)
         { "limit of 1,000", static size => CallItself(Math.Min(size, 1_000)) },
         { "limit of 10,000", static size => CallItself(Math.Min(size, 10_000)) },
         { "stops when the stack is almost full", static size => CallItselfCarefully(size) },
+        { "catches that the stack is almost full", static size => CatchWhenAlmostFull(size) },
         { "goes on in another thread", static size => CallItselfElsewhere(size) },
     };
 
@@ -38,6 +39,16 @@ public sealed class DepthCheckTests(ITestOutputHelper output)
     {
         output.WriteLine(name);
         Assert.Null(FindTooDeep(method));
+    }
+
+    /// <summary>On Windows, the first run in a process found nothing, but most later runs reported this method.</summary>
+    [Fact]
+    public void FindTooDeep_CatchesThatTheStackIsAlmostFullManyTimes_FindsNothing()
+    {
+        for (var i = 0; i < 10; i++)
+        {
+            Assert.Null(FindTooDeep(static size => CatchWhenAlmostFull(size)));
+        }
     }
 
     [Fact]
@@ -110,6 +121,18 @@ public sealed class DepthCheckTests(ITestOutputHelper output)
     {
         RuntimeHelpers.EnsureSufficientExecutionStack();
         return times == 0 ? 0 : CallItselfCarefully(times - 1) + 1;
+    }
+
+    private static int CatchWhenAlmostFull(int times)
+    {
+        try
+        {
+            return CallItselfCarefully(times);
+        }
+        catch (InsufficientExecutionStackException)
+        {
+            return -1;
+        }
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

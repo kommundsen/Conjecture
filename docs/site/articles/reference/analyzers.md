@@ -344,23 +344,23 @@ await Property.ForAll(positions, position => Assert.InRange(position.index, 0, p
 
 A strategy with a seed, such as `strategy.WithSeed(1).Sample()`, gives the same values each time and gets no warning. The analyzer doesn't look into other methods that a property calls.
 
-### CON119: Setting that `ForAllSizes` ignores
+### CON120: `[StrategySize]` or `[StrategyStringLength]` can't work
 
-**Severity:** Warning  
-**Target:** `new ConjectureSettings { … }` or `settings with { … }`, passed to `Property.ForAllSizes`.
-
-`ForAllSizes` decides itself how many inputs it tries and for how long. It only uses `Seed` and `UseCodeConstants`, so another setting does nothing.
+**Severity:** Error  
+**Target:** `[StrategySize]` on something that isn't an array, list, set or dictionary, `[StrategyStringLength]` on something that isn't a string, and either of them with a minimum below 0 or above the maximum.
 
 ```csharp
-// Triggers CON119:
-await Property.ForAllSizes(Strategy.Integers<int>(), numbers => Array.Sort(numbers),
-    settings: new() { MaxExamples = 1000 });  // CON119
+// Triggers CON120:
+[PropertyTest]
+public void Bad([StrategySize(5, 1)] List<int> x) { }  // CON120: minimum of 5, but a maximum of 1
 
-// Fix: leave it out
-await Property.ForAllSizes(Strategy.Integers<int>(), numbers => Array.Sort(numbers));
+[PropertyTest]
+public void Bad([StrategySize(1, 5)] int x) { }  // CON120: an int has no size
+
+// Fix:
+[PropertyTest]
+public void Good([StrategySize(1, 5)] List<int> x) { }
 ```
-
-Settings from a variable or from `[assembly: ConjectureSettings]` get no warning, because other tests can use them too.
 
 ## Source generator diagnostics
 

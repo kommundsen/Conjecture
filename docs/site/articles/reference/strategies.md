@@ -12,7 +12,7 @@ About half of the values come from chance alone. The others are values that ofte
 | `Doubles`, `Floats`, `Halves` | `NaN`, infinity, `0`, `-0`, the limits, whole numbers, short fractions such as `0.25` |
 | `Decimals` | `0`, `1`, both limits, short fractions |
 | Dates | Both limits, midnight, the first and last day of a month or year, 29 February, 1970-01-01, 2038-01-19 |
-| `TimeOnlyValues`, `TimeSpans` | Both limits, `0`, noon, whole hours, minutes and seconds |
+| `TimeOnlys`, `TimeSpans` | Both limits, `0`, noon, whole hours, minutes and seconds |
 | `Strings`, `Chars`, `Runes` | Empty, only white space, one character repeated, and within the allowed characters: control characters, line breaks, combining marks, emoji |
 | Lists, arrays, sets, dictionaries | Empty, one element, the largest size. Lists and arrays also repeat elements |
 | `Subsets` | None and all of the values, or the smallest and largest size |
@@ -57,7 +57,7 @@ So before a test runs, Conjecture reads the compiled code that it calls, and tri
 | `Doubles`, `Floats`, `Halves`, `Decimals` | Numbers |
 | `Strings` | Texts that fit the length and the allowed characters. In about one in eight strings, texts and characters from the code are mixed with others, such as `a<b,>` |
 | `Chars`, `Runes` | Characters |
-| `DateTimes`, `DateTimeOffsets`, `DateOnlyValues`, `TimeOnlyValues`, `TimeSpans` | Values made from constants, such as `new DateTime(2024, 2, 29)` or `TimeSpan.FromMinutes(45)`, and their neighbors |
+| `DateTimes`, `DateTimeOffsets`, `DateOnlys`, `TimeOnlys`, `TimeSpans` | Values made from constants, such as `new DateTime(2024, 2, 29)` or `TimeSpan.FromMinutes(45)`, and their neighbors |
 
 Half of them come from the methods that the test calls first, a quarter from the methods that those call, and so on.
 
@@ -237,34 +237,34 @@ Strategy<TimeSpan> Strategy.TimeSpans(TimeSpan min, TimeSpan max)
 
 Generates `TimeSpan` values in `[min, max]`.
 
-### `Strategy.DateOnlyValues()`
+### `Strategy.DateOnlys()`
 
 ```csharp
-Strategy<DateOnly> Strategy.DateOnlyValues()
+Strategy<DateOnly> Strategy.DateOnlys()
 ```
 
 Generates `DateOnly` values across the full range.
 
-### `Strategy.DateOnlyValues(DateOnly min, DateOnly max)`
+### `Strategy.DateOnlys(DateOnly min, DateOnly max)`
 
 ```csharp
-Strategy<DateOnly> Strategy.DateOnlyValues(DateOnly min, DateOnly max)
+Strategy<DateOnly> Strategy.DateOnlys(DateOnly min, DateOnly max)
 ```
 
 Generates `DateOnly` values in `[min, max]`.
 
-### `Strategy.TimeOnlyValues()`
+### `Strategy.TimeOnlys()`
 
 ```csharp
-Strategy<TimeOnly> Strategy.TimeOnlyValues()
+Strategy<TimeOnly> Strategy.TimeOnlys()
 ```
 
 Generates `TimeOnly` values across the full range.
 
-### `Strategy.TimeOnlyValues(TimeOnly min, TimeOnly max)`
+### `Strategy.TimeOnlys(TimeOnly min, TimeOnly max)`
 
 ```csharp
-Strategy<TimeOnly> Strategy.TimeOnlyValues(TimeOnly min, TimeOnly max)
+Strategy<TimeOnly> Strategy.TimeOnlys(TimeOnly min, TimeOnly max)
 ```
 
 Generates `TimeOnly` values in `[min, max]`.
@@ -351,7 +351,7 @@ Generates `T[]` with length in `[minSize, maxSize]`. `minSize` must be ≥ 0 and
 Strategy<List<T>> Strategy.Lists<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)
 ```
 
-Generates `List<T>` with length in `[minSize, maxSize]`. `minSize` must be ≥ 0 and ≤ `maxSize`.
+Generates `List<T>` with length in `[minSize, maxSize]`. `minSize` must be ≥ 0 and ≤ `maxSize`. Larger lists than `minSize` + 100,000 are never made, because a test would take too long. The same is true for the other collections, and for the characters of a string.
 
 ### `Strategy.Lists<T>(Strategy<T> elements, Func<T, object?> distinctBy, int minSize = 0, int maxSize = 100)`
 

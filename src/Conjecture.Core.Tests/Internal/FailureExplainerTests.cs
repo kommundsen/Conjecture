@@ -199,7 +199,7 @@ public class FailureExplainerTests
     {
         DateOnly first = new(2020, 1, 1);
 
-        Assert.Contains("value = 2020-01-01  // only this value fails", await FailureOfAll(Strategy.DateOnlyValues(first, first.AddDays(9)), day => day > first));
+        Assert.Contains("value = 2020-01-01  // only this value fails", await FailureOfAll(Strategy.DateOnlys(first, first.AddDays(9)), day => day > first));
         Assert.Contains("value = 9  // only this value fails", await FailureOfAll(Strategy.Integers(0, 9), static n => n < 9));
         Assert.Contains("value = 0  // fails up to 1", await FailureOfAll(Strategy.Integers(0, 9), static n => n > 1));
     }
@@ -342,7 +342,7 @@ public class FailureExplainerTests
                      from age in Strategy.Integers(0, 120)
                      select new Order(id, new Person(name, age), 1m, false);
         var tuples = from count in Strategy.Integers(1, 100)
-                     from start in Strategy.DateOnlyValues(new(2020, 1, 1), new(2026, 12, 31))
+                     from start in Strategy.DateOnlys(new(2020, 1, 1), new(2026, 12, 31))
                      from days in Strategy.Integers(1, 100)
                      select (Count: count, Period: (Start: start, Days: days));
 
