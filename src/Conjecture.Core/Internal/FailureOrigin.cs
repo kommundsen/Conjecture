@@ -2,7 +2,6 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Diagnostics;
-using System.Text;
 
 namespace Conjecture.Internal;
 
@@ -10,7 +9,7 @@ namespace Conjecture.Internal;
 /// Tells two failures apart: the type of the exception, and of the exceptions inside it, and the place in the
 /// user's code that each one came from.
 /// </summary>
-internal static class FailureOrigin
+internal sealed class FailureOrigin
 {
     // Assertion libraries throw from many places for one assertion, so the place is the first frame outside them.
     private static readonly string[] LibraryPrefixes =
@@ -34,29 +33,38 @@ internal static class FailureOrigin
         "Conjecture.MSTest",
     ];
 
-    internal static string Of(Exception failure)
+    private readonly List<Place> places = [];
+
+    private FailureOrigin(Exception failure)
     {
-        StringBuilder origin = new();
         for (var ex = failure; ex is not null; ex = ex.InnerException)
         {
-            origin.Append(ex.GetType().FullName).Append('@').AppendLine(PlaceOf(ex));
+            places.Add(PlaceOf(ex));
         }
-
-        return origin.ToString();
     }
 
-    private static string PlaceOf(Exception ex)
+    internal static FailureOrigin Of(Exception failure)
+    {
+        return new(failure);
+    }
+
+    internal bool IsSameAs(FailureOrigin other)
+    {
+        return places.Count == other.places.Count && places.Zip(other.places).All(static pair => pair.First.IsSameAs(pair.Second));
+    }
+
+    private static Place PlaceOf(Exception ex)
     {
         var frames = new StackTrace(ex).GetFrames();
         for (var i = 0; i < frames.Length; i++)
         {
             if (DiagnosticMethodInfo.Create(frames[i]) is { } method && IsPlace(method) && !IsCallInChain(frames, i))
             {
-                return $"{method.DeclaringTypeName}.{method.Name}+{frames[i].GetILOffset()}";
+                return new(ex, $"{method.DeclaringTypeName}.{method.Name}", frames[i].GetILOffset(), i);
             }
         }
 
-        return "";
+        return new(ex, "", 0, frames.Length);
     }
 
     /// <summary>A compiled expression has no type and a new name each time, so every query of EF Core would be another place.</summary>
@@ -82,5 +90,47 @@ internal static class FailureOrigin
         var name = assemblyName.Split(',')[0];
         return ConjectureAssemblies.Contains(name)
             || LibraryPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <param name="Failure">The exception.</param>
+    /// <param name="Method">The method in the user's code that it came from, or an empty string.</param>
+    /// <param name="Offset">Where in the compiled method.</param>
+    /// <param name="FrameIndex">Which frame of the stack trace has the method.</param>
+    private sealed record Place(Exception Failure, string Method, int Offset, int FrameIndex)
+    {
+        internal bool IsSameAs(Place other)
+        {
+            return Failure.GetType() == other.Failure.GetType()
+                && Method == other.Method
+                && (Offset == other.Offset || LooksTheSameAs(other));
+        }
+
+        /// <summary>
+        /// Whether both are in one statement and went through the same methods below it, such as the casts in <c>(decimal)a + (decimal)b</c>.
+        /// Their stack traces look the same, so a user can't tell them apart either.
+        /// </summary>
+        private bool LooksTheSameAs(Place other)
+        {
+            // Reading line numbers is slow, so this only happens when the offsets differ.
+            return Method.Length > 0
+                && FrameIndex == other.FrameIndex
+                && Statement() is { } statement
+                && statement == other.Statement()
+                && MethodsBelow().SequenceEqual(other.MethodsBelow());
+        }
+
+        /// <summary>Where the statement starts, or <see langword="null"/> without debug symbols.</summary>
+        private (string File, int Line, int Column)? Statement()
+        {
+            var frame = new StackTrace(Failure, fNeedFileInfo: true).GetFrame(FrameIndex);
+            return frame?.GetFileName() is { } file ? (file, frame.GetFileLineNumber(), frame.GetFileColumnNumber()) : null;
+        }
+
+        private IEnumerable<string> MethodsBelow()
+        {
+            return new StackTrace(Failure).GetFrames().Take(FrameIndex)
+                .Select(static frame => DiagnosticMethodInfo.Create(frame))
+                .Select(static method => $"{method?.DeclaringTypeName}.{method?.Name}");
+        }
     }
 }

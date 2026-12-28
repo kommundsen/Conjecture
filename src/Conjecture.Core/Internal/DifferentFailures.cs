@@ -11,7 +11,7 @@ internal sealed class DifferentFailures(Func<IReadOnlyList<IRNode>, Task<Excepti
     internal const int Most = 5;
 
     private readonly List<FoundFailure> found = [];
-    private readonly List<HashSet<string>> origins = [];
+    private readonly List<List<FailureOrigin>> origins = [];
 
     internal int Count => found.Count;
 
@@ -29,7 +29,7 @@ internal sealed class DifferentFailures(Func<IReadOnlyList<IRNode>, Task<Excepti
         }
 
         var origin = FailureOrigin.Of(failure.Failure);
-        if (origins.Any(known => known.Contains(origin)))
+        if (origins.Any(known => known.Any(origin.IsSameAs)))
         {
             return;
         }
@@ -41,7 +41,7 @@ internal sealed class DifferentFailures(Func<IReadOnlyList<IRNode>, Task<Excepti
             if (found[i].Failure.GetType() == failure.Failure.GetType() && await rerun(found[i].Nodes) is { } again)
             {
                 origins[i].Add(FailureOrigin.Of(again));
-                if (origins[i].Contains(origin))
+                if (origins[i].Any(origin.IsSameAs))
                 {
                     return;
                 }

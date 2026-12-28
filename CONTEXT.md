@@ -53,7 +53,7 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
   _Note:_ `Maximize` and `Minimize` also take a `label`, which names an **Observation**.
 - **Known bug** — bug that a property skips (`Property.KnownBug`); an example that fails with it is `Invalid`. _Avoid:_ expected failure, suppression, ignore, skip list.
 - **Tally** — count of the kinds of arguments and the labels of the examples in one test. _Avoid:_ statistics, distribution, histogram.
-- **Different failures** — failures of one run whose exceptions have another type or come from another place in the user's code. One bug can cause several. _Avoid:_ distinct bugs, failure groups, buckets.
+- **Different failures** — failures of one run whose exceptions have another type or come from another place in the user's code. The same call twice in one statement is one place. One bug can cause several. _Avoid:_ distinct bugs, failure groups, buckets.
 - **Phase** — pipeline stage: `Generation` | `Targeting` | `Shrinking` | `Replay`. _Avoid:_ stage, step, mode.
 
 ### Search & Targeting

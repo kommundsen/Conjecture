@@ -11,6 +11,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Fixed
 
 - `Property.ForAllSizes` found exponential time less often on a busy machine, or called it something like `n to the power of 8.8`. It now measures again before it stops at a small input, and always measures the slowest inputs that it found
+- One bug was sometimes shown as two or three different failures with the same exception and stack trace, when one statement makes the same call more than once, such as `(decimal)price + (decimal)amount`. It's now one failure
+
+### Documentation
+
+- [How to add Conjecture to an existing solution](https://ommundsen.dev/Conjecture/articles/how-to/add-to-existing-solution.html), also next to xUnit v2, where `dotnet test` stopped with an error about VSTest
+- What to do when the build fails with CA1707 because of underscores in the names of tests
 
 ---
 

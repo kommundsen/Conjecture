@@ -30,11 +30,39 @@ It's also thrown when the test itself can't run, such as when a parameter has no
 
 ## `dotnet test` finds no tests
 
-- **xUnit:** the project uses xUnit v2, such as one from `dotnet new xunit`. Conjecture needs `xunit.v3` 4.x.
+- **xUnit:** the project uses xUnit v2, such as one from `dotnet new xunit`. Conjecture needs `xunit.v3` 4.x, in [a project of its own](add-to-existing-solution.md#your-solution-uses-xunit-v2).
 - **NUnit:** nothing in the project uses NUnit itself. NUnit then skips the project, so put `[TestFixture]` on the test class.
 - **MSTest:** the `MSTest` package is older than 4.5.3, or a property returns `bool`, which MSTest doesn't support. The build reports that as [CON114](../reference/analyzers.md#con114-mstest-cant-run-this-property).
 
 See [Quick Start](../quick-start.md) for the commands that make a new test project.
+
+## `dotnet test` stops with an error about VSTest
+
+.NET has two ways to run tests, VSTest and Microsoft.Testing.Platform, and one `dotnet test` can't use both. xUnit v3 uses the second one by default, and xUnit v2 only knows VSTest. The error is one of these:
+
+- `Testing with VSTest target is no longer supported by Microsoft.Testing.Platform on .NET 10 SDK and later`
+- `global.json defines test runner to be Microsoft.Testing.Platform. All projects must use that test runner.`
+
+**Fix:** if every test project can use Microsoft.Testing.Platform, choose it in `global.json`:
+
+```json
+{
+  "test": {
+    "runner": "Microsoft.Testing.Platform"
+  }
+}
+```
+
+Otherwise, such as with xUnit v2 in the solution, [use VSTest for the xUnit v3 projects too](add-to-existing-solution.md#change-an-xunit-v3-project-to-vstest).
+
+## The build fails with CA1707
+
+This rule forbids underscores in names, and is an error in projects with strict analyzers. The samples in these docs have underscores because they are common in names of tests. Rename the tests, or put an `.editorconfig` in the folder of the test project:
+
+```ini
+[*.cs]
+dotnet_diagnostic.CA1707.severity = none
+```
 
 ## Test is slow
 

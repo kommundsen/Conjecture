@@ -8,7 +8,7 @@ xUnit v3 adapter for [Conjecture](https://github.com/kommundsen/Conjecture) prop
 dotnet add package Conjecture.Xunit.V3
 ```
 
-Needs version 4.x of `xunit.v3`. With 3.x, use `Conjecture.Xunit.V3` 0.32.0.
+Needs version 4.x of `xunit.v3`. With 3.x, use `Conjecture.Xunit.V3` 0.32.0. With xUnit v2, [add a project for xUnit v3](https://ommundsen.dev/Conjecture/articles/how-to/add-to-existing-solution.html).
 
 ## Usage
 

@@ -85,6 +85,54 @@ public sealed class MultipleBugsE2ETests : IDisposable
     }
 
     [Fact]
+    public async Task Run_SameCallTwiceInOneStatement_ReportsOne()
+    {
+        for (var seed = 0UL; seed < 20; seed++)
+        {
+            var result = await TestRunner.Run(Settings(seed), data =>
+            {
+                var (price, amount) = (Number(data), Number(data));
+                _ = (decimal)price + (decimal)amount;
+            });
+
+            // The stack traces look the same, so two failures would only confuse.
+            Assert.False(result.Passed);
+            Assert.Empty(result.OtherFailures);
+        }
+
+        static double Number(ConjectureData data)
+        {
+            return data.NextInteger(0, 5) == 5 ? double.NaN : 1;
+        }
+    }
+
+    [Fact]
+    public async Task Run_DifferentCallsInOneStatement_ReportsBoth()
+    {
+        var result = await TestRunner.Run(Settings(), data =>
+        {
+            var (number, date) = (data.NextInteger(0, 5) == 5 ? "x" : "1", data.NextInteger(0, 5) == 5 ? "x" : "2026-01-01");
+            _ = (int.Parse(number), DateOnly.Parse(date));
+        });
+
+        Assert.Single(result.OtherFailures);
+    }
+
+    [Fact]
+    public async Task Run_TwoStatementsOnOneLine_ReportsBoth()
+    {
+        var result = await TestRunner.Run(Settings(), data =>
+        {
+            var value = data.NextInteger(0, 1000);
+#pragma warning disable format
+            Assert.True(value <= 500, "large"); Assert.True(value % 10 != 7, "seven");
+#pragma warning restore format
+        });
+
+        Assert.Single(result.OtherFailures);
+    }
+
+    [Fact]
     public async Task Run_BugThatOnlyShrinkingFinds_IsReported()
     {
         // Only the numbers from 1 to 3 have the second bug, and there are too many numbers to draw one of them.

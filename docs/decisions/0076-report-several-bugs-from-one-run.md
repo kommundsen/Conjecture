@@ -13,6 +13,7 @@ Hypothesis reports several bugs by default (`report_multiple_bugs`). It has no w
 
 - **Go on after the first failure.** The rest of `MaxExamples` runs, for at most 5 seconds, until there are 5 different failures. Failures that shrinking runs into count too, because they are often on small inputs that are rarely generated.
 - **`FailureOrigin` tells failures apart,** as it already did for shrinking: the types of the exceptions, and the places in the user's code that they come from. The earlier failures run again when only the place differs, because the runtime can move it when it optimizes the code.
+- **Failures that look the same are one failure,** even at different places in one statement: the same exception, through the same methods. In `(decimal)a + (decimal)b`, each cast was a failure of its own, with identical stack traces. Different calls in one statement still count separately, and so do two statements on one line. (Added after 0.43.0.)
 - **They share the time for shrinking,** so that a failing test takes no more than a minute, as before.
 - **Save an example of each,** in one file. Otherwise the ones that are left are forgotten when the first bug is fixed.
 - **On by default,** with `ReportMultipleBugs` to turn it off. Defaults can't change after 1.0.

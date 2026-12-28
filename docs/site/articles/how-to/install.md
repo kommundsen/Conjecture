@@ -18,7 +18,7 @@ Install the package for your test framework. Each adapter transitively reference
 dotnet add package Conjecture.Xunit.V3
 ```
 
-With `xunit.v3` 3.x, use `Conjecture.Xunit.V3` 0.32.0.
+With `xunit.v3` 3.x, use `Conjecture.Xunit.V3` 0.32.0. With xUnit v2, [add a project for xUnit v3](add-to-existing-solution.md#your-solution-uses-xunit-v2).
 
 # [NUnit](#tab/nunit)
 
@@ -48,4 +48,5 @@ Roslyn analyzers and the source generator for your own types are bundled into `C
 
 ## Next
 
-[Quick Start](../quick-start.md) — write and run your first property test in 5 minutes.
+- [Quick Start](../quick-start.md) — write and run your first property test in 5 minutes
+- [How to add Conjecture to an existing solution](add-to-existing-solution.md) — also next to xUnit v2
