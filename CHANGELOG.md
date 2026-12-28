@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Fixed
+
+- In rare cases, `Property.ForAllSizes` called a fast method slow when a large input no longer fit in the cache of the processor. It now confirms the result with an even larger input
+
 ---
 
 ## [0.42.0] — 2026-12-28
