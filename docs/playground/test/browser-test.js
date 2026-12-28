@@ -124,7 +124,9 @@ const tests = {
     },
     async 'steps through the shrinking'() {
         const page = await open('/');
-        await run(page, 'public class T { [PropertyTest] public bool Small(List<int> numbers) => numbers.Sum(n => (long)n) < 1000; }');
+
+        // With a random seed, the first failure is sometimes the smallest example already, and then there are no steps.
+        await run(page, 'public class T { [PropertyTest(Seed = 1)] public bool Small(List<int> numbers) => numbers.Sum(n => (long)n) < 1000; }');
 
         // The last step is the smallest example, not one of the values tried to explain the failure.
         await page.locator('.shrink input').press('End');
