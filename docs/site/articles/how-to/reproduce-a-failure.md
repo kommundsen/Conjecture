@@ -15,6 +15,8 @@ Before shrinking:
 value = 1785221475
 ```
 
+When the message shows [several failures](find-several-bugs.md), they have the same seed, and one run with it repeats them all.
+
 The remark after `//` says [which other values fail](../explanation/shrinking.md#which-other-values-fail).
 
 ## Pin the seed with `[PropertyTest(Seed = ...)]`

@@ -201,6 +201,35 @@ public sealed class PropertyTestLifecycleTests
         [PropertyTest(Seed = 1, SaveExamples = false)]
         public bool IsExplained(int x) => x < 0;
 
+        [PropertyTest(Seed = 1, SaveExamples = false)]
+        public void HasTwoBugs(int x)
+        {
+            TwoBugs(x);
+        }
+
+        [PropertyTest(Seed = 1, SaveExamples = false, ReportMultipleBugs = false)]
+        public void ReportsOneBug(int x)
+        {
+            TwoBugs(x);
+        }
+
+        [PropertyTest(Seed = 1, SaveExamples = false)]
+        public void HasAKnownBug(int x)
+        {
+            Property.KnownBug("#1", x < 0);
+            Property.KnownBug("#2", exception => exception is FormatException);
+            TwoBugs(x);
+        }
+
+        private static void TwoBugs(int x)
+        {
+            Assert.True(x >= 0, "negative");
+            if (x > 100)
+            {
+                throw new FormatException("large");
+            }
+        }
+
         [PropertyTest(Seed = 1, SaveExamples = false, ExplainFailures = false)]
         public bool IsNotExplained(int x) => x < 0;
 
@@ -420,6 +449,38 @@ public sealed class PropertyTestLifecycleTests
 
         var message = Assert.Single(messages.OfType<ITestFailed>()).Messages[0];
         Assert.Equal(isExplained, message.Contains("x = 0  // fails from 0 up"));
+    }
+
+    [Fact]
+    public async Task TwoBugs_ShowsBothInOneMessage()
+    {
+        var messages = await Run<Context>(nameof(Context.HasTwoBugs));
+
+        var failed = Assert.Single(messages.OfType<ITestFailed>());
+        var message = Assert.Single(failed.Messages);
+        Assert.StartsWith("Found 2 different failures.", message);
+        Assert.Contains("x = -1", message);
+        Assert.Contains("x = 101", message);
+
+        // The runner shows the stack trace of the first one.
+        Assert.Contains("TwoBugs", message[message.IndexOf("Failure 2 of 2:", StringComparison.Ordinal)..]);
+        Assert.Contains("TwoBugs", failed.StackTraces[0]);
+    }
+
+    [Fact]
+    public async Task ReportMultipleBugsTurnedOff_ShowsOne()
+    {
+        var messages = await Run<Context>(nameof(Context.ReportsOneBug));
+
+        Assert.StartsWith("Falsifying example found", Assert.Single(messages.OfType<ITestFailed>()).Messages[0]);
+    }
+
+    [Fact]
+    public async Task KnownBugs_PassAndAreInTheOutput()
+    {
+        var messages = await Run<Context>(nameof(Context.HasAKnownBug));
+
+        Assert.Contains("known bug \"#1\": skipped", Assert.Single(messages.OfType<ITestPassed>()).Output);
     }
 
     [Theory]

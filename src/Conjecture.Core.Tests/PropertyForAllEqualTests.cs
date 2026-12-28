@@ -44,6 +44,35 @@ public class PropertyForAllEqualTests
     }
 
     [Fact]
+    public async Task ForAllEqual_WrongResultAndException_ShowsBoth()
+    {
+        var ex = await FailsAsync(static x => x, WrongForSome);
+
+        Assert.StartsWith("Found 2 different failures.", ex.Message);
+        Assert.Contains("  actual    -1", ex.Message);
+        Assert.Contains("  actual    FormatException: too large", ex.Message);
+        Assert.DoesNotContain("AnswersDifferException", ex.Message);
+    }
+
+    [Fact]
+    public async Task ForAllEqual_KnownBug_LooksAtWhatTheCodeThrew()
+    {
+        var ex = await FailsAsync(static x => x, static x =>
+        {
+            Property.KnownBug("#1", static exception => exception is FormatException);
+            return WrongForSome(x);
+        });
+
+        Assert.StartsWith("Falsifying example", ex.Message);
+        Assert.Contains("  actual    -1", ex.Message);
+    }
+
+    private static int WrongForSome(int x)
+    {
+        return x > 500 ? throw new FormatException("too large") : x % 10 == 7 ? -1 : x;
+    }
+
+    [Fact]
     public async Task ForAllEqual_OnlyOldCodeThrows_Fails()
     {
         var ex = await FailsAsync(static x => x > 100 ? throw new FormatException("too large") : x, static x => x);

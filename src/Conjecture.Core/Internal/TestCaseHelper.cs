@@ -10,8 +10,20 @@ namespace Conjecture.Internal;
 
 internal static class TestCaseHelper
 {
+    /// <param name="result">The failed run.</param>
+    /// <param name="parameters">The parameters of the test.</param>
+    /// <param name="withStackTrace">Whether to add the stack trace of the first failure. Those of the other ones are always there.</param>
     [RequiresUnreferencedCode("Resolves parameter strategies by Type, which may be trimmed.")]
     internal static string BuildFailureMessage(TestRunResult result, ParameterInfo[] parameters, bool withStackTrace = true)
+    {
+        return CounterexampleFormatter.FormatAll(
+            result,
+            first => DescribeFailure(first, parameters, withStackTrace),
+            other => DescribeFailure(other, parameters, withStackTrace: true, withInner: true));
+    }
+
+    [RequiresUnreferencedCode("Resolves parameter strategies by Type, which may be trimmed.")]
+    private static string DescribeFailure(TestRunResult result, ParameterInfo[] parameters, bool withStackTrace, bool withInner = false)
     {
         StringBuilder sb = new(CounterexampleFormatter.Format(
             Replay(result.Counterexample!, parameters),
@@ -21,10 +33,14 @@ internal static class TestCaseHelper
             result.TargetingScores,
             explanation: result.Explanation));
         CounterexampleFormatter.AppendFailure(sb, result);
-        var trimmedTrace = withStackTrace ? StackTraceTrimmer.Trim(result.FailureStackTrace) : "";
-        if (trimmedTrace.Length > 0)
+        if (withStackTrace)
         {
-            sb.AppendLine().Append(trimmedTrace);
+            CounterexampleFormatter.AppendTrace(sb, result.FailureStackTrace);
+        }
+
+        if (withInner)
+        {
+            CounterexampleFormatter.AppendInner(sb, result.Failure!);
         }
 
         if (result.ShrinkCount > 0 && result.OriginalCounterexample is { } original && parameters.Length > 0)

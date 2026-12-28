@@ -66,7 +66,11 @@ internal static class PropertyRunner
                 }
             }
 
-            var settings = SettingsResolver.Resolve(method, attribute.Overrides, NullLogger.Instance);
+            var settings = SettingsResolver.Resolve(method, attribute.Overrides, NullLogger.Instance) with
+            {
+                // The page shows how one failure shrinks.
+                ReportMultipleBugs = false,
+            };
             var result = await TestRunner.RunAsync(settings, async data =>
             {
                 try

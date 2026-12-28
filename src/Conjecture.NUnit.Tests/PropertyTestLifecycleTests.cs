@@ -114,6 +114,23 @@ public class PropertyTestLifecycleTests
         Assert.That(result.Output, Does.Not.Contain("Setup and cleanup"));
     }
 
+    [Test]
+    public void TwoBugs_ShowsBothInOneMessage()
+    {
+        var result = Run(typeof(WithSetUp), nameof(WithSetUp.HasTwoBugs));
+
+        Assert.That(result.Message, Does.StartWith("Found 2 different failures.").And.Contain("x = -1").And.Contain("x = 101"));
+    }
+
+    [Test]
+    public void KnownBugs_PassAndAreInTheOutput()
+    {
+        var result = Run(typeof(WithSetUp), nameof(WithSetUp.HasAKnownBug));
+
+        Assert.That(result.ResultState, Is.EqualTo(ResultState.Success), result.Message);
+        Assert.That(result.Output, Does.Contain("known bug \"#1\": skipped").And.Contain("known bug \"#2\": skipped"));
+    }
+
     private static ITestResult Run(Type fixture, string method)
     {
         NUnitTestAssemblyRunner runner = new(new DefaultTestAssemblyBuilder());
@@ -144,6 +161,21 @@ public class PropertyTestLifecycleTests
         public void TearDown()
         {
             Events.Add("tear down");
+        }
+
+        [PropertyTest(Seed = 1, SaveExamples = false)]
+        public void HasTwoBugs(int x)
+        {
+            Assert.That(x, Is.GreaterThanOrEqualTo(0));
+            Assert.That(x, Is.LessThanOrEqualTo(100));
+        }
+
+        [PropertyTest(Seed = 1, SaveExamples = false)]
+        public void HasAKnownBug(int x)
+        {
+            Property.KnownBug("#1", x < 0);
+            Property.KnownBug("#2", exception => exception is AssertionException && x > 100);
+            HasTwoBugs(x);
         }
 
         [PropertyTest(MaxExamples = 5, Seed = 1)]

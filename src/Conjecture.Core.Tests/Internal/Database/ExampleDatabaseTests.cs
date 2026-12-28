@@ -43,7 +43,7 @@ public sealed class ExampleDatabaseTests : IDisposable
 
         db.Save("Tests/Test", nodes);
 
-        Assert.Equal(nodes.Select(Describe), db.Load("Tests/Test")!.Select(Describe));
+        Assert.Equal(nodes.Select(Describe), Assert.Single(db.Load("Tests/Test")!).Select(Describe));
 
         static string Describe(IRNode node)
         {
@@ -56,7 +56,7 @@ public sealed class ExampleDatabaseTests : IDisposable
     {
         db.Save("Tests/Test", []);
 
-        Assert.Empty(db.Load("Tests/Test")!);
+        Assert.Empty(Assert.Single(db.Load("Tests/Test")!));
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class ExampleDatabaseTests : IDisposable
         db.Save("Tests/Test", [IRNode.ForInteger(5, 0, 10)]);
         db.Save("Tests/Test", [IRNode.ForInteger(3, 0, 10)]);
 
-        Assert.Equal(3UL, Assert.Single(db.Load("Tests/Test")!).Value);
+        Assert.Equal(3UL, Assert.Single(Assert.Single(db.Load("Tests/Test")!)).Value);
         Assert.Single(Directory.GetFiles(tempDir, "*", SearchOption.AllDirectories));
     }
 
@@ -87,7 +87,7 @@ public sealed class ExampleDatabaseTests : IDisposable
         var path = Path.Combine(tempDir, ".conjecture", "examples", "Tests", "Test.conjecture.txt");
         File.WriteAllText(path, File.ReadAllText(path).Replace("\n", "\r\n"));
 
-        Assert.Equal(2, db.Load("Tests/Test")!.Count);
+        Assert.Equal(2, Assert.Single(db.Load("Tests/Test")!).Count);
     }
 
     [Fact]

@@ -90,6 +90,7 @@ var personStrategy = Strategy.Compose<Person>(ctx =>
 | `max_examples=100` | `MaxExamples = 100` | 100 |
 | `database=...` | `SaveExamples = true` | `true` |
 | `deadline=timedelta(milliseconds=200)` | `DeadlineMilliseconds = 200` | no deadline |
+| `report_multiple_bugs=True` | `ReportMultipleBugs = true` | `true` |
 | — | `Seed = 42UL` | random |
 | — | `MaxUnsatisfiedRatio = 200` | 200 |
 | — | `ExamplesPath = "examples/"` | next to the test's source file |

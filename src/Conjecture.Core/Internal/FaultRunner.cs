@@ -75,20 +75,34 @@ internal sealed class FaultRunner(Func<Faults, Task> test, Func<Exception> excep
         }
         catch (TimeoutException) when (!run.IsCompleted)
         {
-            throw Fail(faults, $"The test didn't finish within {limit.TotalSeconds:0} seconds. Without the fault, it does.", null);
+            SkipOrThrow(Fail(faults, $"The test didn't finish within {limit.TotalSeconds:0} seconds. Without the fault, it does.", null));
+            return true;
         }
         catch (Exception e) when (faults.Injected && run.IsCompleted && e is not (UnsatisfiedAssumptionException or TestStoppedException))
         {
             NUnitAssertions.TakeBack(assertions, assertionCount);
-            throw Fail(faults, null, e);
+            SkipOrThrow(Fail(faults, null, e));
+            return true;
         }
 
         if (faults.Injected && faults.FindUndisposed().Except(undisposedWithoutFault).FirstOrDefault() is { } leak)
         {
-            throw Fail(faults, $"{leak} was never disposed. Without the fault, it is.", null);
+            SkipOrThrow(Fail(faults, $"{leak} was never disposed. Without the fault, it is.", null));
         }
 
         return faults.Injected;
+    }
+
+    /// <summary>
+    /// Goes on with the next call if the failure is a known bug. Rejecting the whole example would hide the calls after it, and a bug at
+    /// one call often fails every example.
+    /// </summary>
+    private static void SkipOrThrow(PropertyFailedException failure)
+    {
+        if (CurrentExample.Data.Value?.SkipKnownBug(failure) != true)
+        {
+            throw failure;
+        }
     }
 
     private static PropertyFailedException Fail(Faults faults, string? reason, Exception? failure)

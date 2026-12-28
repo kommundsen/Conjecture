@@ -69,9 +69,17 @@ internal static class TestRunner
 
         if (useDb)
         {
-            var nodes = db.Load(testId);
-            if (nodes is not null)
+            var saved = db.Load(testId) ?? [];
+            var failures = CollectFailures(test, settings);
+            List<IReadOnlyList<IRNode>> notTried = [];
+            foreach (var nodes in saved)
             {
+                if (failures.Count > 0 && !settings.ReportMultipleBugs)
+                {
+                    notTried.Add(nodes);
+                    continue;
+                }
+
                 Instruments.DatabaseReplaysTotal.Add(1);
                 var replay = await ReplayAsync(nodes, test, settings.Deadline);
                 if (replay.Failure is ConjectureException)
@@ -82,13 +90,18 @@ internal static class TestRunner
                 if (replay.Failure is not null)
                 {
                     Instruments.ExamplesTotal.Add(1);
-                    Instruments.FailuresTotal.Add(1);
-                    var shrunk = await ShrinkAsync(nodes, replay.Failure, test, settings);
-                    db.Save(testId, shrunk.Nodes);
-                    Instruments.DatabaseSavesTotal.Add(1);
-                    return Fail(shrunk, nodes, seed: null, 1);
+                    await failures.Add(new(nodes, replay.Failure, ExampleCount: 1));
                 }
+            }
 
+            if (failures.Count > 0)
+            {
+                Instruments.FailuresTotal.Add(1);
+                return await ReportAsync(failures, test, settings, seed: null, new DbContext(db, testId), notTried);
+            }
+
+            if (saved.Count > 0)
+            {
                 db.Delete(testId);
             }
         }
@@ -178,6 +191,8 @@ internal static class TestRunner
         var lastRejection = "";
         var measuredEnough = false;
         Dictionary<string, (IReadOnlyList<IRNode> Nodes, double Score)> bestPerLabel = [];
+        var failures = CollectFailures(test, settings);
+        var firstFailedAt = TimeSpan.Zero;
 
         var generationActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest.Generation");
 
@@ -188,12 +203,13 @@ internal static class TestRunner
                 // Stop when we've reached the generation budget AND have observations to target,
                 // or when we've exhausted the full MaxExamples budget.
                 var atGenerationBudget = valid >= generationBudget && bestPerLabel.Count > 0;
-                if ((valid >= settings.MaxExamples || atGenerationBudget || measuredEnough) && (rounds.IsTimed || !tally.NeedsMore()))
+                if ((valid >= settings.MaxExamples || atGenerationBudget || measuredEnough) && (rounds.IsTimed || failures.Count > 0 || !tally.NeedsMore()))
                 {
                     break;
                 }
 
-                if (rounds.IsTimeUp)
+                TimeSpan? timeLeft = failures.Count > 0 ? firstFailedAt + settings.OtherBugsTimeLimit - generationSw.Elapsed : null;
+                if (rounds.IsTimeUp || failures.IsFull || timeLeft <= TimeSpan.Zero)
                 {
                     break;
                 }
@@ -204,8 +220,13 @@ internal static class TestRunner
                 exampleSw.Restart();
                 try
                 {
-                    if (!await FinishesWithin(deadline, test(data)))
+                    if (!await FinishesWithin(timeLeft < deadline || deadline is null ? timeLeft : deadline, test(data)))
                     {
+                        if (failures.Count > 0)
+                        {
+                            break;
+                        }
+
                         throw DeadlineExceeded(deadline!.Value, describe?.Invoke([.. data.IRNodes], seed));
                     }
 
@@ -228,10 +249,16 @@ internal static class TestRunner
                         throw DeadlineExceeded(deadline!.Value, describe?.Invoke([.. data.IRNodes], seed));
                     }
                 }
-                catch (UnsatisfiedAssumptionException rejection)
+                catch (Exception rejection) when (rejection is UnsatisfiedAssumptionException || data.FindKnownBug(rejection) is not null)
                 {
                     data.MarkInvalid();
-                    lastRejection = rejection.Message;
+                    var knownBug = data.FindKnownBug(rejection);
+                    lastRejection = knownBug is null ? rejection.Message : $"It failed with the known bug \"{knownBug}\".";
+                    if (knownBug is not null)
+                    {
+                        tally.AddKnownBugs(data, knownBug);
+                    }
+
                     unsatisfied++;
                     rounds.Rejected++;
                     Instruments.RejectionsTotal.Add(1);
@@ -243,39 +270,41 @@ internal static class TestRunner
 
                     if (unsatisfied > (long)Math.Max(valid, 1) * settings.MaxUnsatisfiedRatio)
                     {
+                        if (failures.Count > 0)
+                        {
+                            break;
+                        }
+
                         throw TooManyRejections(unsatisfied, valid, lastRejection);
                     }
                 }
                 catch (Exception ex) when (ex is ConjectureException or TestStoppedException)
                 {
+                    if (failures.Count > 0)
+                    {
+                        // The failure that was found says more.
+                        break;
+                    }
+
                     throw;
                 }
-                catch (Exception failureEx)
+                catch (Exception failure)
                 {
                     data.MarkInteresting();
                     Instruments.ExamplesTotal.Add(1);
-                    Instruments.FailuresTotal.Add(1);
-                    var firstFailureNodes = data.IRNodes;
-                    generationActivity?.SetTag("examples", valid + 1);
-                    generationActivity?.SetTag("failures", 1);
-                    generationActivity?.SetTag("rejections", unsatisfied);
-                    generationActivity?.Stop();
-
-                    var shrinkActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest.Shrinking");
-                    var shrunk = await ShrinkAsync(firstFailureNodes, failureEx, test, settings);
-                    shrinkActivity?.SetTag("reductions", shrunk.ShrinkCount);
-                    shrinkActivity?.Stop();
-
-                    if (dbContext is DbContext ctx)
+                    valid++;
+                    if (failures.Count == 0)
                     {
-                        ctx.Database.Save(ctx.TestId, shrunk.Nodes);
-                        Instruments.DatabaseSavesTotal.Add(1);
+                        firstFailedAt = generationSw.Elapsed;
                     }
 
-                    generationSw.Stop();
-                    RecordDuration();
-                    Log.PropertyTestFailure(settings.Logger, valid + 1, $"0x{seed:X16}");
-                    return Fail(shrunk, firstFailureNodes, seed, valid + 1);
+                    await failures.Add(new(data.IRNodes, failure, valid));
+
+                    // Without drawn values, each example is the same. One that measures the time takes seconds.
+                    if (!settings.ReportMultipleBugs || data.IRNodes.Count == 0 || data.MeasuresTime)
+                    {
+                        break;
+                    }
                 }
                 finally
                 {
@@ -285,9 +314,17 @@ internal static class TestRunner
             }
 
             generationActivity?.SetTag("examples", valid);
-            generationActivity?.SetTag("failures", 0);
+            generationActivity?.SetTag("failures", failures.Count);
             generationActivity?.SetTag("rejections", unsatisfied);
             generationActivity?.Stop();
+
+            if (failures.Count > 0)
+            {
+                var failed = await ReportFailuresAsync();
+                generationSw.Stop();
+                RecordDuration();
+                return failed;
+            }
 
             generationSw.Stop();
             RecordDuration();
@@ -357,20 +394,8 @@ internal static class TestRunner
 
                     if (failingNodes is not null)
                     {
-                        var shrinkActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest.Shrinking");
-                        var shrunk = await ShrinkAsync(failingNodes, failure!, test, settings);
-                        shrinkActivity?.SetTag("reductions", shrunk.ShrinkCount);
-                        shrinkActivity?.Stop();
-
-                        if (dbContext is DbContext ctx)
-                        {
-                            ctx.Database.Save(ctx.TestId, shrunk.Nodes);
-                            Instruments.DatabaseSavesTotal.Add(1);
-                        }
-
-                        Instruments.FailuresTotal.Add(1);
-                        Log.PropertyTestFailure(settings.Logger, valid + 1, $"0x{seed:X16}");
-                        return Fail(shrunk, failingNodes, seed, valid + 1);
+                        await failures.Add(new(failingNodes, failure!, valid + 1));
+                        return await ReportFailuresAsync();
                     }
 
                     return TestRunResult.Pass(seed, valid, currentScores);
@@ -397,6 +422,73 @@ internal static class TestRunner
                 Instruments.DurationSeconds.Record(generationSw.Elapsed.TotalSeconds);
             }
         }
+
+        async Task<TestRunResult> ReportFailuresAsync()
+        {
+            Instruments.FailuresTotal.Add(1);
+            var result = await ReportAsync(failures, test, settings, seed, dbContext, notTried: []);
+            Log.PropertyTestFailure(settings.Logger, result.ExampleCount, $"0x{seed:X16}");
+            return result;
+        }
+    }
+
+    private static DifferentFailures CollectFailures(Func<ConjectureData, Task> test, ConjectureSettings settings)
+    {
+        return new(async nodes =>
+        {
+            try
+            {
+                return (await ReplayAsync(nodes, test, settings.Deadline ?? settings.OtherBugsTimeLimit)).Failure;
+            }
+            catch (TestStoppedException)
+            {
+                return null;
+            }
+        });
+    }
+
+    /// <summary>Shrinks each failure and saves the smallest examples. Shrinking one can find another.</summary>
+    /// <param name="failures">What was found.</param>
+    /// <param name="test">Runs one example.</param>
+    /// <param name="settings">How to run the test.</param>
+    /// <param name="seed">What the examples came from, or <see langword="null"/> if they were saved.</param>
+    /// <param name="dbContext">Where to save the examples, if anywhere.</param>
+    /// <param name="notTried">Examples that were saved before and that still have to be.</param>
+    private static async Task<TestRunResult> ReportAsync(
+        DifferentFailures failures,
+        Func<ConjectureData, Task> test,
+        ConjectureSettings settings,
+        ulong? seed,
+        DbContext? dbContext,
+        IEnumerable<IReadOnlyList<IRNode>> notTried)
+    {
+        var started = Stopwatch.GetTimestamp();
+        List<TestRunResult> results = [];
+        for (var i = 0; i < failures.Count; i++)
+        {
+            var found = failures[i];
+
+            // They share the time, so that several bugs don't take longer than one.
+            var left = settings.ShrinkTimeLimit - Stopwatch.GetElapsedTime(started);
+            var share = settings with
+            {
+                ShrinkTimeLimit = left > TimeSpan.Zero ? left / (failures.Count - i) : TimeSpan.Zero,
+                ExplainTimeLimit = settings.ExplainTimeLimit / failures.Count,
+            };
+
+            using var activity = seed is null ? null : ConjectureObservability.ActivitySource.StartActivity("PropertyTest.Shrinking");
+            var shrunk = await ShrinkAsync(found.Nodes, found.Failure, test, share, (nodes, failure) => failures.Add(new(nodes, failure, found.ExampleCount)));
+            activity?.SetTag("reductions", shrunk.ShrinkCount);
+            results.Add(Fail(shrunk, found.Nodes, seed, found.ExampleCount));
+        }
+
+        if (dbContext is { } context)
+        {
+            context.Database.SaveAll(context.TestId, [.. results.Select(static result => result.Counterexample!), .. notTried]);
+            Instruments.DatabaseSavesTotal.Add(1);
+        }
+
+        return TestRunResult.WithOtherFailures(results[0], results.Skip(1));
     }
 
     /// <summary>Comes last, because a failing example says more than a rare label.</summary>
@@ -452,12 +544,16 @@ internal static class TestRunner
         return true;
     }
 
-    /// <summary>Looks for the smallest example that fails in the same way as <paramref name="failure"/>.</summary>
+    /// <summary>
+    /// Looks for the smallest example that fails in the same way as <paramref name="failure"/>. The ones that fail in another way go to
+    /// <paramref name="addOther"/>.
+    /// </summary>
     private static async Task<ShrinkResult> ShrinkAsync(
         IReadOnlyList<IRNode> nodes,
         Exception failure,
         Func<ConjectureData, Task> test,
-        ConjectureSettings settings)
+        ConjectureSettings settings,
+        Func<IReadOnlyList<IRNode>, Exception, Task> addOther)
     {
         var smallestNodes = nodes;
         var smallestFailure = failure;
@@ -531,8 +627,19 @@ internal static class TestRunner
             // The test may have used other values than the candidate has, so it can be larger than what we have.
             var used = data.IRNodes;
             var isFirst = ReferenceEquals(candidate, nodes);
-            if ((!isFirst && !ShrinkHelper.IsSimpler(used, smallestNodes)) || !await IsSameFailure(replay.Failure))
+            if (!isFirst && !ShrinkHelper.IsSimpler(used, smallestNodes))
             {
+                return new(Status.Valid, candidate, []);
+            }
+
+            if (!await IsSameFailure(replay.Failure))
+            {
+                // If even the first example fails in another way now, the test isn't repeatable, and that is no other bug.
+                if (settings.ReportMultipleBugs && !isFirst)
+                {
+                    await addOther(used, replay.Failure);
+                }
+
                 return new(Status.Valid, candidate, []);
             }
 
@@ -587,7 +694,7 @@ internal static class TestRunner
             var finished = await FinishesWithin(limit, test(data));
             return new(Status.Valid, data.Observations, null, TimedOut: !finished);
         }
-        catch (UnsatisfiedAssumptionException)
+        catch (Exception ex) when (ex is UnsatisfiedAssumptionException || data.FindKnownBug(ex) is not null)
         {
             return new(Status.Invalid, data.Observations, null);
         }

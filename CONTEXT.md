@@ -47,7 +47,9 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 - **Assume** — assumption filter inside a property (`Property.Assume`); a false assumption marks the example `Invalid`. _Avoid:_ precondition, guard, require, where.
 - **Label** — name for a kind of **Example** that a property counts (`Property.Label`), optionally with the lowest share that is enough. _Avoid:_ tag, category, classification, coverage, cover.
   _Note:_ `Maximize` and `Minimize` also take a `label`, which names an **Observation**.
+- **Known bug** — bug that a property skips (`Property.KnownBug`); an example that fails with it is `Invalid`. _Avoid:_ expected failure, suppression, ignore, skip list.
 - **Tally** — count of the kinds of arguments and the labels of the examples in one test. _Avoid:_ statistics, distribution, histogram.
+- **Different failures** — failures of one run whose exceptions have another type or come from another place in the user's code. One bug can cause several. _Avoid:_ distinct bugs, failure groups, buckets.
 - **Phase** — pipeline stage: `Generation` | `Targeting` | `Shrinking` | `Replay`. _Avoid:_ stage, step, mode.
 
 ### Search & Targeting
@@ -67,7 +69,7 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 
 ### Persistence
 
-- **Example Database** — the smallest failing IR of each test, in a `.conjecture.txt` file next to its source file; replayed on next run, and deleted when the test passes. _Avoid:_ cache, store, repository, db, recorder.
+- **Example Database** — the smallest failing IR of each different failure of a test, in a `.conjecture.txt` file next to its source file; replayed on next run, and deleted when the test passes. _Avoid:_ cache, store, repository, db, recorder.
 - **Reproduction** — exported standalone failing example (`.conjecture/repros/`). _Avoid:_ repro, reproducer, replay file, regression case, snapshot.
 
 ### Adapters

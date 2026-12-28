@@ -22,6 +22,66 @@ internal static class CounterexampleFormatter
         return sb.ToString();
     }
 
+    /// <summary>
+    /// Shows each different failure of a run. The test framework shows the exception of the first one, so
+    /// <paramref name="format"/> only needs to describe the example.
+    /// </summary>
+    internal static string FormatAll(TestRunResult result, Func<TestRunResult, string> format)
+    {
+        return FormatAll(result, format, other =>
+        {
+            StringBuilder sb = new(format(other));
+            if (AnswersDifferException.FindThrown(other.Failure!) is { } thrown)
+            {
+                AppendException(sb.AppendLine(), thrown);
+                AppendTrace(sb, thrown.StackTrace);
+                AppendInner(sb, thrown);
+            }
+
+            return sb.ToString();
+        });
+    }
+
+    /// <summary>Shows each different failure of a run. A run with only one gets no headings.</summary>
+    internal static string FormatAll(TestRunResult result, Func<TestRunResult, string> formatFirst, Func<TestRunResult, string> formatOther)
+    {
+        var first = formatFirst(result);
+        if (result.OtherFailures.Count == 0)
+        {
+            return first;
+        }
+
+        var count = result.OtherFailures.Count + 1;
+        StringBuilder sb = new();
+        sb.AppendLine($"Found {count} different failures.").AppendLine();
+        sb.AppendLine($"Failure 1 of {count}:").Append(first);
+        for (var i = 0; i < result.OtherFailures.Count; i++)
+        {
+            sb.AppendLine().AppendLine().AppendLine($"Failure {i + 2} of {count}:").Append(formatOther(result.OtherFailures[i]));
+        }
+
+        return sb.ToString();
+    }
+
+    /// <summary>Adds the exceptions inside <paramref name="failure"/>. The test framework only does that for the first failure.</summary>
+    internal static void AppendInner(StringBuilder sb, Exception failure)
+    {
+        for (var inner = failure.InnerException; inner is not null; inner = inner.InnerException)
+        {
+            AppendException(sb.AppendLine().Append("---> "), inner);
+            AppendTrace(sb, inner.StackTrace);
+        }
+    }
+
+    internal static void AppendTrace(StringBuilder sb, string? stackTrace)
+    {
+        var trace = StackTraceTrimmer.Trim(stackTrace);
+        if (trace.Length > 0)
+        {
+            sb.AppendLine().Append(trace);
+        }
+    }
+
     /// <summary>Shows an example that is no counterexample, such as one that took too long.</summary>
     internal static string FormatExample(IEnumerable<(string name, object value)> parameters, ulong seed, bool hasAttribute = true)
     {

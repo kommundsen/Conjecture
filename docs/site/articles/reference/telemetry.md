@@ -32,12 +32,12 @@ Child of `PropertyTest`. Wraps the generation loop.
 | Tag | Type | Description |
 |---|---|---|
 | `examples` | `int` | Number of valid examples generated |
-| `failures` | `int` | Number of failures found during generation (`0` or `1`) |
-| `rejections` | `int` | Number of examples rejected by `Property.Assume()` |
+| `failures` | `int` | Number of different failures found during generation (`0` to `5`) |
+| `rejections` | `int` | Number of examples rejected by `Property.Assume()` or `Property.KnownBug()` |
 
 #### `PropertyTest.Shrinking`
 
-Child of `PropertyTest`. Only emitted when a failure was found and shrinking runs.
+Child of `PropertyTest`. One for each different failure, while shrinking runs.
 
 | Tag | Type | Description |
 |---|---|---|
@@ -75,7 +75,7 @@ Total number of valid examples generated across all property test runs.
 **Type:** Counter (`long`)
 **Unit:** `failures`
 
-Total number of failures found. One failure equals one failing property run, regardless of how many examples were generated.
+Total number of failures found. One failure equals one failing property run, regardless of how many examples were generated or how many different failures it found.
 
 #### `conjecture.property.duration_seconds`
 
@@ -123,7 +123,7 @@ Number of stored failing examples replayed from the example database at the star
 **Type:** Counter (`long`)
 **Unit:** `saves`
 
-Number of shrunk counterexamples saved to the example database.
+Number of times that a run saved its shrunk counterexamples to the example database.
 
 ## Changes between versions
 

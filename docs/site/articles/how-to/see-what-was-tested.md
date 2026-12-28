@@ -43,6 +43,8 @@ You use Microsoft.Testing.Platform if `global.json` has `"test": { "runner": "Mi
 
 `Property.ForAll` writes the summary to `ConjectureSettings.Logger`, which writes nothing by default. See [How to configure logging](configure-logging.md).
 
+The summary also says what happened to the [bugs that the test skips](find-several-bugs.md#see-when-a-known-bug-is-fixed).
+
 ## Count a kind of example
 
 The summary above doesn't say how often `x` was in the list. Give those examples a label:

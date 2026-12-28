@@ -86,6 +86,54 @@ public static class Property
         CurrentExample.Data.Value?.AddLabel(label, condition, atLeast);
     }
 
+    /// <summary>
+    /// Skips a bug that you know about, so that the test can find the next one. When <paramref name="condition"/> is
+    /// <see langword="true"/> and the current example fails, another example is tried instead.
+    /// </summary>
+    /// <remarks>
+    /// Call it before the code that fails. The example still runs, and the test output says how many examples failed with the bug, or
+    /// that it may be fixed. Outside of a property test, and for an <c>[Example]</c>, it does nothing.
+    /// </remarks>
+    /// <param name="description">What to call the bug, such as the number of its issue.</param>
+    /// <param name="condition">Whether the current input has the bug. Each failure of this example then counts as the bug.</param>
+    /// <example>
+    /// <code>
+    /// [PropertyTest]
+    /// public void Text_survives_a_round_trip(string text)
+    /// {
+    ///     Property.KnownBug("#123: loses a carriage return", text.Contains('\r'));
+    ///     Assert.Equal(text, Parse(Format(text)));
+    /// }
+    /// </code>
+    /// </example>
+    public static void KnownBug(string description, bool condition)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(description);
+        CurrentExample.Data.Value?.AddKnownBug(description, condition);
+    }
+
+    /// <summary>
+    /// Skips a bug that you know by its exception, so that the test can find the next one. When the current example fails and
+    /// <paramref name="isBug"/> returns <see langword="true"/>, another example is tried instead.
+    /// </summary>
+    /// <remarks>
+    /// Call it before the code that fails. The test output says how many examples failed with the bug, or that it may be fixed.
+    /// Outside of a property test, and for an <c>[Example]</c>, it does nothing.
+    /// </remarks>
+    /// <param name="description">What to call the bug, such as the number of its issue.</param>
+    /// <param name="isBug">Gets what the example threw, and says whether that is the bug. It can look at the input too. For a failure of another method of <see cref="Property"/> in the test, it gets the <see cref="PropertyFailedException"/> and then the exception inside it.</param>
+    /// <example>
+    /// <code>
+    /// Property.KnownBug("#124", exception => exception is IndexOutOfRangeException);
+    /// </code>
+    /// </example>
+    public static void KnownBug(string description, Func<Exception, bool> isBug)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(description);
+        ArgumentNullException.ThrowIfNull(isBug);
+        CurrentExample.Data.Value?.AddKnownBug(description, isBug);
+    }
+
     /// <summary>Checks that <paramref name="assertion"/> doesn't throw for generated values.</summary>
     /// <typeparam name="T">The type of value under test.</typeparam>
     /// <param name="strategy">Strategy used to generate test inputs.</param>
@@ -371,7 +419,7 @@ public static class Property
             cancellationToken);
         if (!result.Passed)
         {
-            throw new PropertyFailedException(runner.FormatFailure(result), result.Failure);
+            throw new PropertyFailedException(CounterexampleFormatter.FormatAll(result, runner.FormatFailure), result.Failure);
         }
     }
 
@@ -800,8 +848,8 @@ public static class Property
             create, commands, run, maxSteps, settings.Deadline ?? TimeSpan.FromSeconds(10), cancellationToken);
 
         // An example runs its commands many times, so the runner applies the deadline to each command instead.
-        // A race doesn't show in every run, so one run can't tell which other values fail.
-        var result = await RunExamples(runner.Run, settings with { Deadline = null, ExplainFailures = false }, describe: null, cancellationToken);
+        // A race doesn't show in every run, so one run can't tell which other values fail, or whether two failures are the same bug.
+        var result = await RunExamples(runner.Run, settings with { Deadline = null, ExplainFailures = false, ReportMultipleBugs = false }, describe: null, cancellationToken);
         if (!result.Passed)
         {
             // The message says everything that the exception for a race does.
@@ -848,10 +896,10 @@ public static class Property
             cancellationToken);
         if (!result.Passed)
         {
-            var message = FormatFailure(result, strategy);
-            throw result.Failure is AnswersDifferException different
-                ? new PropertyFailedException($"{message}{Environment.NewLine}{different.Message}", different.InnerException)
-                : new PropertyFailedException(message, result.Failure);
+            var message = CounterexampleFormatter.FormatAll(result, failure => failure.Failure is AnswersDifferException different
+                ? $"{FormatFailure(failure, strategy)}{Environment.NewLine}{different.Message}"
+                : FormatFailure(failure, strategy));
+            throw new PropertyFailedException(message, AnswersDifferException.FindThrown(result.Failure!));
         }
 
         if (implementations.OnlyException is { } exception)
@@ -871,7 +919,8 @@ public static class Property
         var result = await RunValues(strategy, (_, value) => assertion(value), settings, cancellationToken);
         if (!result.Passed)
         {
-            throw new PropertyFailedException(FormatFailure(result, strategy), result.Failure);
+            throw new PropertyFailedException(
+                CounterexampleFormatter.FormatAll(result, failure => FormatFailure(failure, strategy)), result.Failure);
         }
     }
 

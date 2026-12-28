@@ -1,6 +1,6 @@
 # How to manage the example database
 
-When a test fails, Conjecture saves the smallest failing example it found, and tries it first in the next run.
+When a test fails, Conjecture saves the smallest failing example it found, and tries it first in the next run. When a run finds [several failures](find-several-bugs.md), it saves an example of each in the same file.
 
 > [!NOTE]
 > For background on why the examples are saved and what the files contain, see [Understanding the example database](../explanation/example-database.md).

@@ -14,7 +14,7 @@ internal static class ReproFileBuilder
 {
     private const string Indent = "        ";
 
-    /// <summary>Writes a file for a failed property if the settings ask for one. An error only goes to the log, so that the failure itself is shown.</summary>
+    /// <summary>Writes a file for each different failure of a property if the settings ask for one. An error only goes to the log, so that the failure itself is shown.</summary>
     [RequiresUnreferencedCode("Resolves parameter strategies by Type, which may be trimmed.")]
     internal static void Export(
         TestRunResult result, ConjectureSettings settings, Type testClass, MethodInfo method, TestFramework framework)
@@ -24,10 +24,22 @@ internal static class ReproFileBuilder
             return;
         }
 
+        var generatedAt = DateTimeOffset.UtcNow;
+        var number = 1;
+        foreach (var failure in result.OtherFailures.Prepend(result))
+        {
+            Export(failure, settings, testClass, method, framework, generatedAt, number++);
+        }
+    }
+
+    [RequiresUnreferencedCode("Resolves parameter strategies by Type, which may be trimmed.")]
+    private static void Export(
+        TestRunResult result, ConjectureSettings settings, Type testClass, MethodInfo method, TestFramework framework, DateTimeOffset generatedAt, int number)
+    {
         try
         {
             var arguments = TestCaseHelper.Replay(result.Counterexample!, method.GetParameters()).ConvertAll(static object? (a) => a.Value);
-            ReproContext context = new(testClass, method, arguments, result.Seed, framework, DateTimeOffset.UtcNow, result.Failure);
+            ReproContext context = new(testClass, method, arguments, result.Seed, framework, generatedAt, result.Failure, number);
             var folder = ExampleLocator.InProjectFolder(testClass, settings.ReproductionPath);
             Directory.CreateDirectory(folder);
             File.WriteAllText(Path.Combine(folder, $"{context.Name}.cs"), Build(context));
