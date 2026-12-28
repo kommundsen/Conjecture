@@ -3,6 +3,7 @@
 
 using System.Collections.Immutable;
 using System.Net;
+using System.Numerics;
 using System.Text;
 
 using Conjecture.Internal;
@@ -19,6 +20,8 @@ namespace Conjecture.Core.Tests.Internal
         [InlineData(typeof(Rune))]
         [InlineData(typeof(nint))]
         [InlineData(typeof(Int128))]
+        [InlineData(typeof(BigInteger))]
+        [InlineData(typeof(TimeZoneInfo))]
         [InlineData(typeof(DayOfWeek))]
         [InlineData(typeof(Version))]
         [InlineData(typeof(Uri))]
@@ -69,6 +72,16 @@ namespace Conjecture.Core.Tests.Internal
 
             Assert.Equal(0, sizes.Min());
             Assert.Equal(100, sizes.Max());
+        }
+
+        [Fact]
+        public void For_BigInteger_GoesOutsideOfEveryOtherInteger()
+        {
+            var values = Generate(TypeStrategies.For(typeof(BigInteger)), 200).Cast<BigInteger>().ToList();
+
+            Assert.Contains(values, static value => value > UInt128.MaxValue);
+            Assert.Contains(values, static value => value < Int128.MinValue);
+            Assert.Contains(values, static value => value >= -2 && value <= 2);
         }
 
         [Fact]

@@ -19,6 +19,7 @@ public sealed class CON115Tests
     [InlineData("[{|#0:From<TextProvider>|}] string[] x", "'TextProvider' gives string and not string[]")]
     [InlineData("[{|#0:From<Untyped>|}] int x", "'Untyped' doesn't implement IStrategyProvider<T>")]
     [InlineData("""[StrategyRegex("a+"), {|#0:StrategyStringLength(1, 5)|}] string x""", "[StrategyRegex] and [StrategyStringLength] both choose its values")]
+    [InlineData("[FromMethod(nameof(Texts)), {|#0:StrategySize(1, 5)|}] string x", "[FromMethod] and [StrategySize] both choose its values")]
     [InlineData("[From<TextProvider>, {|#0:StrategyStringLength(1, 5)|}] string x", "[From] and [StrategyStringLength] both choose its values")]
     public async Task WrongStrategy_EmitsCon115(string parameter, string problem)
     {

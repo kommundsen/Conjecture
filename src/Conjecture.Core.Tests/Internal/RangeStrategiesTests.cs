@@ -2,6 +2,7 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Globalization;
+using System.Numerics;
 
 using Conjecture.Internal;
 
@@ -16,6 +17,7 @@ public sealed class RangeStrategiesTests
         Assert.All(Sample<ulong>(ulong.MaxValue - 1, ulong.MaxValue), static n => Assert.InRange(n, ulong.MaxValue - 1, ulong.MaxValue));
         Assert.All(Sample<decimal>("0.1", "0.1000000000000000000000000001"), static n => Assert.InRange(n, 0.1m, 0.1000000000000000000000000001m));
         Assert.All(Sample<Int128>("170141183460469231731687303715884105726", "170141183460469231731687303715884105727"), static n => Assert.True(n >= Int128.MaxValue - 1));
+        Assert.All(Sample<BigInteger>("-1e40", 5L), static n => Assert.InRange(n, -BigInteger.Pow(10, 40), 5));
     }
 
     [Fact]
@@ -45,6 +47,7 @@ public sealed class RangeStrategiesTests
         AssertRefuses<int>(0L, double.PositiveInfinity, "has Infinity, but int goes from -2147483648 to 2147483647.");
         AssertRefuses<Half>(0L, 100000L, "has 100000, but Half goes from -65504 to 65504.");
         AssertRefuses<decimal>(0L, 1e30, "has 1E+30, but decimal goes from ");
+        AssertRefuses<BigInteger>(0.5, 1.5, "has 0.5, but BigInteger has only whole numbers.");
         AssertRefuses<long>("0", "many", "has \"many\", which isn't a number.");
 
         static void AssertRefuses<T>(object min, object max, string message)
@@ -59,6 +62,7 @@ public sealed class RangeStrategiesTests
     {
         Assert.Contains(SampleValid<byte>(-10L, 1000L), static n => n > 200);
         Assert.All(SampleValid<int>(0.5, 2.5), static n => Assert.InRange(n, 1, 2));
+        Assert.All(SampleValid<BigInteger>(0.5, 2.5), static n => Assert.InRange(n, 1, 2));
         Assert.All(SampleValid<int>(0L, double.PositiveInfinity), static n => Assert.True(n >= 0));
         Assert.All(SampleValid<decimal>(double.MinValue, double.MaxValue), static n => Assert.IsType<decimal>(n));
         Assert.DoesNotContain(SampleValid<float>(0.0, double.MaxValue), float.IsInfinity);

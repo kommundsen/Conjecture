@@ -33,6 +33,7 @@ internal static class RangeStrategies
             _ when type == typeof(nuint) => Integers<nuint>(),
             _ when type == typeof(Int128) => Integers<Int128>(),
             _ when type == typeof(UInt128) => Integers<UInt128>(),
+            _ when type == typeof(BigInteger) => Strategy.Integers(ToBigInteger(min, Math.Ceiling), ToBigInteger(max, Math.Floor)),
             _ when type == typeof(Half) => Strategy.Halves(ToNumber<Half>(min), ToNumber<Half>(max)),
             _ when type == typeof(float) => Strategy.Floats(ToNumber<float>(min), ToNumber<float>(max)),
             _ when type == typeof(double) => Strategy.Doubles(ToNumber<double>(min), ToNumber<double>(max)),
@@ -53,10 +54,28 @@ internal static class RangeStrategies
                 : Strategy.Integers(ToNumber<T>(min), ToNumber<T>(max));
         }
 
+        BigInteger ToBigInteger(object limit, Func<double, double> round)
+        {
+            return RangeStrategies.ToBigInteger(moveLimits && limit is double number ? round(number) : limit, moveLimits);
+        }
+
         T ToNumber<T>(object limit)
             where T : INumberBase<T>, IMinMaxValue<T>
         {
             return RangeStrategies.ToNumber<T>(limit, moveLimits);
+        }
+    }
+
+    private static BigInteger ToBigInteger(object limit, bool moveLimits)
+    {
+        try
+        {
+            return AttributeValue.ToNumber<BigInteger>(limit);
+        }
+        catch (Exception ex) when (ex is FormatException or OverflowException)
+        {
+            throw new ArgumentException(
+                $"[{(moveLimits ? "Range" : "StrategyRange")}] has {ValueDisplay.Format(limit)}, but BigInteger has only whole numbers.", ex);
         }
     }
 

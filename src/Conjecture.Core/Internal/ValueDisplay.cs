@@ -50,9 +50,27 @@ internal static class ValueDisplay
     {
         if (FormatterRegistry.GetUntyped(type) is { } formatter)
         {
-            return formatter(value);
+            return Try(() => formatter(value), "The formatter", () => FormatWithoutFormatter(value, type, depth));
         }
 
+        return FormatWithoutFormatter(value, type, depth);
+    }
+
+    /// <summary>Code of the user can fail for the value that the message is about, so another way to show the value stands in for it.</summary>
+    private static string Try(Func<string?> format, string name, Func<string> formatInstead)
+    {
+        try
+        {
+            return format() ?? "null";
+        }
+        catch (Exception ex)
+        {
+            return $"{formatInstead()} ({name} threw {TypeName.Of(ex.GetType())})";
+        }
+    }
+
+    private static string FormatWithoutFormatter(object value, Type type, int depth)
+    {
         if (value is ITuple tuple)
         {
             return depth == MaxDepth
@@ -72,14 +90,20 @@ internal static class ValueDisplay
 
         if (OwnToString.GetOrAdd(type, HasOwnToString))
         {
-            return value.ToString() ?? "null";
+            return Try(value.ToString, nameof(ToString), () => FormatContents(value, type, depth, showHidden: true));
         }
 
+        return FormatContents(value, type, depth, showHidden: false);
+    }
+
+    private static string FormatContents(object value, Type type, int depth, bool showHidden)
+    {
         return value switch
         {
             IDictionary dictionary => FormatDictionary(dictionary, depth),
             IEnumerable items => FormatSequence(items, IsSet(type) ? "{}" : "[]", depth),
-            _ => FormatMembers(value, type, depth),
+            _ when showHidden && IsFrameworkType(type) => TypeName.Of(type),
+            _ => FormatMembers(value, type, depth, showHidden),
         };
     }
 
@@ -137,7 +161,7 @@ internal static class ValueDisplay
     }
 
     [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "A trimmed member is only missing from the message.")]
-    private static string FormatMembers(object value, Type type, int depth)
+    private static string FormatMembers(object value, Type type, int depth, bool showHidden)
     {
         var name = IsAnonymous(type) ? "" : TypeName.Of(type) + " ";
         if (depth == MaxDepth)
@@ -152,7 +176,33 @@ internal static class ValueDisplay
                 .Select(f => (f.Name, Value: Format(f.GetValue(value), depth + 1))))
             .Select(static m => $"{m.Name} = {m.Value}")
             .ToList();
-        return members.Count == 0 ? value.ToString() ?? "null" : $"{name}{{ {string.Join(", ", members)} }}";
+        if (members.Count == 0 && showHidden)
+        {
+            members = [.. HiddenFields(type).Select(f => $"{NameInSource(f)} = {Format(f.GetValue(value), depth + 1)}")];
+        }
+
+        return members.Count > 0 ? $"{name}{{ {string.Join(", ", members)} }}"
+            : showHidden ? TypeName.Of(type)
+            : value.ToString() ?? "null";
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "A trimmed member is only missing from the message.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "A trimmed member is only missing from the message.")]
+    private static IEnumerable<FieldInfo> HiddenFields(Type type)
+    {
+        for (var current = type; current is not null && !IsFrameworkType(current); current = current.BaseType)
+        {
+            foreach (var field in current.GetFields(BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            {
+                yield return field;
+            }
+        }
+    }
+
+    /// <summary>The compiler names a field <c>&lt;Name&gt;k__BackingField</c> for a property, and <c>&lt;name&gt;P</c> for a parameter of the class.</summary>
+    private static string NameInSource(FieldInfo field)
+    {
+        return field.Name is ['<', ..] && field.Name.IndexOf('>') is > 1 and var end ? field.Name[1..end] : field.Name;
     }
 
     private static string FormatProperty(PropertyInfo property, object value, int depth)

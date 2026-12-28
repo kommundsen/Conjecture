@@ -23,6 +23,7 @@ internal static class BuiltInTypes
         "System.DateTime", "System.DateTimeOffset", "System.DateOnly", "System.TimeOnly", "System.TimeSpan",
         "System.Guid", "System.Index", "System.Range", "System.Uri", "System.Version", "System.Text.Rune",
         "System.Net.IPAddress", "System.Net.IPEndPoint", "System.Net.Mail.MailAddress",
+        "System.Numerics.BigInteger", "System.TimeZoneInfo",
     };
 
     private static readonly HashSet<string> Generic = new(StringComparer.Ordinal)

@@ -12,7 +12,7 @@ Strategies for time zones, clocks, recurring events and values near time boundar
 Strategy<TimeZoneInfo> Strategy.TimeZones(bool onlyDst = false)
 ```
 
-Picks from about 20 zones that exist on Windows, Linux and macOS, so a seed gives the same zone everywhere. They include zones with unusual offsets. With `onlyDst: true`, picks only zones with daylight saving time. Shrinks toward UTC.
+Picks from about 20 zones that exist on Windows, Linux and macOS, so a seed gives the same zone everywhere. They include zones with unusual offsets. With `onlyDst: true`, picks only zones with daylight saving time. Shrinks toward UTC. A `TimeZoneInfo` test parameter uses this strategy.
 
 To try every zone on the machine, use `Strategy.ElementOf(TimeZoneInfo.GetSystemTimeZones())`.
 

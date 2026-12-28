@@ -38,13 +38,22 @@ public sealed class CON112Tests
         await VerifyAsync("static void ForAll() { } void M() { ForAll(); }");
     }
 
+    [Theory]
+    [InlineData("ForAll(Strategy.Booleans(), x => x)", "ForAll")]
+    [InlineData("ForAllParallel(() => 1, Strategy.Booleans(), (x, y) => y)", "ForAllParallel")]
+    [InlineData("ForAllSizes(Strategy.Booleans(), x => { })", "ForAllSizes")]
+    public async Task TaskIsDropped_NamesTheMethod(string call, string name)
+    {
+        await VerifyAsync($"void M() {{ {{|#0:Property.{call}|}}; }}", new DiagnosticResult(CON112Analyzer.Rule).WithLocation(0).WithArguments(name));
+    }
+
     [Fact]
     public void Con112_IsError()
     {
         Assert.Equal(DiagnosticSeverity.Error, CON112Analyzer.Rule.DefaultSeverity);
     }
 
-    private static Task VerifyAsync(string method)
+    private static Task VerifyAsync(string method, params DiagnosticResult[] expected)
     {
         CSharpAnalyzerTest<CON112Analyzer, DefaultVerifier> test = new()
         {
@@ -55,6 +64,7 @@ public sealed class CON112Tests
                 """,
             ReferenceAssemblies = TestHelpers.EmptyNet10,
         };
+        test.ExpectedDiagnostics.AddRange(expected);
         TestHelpers.AddRuntimeReferences(test.TestState.AdditionalReferences);
         return test.RunAsync();
     }

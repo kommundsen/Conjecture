@@ -58,7 +58,7 @@ internal static class SharedParameterStrategyResolver
         return
         [
             .. parameter.GetCustomAttributes()
-                .Where(static a => a is FromMethodAttribute or StrategyRangeAttribute or StrategyRegexAttribute or StrategyStringLengthAttribute
+                .Where(static a => a is FromMethodAttribute or StrategyRangeAttribute or StrategyRegexAttribute or StrategyStringLengthAttribute or StrategySizeAttribute
                     || (a.GetType().IsGenericType && a.GetType().GetGenericTypeDefinition() == OpenFromAttribute))
                 .Select(static a => a.GetType().Name.Split('`')[0].Replace("Attribute", "", StringComparison.Ordinal)),
         ];
@@ -110,10 +110,11 @@ internal static class SharedParameterStrategyResolver
     }
 
     /// <summary>
-    /// The strategy for a parameter with <c>[StrategyRange]</c>, <c>[StrategyStringLength]</c> or <c>[StrategyRegex]</c>.
+    /// The strategy for a parameter with <c>[StrategyRange]</c>, <c>[StrategyStringLength]</c>, <c>[StrategyRegex]</c> or <c>[StrategySize]</c>.
     /// <c>StrategyEmitter</c> does the same for the members of a type with <c>[GenerateStrategy]</c>.
     /// </summary>
-    [RequiresDynamicCode("Calls MakeGenericMethod for a nullable type.")]
+    [RequiresUnreferencedCode("Finds the strategy for the items of a collection via reflection.")]
+    [RequiresDynamicCode("Calls MakeGenericMethod for a nullable type or a collection.")]
     private static IGeneratableStrategy? FromLimits(ParameterInfo parameter)
     {
         var type = parameter.ParameterType;
@@ -134,7 +135,9 @@ internal static class SharedParameterStrategyResolver
                 : throw WrongType("StrategyStringLength", "a string");
         }
 
-        return null;
+        return parameter.GetCustomAttribute<StrategySizeAttribute>() is { } size
+            ? TypeStrategies.OfSize(type, size.MinSize, size.MaxSize) ?? throw WrongType("StrategySize", "an array, list, set or dictionary")
+            : null;
 
         InvalidOperationException WrongType(string attribute, string expected)
         {

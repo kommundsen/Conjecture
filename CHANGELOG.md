@@ -16,6 +16,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Added
 
 - The analyzer rule CON119 warns about a setting that `Property.ForAllSizes` ignores, such as `MaxExamples`
+- `[StrategySize(1, 10)]` limits the number of items of an array, list, set or dictionary, for a test parameter or a member of a `[GenerateStrategy]` type
+- `BigInteger` and `TimeZoneInfo` work as a test parameter, in `Strategy.For<T>()` and in a `[GenerateStrategy]` type, without a provider. `[StrategyRange]` works for `BigInteger` too
 
 ### Changed
 
@@ -24,6 +26,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Fixed
 
+- When the `ToString` of a value throws, a failure shows what is inside the value, such as `Money { cents = 0 } (ToString threw InvalidOperationException)`. It showed only `<InvalidOperationException>`. The same is true for a formatter in `FormatterRegistry`
+- CON112 names the method that needs an `await`, such as `Property.ForAllSizes`. It always said `Property.ForAll`
+- `[StrategyRange]` on an `Int128?`, `UInt128?` or `Half?` member of a `[GenerateStrategy]` type works. It was ignored
 - A failing dictionary that depends on the sum of its values shrinks to one entry more often. The same is true for a collection of records or tuples
 
 ---

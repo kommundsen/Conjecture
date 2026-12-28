@@ -14,6 +14,8 @@ public sealed class CON117Tests
     [InlineData("-5, 5", "uint", "has -5, but uint goes from 0 to 4294967295")]
     [InlineData("-5, 5", "uint?", "has -5, but uint goes from 0 to 4294967295")]
     [InlineData("0.5, 1.5", "int", "has 0.5, but int has only whole numbers")]
+    [InlineData("0.5, 1.5", "System.Numerics.BigInteger", "has 0.5, but BigInteger has only whole numbers")]
+    [InlineData("5, 1", "System.Numerics.BigInteger", "has a minimum of 5, but a maximum of 1")]
     [InlineData("0, double.PositiveInfinity", "long", "has Infinity, but long goes from -9223372036854775808 to 9223372036854775807")]
     [InlineData("0, 100000", "Half", "has 100000, but Half goes from -65504 to 65504")]
     [InlineData("0, 1e30", "decimal", "has 1E+30, but decimal goes from -79228162514264337593543950335 to 79228162514264337593543950335")]
@@ -43,6 +45,7 @@ public sealed class CON117Tests
     [InlineData("\"-79228162514264337593543950335\", \"79228162514264337593543950335\"", "decimal")]
     [InlineData("\"0.1\", \"1e3\"", "decimal")]
     [InlineData("\"0\", \"340282366920938463463374607431768211455\"", "UInt128")]
+    [InlineData("\"-1000000000000000000000000000000000000000000\", \"5\"", "System.Numerics.BigInteger?")]
     [InlineData("\"2026-01-01\", \"2026-12-31\"", "DateOnly")]
     [InlineData("\"-01:00\", \"01:00\"", "TimeSpan?")]
     public async Task Fits_NoDiagnostic(string limits, string type)

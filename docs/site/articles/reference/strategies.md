@@ -96,7 +96,7 @@ Generates values in `[min, max]` inclusive. `min` must be ≤ `max`.
 Strategy<BigInteger> Strategy.Integers(BigInteger min, BigInteger max)
 ```
 
-Generates `BigInteger` values in `[min, max]` inclusive. Ranged-only — there is no parameterless `Integers<BigInteger>()` form because `BigInteger` is unbounded. Shrinks toward whichever bound is closest to zero (or zero when the range contains it).
+Generates `BigInteger` values in `[min, max]` inclusive. Ranged-only — there is no parameterless `Integers<BigInteger>()` form because `BigInteger` is unbounded. A test parameter of this type gets numbers of up to 255 bits, unless [`[StrategyRange]`](generate-for.md#strategyrange) says otherwise. Shrinks toward whichever bound is closest to zero (or zero when the range contains it).
 
 ### `Strategy.Doubles()`
 

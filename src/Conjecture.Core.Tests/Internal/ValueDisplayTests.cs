@@ -31,6 +31,35 @@ public sealed class ValueDisplayTests
 
     private sealed class Empty;
 
+    private sealed class Money(int cents)
+    {
+        private readonly string currency = "NOK";
+
+        public override string ToString() => cents > 0 ? $"{cents} {currency}" : throw new InvalidOperationException();
+    }
+
+    private sealed class Period
+    {
+        public int Days { get; init; }
+
+        public override string ToString() => throw new FormatException();
+    }
+
+    private sealed class Lines : List<int>
+    {
+        public override string ToString() => throw new FormatException();
+    }
+
+    private sealed class NothingInside
+    {
+        public override string ToString() => throw new FormatException();
+    }
+
+    private sealed class BrokenFormatter : IValueFormatter<Named>
+    {
+        public string Format(Named value) => throw new FormatException();
+    }
+
     private sealed class Outer<T>
     {
         internal sealed class Inner
@@ -60,6 +89,11 @@ public sealed class ValueDisplayTests
             { new Outer<int>.Inner { Value = 1 }, "Inner<int> { Value = 1 }" },
             { default(ImmutableArray<int>), "<InvalidOperationException>" },
             { new Version(1, 2), "1.2" },
+            { new Money(1), "1 NOK" },
+            { new Money(0), "Money { cents = 0, currency = \"NOK\" } (ToString threw InvalidOperationException)" },
+            { new[] { new Period { Days = 3 } }, "[Period { Days = 3 } (ToString threw FormatException)]" },
+            { new Lines { 1, 2 }, "[1, 2] (ToString threw FormatException)" },
+            { new NothingInside(), "NothingInside (ToString threw FormatException)" },
         };
 
     [Theory]
@@ -67,6 +101,29 @@ public sealed class ValueDisplayTests
     public void Format_ShowsWhatIsInside(object? value, string expected)
     {
         Assert.Equal(expected, ValueDisplay.Format(value));
+    }
+
+    [Fact]
+    public void Format_FormatterThrows_ShowsTheValueWithoutIt()
+    {
+        FormatterRegistry.Register(new BrokenFormatter());
+        try
+        {
+            Assert.Equal("named (The formatter threw FormatException)", ValueDisplay.Format(new Named()));
+        }
+        finally
+        {
+            FormatterRegistry.Register<Named>(null);
+        }
+    }
+
+    [Fact]
+    public async Task ForAll_ToStringThrows_ShowsTheFailingExample()
+    {
+        var ex = await Assert.ThrowsAsync<PropertyFailedException>(
+            static () => Property.ForAll(Strategy.Integers(-100, 100).Select(static cents => new Money(cents)), static money => money.ToString() != "", new() { Seed = 1UL }));
+
+        Assert.Contains("value = Money { cents = 0, currency = \"NOK\" } (ToString threw InvalidOperationException)", ex.Message);
     }
 
     [Fact]

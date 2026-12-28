@@ -1,1 +1,6 @@
 #nullable enable
+Conjecture.StrategySizeAttribute
+Conjecture.StrategySizeAttribute.MaxSize.get -> int
+Conjecture.StrategySizeAttribute.MinSize.get -> int
+Conjecture.StrategySizeAttribute.StrategySizeAttribute(int minSize, int maxSize) -> void
+static Conjecture.Generated.StrategyRegistry.OfSize<T>(int minSize, int maxSize) -> Conjecture.Strategy<T>!

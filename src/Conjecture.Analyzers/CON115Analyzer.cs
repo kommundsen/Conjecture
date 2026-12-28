@@ -24,10 +24,10 @@ internal sealed class CON115Analyzer : DiagnosticAnalyzer
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "[From<TProvider>] needs a provider for the type of the parameter. [FromMethod] needs the name of a static method without parameters, in the same class, that returns a Strategy<T> for that type. Only one attribute can choose the values: [From<TProvider>], [FromMethod], [StrategyRange], [StrategyRegex] or [StrategyStringLength].");
+        description: "[From<TProvider>] needs a provider for the type of the parameter. [FromMethod] needs the name of a static method without parameters, in the same class, that returns a Strategy<T> for that type. Only one attribute can choose the values: [From<TProvider>], [FromMethod], [StrategyRange], [StrategyRegex], [StrategyStringLength] or [StrategySize].");
 
     private static readonly ImmutableHashSet<string> Choosers = ImmutableHashSet.Create(
-        "FromAttribute`1", "FromMethodAttribute", "StrategyRangeAttribute", "StrategyRegexAttribute", "StrategyStringLengthAttribute");
+        "FromAttribute`1", "FromMethodAttribute", "StrategyRangeAttribute", "StrategyRegexAttribute", "StrategyStringLengthAttribute", "StrategySizeAttribute");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create(Rule);

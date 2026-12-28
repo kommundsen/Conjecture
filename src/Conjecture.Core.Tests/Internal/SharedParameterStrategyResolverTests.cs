@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Collections;
+using System.Collections.Immutable;
 using System.Reflection;
 
 using Conjecture;
@@ -60,6 +62,16 @@ public class SharedParameterStrategyResolverTests
     private static void RangeOnString([StrategyRange(1, 2)] string s) { }
     private static void RangeOnEnum([StrategyRange(1, 2)] DayOfWeek day) { }
     private static void LengthOnInt([StrategyStringLength(1, 2)] int n) { }
+    private static void Sizes(
+        [StrategySize(2, 4)] int[] array,
+        [StrategySize(2, 4)] IReadOnlyList<string> list,
+        [StrategySize(2, 4)] HashSet<int> set,
+        [StrategySize(2, 4)] Dictionary<int, List<int>> dictionary,
+        [StrategySize(2, 4)] ImmutableArray<int> immutable)
+    { }
+    private static void SizeOnString([StrategySize(1, 2)] string s) { }
+    private static void SizeAndLength([StrategySize(1, 2), StrategyStringLength(1, 5)] string s) { }
+    private static void WrongSize([StrategySize(3, 2)] int[] xs) { }
     private static void RegexOnInt([StrategyRegex("a")] int n) { }
     private static void TwoLimits([StrategyRegex("a+"), StrategyStringLength(1, 5)] string n) { }
     private static void BoolParamMethod(bool b) { }
@@ -334,6 +346,22 @@ public class SharedParameterStrategyResolverTests
     }
 
     [Fact]
+    public void Resolve_StrategySize_LimitsTheNumberOfItems()
+    {
+        var parameters = ParamsOf(nameof(Sizes));
+        HashSet<int> seen = [];
+        for (var i = 0; i < 100; i++)
+        {
+            var sizes = SharedParameterStrategyResolver.Resolve(parameters, MakeData((ulong)i)).Select(static items => ((IEnumerable)items).Cast<object>().Count()).ToList();
+
+            Assert.All(sizes, static size => Assert.InRange(size, 2, 4));
+            seen.UnionWith(sizes);
+        }
+
+        Assert.Equal([2, 3, 4], seen.Order());
+    }
+
+    [Fact]
     public void Resolve_StrategyRegexWithFullUnicode_UsesIt()
     {
         var parameters = ParamsOf(nameof(FullRegex));
@@ -359,6 +387,8 @@ public class SharedParameterStrategyResolverTests
     [InlineData(nameof(LengthOnInt), "Parameter 'n' has no strategy. [StrategyStringLength] needs a string, but the parameter is int.")]
     [InlineData(nameof(TwoLimits), "Parameter 'n' has no strategy. [StrategyRegex] and [StrategyStringLength] both choose its values. Use one of them.")]
     [InlineData(nameof(RegexOnInt), "Parameter 'n' has no strategy. [StrategyRegex] needs a string, but the parameter is int.")]
+    [InlineData(nameof(SizeOnString), "Parameter 's' has no strategy. [StrategySize] needs an array, list, set or dictionary, but the parameter is string.")]
+    [InlineData(nameof(SizeAndLength), "Parameter 's' has no strategy. [StrategySize] and [StrategyStringLength] both choose its values. Use one of them.")]
     public void Resolve_LimitOnOtherType_ThrowsClearError(string method, string message)
     {
         var parameters = ParamsOf(method);
@@ -366,5 +396,13 @@ public class SharedParameterStrategyResolverTests
         var ex = Assert.Throws<ConjectureException>(() => SharedParameterStrategyResolver.Resolve(parameters, MakeData()));
 
         Assert.Equal(message, ex.Message);
+    }
+
+    [Fact]
+    public void Resolve_StrategySizeInTheWrongOrder_Throws()
+    {
+        var ex = Assert.Throws<ConjectureException>(() => SharedParameterStrategyResolver.Resolve(ParamsOf(nameof(WrongSize)), MakeData()));
+
+        Assert.StartsWith("Parameter 'xs' has no strategy.", ex.Message);
     }
 }

@@ -15,7 +15,7 @@ internal sealed class CON112Analyzer : DiagnosticAnalyzer
     internal static readonly DiagnosticDescriptor Rule = new(
         id: "CON112",
         title: "Property.ForAll is not awaited",
-        messageFormat: "Await Property.ForAll; without it the test passes even if the property is false",
+        messageFormat: "Await Property.{0}; without it the test passes even if the property is false",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
@@ -42,7 +42,7 @@ internal sealed class CON112Analyzer : DiagnosticAnalyzer
             && method.ContainingType.Name == "Property"
             && method.ContainingNamespace.ToDisplayString() == "Conjecture")
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rule, invocation.Syntax.GetLocation()));
+            context.ReportDiagnostic(Diagnostic.Create(Rule, invocation.Syntax.GetLocation(), method.Name));
         }
     }
 }
