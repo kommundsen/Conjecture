@@ -61,8 +61,12 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
     private const double SlowestMemory = 2_000;
 
     private const int ConfirmingFactor = 4;
+    private const int ConfirmingSteps = 2;
     private const int ConfirmingRuns = 3;
     private const int RunsBeforeConfirming = 5;
+
+    /// <summary>Nanoseconds. The next step takes about 16 times as long when the time is quadratic, and a run can't be stopped.</summary>
+    private const double LongestBeforeNextStep = 250_000_000;
 
     private const double LongEnough = 20_000_000;
     private const double LongEnoughToStop = 125_000_000;
@@ -108,8 +112,9 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
     }
 
     /// <summary>
-    /// A large input that is spread out in memory takes longer for each item, because it doesn't fit in the cache of the processor.
-    /// That stops at some size, while a slow method goes on. Returns <see langword="null"/> when a larger input shows that it stopped.
+    /// A large input that is spread out in memory takes longer for each item, because it doesn't fit in the cache of the processor,
+    /// and because collecting garbage takes longer. That stops at some size, while a slow method goes on. Returns
+    /// <see langword="null"/> when a larger input shows that it stopped.
     /// </summary>
     private GrowthResult<TInput>? Confirm(GrowthResult<TInput> result, CancellationToken cancellationToken)
     {
@@ -122,20 +127,55 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
         // Measured again, because .NET may not have optimized the code yet the last time.
         cancellationToken.ThrowIfCancellationRequested();
         time = Math.Min(time, LowestTime(result.Shape.Create(size), size, RunsBeforeConfirming));
+        List<(int Size, double Nanoseconds)> points = [.. result.Points.SkipLast(1), (size, time)];
+        for (var step = 0; step < ConfirmingSteps; step++)
+        {
+            if (GoesOnGrowing(result.Shape, points, cancellationToken) is not { } preparation)
+            {
+                return null;
+            }
+
+            // A step can be the one where the input outgrows the cache, so another one follows, unless it would take too long or
+            // could fill the stack. The stack has room for an input four times as large as the ones that are safe.
+            (size, time) = points[^1];
+            if (time / size > SlowestMemory || time > LongestBeforeNextStep || preparation > LongestBeforeNextStep || size > MostItemsForStack)
+            {
+                break;
+            }
+        }
+
+        return result with { Points = points };
+    }
+
+    /// <summary>
+    /// Measures an input a few times as large as the last one, and adds it to <paramref name="points"/>. Returns the time it took to
+    /// make that input, or <see langword="null"/> when the time doesn't grow too fast any more.
+    /// </summary>
+    private double? GoesOnGrowing(InputShape<TInput> shape, List<(int Size, double Nanoseconds)> points, CancellationToken cancellationToken)
+    {
+        var (size, time) = points[^1];
         var larger = size * ConfirmingFactor;
-        var input = result.Shape.Create(larger);
+        var started = ThreadClock.Nanoseconds;
+        var input = shape.Create(larger);
+        var creation = ThreadClock.Nanoseconds - started;
         var largerTime = double.MaxValue;
-        for (var i = 0; i < ConfirmingRuns; i++)
+        var longestPreparation = 0.0;
+        var total = 0.0;
+        for (var i = 0; i < ConfirmingRuns && total < LongestComparison; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            largerTime = Math.Min(largerTime, LowestTime(input, larger, 1));
+            var (run, preparation) = LowestTimes([(larger, input)], 1);
+            total += run;
+            longestPreparation = Math.Max(longestPreparation, preparation);
+            largerTime = Math.Min(largerTime, run);
             if (Math.Log(largerTime / time) / Math.Log(ConfirmingFactor) < limit + Suspicious)
             {
                 return null;
             }
         }
 
-        return result with { Points = [.. result.Points.SkipLast(1), (size, time), (larger, largerTime)] };
+        points.Add((larger, largerTime));
+        return creation + longestPreparation;
     }
 
     /// <summary>The runtime compiles a method again after 30 calls, in the background, which would make later runs faster.</summary>

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 
 using Conjecture.Internal;
@@ -112,6 +113,51 @@ public class GrowthCheckTests
                 sink += i;
             }
         }
+    }
+
+    // As a processor with a cache that holds 65,536 items does, but no more: each item takes longer once, and then the time is linear.
+    [Fact]
+    public void JumpWhereTheCacheEnds_IsNotTooFast()
+    {
+        GrowthMeter<int> meter = new((size, _) => () => Work((long)size * CostOfItem(size)), Linear);
+
+        Assert.Null(meter.MeasureTooFast(new("a jump", static size => size), TestContext.Current.CancellationToken));
+
+        static int CostOfItem(int size)
+        {
+            return size switch
+            {
+                < 32_768 => 1,
+                <= 65_536 => 16,
+                _ => 64,
+            };
+        }
+    }
+
+    // Each item takes so little time that a slow memory could be the reason, so larger inputs must show that it goes on.
+    [Fact]
+    public void SlowMethodWithQuickSteps_IsTooFast()
+    {
+        GrowthMeter<int> meter = new((size, _) => () => Work((long)size * size / 1_000), Linear);
+
+        var result = meter.MeasureTooFast(new("quick steps", static size => size), TestContext.Current.CancellationToken);
+
+        Assert.NotNull(result);
+        Assert.Equal(16, result.Points[^1].Size / result.Points[^3].Size);
+        Assert.InRange(GrowthResult<int>.PowerBetween(result.Points[^2], result.Points[^1]), 1.8, 2.2);
+    }
+
+    // Each unit takes equally long from the first call on. .NET optimizes other methods while they run, so small inputs seem slow at first.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void Work(long units)
+    {
+        var value = 1UL;
+        for (var i = 0L; i < units; i++)
+        {
+            value = (value * 6_364_136_223_846_793_005) + 1_442_695_040_888_963_407;
+        }
+
+        sink += (long)value;
     }
 
     private static GrowthResult<int[]>? Find(Action<int[]> method, double limit)
