@@ -76,7 +76,7 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
         Assert.Equal(
             string.Join(
                 Environment.NewLine,
-                "An example took longer than the deadline of 50 ms.",
+                "An example took longer than the deadline of 50 ms. It still ran after 1050 ms.",
                 "value = 42",
                 "Reproduce with: new ConjectureSettings { Seed = 0xCAFE }"),
             failure.Message);
@@ -92,7 +92,7 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
         Assert.Equal(
             string.Join(
                 Environment.NewLine,
-                "An example took longer than the deadline of 200 ms.",
+                "An example took longer than the deadline of 200 ms. It still ran after 1200 ms.",
                 "Executed steps:",
                 "  [0] \"go\" → state=1",
                 "  [1] \"go\"",

@@ -218,17 +218,25 @@ internal static class TestRunner
                 var data = ConjectureData.ForGeneration(rng.Split(), constants, showsTested);
                 data.Seed = seed;
                 CurrentExample.Data.Value = data;
+                var extraTime = failures.Count == 0 && deadline is { } allowed ? ExampleWatch.ExtraTimeFor(allowed) : TimeSpan.Zero;
+                data.ExtraTime = extraTime;
                 exampleSw.Restart();
                 try
                 {
-                    if (!await FinishesWithin(timeLeft < deadline || deadline is null ? timeLeft : deadline, test(data)))
+                    if (!await FinishesWithin(timeLeft < deadline || deadline is null ? timeLeft : deadline + extraTime, test(data)))
                     {
                         if (failures.Count > 0)
                         {
                             break;
                         }
 
-                        throw DeadlineExceeded(deadline!.Value, describe?.Invoke([.. data.IRNodes], seed));
+                        throw DeadlineExceeded(
+                            deadline!.Value, $"It still ran after {Milliseconds(deadline.Value + extraTime)}.", describe?.Invoke([.. data.IRNodes], seed));
+                    }
+
+                    if (exampleSw.Elapsed > deadline)
+                    {
+                        await TryAgain(data, exampleSw.Elapsed);
                     }
 
                     valid++;
@@ -243,11 +251,6 @@ internal static class TestRunner
                         {
                             bestPerLabel[label] = (data.IRNodes, score);
                         }
-                    }
-
-                    if (exampleSw.Elapsed > deadline)
-                    {
-                        throw DeadlineExceeded(deadline!.Value, describe?.Invoke([.. data.IRNodes], seed));
                     }
                 }
                 catch (Exception rejection) when (rejection is UnsatisfiedAssumptionException || data.FindKnownBug(rejection) is not null)
@@ -418,6 +421,30 @@ internal static class TestRunner
             generationActivity?.Stop();
         }
 
+        // A busy machine can hold up any example, so only one that is slow twice fails the test.
+        async Task TryAgain(ConjectureData slow, TimeSpan first)
+        {
+            var started = Stopwatch.GetTimestamp();
+            var replay = await ReplayAsync([.. slow.IRNodes], test, deadline);
+            var second = Stopwatch.GetElapsedTime(started);
+            if (replay.Failure is not null)
+            {
+                ExceptionDispatchInfo.Capture(replay.Failure).Throw();
+            }
+
+            if (replay.TimedOut || second > deadline)
+            {
+                throw DeadlineExceeded(
+                    deadline!.Value,
+                    $"It took {Milliseconds(first)}, and {(replay.TimedOut ? "too long again" : Milliseconds(second))} when it was tried again.",
+                    describe?.Invoke([.. slow.IRNodes], seed));
+            }
+
+            Log.SlowExample(
+                settings.Logger,
+                $"An example took {Milliseconds(first)}, longer than the deadline of {Milliseconds(deadline!.Value)}, but only {Milliseconds(second)} when it was tried again. The machine was probably busy.");
+        }
+
         void RecordDuration()
         {
             if (!rounds.IsTimed)
@@ -513,9 +540,14 @@ internal static class TestRunner
         }
     }
 
-    private static ConjectureException DeadlineExceeded(TimeSpan deadline, string? example)
+    private static string Milliseconds(TimeSpan time)
     {
-        var message = $"An example took longer than the deadline of {deadline.TotalMilliseconds:0} ms.";
+        return $"{Math.Ceiling(time.TotalMilliseconds):0} ms";
+    }
+
+    private static ConjectureException DeadlineExceeded(TimeSpan deadline, string howLong, string? example)
+    {
+        var message = $"An example took longer than the deadline of {deadline.TotalMilliseconds:0} ms. {howLong}";
         return new(example is null ? message : message + Environment.NewLine + example);
     }
 

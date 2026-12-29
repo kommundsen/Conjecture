@@ -105,6 +105,44 @@ The test then also has to catch `InvalidDataException`.
 - **`DeadlineMilliseconds`** fails an example that takes too long or [never ends](find-crashes-and-hangs.md#when-a-test-never-ends). Choose a generous one, because a build server can be slow.
 - **`MaxExamples`** should be 1000 or more. Reading a small file takes microseconds, and the worst bugs need the right change in the right place. To try even more at night, [set a duration](test-longer-in-ci.md).
 
+## See what was tested
+
+The [summary](see-what-was-tested.md) of a passing test shows the kinds of changes. Conjecture can't know which files your code could still read, because the test catches the exception. Add a label for that:
+
+```csharp
+public class ScoreFileSummaryTests
+{
+    private static Strategy<byte[]> DamagedFiles()
+    {
+        return Strategy.DamagedFiles(ScoreFile.Write([10, 20, 30]));
+    }
+
+    [PropertyTest(MaxExamples = 1000)]
+    public void Read_DamagedFile_SaysSo([FromMethod(nameof(DamagedFiles))] byte[] file)
+    {
+        var isRead = false;
+        try
+        {
+            CheckedScoreFile.Read(file);
+            isRead = true;
+        }
+        catch (Exception ex) when (ex is EndOfStreamException or InvalidDataException)
+        {
+        }
+
+        Property.Label("still read", isRead);
+    }
+}
+```
+
+```text
+Tested 1000 examples.
+  file: bytes set 67%, cut off 11%, bytes removed 11%, bytes repeated 11%
+  still read: 46%
+```
+
+The first line has the shares of all changes. A file can have several.
+
 ## Choose good files
 
 - **Small ones.** In a file of a megabyte, most changes only hit the content. Half of the changes are close to the start or the end, where most formats have their sizes and offsets.
@@ -147,6 +185,14 @@ public class SignatureTests
 ```
 
 ## See the whole file
+
+When the valid file is text in UTF-8, the message also shows the text around each change. This one cuts an emoji of a JSON file in half:
+
+```text
+file = valid file of 48 bytes: byte 17 set to 0x5D, '...:17,"name":"\ud83d\ude00"...' became '...:17,"name":"]ud83d\ude00"...'
+```
+
+A line break shows as `\n`, and a byte that is no text as `\xFF`.
 
 The message shows the changes instead of the bytes, in the order they were made. Each position counts in the file as the changes before it left it. To get all bytes, set `ExportReproduction = true`. Conjecture then [writes a test](export-repros.md) with the smallest failing file as an array.
 

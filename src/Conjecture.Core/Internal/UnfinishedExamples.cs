@@ -19,6 +19,12 @@ internal sealed class UnfinishedExamples
     // A note about a test that is gone would stay forever.
     private static readonly TimeSpan MaxAge = TimeSpan.FromDays(7);
 
+    /// <summary>
+    /// The file for people. VSTest doesn't show what an xUnit test process wrote before it crashed, so this is the only place where
+    /// they can see the input then.
+    /// </summary>
+    internal const string ReportName = "crash.txt";
+
     private readonly string folder;
     private readonly ConcurrentBag<ExampleNote> free = [];
     private readonly ConcurrentBag<ExampleNote> all = [];
@@ -102,6 +108,33 @@ internal sealed class UnfinishedExamples
             test is Type type ? type.ToString() : $"{test.ReflectedType} {test.DeclaringType} {test}")));
     }
 
+    /// <summary>Writes the input that is tried again to a file, in case the process ends.</summary>
+    internal void WriteReport(string text, bool append)
+    {
+        try
+        {
+            Directory.CreateDirectory(folder);
+            var path = Path.Combine(folder, ReportName);
+            if (append)
+            {
+                File.AppendAllText(path, Environment.NewLine + text);
+            }
+            else
+            {
+                File.WriteAllText(path, text);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The error output has it too.
+        }
+    }
+
+    internal void DeleteReport()
+    {
+        TryDelete(Path.Combine(folder, ReportName));
+    }
+
     /// <summary>Closes all notes, when the process ends normally.</summary>
     internal void Stop()
     {
@@ -138,6 +171,12 @@ internal sealed class UnfinishedExamples
             foreach (var path in Directory.EnumerateFiles(folder, "*.note"))
             {
                 Add(path);
+            }
+
+            if (examples.Count == 0)
+            {
+                // It is about a crash that is over.
+                DeleteReport();
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

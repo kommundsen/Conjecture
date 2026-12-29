@@ -40,6 +40,8 @@ Run it again to see which input did it. See [How to find the input that crashes 
 
 See [Quick Start](../quick-start.md) for the commands that make a new test project.
 
+- **xUnit with VSTest, after a wait of a minute:** `No test matches the given testcase filter` or `Xunit.Sdk.TestPipelineException` can also mean that a test ended the process. See [how to find the input](find-crashes-and-hangs.md#when-xunit-runs-with-vstest).
+
 ## `dotnet test` stops with an error about VSTest
 
 .NET has two ways to run tests, VSTest and Microsoft.Testing.Platform, and one `dotnet test` can't use both. xUnit v3 uses the second one by default, and xUnit v2 only knows VSTest. The error is one of these:

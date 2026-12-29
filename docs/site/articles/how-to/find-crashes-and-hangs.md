@@ -38,6 +38,24 @@ When several tests ran at the same time, there can be more than one such message
 
 Once the bug is fixed, the input is tried a last time and forgotten. To keep it, add it as an [`[Example]`](../reference/attributes.md).
 
+### When xUnit runs with VSTest
+
+VSTest hides all of this for xUnit v3. After a stack overflow, `dotnet test` waits for a minute and then shows only `Xunit.Sdk.TestPipelineException`. With a filter it also says `No test matches the given testcase filter`, and the other tests can even show as `Passed!`. NUnit and MSTest show the input as above.
+
+Conjecture also writes the input to a file before it tries it again. Run the tests a second time, and look in the output folder of the test project:
+
+```bash
+cat bin/Debug/net10.0/.conjecture/running/crash.txt
+```
+
+The file is only there while the input still ends the process. To see the stack trace too, run the test project without `dotnet test`:
+
+```bash
+dotnet run --project MyProject.PropertyTests
+```
+
+With [Microsoft.Testing.Platform](add-to-existing-solution.md#your-solution-uses-xunit-v3), `dotnet test` shows the stack trace in the first run and the input in the second.
+
 ## When a test never ends
 
 This method counts the names in a text such as `Dear {name}`. When a `}` is missing, `IndexOf` returns -1, and the search starts again at 0:
@@ -71,10 +89,12 @@ public void CountNames_Ends(string text)
 ```
 
 ```text
-An example took longer than the deadline of 1000 ms.
+An example took longer than the deadline of 1000 ms. It still ran after 2000 ms.
 text = "{+{T"
 Reproduce with: [PropertyTest(Seed = 0x3143CE81F752D929)]
 ```
+
+A busy computer can hold up any test. So Conjecture waits a little longer for an example that misses its deadline, and then tries it again. The test only fails when the example is too slow both times, or never ends. When it was fast enough the second time, the output of the test has a warning.
 
 Without a deadline, stop the run, and start it again. Conjecture tries the input that was running, and fails the test when that takes longer than 30 seconds. An example that you stop earlier than that isn't tried again, unless the process was killed.
 
@@ -91,7 +111,7 @@ dotnet test || dotnet test
 ## Know the limits
 
 - **The input isn't shrunk,** because each try would crash the process. Limit the values of the strategy to get a smaller one.
-- **The input is in the output folder,** in `.conjecture/running/`. It is gone when you delete that folder, and a run in another configuration, such as `Release`, doesn't see it.
+- **The input is in the output folder,** in `.conjecture/running/`. `crash.txt` there is for you, and the other files are for Conjecture. All of it is gone when you delete that folder, and a run in another configuration, such as `Release`, doesn't see it.
 - **After a change of the parameters or strategies,** the input can become another one, or not fit at all.
 - **It needs `SaveExamples`,** which is on by default.
 - **With a deadline, a synchronous test runs on a thread of its own.** Code that depends on the thread, such as a `[ThreadStatic]` field that the constructor of the test class sets, sees another one. A test on an STA thread of Windows stays there, so a deadline can't stop its loops.

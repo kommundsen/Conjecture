@@ -8,6 +8,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Changed
+
+- An example that misses its `Deadline` is tried again, and the test fails only when it is too slow both times or never ends. A busy computer could fail a test for no reason. A loop that never ends now fails the test after twice the deadline, or one second more when the deadline is shorter than a second
+- `Strategy.DamagedFiles` shows the text around each change when the valid file is text, and the summary of a passing test shows the kinds of changes. [How to test damaged files](https://ommundsen.dev/Conjecture/articles/how-to/test-damaged-files.html) says how to count the files that your code could still read
+- `Property.ForAllInterfaceRules` says that no value could be made when the strategy throws, such as for a value that the constructor refuses. It read like a broken rule
+
+### Fixed
+
+- The input that ends the test process stayed hidden when xUnit runs with VSTest. The next run now also writes it to [`crash.txt`](https://ommundsen.dev/Conjecture/articles/how-to/find-crashes-and-hangs.html#when-xunit-runs-with-vstest) in the output folder
+
 ---
 
 ## [0.44.0] — 2026-12-29

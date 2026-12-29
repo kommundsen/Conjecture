@@ -56,7 +56,10 @@ public sealed record ConjectureSettings
     /// <summary>Whether to use the example database. Defaults to <see langword="true"/>.</summary>
     public bool SaveExamples { get; init; } = true;
 
-    /// <summary>Optional deadline for each example. When <see langword="null"/> no deadline is enforced.</summary>
+    /// <summary>
+    /// Optional deadline for each example. One that takes longer is tried again, and fails the test if it is too slow both times or
+    /// never ends. When <see langword="null"/> no deadline is enforced.
+    /// </summary>
     public TimeSpan? Deadline { get; init; }
 
     /// <summary>
