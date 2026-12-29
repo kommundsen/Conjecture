@@ -8,10 +8,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
-### Fixed
-
-- The messages about a deadlock in `Property.ForAllParallel`, and about an example that didn't finish in an earlier run, wrote `0,5 seconds` on a computer with a decimal comma. They now write `0.5 seconds`, like the other messages
-
 ---
 
 ## [0.46.0] — 2026-12-29
@@ -37,6 +33,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - The errors for `Override` show the selector as in your code, and say to leave out a cast
 - The error of `Property.ForAllFaults` when `faults.Run` threw and the test passed said to await `faults.Run`, also when the test does. It now names both reasons
 - Some lines of a message of `Property.ForAllInterfaceRules` weren't indented in the output of xUnit on Windows
+- The messages about a deadlock in `Property.ForAllParallel`, and about an example that didn't finish in an earlier run, wrote `0,5 seconds` on a computer with a decimal comma. They now write `0.5 seconds`, like the other messages
 
 ---
 
