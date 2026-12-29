@@ -57,6 +57,8 @@ So fix a failure, or write it as an `[Example]`, before you update Conjecture.
 
 Versions 0.x could break anything in any minor version. The changelog says how to update.
 
+Version 0.31.0 went from many packages to four. The published versions of the others keep working, and their code is at the tag [`v0.30.0`](https://github.com/kommundsen/Conjecture/tree/v0.30.0). [Decision 0067](https://github.com/kommundsen/Conjecture/blob/main/docs/decisions/0067-focus-on-four-packages.md) says which ones and why.
+
 ## Support
 
 Only the newest version gets fixes, also for [security problems](https://github.com/kommundsen/Conjecture/security/policy).

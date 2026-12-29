@@ -81,7 +81,7 @@ public class OrderServiceTests
 ```
 
 - **`faults.Wrap`** makes an object whose calls can fail. Check the fake itself afterwards, not the wrapped object.
-- **`faults.Run`** runs the code under test. It returns `false` if the code threw after the fault. Calls fail only inside of it, so the test can use wrapped objects before and after it. Await it. If it throws and the test still passes, `ForAllFaults` fails and says so.
+- **`faults.Run`** runs the code under test. It returns `false` if the code threw after the fault. Calls fail only inside of it, so the test can use wrapped objects before and after it. Await it.
 - **`faults.CancellationToken`** is cancelled right before a call in some runs, and right after it in others. If the test doesn't use it, nothing is cancelled.
 
 Make every object inside the function, because it runs many times. Don't change the generated values there.
@@ -126,7 +126,7 @@ A few problems need no check. The test fails when:
 
 - a connection, transaction or stream that a wrapped object returned isn't disposed after a fault, but is disposed without one
 - the code throws a `NullReferenceException`, `IndexOutOfRangeException` or `InvalidCastException` after a fault
-- a run doesn't end, for example because a lock was never released. It gets 10 seconds, plus ten times as long as the run without a fault
+- a run doesn't end within about 10 seconds, for example because a lock was never released
 - no call could fail in any example, for example because `faults.Wrap` is missing
 
 ## Choose what goes wrong
@@ -199,8 +199,6 @@ public sealed class FaultyFile(IFile inner, Faults faults) : IFile
 }
 ```
 
-When a wrapped object returns such an interface, it isn't wrapped. Its calls don't fail, and the test doesn't notice if it isn't disposed.
-
 ## Skip a bug that you know
 
 `Property.KnownBug` [skips a bug](find-several-bugs.md#skip-a-bug-that-you-know) that you can't fix yet. After a fault that fails because of it, the example goes on with the next call:
@@ -209,15 +207,15 @@ When a wrapped object returns such an interface, it isn't wrapped. Its calls don
 Property.KnownBug("#125: undo is cancelled too", exception => exception.Message.StartsWith("Fails when cancelled right before IStore.Add"));
 ```
 
-Call it in the property, before `Property.ForAllFaults`. The function gets the message as shown above, and then the exception inside it, such as the one of an assertion. In a plain test without generated values, `Property.KnownBug` does nothing.
+Call it in the property, before `Property.ForAllFaults`. The function gets the message as shown above, and then the exception inside it. In a test without generated values, `Property.KnownBug` does nothing.
 
 ## Know the limits
 
 - **One fault in each run.** The clean-up itself doesn't fail on top of it.
 - **Properties, `Close` and `Dispose` never fail,** because hardly any code can handle that.
 - **Cancelling happens at calls,** and not in the middle of waiting for one.
-- **Returned objects are wrapped too,** if the return type is an interface or `Stream`. Code that casts one to its class gets an `InvalidCastException`. Collections, queries and the types in `System`, apart from `IDisposable` and `IAsyncDisposable`, stay as they are.
-- **Many calls take many runs.** With 10 calls, each example runs about 11 times, or 33 times with cancellation. Above 100 calls, some of the later ones are skipped. For a real database, lower `MaxExamples`.
+- **Returned objects are wrapped too,** if the return type is an interface or `Stream`. Code that casts one to its class gets an `InvalidCastException`. Collections, queries and most types in `System` stay as they are, and so do interfaces that can't be wrapped.
+- **Many calls take many runs.** With 10 calls and cancellation, each example runs about 33 times. For a real database, lower `MaxExamples`. Above 100 calls, some of the later ones are skipped.
 
 ## See also
 

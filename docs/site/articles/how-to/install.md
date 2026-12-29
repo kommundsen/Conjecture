@@ -1,10 +1,6 @@
 # How to install Conjecture
 
-Conjecture requires **.NET 10** or later. [Versions and compatibility](../reference/versions.md) says what an update can change.
-
-## Install the adapter package
-
-Install the package for your test framework. Each adapter transitively references `Conjecture.Core` — you only need one package.
+You need .NET 10 or later, and one package for your test framework:
 
 | Test framework | Package |
 |---|---|
@@ -34,19 +30,16 @@ dotnet add package Conjecture.MSTest
 
 ***
 
-## Add the using directive
-
-Everything is in one namespace, whichever packages you installed:
+Everything is in one namespace:
 
 ```csharp
 using Conjecture;   // [PropertyTest], Strategy, Property, ConjectureSettings, ...
 ```
 
-## Analyzers and source generator
-
-Roslyn analyzers and the source generator for your own types are bundled into `Conjecture.Core` and activate automatically — no additional packages needed.
+The package also brings [analyzers](../reference/analyzers.md) and a source generator for [your own types](use-source-generators.md).
 
 ## Next
 
-- [Quick Start](../quick-start.md) — write and run your first property test in 5 minutes
-- [How to add Conjecture to an existing solution](add-to-existing-solution.md) — also next to xUnit v2
+- [Quick Start](../quick-start.md)
+- [How to add Conjecture to an existing solution](add-to-existing-solution.md)
+- [Versions and compatibility](../reference/versions.md)

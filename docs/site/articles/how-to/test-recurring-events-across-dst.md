@@ -86,4 +86,4 @@ public static class CronReport
 
 - [Reference: Time strategies](../reference/time-strategies.md)
 - [How to test DST-sensitive code](test-dst-sensitive-code.md)
-- [Explanation: Why time bugs are disproportionately dangerous](../explanation/time-bugs.md)
+- [Explanation: Why time bugs are easy to miss](../explanation/time-bugs.md)

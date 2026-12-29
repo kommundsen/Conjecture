@@ -1,15 +1,8 @@
 # Tutorial 1: Your First Property Test
 
-This tutorial walks you through writing and running your first property-based test with Conjecture.
+You need a test project with Conjecture. See [How to install](../how-to/install.md).
 
-## Prerequisites
-
-- .NET 10 SDK or later
-- A test project with a Conjecture adapter installed (see [How to install](../how-to/install.md))
-
-## What We're Testing
-
-Suppose you have a `StringUtils` class:
+## The code to test
 
 ```csharp
 public static class StringUtils
@@ -23,9 +16,11 @@ public static class StringUtils
 }
 ```
 
-A traditional unit test might check a few specific cases. A property test describes a rule that must hold for *all* strings.
+A normal test checks a few texts. A property test says what must be true for all of them.
 
-## Writing the Property
+## Write the property
+
+Reversing a text twice should give the same text:
 
 # [xUnit v3](#tab/xunit-v3)
 
@@ -78,29 +73,24 @@ public class StringUtilsTests
 
 ***
 
-That's it. The `[PropertyTest]` attribute tells Conjecture to:
+Conjecture calls the method with 100 texts. The test fails if one of the calls returns `false` or throws. MSTest doesn't run methods that return `bool`, so use an assertion there.
 
-1. Generate 100 random `string` values
-2. Pass each to your method
-3. Assert the return value is `true` (MSTest only runs methods that return `void`, `Task` or `ValueTask`, so use its assertions there)
-4. If any fails, shrink to the smallest counterexample
-
-## Running It
+## Run it
 
 ```bash
 dotnet test
 ```
 
-The test passes. Test Explorer and Rider also show what it tested, and so does `dotnet test` [when you ask for it](../how-to/see-what-was-tested.md#read-the-summary):
+The test passes. Test Explorer and Rider also show what it tested. `dotnet test` does so [when you ask for it](../how-to/see-what-was-tested.md#read-the-summary):
 
 ```text
 Tested 100 examples.
   input: empty 6%, 1 character 9%, 2 to 5 characters 24%, more 61%
 ```
 
-## Properties That Use Assertions
+## Use assertions
 
-Return `void` and use your framework's assertions instead of returning `bool`:
+You can also return `void` and use the assertions of your framework:
 
 # [xUnit v3](#tab/xunit-v3)
 
@@ -134,9 +124,9 @@ public void Reverse_preserves_length(string input)
 
 ***
 
-## A Failing Property
+## Find a bug
 
-Let's write a property that exposes a bug. Suppose someone added a broken `Capitalize` method to `StringUtils`:
+Add a `Capitalize` method to `StringUtils`:
 
 ```csharp
 public static class StringUtils
@@ -148,7 +138,7 @@ public static class StringUtils
 }
 ```
 
-Test it:
+And a test:
 
 ```csharp
 [PropertyTest]
@@ -159,19 +149,19 @@ public bool Capitalize_starts_with_uppercase(string input)
 }
 ```
 
-With MSTest, return `void` and write `Assert.IsTrue(...)`, as before.
+With MSTest, return `void` and write `Assert.IsTrue(...)`.
 
-The test fails for each text that starts with something other than a letter, such as `"1abc"`. Conjecture shrinks the text it found to a single space:
+The test fails for each text that doesn't start with a letter, such as `"1abc"`. Conjecture shrinks the text to a single space:
 
 ```text
 input = " "
 ```
 
-So either `Capitalize` or the property has to say what happens to texts that don't start with a letter.
+So either the method or the property has to say what happens to such texts.
 
-## Filtering with `Assume`
+## Skip some input
 
-If you want to test only non-empty strings:
+`Property.Assume` skips an example when the condition is false:
 
 ```csharp
 [PropertyTest]
@@ -182,15 +172,8 @@ public bool Capitalize_non_empty(string input)
 }
 ```
 
-`Property.Assume` skips the current example if the condition is false. Use it sparingly — if too many examples are filtered, Conjecture raises `ConjectureException`.
-
-## Key Takeaways
-
-- `[PropertyTest]` replaces `[Fact]` — Conjecture generates inputs automatically
-- Return `bool` for simple assertions, `void` for framework assertions
-- Shrinking is automatic — you get the smallest failing input for free
-- `Property.Assume(condition)` filters unwanted inputs
+Don't skip too much. If nearly all examples are skipped, the test stops with a `ConjectureException`.
 
 ## Next
 
-[Tutorial 2: Strategies and Composition](02-strategies-and-composition.md) — learn how to control what gets generated.
+[Tutorial 2: Strategies and Composition](02-strategies-and-composition.md) shows how to choose what is generated.

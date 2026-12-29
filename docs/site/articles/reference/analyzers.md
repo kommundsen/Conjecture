@@ -1,13 +1,13 @@
-# Roslyn analyzers reference
+# Analyzers reference
 
-Conjecture includes Roslyn analyzers bundled in `Conjecture.Core`. They activate automatically — no additional packages needed.
+The analyzers warn about common mistakes while you write a test. They are in `Conjecture.Core`, so there is nothing to install.
 
-## Diagnostic rules
+## Rules
 
-### CON101: High-rejection `Where()` predicate
+### CON101: `Where` that rejects most values
 
 **Severity:** Warning  
-**Target:** `.Where()` predicates that compare with a constant, such as `n % 1_000 == 0`, or are always `false`.
+**Target:** `.Where()` with a comparison to a constant, such as `n % 1_000 == 0`, or with one that is always `false`.
 
 A filter that rejects most values makes the test slow, and Conjecture may stop it. The analyzer doesn't look into methods, so `.Where(IsPrime)` gets no warning. Filters that keep about half of the values, such as `n % 2 == 0`, get none either. The analyzer can't tell how many values are equal to the constant in other cases. If many are, [suppress the warning](#suppressing-diagnostics).
 
@@ -19,7 +19,7 @@ var thousands = Strategy.Integers<int>(0, 1_000_000).Where(n => n % 1_000 == 0);
 var thousands = Strategy.Integers<int>(0, 1_000).Select(n => n * 1_000);
 ```
 
-### CON102: Sync-over-async inside `[PropertyTest]`
+### CON102: Waiting for a task without `await`
 
 **Severity:** Info  
 **Target:** `.Result`, `.GetAwaiter().GetResult()`, or `.Wait()` inside a `[PropertyTest]` method.
@@ -44,10 +44,10 @@ public async Task<bool> Good(int id)
 }
 ```
 
-### CON103: Strategy bounds are inverted
+### CON103: Minimum above maximum
 
 **Severity:** Error  
-**Target:** Strategy factory calls where `min > max`.
+**Target:** Calls of a strategy method where the minimum is above the maximum.
 
 ```csharp
 // Triggers CON103:
@@ -60,21 +60,21 @@ Strategy.Integers<int>(0, 100);
 ### CON104: `Property.Assume(false)` always skips
 
 **Severity:** Warning  
-**Target:** Unconditional `Property.Assume(false)` calls.
+**Target:** `Property.Assume(false)` without a condition.
 
-Every example is skipped — the test is effectively disabled.
+It skips every example, so the test checks nothing.
 
 ```csharp
 // Triggers CON104:
 Property.Assume(false);  // test is useless
 ```
 
-### CON107: Non-deterministic operation in `[PropertyTest]`
+### CON107: Clock or random value in `[PropertyTest]`
 
 **Severity:** Warning  
 **Target:** Calls to `Guid.NewGuid()`, `DateTime.Now`, `DateTime.UtcNow`, `DateTimeOffset.Now`, `DateTimeOffset.UtcNow`, `Random.Shared`, `new Random()`, `Environment.TickCount`, or `Environment.TickCount64` inside a `[PropertyTest]` method.
 
-Non-deterministic operations break shrink reproducibility.
+These values are different each time, so a failure can't be repeated or shrunk.
 
 ```csharp
 // Triggers CON107:
@@ -85,12 +85,12 @@ public bool Bad(int x)
     return id != Guid.Empty;
 }
 
-// Better: inject randomness via a strategy parameter
+// Better: use a parameter
 [PropertyTest]
 public bool Good([From<GuidStrategy>] Guid id) => id != Guid.Empty;
 ```
 
-### CON108: Redundant `Property.Assume` given strategy constraint
+### CON108: `Property.Assume` that is always true
 
 **Severity:** Warning  
 **Target:** `Property.Assume(condition)` where the condition is always true because of the parameter's provider. The analyzer goes by the provider's name, so it knows only your own providers named `PositiveInts`, `NegativeInts` or `NonNegativeInts`.
@@ -104,7 +104,7 @@ public bool Bad([From<PositiveInts>] int x)
     return x * 2 > x;
 }
 
-// Fix: remove the redundant assumption
+// Fix: remove it
 [PropertyTest]
 public bool Good([From<PositiveInts>] int x) => x * 2 > x;
 ```
@@ -127,7 +127,7 @@ public bool Good([From<MyCustomTypeStrategy>] MyCustomType x) => x is not null;
 ### CON110: Async `[PropertyTest]` without `await`
 
 **Severity:** Info  
-**Target:** `[PropertyTest]` methods declared `async` that contain no `await` expression.
+**Target:** `async` `[PropertyTest]` methods without an `await`.
 
 ```csharp
 // Triggers CON110:
@@ -142,7 +142,7 @@ public bool Good(int x) => x > 0;
 ### CON111: `Property.Maximize`/`Minimize` outside `[PropertyTest]`
 
 **Severity:** Warning  
-**Target:** Calls to `Property.Maximize(…)` or `Property.Minimize(…)` in a method not decorated with `[PropertyTest]`. These calls throw an `InvalidOperationException` outside a property test.
+**Target:** Calls to `Property.Maximize(…)` or `Property.Minimize(…)` in a method without `[PropertyTest]`. Outside of a property they throw an `InvalidOperationException`.
 
 ```csharp
 // Triggers CON111:
@@ -183,18 +183,18 @@ public async Task Good()
 }
 ```
 
-### CON113: Suggest named method
+### CON113: There is a method for this filter
 
 **Severity:** Info  
-**Target:** `.Where()` predicates that match a named method: `.Positive()`, `.Negative()`, `.NonZero()`, `.NonEmpty()`.
+**Target:** `.Where()` that does the same as one of these methods: `.Positive()`, `.Negative()`, `.NonZero()`, `.NonEmpty()`.
 
-A code fix is available. This rule was called CJ0050 before 0.33.0.
+A code fix changes it. This rule was called CJ0050 before 0.33.0.
 
 ```csharp
 // Triggers CON113:
 var pos = Strategy.Integers<int>().Where(x => x > 0);  // CON113
 
-// Fix: use the named method
+// Fix:
 var pos = Strategy.Integers<int>().Positive();
 ```
 
@@ -346,43 +346,41 @@ public void Good([StrategySize(1, 5)] List<int> x) { }
 
 ## Source generator diagnostics
 
-The `[GenerateStrategy]` source generator reports its own set of diagnostics:
+The source generator also reports errors and warnings.
 
-### Concrete type diagnostics (CON200–CON204)
+### Types with `[GenerateStrategy]` (CON200 to CON204)
 
 | ID | Severity | Description |
 |---|---|---|
-| CON200 | Error | No accessible constructor found on `[GenerateStrategy]` type, or its only properties have a `set` accessor and would keep their default values |
-| CON201 | Error | `[GenerateStrategy]` type is not `partial` |
-| CON202 | Warning | Constructor parameter type has no strategy, so none is generated for this type either |
-| CON203 | Error | Type has more than one `partial` constructor |
-| CON204 | Error | Type has both a primary constructor and a `partial` one |
+| CON200 | Error | The type has no constructor that can be used, or only properties with a `set`, which would keep their default values |
+| CON201 | Error | The type isn't `partial` |
+| CON202 | Warning | The type of a constructor parameter has no strategy, so this type gets none either |
+| CON203 | Error | The type has more than one `partial` constructor |
+| CON204 | Error | The type has both a primary constructor and a `partial` one |
 
-### `Strategy.For<T>()` call-site diagnostics (CON310–CON314)
+### Calls of `Strategy.For<T>()` (CON310 to CON314)
 
-These are about types without `[GenerateStrategy]`, except for CON313. See [Reference: Strategy.For&lt;T&gt;()](generate-for.md#strategyfort-call-site-diagnostics) for resolution steps.
+These are about types without `[GenerateStrategy]`, except for CON313. [Strategy.For&lt;T&gt;()](generate-for.md#strategyfort-call-site-diagnostics) says how to fix them.
 
 | ID | Severity | Description |
 |---|---|---|
 | CON310 | Error | The interface has no strategy. The message says why |
 | CON311 | Error | The abstract type has no strategy. The message says why |
 | CON312 | Error | The type, or one that it is made of, has no strategy. The message says why |
-| CON313 | Warning | Mutually recursive `[GenerateStrategy]` types without `[StrategyMaxDepth]` |
+| CON313 | Warning | `[GenerateStrategy]` types contain each other, and none has `[StrategyMaxDepth]` |
 | CON314 | Error | `[DefaultStrategy]` can't be used on this class |
 
-### Sealed hierarchy diagnostics (CON205, CON300–CON302)
-
-These fire when `[GenerateStrategy]` is applied to an abstract class (hierarchy mode).
+### Abstract types with `[GenerateStrategy]` (CON205, CON300 to CON302)
 
 | ID | Severity | Description |
 |---|---|---|
-| CON205 | Warning | Concrete subtype of `[GenerateStrategy]`-decorated abstract base lacks `[GenerateStrategy]`; it will not be included in the generated `OneOf` strategy |
-| CON300 | Error | `[GenerateStrategy]` base type is not abstract |
-| CON301 | Error | `[GenerateStrategy]` base type is not a class or record (interfaces are not supported) |
-| CON302 | Error | No concrete `[GenerateStrategy]`-decorated subtypes found in compilation |
+| CON205 | Warning | A type that inherits from the abstract one has no `[GenerateStrategy]`, so it is never generated |
+| CON300 | Error | The base type isn't abstract |
+| CON301 | Error | The base type isn't a class or record. Interfaces don't work |
+| CON302 | Error | No type in the project inherits from it and has `[GenerateStrategy]` |
 
 > [!NOTE]
-> Only subtypes in the same project are included, and CON205 doesn't warn about others. See [Understanding sealed hierarchy strategies](../explanation/sealed-hierarchy-strategies.md#only-the-project-of-the-base-type).
+> Only subtypes in the same project are included, and CON205 doesn't warn about others. See [Sealed hierarchy strategies](../explanation/sealed-hierarchy-strategies.md#only-the-project-of-the-base-type).
 
 ## xUnit1051 on `Property` methods
 
@@ -396,7 +394,7 @@ Calls inside the property still get the warning.
 
 ## Suppressing diagnostics
 
-Per-location:
+In one place:
 
 ```csharp
 #pragma warning disable CON101
@@ -404,7 +402,7 @@ var multiples = Strategy.Integers(0, 1_000_000).Where(n => n % 3 == 0);
 #pragma warning restore CON101
 ```
 
-Project-wide via `.editorconfig`:
+In the whole project, in `.editorconfig`:
 
 ```ini
 [*.cs]

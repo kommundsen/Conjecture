@@ -1,8 +1,8 @@
 # Quick Start
 
-Get a property test running in under 5 minutes. To try Conjecture without installing anything, open the [playground](../playground/index.html).
+Write and run your first property test. To try Conjecture without installing anything, open the [playground](../playground/index.html).
 
-## 1. Create a Test Project
+## 1. Create a test project
 
 # [xUnit v3](#tab/xunit-v3)
 
@@ -13,7 +13,7 @@ cd MyProject.Tests
 dotnet add package Conjecture.Xunit.V3
 ```
 
-The `xunit` template that comes with .NET is for xUnit v2, which Conjecture doesn't support. If your solution already has tests, see [Add Conjecture to an existing solution](how-to/add-to-existing-solution.md) first, because the template can change how `dotnet test` runs all of them.
+Don't use the `xunit` template that comes with .NET. It is for xUnit v2, which Conjecture doesn't support. If your solution already has tests, read [Add Conjecture to an existing solution](how-to/add-to-existing-solution.md) first, because the template can change how `dotnet test` runs all of them.
 
 # [NUnit](#tab/nunit)
 
@@ -24,7 +24,7 @@ dotnet add package NUnit
 dotnet add package Conjecture.NUnit
 ```
 
-The third line updates NUnit, because the template can have an older version than Conjecture needs.
+The third line updates NUnit, because the template may have a version that is too old.
 
 # [MSTest](#tab/mstest)
 
@@ -35,13 +35,13 @@ dotnet add package MSTest
 dotnet add package Conjecture.MSTest
 ```
 
-The third line updates MSTest, because the template can have an older version than Conjecture needs.
+The third line updates MSTest, because the template may have a version that is too old.
 
 ***
 
-## 2. Write a Property Test
+## 2. Write a property test
 
-Replace the default test class with:
+Replace the test class from the template with:
 
 # [xUnit v3](#tab/xunit-v3)
 
@@ -61,7 +61,7 @@ public class MathTests
     [PropertyTest]
     public bool Abs_is_non_negative(int value)
     {
-        // Skip int.MinValue — Math.Abs throws for it
+        // Skip int.MinValue, because Math.Abs throws for it
         Property.Assume(value != int.MinValue);
         return Math.Abs(value) >= 0;
     }
@@ -88,7 +88,7 @@ public class MathTests
     [PropertyTest]
     public bool Abs_is_non_negative(int value)
     {
-        // Skip int.MinValue — Math.Abs throws for it
+        // Skip int.MinValue, because Math.Abs throws for it
         Property.Assume(value != int.MinValue);
         return Math.Abs(value) >= 0;
     }
@@ -115,7 +115,7 @@ public class MathTests
     [PropertyTest]
     public void Abs_is_non_negative(int value)
     {
-        // Skip int.MinValue — Math.Abs throws for it
+        // Skip int.MinValue, because Math.Abs throws for it
         Property.Assume(value != int.MinValue);
         Assert.IsTrue(Math.Abs(value) >= 0);
     }
@@ -126,17 +126,17 @@ public class MathTests
 
 If the build fails with CA1707 because of the underscores in the names, [turn that rule off for the test project](how-to/troubleshoot.md#the-build-fails-with-ca1707).
 
-## 3. Run
+## 3. Run it
 
 ```bash
 dotnet test
 ```
 
-Each `[PropertyTest]` method runs 100 times with randomly generated inputs. If a property fails, you'll see the shrunk counterexample in the test output.
+Each property runs 100 times with different input.
 
-## 4. See Shrinking in Action
+## 4. See a failure
 
-Write a property that fails:
+Add a property that is wrong:
 
 ```csharp
 [PropertyTest]
@@ -146,18 +146,15 @@ public bool All_ints_are_small(int value)
 }
 ```
 
-With MSTest, make it `void` and write `Assert.IsTrue(value < 1000);`. The same goes for the samples below that return `bool`.
+With MSTest, make it `void` and write `Assert.IsTrue(value < 1000);`. MSTest only runs methods that return `void`, `Task` or `ValueTask`, so the same goes for all samples that return `bool`.
 
-Run it, and Conjecture will find a counterexample and shrink it down to `1000` — the smallest integer that violates the property.
+Conjecture finds a number that fails, and shrinks it to `1000`, the smallest one.
 
-It also saves that example in a file next to the test's source file, such as `UnitTest1.MathTests.All_ints_are_small-c5f540e3.conjecture.txt`, and tries it first on the next run. When the test passes again, the file is deleted. See [How to manage saved examples](how-to/manage-example-database.md) for whether to commit these files.
+It also saves the example in a file next to the test, such as `UnitTest1.MathTests.All_ints_are_small-c5f540e3.conjecture.txt`, and tries it first in the next run. When the test passes, the file is deleted. See [How to manage saved examples](how-to/manage-example-database.md) for whether to commit these files.
 
-## Return Types
+## Use assertions
 
-Property methods can return `bool` (Conjecture asserts it's `true`) or `void` (use your framework's assertions):
-
-> [!NOTE]
-> MSTest only runs test methods that return `void`, `Task` or `ValueTask`, so use assertions there.
+A property can return `bool`, or use the assertions of your framework:
 
 # [xUnit v3](#tab/xunit-v3)
 
@@ -194,9 +191,9 @@ public void Sorting_preserves_length(List<int> items)
 
 ***
 
-## Explicit Examples
+## Add your own examples
 
-Use `[Example]` to add specific cases that always run before generated ones:
+`[Example]` adds a case that always runs, before the generated ones:
 
 ```csharp
 [PropertyTest]
@@ -212,9 +209,9 @@ public bool Abs_doesnt_throw_for(int value)
 
 For records and other types that an attribute can't hold, use [`[ExamplesFromMethod]`](reference/attributes.md#examplesfrommethod).
 
-## Your Own Types
+## Use your own types
 
-A record or class works as a parameter too, without an attribute on it:
+A record or class works as a parameter too:
 
 ```csharp
 public record Customer(string Name, int Age, List<string> Tags);
@@ -228,9 +225,9 @@ public void Customer_equals_its_copy(Customer customer)
 
 See [How to generate values of your own types](how-to/use-source-generators.md) to limit the values.
 
-## Custom Strategies
+## Choose the values
 
-Control how parameters are generated with `[From<T>]`:
+`[From<T>]` picks a strategy, which says how to generate the values:
 
 ```csharp
 public class PositiveInts : IStrategyProvider<int>
@@ -245,9 +242,7 @@ public bool Positive_ints_are_positive([From<PositiveInts>] int value)
 }
 ```
 
-## What's Next
+## Next
 
-- [Reference: Settings](reference/settings.md) — tune `MaxExamples`, deadlines, seeds
-- [Tutorials](tutorials/01-your-first-property-test.md) — full tutorial series
-- [Porting Guide](porting-guide.md) — coming from Python Hypothesis?
-- [Versions and compatibility](reference/versions.md) — what an update can change
+- [Tutorials](tutorials/01-your-first-property-test.md)
+- [Settings](reference/settings.md), such as the number of examples

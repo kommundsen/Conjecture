@@ -34,7 +34,7 @@ Reproduce with: [PropertyTest(Seed = 0x2FFF47A783B15495)]
 Stack overflow.
 ```
 
-When several tests ran at the same time, there can be more than one such message. The last one has the input that ended the process.
+If several tests ran at the same time, there can be more than one such message. The last one is right.
 
 Once the bug is fixed, the input is tried a last time and forgotten. To keep it, add it as an [`[Example]`](../reference/attributes.md).
 
@@ -94,9 +94,9 @@ text = "{+{T"
 Reproduce with: [PropertyTest(Seed = 0x3143CE81F752D929)]
 ```
 
-A busy computer can hold up any test. So Conjecture waits a little longer for an example that misses its deadline, and then tries it again. The test only fails when the example is too slow both times, or never ends. When it was fast enough the second time, the output of the test has a warning.
+A busy computer can slow down any test, so Conjecture tries a slow example again. The test only fails when it is too slow both times, or never ends.
 
-Without a deadline, stop the run, and start it again. Conjecture tries the input that was running, and fails the test when that takes longer than 30 seconds. An example that you stop earlier than that isn't tried again, unless the process was killed.
+Without a deadline, stop the run, and start it again. Conjecture tries the input that was running, and fails the test when that takes longer than 30 seconds.
 
 .NET can't stop a loop. It goes on in the background until the test process ends, and keeps a processor busy. So fix this failure before others in the same run.
 
@@ -114,7 +114,7 @@ dotnet test || dotnet test
 - **The input is in the output folder,** in `.conjecture/running/`. `crash.txt` there is for you, and the other files are for Conjecture. All of it is gone when you delete that folder, and a run in another configuration, such as `Release`, doesn't see it.
 - **After a change of the parameters or strategies,** the input can become another one, or not fit at all.
 - **It needs `SaveExamples`,** which is on by default.
-- **With a deadline, a synchronous test runs on a thread of its own.** Code that depends on the thread, such as a `[ThreadStatic]` field that the constructor of the test class sets, sees another one. A test on an STA thread of Windows stays there, so a deadline can't stop its loops.
+- **With a deadline, a synchronous test runs on a thread of its own.** Code that uses `[ThreadStatic]` fields can notice. A test on an STA thread of Windows stays there, so a deadline can't stop its loops.
 - **Nothing is remembered while a debugger is attached,** because stopping it kills the process. The deadline also can't stop a loop then.
 - **`Property.ForAllSizes` on its own remembers nothing.** It finds [deep input](test-for-slowness.md#find-crashes-from-nested-input) and [calls that never end](test-for-slowness.md#find-calls-that-never-end) by itself, but a method that never stops calling itself still ends the process.
 

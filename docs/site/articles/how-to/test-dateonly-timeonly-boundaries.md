@@ -65,4 +65,4 @@ This one passes, because `IsBetween` handles a range that crosses midnight. `tim
 ## See also
 
 - [Reference: Time strategies](../reference/time-strategies.md)
-- [Explanation: Why time bugs are disproportionately dangerous](../explanation/time-bugs.md)
+- [Explanation: Why time bugs are easy to miss](../explanation/time-bugs.md)

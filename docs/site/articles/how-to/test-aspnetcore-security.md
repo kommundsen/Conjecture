@@ -1,6 +1,6 @@
 # How to test an ASP.NET Core app for security gaps
 
-Most security gaps in a web API are not in the framework, but in one endpoint that forgot a check. The most common one is that a user can read or change the data of another user by trying other ids: number 1 in the [OWASP API Security Top 10](https://owasp.org/www-project-api-security/).
+Most security gaps in a web API are in an endpoint that forgot a check. The most common one lets a user read or change the data of another user by trying other ids. It is number 1 in the [OWASP API Security Top 10](https://owasp.org/www-project-api-security/).
 
 This page builds a test that tries random requests as a second user. Copy it into your test project and list your own endpoints. It finds:
 

@@ -30,10 +30,9 @@ Tested 100 examples.
     order.Quantity: 1 to 1000
   ```
 
-  That goes three levels deep, such as `order.Buyer.Address.City`, with at most 5 lines for each parameter and 20 for all of them. The parts closest to the parameter come first, and `and 3 more values` says how many are left out. Calculated properties are left out, because reading them would run your code.
-- Other types that Conjecture can't sort into kinds, such as `Guid`, are left out.
-- When a list or string may get more than 100,000 items or characters above its minimum, the summary says where the sizes stopped, because larger ones are never made.
-- Examples that `Property.Assume` rejected are only counted. Those of the targeting phase are left out.
+  At most 5 lines for each parameter, and 20 in all. `and 3 more values` says how many are left out.
+- Some types, such as `Guid`, and calculated properties are left out.
+- Examples that `Property.Assume` rejected are only counted.
 
 Test Explorer and Rider show the output with the test. On the command line, `dotnet test` hides the output of passing tests. To see it:
 
@@ -87,10 +86,8 @@ Strategy<(List<int> Items, int X)> searches =
 
 ### Why the test sometimes runs more examples
 
-Of 100 random examples, 7 can have a label that 10% of all examples have. Failing right away would make the test fail now and then without a reason. So when the share is too low, Conjecture runs more examples until that can't be chance. It stops after 12,800 examples, or after 10 seconds, or after as long as the first examples took if that is longer.
+By chance, only 7 of 100 examples can have a label that 10% normally have. So when the share is too low, Conjecture runs more examples, to be sure that it isn't chance. It stops after 12,800 examples or about 10 seconds.
 
-- A label that comes up often enough costs nothing extra.
-- A label that never comes up fails a test with `atLeast: 0.1` after 200 examples.
 - When the share is close to the limit, a test can run thousands of examples. Ask for clearly less than you expect, such as 10% when it is usually 20%.
 - When it still isn't clear in the end, the test passes and the output has a warning.
 

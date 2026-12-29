@@ -2,9 +2,7 @@
 
 Strategies for time zones, clocks, recurring events and values near time boundaries. They are in `Conjecture.Core`.
 
----
-
-## TimeZoneInfo strategies
+## Time zones
 
 ### `Strategy.TimeZones(bool onlyDst = false)`
 
@@ -32,9 +30,7 @@ Strategy<string> Strategy.WindowsTimeZoneIds()
 
 Picks the Windows ID of one of the same zones, such as `Romance Standard Time`. For code that stores or reads Windows IDs.
 
----
-
-## Clock strategies
+## Clocks
 
 These work with any clock type. `create` makes a clock from its start, which is between 2000 and 2050. With `FakeTimeProvider` from the package `Microsoft.Extensions.TimeProvider.Testing`, pass `start => new FakeTimeProvider(start)`.
 
@@ -92,9 +88,7 @@ public class TokenServiceTests
 
 With `allowBackward: true`, steps can be negative. `FakeTimeProvider.Advance` rejects those, so use `clock.AdjustTime(clock.GetUtcNow() + advance)`.
 
----
-
-## Recurring event strategies
+## Recurring events
 
 ### `Strategy.RecurringEvents(...)`
 
@@ -105,7 +99,7 @@ Strategy<RecurringEventSeries> Strategy.RecurringEvents(
     TimeSpan window)
 ```
 
-Generates a `RecurringEventSeries` by walking `nextOccurrence` from a random window start until `window` elapses. `nextOccurrence` must return a value strictly after its input; returning `null` signals no further occurrences. Throws `InvalidOperationException` after 10,000 non-advancing steps.
+Picks a random start and calls `nextOccurrence` again and again until `window` is over. `nextOccurrence` must return a later time than it gets, or `null` when there are no more events. More than 10,000 events in one window, or a time that never moves on, give an `InvalidOperationException`.
 
 ### `RecurringEventSeries` record
 
@@ -123,24 +117,20 @@ Generates a `RecurringEventSeries` by walking `nextOccurrence` from a random win
 Strategy<RecurringEventSeries> NearDstTransition()
 ```
 
-Biases the window start to just before a DST transition in `RecurringEventSeries.Zone`. Re-walks `NextOccurrence` so `Occurrences` reflects the shifted window. Falls back to the base strategy when no transitions are available.
-
----
+Moves the window so that the clocks change during it, in the time zone of the series. If they never change there, the series stays as it is.
 
 ## DateTimeOffset extension methods
 
-Chain after `Strategy.DateTimeOffsets()`.
-
-The limits of the strategy hold, so `Strategy.DateTimeOffsets(min, max).NearMidnight()` stays between `min` and `max`. If no such moment is close to the limits, the method throws an `ArgumentException`.
+Use them after `Strategy.DateTimeOffsets()`. The limits of the strategy hold, so `Strategy.DateTimeOffsets(min, max).NearMidnight()` stays between `min` and `max`. If no such moment is close to the limits, the method throws an `ArgumentException`.
 
 | Method | Description |
 |---|---|
 | `.NearMidnight()` | ±30 min of midnight UTC |
 | `.NearLeapDay()` | ±1 day of Feb 29 in a leap year |
-| `.NearEpoch()` | ±1 hour of Unix epoch, min/max, Y2K38 |
-| `.NearDstTransition(TimeZoneInfo? zone)` | ±1 hour of a DST transition |
-| `.WithPrecision(TimeSpan precision)` | Truncates to provider precision |
-| `.WithStrippedOffset()` | Pairs with offset-stripped (UTC) copy |
+| `.NearEpoch()` | ±1 hour of 1970-01-01, the lowest and highest value, or 2038-01-19 |
+| `.NearDstTransition(TimeZoneInfo? zone)` | ±1 hour of a change to or from daylight saving time |
+| `.WithPrecision(TimeSpan precision)` | Rounded down to `precision` |
+| `.WithStrippedOffset()` | With a copy that lost its offset |
 
 ### `.NearDstTransition(TimeZoneInfo? zone = null)`
 
@@ -148,7 +138,7 @@ The limits of the strategy hold, so `Strategy.DateTimeOffsets(min, max).NearMidn
 Strategy<DateTimeOffset> NearDstTransition(TimeZoneInfo? zone = null)
 ```
 
-Values within ±1 hour of a DST transition in `zone`. The transitions are between 2020 and 2030, so a seed gives the same values every year. If the strategy has limits outside those years, the transitions within its limits are used. Without a zone, each value uses one from `Strategy.TimeZones(onlyDst: true)`. If `zone` never changes its time, the values stay as they are.
+Values within 1 hour of a change to or from daylight saving time in `zone`. The changes are between 2020 and 2030, so a seed gives the same values every year. If the strategy has limits outside those years, the changes within its limits are used. Without a zone, each value uses one from `Strategy.TimeZones(onlyDst: true)`. If `zone` never changes its time, the values stay as they are.
 
 ### `.WithPrecision(TimeSpan precision)`
 
@@ -156,7 +146,7 @@ Values within ±1 hour of a DST transition in `zone`. The transitions are betwee
 Strategy<DateTimeOffset> WithPrecision(TimeSpan precision)
 ```
 
-Truncates each value to `precision` ticks, matching provider-imposed precision. `precision` must be positive.
+Rounds each value down to `precision`, as many databases do. `precision` must be above zero.
 
 ### `.WithStrippedOffset()`
 
@@ -164,13 +154,11 @@ Truncates each value to `precision` ticks, matching provider-imposed precision. 
 Strategy<(DateTimeOffset Original, DateTimeOffset Stripped)> WithStrippedOffset()
 ```
 
-Pairs each value with a copy that has the UTC offset removed (`Offset = Zero`), modelling providers that lose the offset on roundtrip.
-
----
+Gives each value together with the same clock time at offset zero, as you get from a database that drops the offset.
 
 ## DateOnly extension methods
 
-Chain after `Strategy.DateOnlys()`. The limits of the strategy hold, and the method throws an `ArgumentException` if no such date is within them.
+Use them after `Strategy.DateOnlys()`. The limits of the strategy hold, and the method throws an `ArgumentException` if no such date is within them.
 
 ### `.NearMonthBoundary()`
 
@@ -178,7 +166,7 @@ Chain after `Strategy.DateOnlys()`. The limits of the strategy hold, and the met
 Strategy<DateOnly> NearMonthBoundary()
 ```
 
-Generates the first or last day of a random month. Without limits, the years are 2000–2099.
+The first or last day of a random month. Without limits, the years are 2000–2099.
 
 ### `.NearLeapDay()`
 
@@ -186,13 +174,11 @@ Generates the first or last day of a random month. Without limits, the years are
 Strategy<DateOnly> NearLeapDay()
 ```
 
-Generates dates within ±1 day of February 29 in a leap year. Without limits, the years are 1970–2400.
-
----
+Dates within 1 day of February 29 in a leap year. Without limits, the years are 1970–2400.
 
 ## TimeOnly extension methods
 
-Chain after `Strategy.TimeOnlys()`. The limits of the strategy hold, and the method throws an `ArgumentException` if no such time is within them.
+Use them after `Strategy.TimeOnlys()`. The limits of the strategy hold, and the method throws an `ArgumentException` if no such time is within them.
 
 ### `.NearMidnight()`
 
@@ -200,7 +186,7 @@ Chain after `Strategy.TimeOnlys()`. The limits of the strategy hold, and the met
 Strategy<TimeOnly> NearMidnight()
 ```
 
-Generates times within 30 seconds of midnight, covering both ends: `[00:00:00, 00:00:30]` and `[23:59:30, TimeOnly.MaxValue]`.
+Times within 30 seconds of midnight, before and after it.
 
 ### `.NearNoon()`
 
@@ -208,7 +194,7 @@ Generates times within 30 seconds of midnight, covering both ends: `[00:00:00, 0
 Strategy<TimeOnly> NearNoon()
 ```
 
-Generates times within 30 seconds of 12:00:00, in the range `[11:59:30, 12:00:30]`.
+Times within 30 seconds of 12:00, before and after it.
 
 ### `.NearEndOfDay()`
 
@@ -216,13 +202,11 @@ Generates times within 30 seconds of 12:00:00, in the range `[11:59:30, 12:00:30
 Strategy<TimeOnly> NearEndOfDay()
 ```
 
-Generates times within 30 seconds of end of day: `[23:59:30, TimeOnly.MaxValue]`.
-
----
+Times in the last 30 seconds of the day.
 
 ## DateTime extension methods
 
-Chain after `Strategy.DateTimes()`.
+Use them after `Strategy.DateTimes()`.
 
 ### `.WithKinds()`
 
@@ -230,13 +214,11 @@ Chain after `Strategy.DateTimes()`.
 Strategy<(DateTime Value, DateTimeKind Kind)> WithKinds()
 ```
 
-Pairs each generated `DateTime` with a randomly chosen `DateTimeKind` (`Utc`, `Local`, `Unspecified`), covering all three uniformly. Shrinks toward `Utc`.
-
----
+Gives each `DateTime` with a `DateTimeKind`: `Utc`, `Local` or `Unspecified`, equally often. Shrinks toward `Utc`.
 
 ## Culture and calendar strategies
 
-Filters over `CultureInfo.GetCultures(CultureTypes.SpecificCultures)` keyed on the culture's default `Calendar`. Built on [`Strategy.Cultures()`](strategies.md#strategycultures).
+They pick cultures of a country, such as `th-TH`, by the calendar they use. For any culture, use [`Strategy.Cultures()`](strategies.md#strategycultures).
 
 ### `Strategy.CulturesByCalendar<TCalendar>()`
 
@@ -244,12 +226,10 @@ Filters over `CultureInfo.GetCultures(CultureTypes.SpecificCultures)` keyed on t
 Strategy<CultureInfo> Strategy.CulturesByCalendar<TCalendar>() where TCalendar : Calendar
 ```
 
-Samples specific cultures whose default calendar type is exactly `TCalendar`. Match is by reference-equal `Type` (`culture.Calendar.GetType() == typeof(TCalendar)`), not assignment-compatible — `CulturesByCalendar<EastAsianLunisolarCalendar>()` does not include cultures using `JapaneseLunisolarCalendar` or `ChineseLunisolarCalendar`. Compose with `Strategy.OneOf(...)` to cover a calendar hierarchy.
-
-The filtered set is computed on first use and cached per `TCalendar`. Throws `InvalidOperationException` at construction when no specific culture on the current platform has `TCalendar` as its default.
+Picks a culture whose default calendar is `TCalendar`. A calendar that inherits from `TCalendar` doesn't count. For several calendars, combine them with `Strategy.OneOf(...)`.
 
 > [!NOTE]
-> Available cultures differ across operating systems. On Windows ICU, no specific culture defaults to `HijriCalendar` or `JapaneseCalendar`, so calls for those calendar types throw on Windows. Cross-platform tests should use `Strategy.CulturesNonGregorian()` or guard the call with a platform probe.
+> The cultures depend on the operating system. If none uses `TCalendar`, you get an `InvalidOperationException`. On Windows, that happens for `HijriCalendar` and `JapaneseCalendar`. For tests that run everywhere, use `Strategy.CulturesNonGregorian()`.
 
 ### `Strategy.CulturesNonGregorian()`
 
@@ -257,6 +237,4 @@ The filtered set is computed on first use and cached per `TCalendar`. Throws `In
 Strategy<CultureInfo> Strategy.CulturesNonGregorian()
 ```
 
-Samples specific cultures whose default calendar is anything other than `GregorianCalendar`. Useful for surfacing calendar-specific edge cases (Hijri, Hebrew, Japanese-era, Persian, Thai-Buddhist) without naming the calendar type explicitly.
-
-The filtered set is computed on first use. Throws `InvalidOperationException` at construction when no qualifying cultures are present on the current platform.
+Picks a culture whose default calendar isn't the Gregorian one, such as the Persian or Thai Buddhist calendar. If the operating system has none, you get an `InvalidOperationException`.

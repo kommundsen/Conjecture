@@ -1,8 +1,6 @@
 # Understanding property-based testing
 
-## The limits of example-based tests
-
-A unit test checks a specific scenario:
+A normal test checks one input:
 
 ```csharp
 [Fact]
@@ -18,11 +16,7 @@ public void Sort_single_element_returns_same()
 }
 ```
 
-Each test is a claim about *one particular input*. No matter how many examples you write, you're choosing from the infinite space of possible inputs — and the ones you don't think of are the ones that contain bugs.
-
-## Properties describe invariants
-
-A property describes something that must be true for *all* inputs, not just selected examples:
+It only finds bugs for the inputs that you think of. A property says what must be true for every input:
 
 ```csharp
 [PropertyTest]
@@ -43,54 +37,32 @@ public bool Sort_output_is_ordered(List<int> items)
 }
 ```
 
-Conjecture generates hundreds of lists and checks both properties for each one. The inputs you'd never think to try — an empty list, duplicate values, `int.MinValue` — are generated automatically.
+Conjecture calls each of these with 100 lists. Some are random, and others have [values that often break code](../reference/strategies.md#edge-cases), such as empty lists, duplicates and `int.MinValue`.
 
-## Why generated inputs find bugs that examples miss
+## Failures are small
 
-When you write an example, you write what you *believe* should work. The edge cases that contain bugs are, by definition, the ones you haven't considered. Conjecture has no assumptions to violate. It mixes random values with [values that often break code](../reference/strategies.md#edge-cases), such as limits, `0`, empty collections and duplicates.
+A random list that fails can have a hundred items when two are enough. Conjecture shrinks it, for example to `[0, -1]` for a broken sort. You don't write any code for that. See [Understanding shrinking](shrinking.md).
 
-This is especially powerful for:
-- **Boundary conditions** — values just above or below valid ranges
-- **Interaction effects** — combinations of values that individually look fine but interact badly
-- **Empty inputs and degenerate cases** — empty strings, zero-length lists, null values
-- **Large inputs** — performance-dependent bugs that only appear at scale
+## When to use it
 
-## Shrinking makes failures actionable
+Properties work well for:
 
-The counterexample to a property might be a 500-element list when a 2-element list would expose the same bug. Without minimization, property-based testing would produce unreadable failures.
+- **Code without side effects**, such as sorting, parsing and calculations
+- **Writing and reading back**, such as serializers
+- **A new version of old code**, which should [give the same answers](../how-to/compare-old-and-new-code.md)
+- **Things with state**, such as a queue or a cache. See [How to test stateful systems](../how-to/test-stateful-systems.md)
 
-Conjecture automatically **shrinks** every counterexample: after finding a failing input, it searches for a simpler version of the same failure. The result is the minimal input that still triggers the bug. A 500-element list that a broken sort gets wrong becomes `[0, -1]`. A 200-character string that is too long for a limit of 4 becomes five spaces. A complex object becomes one with all fields at their simplest values.
+Use a normal test when:
 
-This happens without any code from you — see [Understanding shrinking](shrinking.md) for how it works.
+- You know the exact output for one input
+- Each call is slow or can't be undone, such as a call to a real service
 
-## The Conjecture approach
+## Compared with other libraries
 
-Conjecture's engine is based on [Hypothesis](https://hypothesis.works/) for Python. Several design choices distinguish it from earlier property testing frameworks:
+Conjecture works like [Hypothesis](https://hypothesis.works/) for Python. In QuickCheck and FsCheck, a generator can have a shrinker of its own. Conjecture shrinks the random choices behind a value instead, so it can shrink everything that it can generate.
 
-**Strategies, not type classes.** Earlier frameworks like QuickCheck and FsCheck derive generators from type information (`Arbitrary<T>` type classes). Conjecture uses explicit `Strategy<T>` values — you compose them with LINQ, pass them to parameters, and build them from simpler parts. The tradeoff: more explicit, but also more flexible and easier to understand.
+## See also
 
-**Values made from choices.** Behind every generated value is a list of simple choices, such as a number in a range. The same choices, given to the same strategy, always make the same value. This is what makes shrinking universal — see [Understanding shrinking](shrinking.md).
-
-**Example database.** When a test fails, Conjecture saves the example in a text file next to the test. Future runs replay it before generating new ones. Once a bug is found, it's checked on every run until the test passes. See [Understanding the example database](example-database.md).
-
-**No shrink functions.** In QuickCheck and its descendants, every generator comes with a `shrink` function that produces smaller values. In Conjecture, shrinking works on the choices behind the value, so any value that can be generated can be shrunk, without any per-type code.
-
-## When to use property-based testing
-
-Property tests are most valuable for:
-- **Pure functions** — sorting, parsing, encoding, serialization, mathematical operations
-- **Invariant preservation** — "the count doesn't change", "the output is sorted", "the result round-trips"
-- **Oracle testing** — comparing a new implementation against a reference implementation
-- **Stateful systems** — sequences of operations on queues, caches, domain objects (see [How to test stateful systems](../how-to/test-stateful-systems.md))
-
-They are less suited for:
-- **Side effects that are expensive to reverse** — database operations, network calls
-- **Tests that require exact outputs** — snapshot tests, output formatting
-- **Very narrow properties** — "this specific method returns 42" is a fact, not a property
-
-## Further reading
-
-- [Quick Start](../quick-start.md) — write your first property test
-- [Tutorial 1](../tutorials/01-your-first-property-test.md) — step-by-step introduction
-- [Understanding shrinking](shrinking.md) — how Conjecture finds minimal counterexamples
-- [Porting Guide](../porting-guide.md) — coming from Python Hypothesis
+- [Quick Start](../quick-start.md)
+- [Tutorial 1](../tutorials/01-your-first-property-test.md)
+- [Porting Guide](../porting-guide.md)

@@ -1,6 +1,6 @@
 # Conjecture.NUnit
 
-NUnit adapter for [Conjecture](https://github.com/kommundsen/Conjecture) property-based testing. Use `[PropertyTest]` in place of `[Test]` to drive an NUnit method with random inputs and automatic shrinking on failure.
+Property-based testing with [Conjecture](https://github.com/kommundsen/Conjecture) for NUnit. Write `[PropertyTest]` instead of `[Test]`, and the parameters get random values.
 
 ## Install
 
@@ -27,10 +27,9 @@ public class SortTests
 }
 ```
 
-Run with `dotnet test`. Conjecture executes the property 100 times against random `List<int>` inputs; on failure, it shrinks to the minimal failing list and reports a reproducible seed.
+Run it with `dotnet test`. Conjecture tries 100 random lists. When one fails, it shows the smallest failing list it can find, and a seed to repeat it.
 
-Set `[PropertyTest(ExportReproduction = true)]` to write a runnable `.cs` repro alongside the failure. See [Export reproductions](https://ommundsen.dev/Conjecture/articles/how-to/export-repros.html).
-
+The [quick start](https://ommundsen.dev/Conjecture/articles/quick-start.html) goes on from here.
 
 ## Links
 

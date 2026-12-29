@@ -2,9 +2,6 @@
 
 When a test fails, Conjecture saves the smallest failing example it found, and tries it first in the next run. When a run finds [several failures](find-several-bugs.md), it saves an example of each in the same file.
 
-> [!NOTE]
-> For background on why the examples are saved and what the files contain, see [Understanding the example database](../explanation/example-database.md).
-
 ## Find the saved examples
 
 Each example is a text file next to the source file of its test:
@@ -72,5 +69,6 @@ public bool Stateless_test(int value) => ...;
 
 ## See also
 
-- [Reference: Settings](../reference/settings.md) — `SaveExamples`, `ExamplesPath`
+- [Reference: Settings](../reference/settings.md)
 - [How to reproduce a failure](reproduce-a-failure.md)
+- [About the saved examples](../explanation/example-database.md)

@@ -2,11 +2,11 @@
 
 ## `[PropertyTest]`
 
-Marks a test method as a property-based test. Replaces `[Fact]`, `[Test]`, or `[TestMethod]` depending on the framework.
+Marks a method as a property test. Use it instead of `[Fact]`, `[Test]` or `[TestMethod]`.
 
-**Valid targets:** Public instance methods on public test classes.
+**Goes on:** Public instance methods of public test classes.
 
-**Valid return types:** `void`, `Task`, `ValueTask`, `bool`, `Task<bool>`, `ValueTask<bool>`. A property that returns `false` fails.
+**Return types:** `void`, `Task`, `ValueTask`, `bool`, `Task<bool>`, `ValueTask<bool>`. A property that returns `false` fails.
 
 MSTest rejects test methods that return a value, so use `void`, `Task` or `ValueTask` there.
 
@@ -29,27 +29,13 @@ public async Task<bool> Api_returns_200(int id)
 }
 ```
 
-**Properties:**
-
-| Property | Type | Default | Description |
-|---|---|---|---|
-| `MaxExamples` | `int` | `100` | Number of examples to generate |
-| `Seed` | `ulong` | not set | Pins the seed. Not set = random |
-| `SaveExamples` | `bool` | `true` | Persist and replay failures |
-| `DeadlineMilliseconds` | `int` | `0` | `0` = no deadline; otherwise per-example timeout in ms |
-| `UseTargeting` | `bool` | `true` | Enable hill-climbing phase |
-| `TargetingProportion` | `double` | `0.5` | Fraction of examples spent on targeting |
-| `UseCodeConstants` | `bool` | `true` | Try the constants in the code that a test calls |
-| `ExplainFailures` | `bool` | `true` | Say in the failure message which other values fail |
-| `ReportMultipleBugs` | `bool` | `true` | Look for other bugs after the first failing example |
-| `ExportReproduction` | `bool` | `false` | Write shrunk counterexample to file on failure |
-| `ReproductionPath` | `string` | `".conjecture/repros/"` | Folder for repro files. A relative path starts at the project folder. Start the name of the folder with a dot, or the next build [compiles the files too](../how-to/export-repros.md#configure-the-output-path) |
+Its properties, such as `MaxExamples` and `Seed`, are in the [settings reference](settings.md#all-settings).
 
 ## `[From<TProvider>]`
 
-Specifies a custom `IStrategyProvider<T>` for a parameter.
+Gets the values of a parameter from a class.
 
-**Valid targets:** `[PropertyTest]` method parameters.
+**Goes on:** Parameters of a `[PropertyTest]` method.
 
 ```csharp
 public sealed class PositiveInts : IStrategyProvider<int>
@@ -61,13 +47,13 @@ public sealed class PositiveInts : IStrategyProvider<int>
 public bool Positive_ints_are_positive([From<PositiveInts>] int value) => value > 0;
 ```
 
-`TProvider` must implement `IStrategyProvider<T>` where `T` matches the parameter type. The provider must have a public parameterless constructor.
+The class must implement `IStrategyProvider<T>` for the type of the parameter, and have a public constructor without parameters.
 
 ## `[FromMethod]`
 
-Specifies a static factory method on the test class that returns a `Strategy<T>` for a parameter.
+Gets the values of a parameter from a method on the test class.
 
-**Valid targets:** `[PropertyTest]` method parameters.
+**Goes on:** Parameters of a `[PropertyTest]` method.
 
 ```csharp
 [PropertyTest]
@@ -82,13 +68,13 @@ private static Strategy<Order> CreateOrderStrategy() =>
     select new Order(id, items);
 ```
 
-The factory method must be `static`, return `Strategy<T>` where `T` matches the parameter type, and take no parameters.
+The method must be `static`, take no parameters, and return a `Strategy<T>` for the type of the parameter.
 
 ## `[Example]`
 
-Provides explicit test cases that run before generated examples.
+An example that always runs, before the generated ones.
 
-**Valid targets:** `[PropertyTest]` methods. Can be applied multiple times.
+**Goes on:** `[PropertyTest]` methods, as many times as you want.
 
 ```csharp
 [PropertyTest]
@@ -102,9 +88,9 @@ public bool Abs_is_non_negative(int value)
 }
 ```
 
-Multiple `[Example]` attributes are run in declaration order before any generated examples. If an `[Example]` violates the property, the test fails immediately with the explicit value (no shrinking needed).
+They run in the order they are written. If one fails, the test fails right away with those values, without shrinking.
 
-`[Example]` accepts `params object?[]` — pass one argument per parameter:
+Give one value for each parameter:
 
 ```csharp
 [PropertyTest]
@@ -138,7 +124,7 @@ A record that has no `Parse` method can't be written like this. Use [`[ExamplesF
 
 Runs the examples that a method on the test class returns, before generated ones. Use it for values that `[Example]` can't hold, such as records, or to use the same examples for several properties. It does what `[MemberData]` does in xUnit, `[TestCaseSource]` in NUnit and `[DynamicData]` in MSTest.
 
-**Valid targets:** `[PropertyTest]` methods. Can be applied multiple times, also together with `[Example]`. They all run in the order they are written.
+**Goes on:** `[PropertyTest]` methods, as many times as you want, also together with `[Example]`. They all run in the order they are written.
 
 ```csharp
 [PropertyTest]
@@ -177,7 +163,7 @@ The attribute only adds examples. The parameters still need a [strategy](generat
 
 Makes a provider the default for its type. All `[PropertyTest]` parameters and `Strategy.For<T>()` use it, also for that type inside other types.
 
-**Valid targets:** Classes in the test project, or in a library for tests, that implement `IStrategyProvider<T>` for a type of your own.
+**Goes on:** Classes in the test project, or in a library for tests, that implement `IStrategyProvider<T>` for a type of your own.
 
 ```csharp
 public record Price(decimal Amount, string Currency);
@@ -197,7 +183,7 @@ Inside `Create`, `Strategy.For<Price>` gives the strategy from the source genera
 
 Writes a strategy for a type that the source generator can't see in the tests, because only generic code uses it.
 
-**Valid targets:** The assembly of the test project. Can be applied multiple times.
+**Goes on:** The assembly of the test project, as many times as you want.
 
 ```csharp
 [assembly: GenerateStrategy<Price>]
@@ -205,35 +191,30 @@ Writes a strategy for a type that the source generator can't see in the tests, b
 
 ## `[GenerateStrategy]`
 
-Marks a type for the source generator to derive an `IStrategyProvider<T>` implementation at compile time. A type that a test uses doesn't need it. It is for types in the test project that have limits as attributes, and to explore. It makes production code depend on Conjecture, see [how to move it out](../how-to/use-source-generators.md#move-the-attributes-out-of-production-code).
+Writes a strategy for the type when you build. A type that a test uses doesn't need it. It is for types in the test project that have limits as attributes, and to explore. It makes production code depend on Conjecture, see [how to move it out](../how-to/use-source-generators.md#move-the-attributes-out-of-production-code).
 
-**Valid targets:** Classes, structs, and records with accessible constructors.
+**Goes on:** Classes, structs and records.
 
 ```csharp
 [GenerateStrategy]
 public partial record Address(string Street, string City, int ZipCode);
 ```
 
-The source generator emits `AddressStrategyProvider : IStrategyProvider<Address>` alongside the type. The generated class is `internal sealed` and lives in the same namespace.
-
-Requirements:
-- Type must be `partial`
-- Must have at least one accessible constructor
-- All constructor parameter types must have auto-resolvable strategies
+This gives an internal class `AddressStrategyProvider` in the same namespace. The type must be `partial`, have a constructor that the test project can call, and only use types that have a [strategy](generate-for.md#supported-types).
 
 See [How to generate values of your own types](../how-to/use-source-generators.md) for types without the attribute.
 
 ## Constraint attributes
 
-Applied to the parameters of a `[PropertyTest]` method, or to constructor parameters and `init` properties of `[GenerateStrategy]` types, to limit the generated values. See [Reference: Strategy.For&lt;T&gt;()](generate-for.md) for the full attribute reference.
+They limit the generated values. Use them on the parameters of a `[PropertyTest]` method, or on constructor parameters and `init` properties of `[GenerateStrategy]` types. [Strategy.For&lt;T&gt;()](generate-for.md#constraint-attributes) describes each one.
 
-| Attribute | Target | Effect |
+| Attribute | For | Effect |
 |---|---|---|
-| `[StrategyRange(min, max)]` | Numbers, dates and times | Constrains generated value to [`min`, `max`] |
-| `[StrategyStringLength(min, max)]` | `string` parameters | Constrains generated string length |
-| `[StrategySize(min, max)]` | Arrays, lists, sets and dictionaries | Limits the number of items |
-| `[StrategyRegex(pattern)]` | `string` parameters | Constrains generated strings to match the pattern |
-| `[StrategyMaxDepth(n)]` | The type itself | Caps recursive generation depth to `n` |
+| `[StrategyRange(min, max)]` | Numbers, dates and times | Values from `min` to `max` |
+| `[StrategyStringLength(min, max)]` | `string` | `min` to `max` characters |
+| `[StrategySize(min, max)]` | Arrays, lists, sets and dictionaries | `min` to `max` items |
+| `[StrategyRegex(pattern)]` | `string` | Text that matches the pattern |
+| `[StrategyMaxDepth(n)]` | The type itself | A type that contains itself is at most `n` deep |
 
 A parameter can have one attribute that chooses its values: `[From<T>]`, `[FromMethod]`, `[StrategyRange]`, `[StrategyStringLength]`, `[StrategySize]` or `[StrategyRegex]`. Two of them are error [CON115](analyzers.md#con115-parameter-has-no-strategy-of-its-type). To limit the length of text that matches a pattern, write the length in the pattern: `[a-z]{2,8}`.
 

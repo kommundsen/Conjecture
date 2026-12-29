@@ -1,21 +1,12 @@
 # Tutorial 7: Data Generation Outside Tests
 
-In previous tutorials you used Conjecture strategies inside `[PropertyTest]` tests. This tutorial shows how to use the same strategies outside a test runner — to generate seed data, populate a database, or create fixture files.
-
-## Prerequisites
-
-- Completed [Tutorial 2](02-strategies-and-composition.md) (strategies and composition)
-- A project for .NET 10 or later (console app, script, or test utility)
-
-## Install the package
+Strategies also work without a test, for example to fill a database. You need a .NET 10 project with this package:
 
 ```bash
 dotnet add package Conjecture.Core
 ```
 
-## Define a strategy
-
-We'll generate people with names and ages:
+## Create a strategy
 
 ```csharp
 using Conjecture;
@@ -28,9 +19,9 @@ Strategy<Person> personStrategy =
 public record Person(string Name, int Age);
 ```
 
-## Generate a list
+## Generate values
 
-`Sample(count)` generates a list:
+`Sample(count)` gives a list:
 
 ```csharp
 IReadOnlyList<Person> people = personStrategy.Sample(100);
@@ -41,64 +32,13 @@ foreach (Person person in people)
 }
 ```
 
-Run this and you get 100 different people with random names and ages.
-
-## Make it reproducible
-
-Pin the seed to get the same 100 people every time:
-
-```csharp
-IReadOnlyList<Person> people = personStrategy.WithSeed(0xABCD1234).Sample(100);
-```
-
-The seed is a `ulong`. Any value works; the same value always produces the same output.
-
-## Generate a single value
-
-`Sample()` returns one value:
+`Sample()` gives one value:
 
 ```csharp
 Person person = personStrategy.Sample();
 ```
 
-## Write to a JSON file
-
-Use `System.Text.Json` to write a JSON file:
-
-```csharp
-using System.Text.Json;
-
-await using FileStream file = File.Create("people.json");
-await JsonSerializer.SerializeAsync(file, personStrategy.Stream(1000));
-```
-
-Open `people.json` and you'll see a JSON array of 1,000 people.
-
-## Write JSONL for large datasets
-
-For large datasets, JSONL (one JSON object per line) is more efficient to process:
-
-```csharp
-IEnumerable<string> lines = personStrategy.Stream(1000).Select(person => JsonSerializer.Serialize(person));
-await File.WriteAllLinesAsync("people.jsonl", lines);
-```
-
-## Use with more complex strategies
-
-This works with any `Strategy<T>` — composed, recursive, or custom:
-
-```csharp
-// Nested types
-public record Address(string Street, string City, int ZipCode);
-
-public record Customer(string Name, Address ShippingAddress);
-
-IReadOnlyList<Customer> customers = Strategy.For<Customer>().Sample(500);
-```
-
-## Stream values lazily
-
-`Stream(count)` generates values on demand — useful for large counts or processing pipelines:
+`Stream(count)` generates the values while you read them, so they don't all have to fit in memory:
 
 ```csharp
 IEnumerable<Person> stream = personStrategy.Stream(10_000);
@@ -110,14 +50,44 @@ foreach (Person person in stream)
 }
 ```
 
-## Key takeaways
+## Get the same values each time
 
-- `Sample(count)` generates a list, `Sample()` one value, and `Stream(count)` values on demand
-- `WithSeed(seed)` gives the same output each time, [with the same version of Conjecture](../reference/versions.md#seeds)
-- `System.Text.Json` writes generated data to files
-- Any `Strategy<T>` works — including composed and recursive ones, and those of your own types
+```csharp
+IReadOnlyList<Person> people = personStrategy.WithSeed(0xABCD1234).Sample(100);
+```
 
-## Next
+The seed can be any number. It gives the same values [with the same version of Conjecture](../reference/versions.md#seeds).
 
-- [How to generate data outside tests](../how-to/use-data-gen.md) — quick reference
-- [Reference: Strategies](../reference/strategies.md) — all `Strategy.*` methods
+## Write to a file
+
+As JSON:
+
+```csharp
+using System.Text.Json;
+
+await using FileStream file = File.Create("people.json");
+await JsonSerializer.SerializeAsync(file, personStrategy.Stream(1000));
+```
+
+With one object per line (JSONL):
+
+```csharp
+IEnumerable<string> lines = personStrategy.Stream(1000).Select(person => JsonSerializer.Serialize(person));
+await File.WriteAllLinesAsync("people.jsonl", lines);
+```
+
+## Use your own types
+
+```csharp
+// Nested types
+public record Address(string Street, string City, int ZipCode);
+
+public record Customer(string Name, Address ShippingAddress);
+
+IReadOnlyList<Customer> customers = Strategy.For<Customer>().Sample(500);
+```
+
+## See also
+
+- [How to generate data outside tests](../how-to/use-data-gen.md)
+- [Reference: Strategies](../reference/strategies.md)

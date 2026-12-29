@@ -1,8 +1,6 @@
 # Regex strategies reference
 
-Strategies for strings that match, or don't match, a regular expression. They're part of `Conjecture.Core`.
-
----
+Strategies for strings that match, or don't match, a regular expression. They are in `Conjecture.Core`.
 
 ## `Strategy.Matching`
 
@@ -11,19 +9,15 @@ Strategy<string> Strategy.Matching(string pattern, RegexStrategyOptions? options
 Strategy<string> Strategy.Matching(Regex regex,   RegexStrategyOptions? options = null)
 ```
 
-Returns a strategy that generates strings that match `pattern` or `regex`.
+Generates strings that match the pattern.
 
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `pattern` | `string` | — | A .NET regex pattern. Compiled and cached internally. |
-| `regex` | `Regex` | — | A pre-compiled `Regex` instance. `RegexOptions` are read from the instance. |
-| `options` | `RegexStrategyOptions?` | `null` | Generation knobs; `null` uses `new RegexStrategyOptions()` defaults. |
+| Parameter | Description |
+|---|---|
+| `pattern` | A .NET regex pattern |
+| `regex` | A `Regex`. Its [`RegexOptions`](#regexoptions-support) count too |
+| `options` | Which characters to use, see [`RegexStrategyOptions`](#regexstrategyoptions) |
 
-The string patterns are parsed by Conjecture's own recursive-descent parser into a stable internal
-AST. Generation is driven from that AST through ordinary choice-sequence IR primitives, so quantifier
-counts and character indices shrink automatically alongside the generated value.
-
----
+A failing string shrinks to a shorter and simpler one that still matches.
 
 ## `Strategy.NotMatching`
 
@@ -32,12 +26,7 @@ Strategy<string> Strategy.NotMatching(string pattern, RegexStrategyOptions? opti
 Strategy<string> Strategy.NotMatching(Regex regex,   RegexStrategyOptions? options = null)
 ```
 
-Returns a strategy that generates strings that do **not** match `pattern` or `regex`.
-
-The strategy mutates the parsed AST to negate character classes and quantifier boundaries, then
-applies a filter pass using the compiled `Regex` to discard any strings that slip through.
-
----
+Generates strings that do **not** match the pattern. Many of them almost match: Conjecture changes a part of the pattern, such as a set of characters or a number of repeats, and leaves out the strings that match anyway.
 
 ## Known formats
 
@@ -59,7 +48,7 @@ For text that is *not* in a format, pass its pattern to `NotMatching`:
 Strategy<string> notEmail = Strategy.NotMatching(KnownRegex.Email);
 ```
 
-The underlying patterns are exposed on `KnownRegex` as compiled `Regex` instances:
+You can also use the patterns themselves:
 
 ```csharp
 using System.Text.RegularExpressions;
@@ -71,8 +60,6 @@ Regex uuidPattern  = KnownRegex.Guid;
 Regex isoDatePattern = KnownRegex.Date;
 Regex creditCardPattern = KnownRegex.CreditCard;
 ```
-
----
 
 ## `RegexStrategyOptions`
 
@@ -98,7 +85,7 @@ public sealed class RegexStrategyOptions
 // Default: ASCII only
 Strategy<string> s1 = Strategy.Matching(@"\p{L}+");
 
-// Opt in to full Unicode range
+// All characters up to U+FFFF
 Strategy<string> s2 = Strategy.Matching(
     @"\p{L}+",
     new RegexStrategyOptions { UnicodeCoverage = UnicodeCoverage.Full });
@@ -106,24 +93,19 @@ Strategy<string> s2 = Strategy.Matching(
 
 Neither gives half of a surrogate pair, unless the pattern asks for it. On a parameter, write `[StrategyRegex(@"\p{L}+", UnicodeCoverage = UnicodeCoverage.Full)]`.
 
----
-
 ## `RegexOptions` support
 
-When the `Regex` overload is used, `RegexOptions` set on the instance are read intrinsically by
-the parser:
+When you pass a `Regex`, these options change what is generated:
 
-| Option | Effect on generation |
+| Option | Effect |
 |---|---|
-| `IgnoreCase` | Literal characters emit both cases with equal probability. |
-| `Singleline` | `.` includes `\n` in its character class. |
-| `Multiline` | `^` and `$` match at line boundaries, not only string start/end. |
-
----
+| `IgnoreCase` | Letters are upper or lower case, equally often |
+| `Singleline` | `.` can also be a line break (`\n`) |
+| `Multiline` | `^` and `$` also match at the start and end of a line |
 
 ## Supported regex syntax
 
-All standard .NET regex syntax is supported, including:
+All of the usual .NET syntax works, including:
 
 - Literal characters, character classes (`[a-z]`, `[^0-9]`)
 - Shorthand escapes (`\d`, `\w`, `\s`, `\D`, `\W`, `\S`)
@@ -131,15 +113,12 @@ All standard .NET regex syntax is supported, including:
 - Character escapes (`\u00E6`, `\x41`, `\033`, `\cA`)
 - Quantifiers (`*`, `+`, `?`, `{m,n}`)
 - Alternation (`a|b|c`)
-- Groups — capturing, non-capturing, named (`(?<name>…)`)
-- Lookahead / lookbehind — `(?=…)`, `(?!…)`, `(?<=…)`, `(?<!…)`
+- Groups: capturing, non-capturing and named (`(?<name>…)`)
+- Lookahead and lookbehind: `(?=…)`, `(?!…)`, `(?<=…)`, `(?<!…)`
 - Backreferences (`\1`, `\k<name>`)
 - Conditionals (`(?(cond)yes|no)`)
 
-Possessive quantifiers (`*+`, `++`, `?+`) are not supported by .NET's own regex engine and
-are not recognised.
-
----
+Possessive quantifiers (`*+`, `++`, `?+`) don't work, because .NET doesn't have them.
 
 ## `Strategy.ReDoSStrings`
 
@@ -148,46 +127,28 @@ Strategy<string> Strategy.ReDoSStrings(string pattern, int maxMatchMilliseconds 
 Strategy<string> Strategy.ReDoSStrings(Regex regex,   int maxMatchMilliseconds = 5)
 ```
 
-Returns a strategy that generates adversarial strings designed to trigger catastrophic
-backtracking in `pattern` or `regex`. Use this to audit a regex for
-[ReDoS vulnerabilities](../explanation/regex-catastrophic-backtracking.md) in property-based tests.
+Generates strings that make a regex slow. Use it to find out if a pattern has [catastrophic backtracking](../explanation/regex-catastrophic-backtracking.md).
 
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `pattern` | `string` | — | A .NET regex pattern. Compiled and cached internally. |
-| `regex` | `Regex` | — | A pre-compiled `Regex` instance. `RegexOptions` are read from the instance. |
-| `maxMatchMilliseconds` | `int` | `5` | Internal engine-level timeout in milliseconds. The time of faster candidates drives Conjecture's hill-climbing loop toward slower inputs. |
+| Parameter | Description |
+|---|---|
+| `pattern` or `regex` | The regex to test |
+| `maxMatchMilliseconds` | How long Conjecture lets a match run while it looks for slow strings. 5 by default |
 
 ### How it works
 
-The strategy walks the `RegexNode` AST looking for nested-quantifier sub-trees (e.g. `(a+)+`,
-`(a|aa)*`). When found, repetition-count draws for those nodes are biased toward the maximum to
-maximise the number of partial-match backtracks. A `\0` suffix is appended to each candidate to
-force trailing anchors (`$`) to fail, ensuring the engine must exhaust all backtracking paths
-rather than returning on first match.
+Conjecture looks for repeats inside repeats, such as `(a+)+` and `(a|aa)*`, and repeats those parts many times. It adds a `\0` at the end, so that the match fails and the regex has to try every other way to match.
 
-Targeting (`ctx.Maximize`) feeds elapsed wall-time back to Conjecture's hill-climbing loop on
-every non-timeout run, steering the engine toward progressively slower inputs.
+It measures how long each match takes and moves toward slower strings with [targeted testing](../explanation/targeted-testing.md). Shrinking then removes characters while the text is still too slow.
 
-Shrinking then removes characters until the text is about as short as it can be and still too slow.
+### Labels
 
-### Strategy labels
-
-The `Label` property reflects which code path was taken:
+The strategy's `Label` says what it found:
 
 | Label | Meaning |
 |---|---|
-| `"redos:hunter"` | Adversarial synthesis active — nested quantifiers found. |
-| `"redos:no-nested-quantifiers"` | No nested quantifiers detected; falls back to `Strategy.Matching`. |
-| `"redos:non-backtracking"` | `RegexOptions.NonBacktracking` detected; falls back to `Strategy.Matching`. This engine never backtracks. |
-
-### `RegexOptions` handling
-
-| Option | Behaviour |
-|---|---|
-| `NonBacktracking` | Falls back to `Strategy.Matching` with label `"redos:non-backtracking"`. |
-| `Compiled` | No special handling — compiled regexes use the same backtracking engine. |
-| All others | Passed through unchanged. |
+| `"redos:hunter"` | The pattern has repeats inside repeats, and the strings aim at them. |
+| `"redos:no-nested-quantifiers"` | It has none. The strategy is the same as `Strategy.Matching`. |
+| `"redos:non-backtracking"` | The regex has `RegexOptions.NonBacktracking`, which never backtracks. The strategy is the same as `Strategy.Matching`. |
 
 ### Example
 
@@ -213,8 +174,6 @@ public class UserInputTests
 ```
 
 The test fails with a `RegexMatchTimeoutException`. Always give the regex a timeout: without one, a match can take hours.
-
----
 
 ## See also
 

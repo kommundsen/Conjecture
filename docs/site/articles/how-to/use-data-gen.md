@@ -1,8 +1,10 @@
 # How to generate data outside tests
 
-Any strategy can generate values without a test runner. Use that for seed data, benchmark inputs, fixtures, or any other place that needs random but reproducible values.
+Strategies also work without a test, for example for seed data or benchmarks. [Tutorial 7](../tutorials/07-data-generation.md) shows it step by step.
 
-## Generate a list of values
+## Generate values
+
+A list:
 
 ```csharp
 using Conjecture;
@@ -14,27 +16,14 @@ IReadOnlyList<int> ints = Strategy.Integers<int>(1, 1000).Sample(100);
 IReadOnlyList<string> names = Strategy.Strings(minLength: 3, maxLength: 20).Sample(50);
 ```
 
-## Generate a single value
+One value:
 
 ```csharp
 int value = Strategy.Integers<int>(0, int.MaxValue).Sample();
 string name = Strategy.Strings(minLength: 1, maxLength: 50).Sample();
 ```
 
-## Pin the seed for reproducibility
-
-Call `WithSeed` first:
-
-```csharp
-// Always produces the same 100 integers
-IReadOnlyList<int> reproducible = Strategy.Integers<int>(1, 1000).WithSeed(0xDEADBEEF).Sample(100);
-```
-
-The values stay the same as long as you use the same version of Conjecture. Another version can give others, so save the data to a file if it must never change. See [Seeds](../reference/versions.md#seeds).
-
-## Stream values lazily
-
-`Stream(count)` returns an `IEnumerable<T>` that generates values on demand:
+Values one by one, without keeping them all in memory:
 
 ```csharp
 IEnumerable<string> emails = Strategy.EmailAddressStrings().Stream(10_000);
@@ -45,9 +34,7 @@ foreach (string email in emails)
 }
 ```
 
-## Use with custom strategies
-
-This works with any `Strategy<T>`, including composed and custom ones:
+This works with your own strategies too:
 
 ```csharp
 Strategy<Person> personStrategy =
@@ -58,9 +45,18 @@ Strategy<Person> personStrategy =
 IReadOnlyList<Person> people = personStrategy.Sample(500);
 ```
 
-## Export to JSON
+## Get the same values each time
 
-Use `System.Text.Json` to write generated data to a file:
+```csharp
+// Always produces the same 100 integers
+IReadOnlyList<int> reproducible = Strategy.Integers<int>(1, 1000).WithSeed(0xDEADBEEF).Sample(100);
+```
+
+Another version of Conjecture can give other values. If the data must never change, save it to a file. See [Seeds](../reference/versions.md#seeds).
+
+## Write to a file
+
+As JSON:
 
 ```csharp
 using System.Text.Json;
@@ -69,16 +65,16 @@ await using FileStream file = File.Create("seed-data.json");
 await JsonSerializer.SerializeAsync(file, personStrategy.Stream(1000));
 ```
 
-For one JSON object per line (JSONL):
+With one object per line (JSONL):
 
 ```csharp
 IEnumerable<string> lines = personStrategy.Stream(1000).Select(person => JsonSerializer.Serialize(person));
 await File.WriteAllLinesAsync("seed-data.jsonl", lines);
 ```
 
-## Generate full-Unicode text
+## Generate text with all of Unicode
 
-About half of the texts of `Strategy.Strings()` have some letters of other languages, emoji, line breaks or tabs. `Strategy.Runes()` covers every character of Unicode, so build strings from those when you need all of them:
+`Strategy.Strings()` has only some letters of other languages and emoji. For every character, use `Strategy.Runes()`:
 
 ```csharp
 using System.Text;
@@ -91,9 +87,6 @@ Strategy<string> unicodeText =
 IReadOnlyList<string> samples = unicodeText.Sample(100);
 ```
 
-Runes shrink toward U+0000, so failing cases collapse to the smallest reproducer.
-
 ## See also
 
-- [Tutorial 7: Data Generation](../tutorials/07-data-generation.md) — walkthrough with a complete example
-- [Reference: Strategies](../reference/strategies.md) — all `Strategy.*` factory methods
+- [Reference: Strategies](../reference/strategies.md)

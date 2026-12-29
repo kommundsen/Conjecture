@@ -1,6 +1,6 @@
 # How to test chains of calls
 
-Fluent APIs, LINQ queries and builders have methods that you can call in any order. Each one is easy to test alone, and the bugs are in the combinations: `Take` works, but not after `Skip`. `Strategy.CallChains` generates such combinations.
+The methods of LINQ, builders and other fluent APIs can be called in any order. Often each one works, but not all combinations: `Take` is right, but not after `Skip`. `Strategy.CallChains` generates such combinations.
 
 ## Compare two implementations
 
@@ -99,8 +99,8 @@ private static void AddForAnyType<T>(CallChainConfiguration calls)
 
 - **With `object?` as the result,** a chain can end with any call.
 - **A generic method** adds the same calls for several types.
-- **Conjecture draws the length first,** up to `maxCalls`, which is 10 unless you change it. So calls like `Count` don't make most chains short.
-- **A call that no chain can have** throws an `ArgumentException`, because the test would pass without ever trying it. That happens when no other call returns its type, or when it leads away from `TResult`.
+- **A chain has up to 10 calls,** unless you set `maxCalls`.
+- **A call that no chain can have** throws an `ArgumentException`. That happens when no other call returns its type, or when it can't lead to `TResult`.
 
 A database may return rows in any order. When a query doesn't sort, compare the sorted results:
 
@@ -174,7 +174,7 @@ calls.Add((INumbers n, int count) => Helpers.Drop(n, count), Strategy.Integers(0
 
 ## Know the limits
 
-- **A bug that needs many specific calls is rare.** With a dozen calls to choose from, only one of hundreds of chains can have the six that it takes. Raise `MaxExamples` to 1,000 or more for such an API, or add fewer calls to each test. `Property.Label` [counts](see-what-was-tested.md#count-a-kind-of-example) how often a call comes up.
+- **A bug that needs many specific calls is rare.** Raise `MaxExamples` to 1,000 or more, or add fewer calls to each test. `Property.Label` [counts](see-what-was-tested.md#count-a-kind-of-example) how often a call comes up.
 - **Which calls are possible depends on their types, and not on values.** When a call is only allowed in some states, such as `Withdraw` with enough money, use a [state machine](test-stateful-systems.md).
 - **Both implementations need a type in common** for the first parameter, such as an interface.
 - **Two runs share the generated arguments.** If a call changes a list that it gets, the second run gets the changed one. `Property.ForAllEqual` makes a new chain for each implementation.

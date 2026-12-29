@@ -1,23 +1,10 @@
 # How to use targeted testing
 
-Random generation is excellent at finding bugs distributed across the input space. Targeted testing steers generation toward extremes — very long lists, deeply nested structures, values near boundaries — using your feedback to guide the search.
+Some bugs need input that is rarely generated, such as a very long list. Give Conjecture a number, and it looks for input that makes it larger or smaller. See [Understanding targeted testing](../explanation/targeted-testing.md) for how it works and when it helps.
 
-> [!NOTE]
-> For background on how the hill-climbing phase works and when to use it, see [Understanding targeted testing](../explanation/targeted-testing.md).
+## Look for a larger number
 
-## When to use targeted testing
-
-Use `Property.Maximize` or `Property.Minimize` when:
-
-- Bugs are **concentrated at extremes** (large inputs, edge values).
-- You want to stress-test performance characteristics (e.g., find inputs that cause O(n²) behaviour).
-- Pure random generation would need thousands of examples to reach the interesting region.
-
-For properties where bugs are uniformly distributed, plain `[PropertyTest]` tests are simpler and equally effective.
-
-## Basic usage
-
-Call `Property.Maximize` (or `Property.Minimize`) anywhere in a `[PropertyTest]` test body:
+Call `Property.Maximize` in the test:
 
 ```csharp
 [PropertyTest]
@@ -32,7 +19,11 @@ public bool Sorting_preserves_length(List<int> xs)
 }
 ```
 
-Use `Property.Minimize` for a number that should get smaller, such as the room that is left before a limit:
+The text is a label for the number.
+
+## Look for a smaller number
+
+Use `Property.Minimize`, such as for the room that is left before a limit:
 
 ```csharp
 [PropertyTest]
@@ -50,11 +41,9 @@ public void Reserving_never_takes_more_than_the_stock(List<int> amounts)
 }
 ```
 
-The `label` parameter (default `"default"`) identifies the metric. Multiple labels are optimized independently.
+## Use several numbers
 
-## Track multiple metrics
-
-A single property can maximize multiple independent dimensions:
+Give each one a label. They take turns:
 
 ```csharp
 [PropertyTest]
@@ -67,11 +56,9 @@ public void Every_order_is_shipped(List<List<int>> orders)
 }
 ```
 
-The labels take turns in the targeting phase, one example each.
+## In a strategy
 
-## Use targeting inside `Strategy.Compose`
-
-If you build strategies from `Strategy.Compose`, record observations with `ctx.Maximize` or `ctx.Minimize`:
+Inside `Strategy.Compose`, use `ctx.Maximize` or `ctx.Minimize`:
 
 ```csharp
 Strategy<List<int>> longListStrategy = Strategy.Compose(ctx =>
@@ -82,9 +69,7 @@ Strategy<List<int>> longListStrategy = Strategy.Compose(ctx =>
 });
 ```
 
-They do the same as `Property.Maximize` and `Property.Minimize`.
-
-## Adjust targeting settings
+## Change how much is targeted
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -100,11 +85,11 @@ public void Heavy_targeting(List<int> xs)
 }
 ```
 
-Setting `TargetingProportion = 0.0` disables targeting without removing the `Property.Maximize` calls — useful for comparing baseline vs. targeted runs.
+With `0.0`, the calls do nothing, so you can compare a run with targeting and one without.
 
 ## Read the output
 
-The output of a test that passes has the best score of each label:
+The [output of a test that passes](see-what-was-tested.md#read-the-summary) has the best number for each label:
 
 ```text
 [Information] Tested 50 examples.
@@ -113,12 +98,4 @@ The output of a test that passes has the best score of each label:
 [Information] Targeting complete: labels=list_length, best=list_length:87
 ```
 
-[Read the summary](see-what-was-tested.md#read-the-summary) says how to see the output of tests that pass. When the test fails, the message also has the scores, under `Target scores:`.
-
-## Best practices
-
-**Choose metrics that correlate with bug likelihood.** Number of unique keys in a map, depth of a parse tree, total size of nested collections — these capture structural complexity that tends to expose bugs.
-
-**Use one label per logical dimension.** Mixing unrelated scores into one label loses information.
-
-**Combine with seeds for debugging.** When a targeted run finds a bug, pin the seed with `[PropertyTest(Seed = ...)]` to reproduce the exact targeting path. See [How to reproduce a failure](reproduce-a-failure.md).
+When the test fails, the message has them under `Target scores:`.

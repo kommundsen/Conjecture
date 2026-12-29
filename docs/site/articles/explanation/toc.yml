@@ -15,5 +15,5 @@ items:
     href: regex-engine.md
   - name: Why nested quantifiers cause catastrophic backtracking
     href: regex-catastrophic-backtracking.md
-  - name: Why time bugs are disproportionately dangerous
+  - name: Why time bugs are easy to miss
     href: time-bugs.md

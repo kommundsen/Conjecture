@@ -1,6 +1,6 @@
 # Conjecture.Xunit.V3
 
-xUnit v3 adapter for [Conjecture](https://github.com/kommundsen/Conjecture) property-based testing. Discovers `[PropertyTest]` methods, generates random inputs from type-inferred strategies, and shrinks failing inputs to the smallest counterexample.
+Property-based testing with [Conjecture](https://github.com/kommundsen/Conjecture) for xUnit v3. Write `[PropertyTest]` instead of `[Fact]`, and the parameters get random values.
 
 ## Install
 
@@ -27,10 +27,9 @@ public class SortTests
 }
 ```
 
-Run with `dotnet test`. Conjecture executes the property 100 times against random `List<int>` inputs; on failure, it shrinks to the minimal failing list and reports a reproducible seed.
+Run it with `dotnet test`. Conjecture tries 100 random lists. When one fails, it shows the smallest failing list it can find, and a seed to repeat it.
 
-Set `[PropertyTest(ExportReproduction = true)]` to write a runnable `.cs` repro alongside the failure. See [Export reproductions](https://ommundsen.dev/Conjecture/articles/how-to/export-repros.html).
-
+The [quick start](https://ommundsen.dev/Conjecture/articles/quick-start.html) goes on from here.
 
 ## Links
 

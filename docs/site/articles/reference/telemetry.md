@@ -1,21 +1,14 @@
 # Telemetry reference
 
-Conjecture emits OpenTelemetry traces and metrics via the BCL `System.Diagnostics` APIs. Both are always available; they produce zero overhead when no listener is registered.
+The traces and metrics that Conjecture writes for OpenTelemetry. They cost nothing while nobody listens. To turn them on, see [How to configure OpenTelemetry](../how-to/configure-otel.md).
 
-See [How to configure OpenTelemetry observability](../how-to/configure-otel.md) for wiring instructions.
+## Traces
 
-## ActivitySource
+The `ActivitySource` has the name `Conjecture.Core` and the version of the package.
 
-**Name:** `"Conjecture.Core"`
-**Version:** assembly informational version
+### `PropertyTest`
 
-Subscribe with `source.Name == "Conjecture.Core"` in your `ActivityListener.ShouldListenTo` predicate.
-
-### Spans
-
-#### `PropertyTest`
-
-Root span — one per property test run.
+One for each run of a property. The others are inside it.
 
 | Tag | Type | Description |
 |---|---|---|
@@ -23,11 +16,11 @@ Root span — one per property test run.
 | `conjecture.max_examples` | `int` | Value of `ConjectureSettings.MaxExamples` |
 | `test.name` | `string` | Test method name. Only with `[PropertyTest]` |
 | `test.class.name` | `string` | Test class name. Only with `[PropertyTest]` |
-| `test.status` | `string` | `"pass"` or `"fail"` — set immediately before the span is stopped |
+| `test.status` | `string` | `"pass"` or `"fail"` |
 
-#### `PropertyTest.Generation`
+### `PropertyTest.Generation`
 
-Child of `PropertyTest`. Wraps the generation loop.
+Generating the examples and running the test on them.
 
 | Tag | Type | Description |
 |---|---|---|
@@ -35,95 +28,38 @@ Child of `PropertyTest`. Wraps the generation loop.
 | `failures` | `int` | Number of different failures found during generation (`0` to `5`) |
 | `rejections` | `int` | Number of examples rejected by `Property.Assume()` or `Property.KnownBug()` |
 
-#### `PropertyTest.Shrinking`
+### `PropertyTest.Shrinking`
 
-Child of `PropertyTest`. One for each different failure, while shrinking runs.
+Shrinking. One for each different failure.
 
 | Tag | Type | Description |
 |---|---|---|
 | `reductions` | `int` | Number of successful shrink steps |
 
-#### `PropertyTest.Targeting`
+### `PropertyTest.Targeting`
 
-Child of `PropertyTest`. Only emitted when `ConjectureSettings.UseTargeting = true` and at least one label was observed during generation.
+Targeted testing. Only when `UseTargeting` is on and the test calls `Property.Maximize` or `Property.Minimize`.
 
 | Tag | Type | Description |
 |---|---|---|
-| `labels` | `string` | Comma-separated list of targeting label names |
-| `best_score` | `double` | Highest score achieved across all labels |
+| `labels` | `string` | Names of the labels, separated by commas |
+| `best_score` | `double` | Highest score of all labels |
 
----
+## Metrics
 
-## Meter
+The `Meter` has the name `Conjecture.Core` and the version of the package.
 
-**Name:** `"Conjecture.Core"`
-**Version:** assembly informational version
-
-Subscribe with `instrument.Meter.Name == "Conjecture.Core"` in your `MeterListener.InstrumentPublished` callback.
-
-### Metrics
-
-#### `conjecture.property.examples_total`
-
-**Type:** Counter (`long`)
-**Unit:** `examples`
-
-Total number of valid examples generated across all property test runs.
-
-#### `conjecture.property.failures_total`
-
-**Type:** Counter (`long`)
-**Unit:** `failures`
-
-Total number of failures found. One failure equals one failing property run, regardless of how many examples were generated or how many different failures it found.
-
-#### `conjecture.property.duration_seconds`
-
-**Type:** Histogram (`double`)
-**Unit:** `s`
-
-How long each run took to generate and test examples, with shrinking if it failed. The targeting phase isn't part of it.
-
-#### `conjecture.generation.rejections_total`
-
-**Type:** Counter (`long`)
-**Unit:** `rejections`
-
-Total number of examples rejected by `Property.Assume()`. High values relative to `examples_total` indicate an over-constrained strategy.
-
-#### `conjecture.shrink.passes_total`
-
-**Type:** Counter (`long`)
-**Unit:** `passes`
-
-Number of shrink pass invocations. The tag `pass_name` has the name of the pass, such as `zero_blocks`, `delete_blocks` or `lex_minimize`. Only incremented when shrinking runs.
-
-#### `conjecture.shrink.reductions_total`
-
-**Type:** Counter (`long`)
-**Unit:** `reductions`
-
-Total number of successful shrink reductions across all passes.
-
-#### `conjecture.targeting.best_score`
-
-**Type:** Histogram (`double`)
-
-The best score of each label at the end of the targeting phase. It isn't tagged with the label. Only recorded when targeting runs.
-
-#### `conjecture.database.replays_total`
-
-**Type:** Counter (`long`)
-**Unit:** `replays`
-
-Number of stored failing examples replayed from the example database at the start of a run.
-
-#### `conjecture.database.saves_total`
-
-**Type:** Counter (`long`)
-**Unit:** `saves`
-
-Number of times that a run saved its shrunk counterexamples to the example database.
+| Metric | Type | Unit | What it counts or measures |
+|---|---|---|---|
+| `conjecture.property.examples_total` | Counter (`long`) | `examples` | Valid examples in all runs |
+| `conjecture.property.failures_total` | Counter (`long`) | `failures` | Runs that failed. A run counts once, also when it found several failures |
+| `conjecture.property.duration_seconds` | Histogram (`double`) | `s` | Time of each run, with shrinking but without targeted testing |
+| `conjecture.generation.rejections_total` | Counter (`long`) | `rejections` | Examples rejected by `Property.Assume()`. If it is high compared to `examples_total`, the strategy fits the test badly |
+| `conjecture.shrink.passes_total` | Counter (`long`) | `passes` | Attempts to shrink. The tag `pass_name` has the kind, such as `zero_blocks`, `delete_blocks` or `lex_minimize` |
+| `conjecture.shrink.reductions_total` | Counter (`long`) | `reductions` | Attempts that made the example smaller |
+| `conjecture.targeting.best_score` | Histogram (`double`) | | Best score of each label after targeted testing. The label isn't in a tag |
+| `conjecture.database.replays_total` | Counter (`long`) | `replays` | Saved examples that were run again at the start of a run |
+| `conjecture.database.saves_total` | Counter (`long`) | `saves` | Runs that saved failing examples |
 
 ## Changes between versions
 

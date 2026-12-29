@@ -1,8 +1,14 @@
 # Porting Guide: Hypothesis to Conjecture
 
-This guide maps Python Hypothesis concepts to their Conjecture equivalents. If you've used Hypothesis before, this is the fastest way to get productive.
+What you know from Python's Hypothesis, and how to write it in Conjecture. Shrinking works the same way.
 
-## Core Concepts
+## Main differences
+
+- **You rarely choose a strategy.** Conjecture picks one from the type of the parameter, also for your own types.
+- **LINQ instead of `map`, `filter` and `flatmap`.** You can also write `from ... in ... select ...`.
+- **No profiles.** Use `[assembly: ConjectureSettings(...)]` for all tests, and `[PropertyTest(...)]` for one.
+
+## Core concepts
 
 | Hypothesis (Python) | Conjecture (.NET) | Notes |
 |---|---|---|
@@ -20,7 +26,7 @@ This guide maps Python Hypothesis concepts to their Conjecture equivalents. If y
 
 | Hypothesis | Conjecture | Notes |
 |---|---|---|
-| `st.integers()` | `Strategy.Integers<T>()` | Generic over `IBinaryInteger<T>` — works for `int`, `long`, `byte`, `short`, `uint`, `ulong`, `sbyte`, `ushort`, `nint`, `nuint`. |
+| `st.integers()` | `Strategy.Integers<T>()` | For all integer types, such as `int`, `long` and `byte`. |
 | `st.integers(min_value=0, max_value=100)` | `Strategy.Integers<int>(0, 100)` | |
 | `st.floats()` | `Strategy.Doubles()` / `Strategy.Floats()` | Separate methods for `double` and `float` |
 | `st.booleans()` | `Strategy.Booleans()` | |
@@ -43,9 +49,9 @@ This guide maps Python Hypothesis concepts to their Conjecture equivalents. If y
 | `st.one_of(st_a, st_b)` | `Strategy.OneOf(stratA, stratB)` | Can have weights: `Strategy.OneOf((9, stratA), (1, stratB))` |
 | `st.builds(MyClass, ...)` | A parameter of that type, or `Strategy.For<MyClass>()` | A source generator writes the strategy; see [Your own types](how-to/use-source-generators.md) |
 
-## Combinators
+For `st.register_type_strategy`, put [`[DefaultStrategy]`](how-to/use-source-generators.md#limit-the-values) on a provider.
 
-Hypothesis uses method names; Conjecture uses LINQ conventions:
+## Combinators
 
 | Hypothesis | Conjecture | LINQ equivalent |
 |---|---|---|
@@ -56,9 +62,7 @@ Hypothesis uses method names; Conjecture uses LINQ conventions:
 | — | `strategy.OrNull()` | Wraps `T` in `T?` |
 | — | `strategy.WithLabel("name")` | Name of the value in the failure message of `Property.ForAll` |
 
-### LINQ Query Syntax
-
-Conjecture's LINQ support enables query syntax for composing strategies:
+`@st.composite` can be a query or `Strategy.Compose`:
 
 ```csharp
 // Python Hypothesis:
@@ -68,13 +72,13 @@ Conjecture's LINQ support enables query syntax for composing strategies:
 //     age = draw(st.integers(min_value=0, max_value=150))
 //     return Person(name, age)
 
-// Conjecture — LINQ query:
+// Conjecture, as a LINQ query:
 var personStrategy =
     from name in Strategy.Strings(minLength: 1, maxLength: 50)
     from age in Strategy.Integers<int>(0, 150)
     select new Person(name, age);
 
-// Conjecture — imperative (like @st.composite):
+// Conjecture, in ordinary code (like @st.composite):
 var personStrategy = Strategy.Compose<Person>(ctx =>
 {
     var name = ctx.Generate(Strategy.Strings(minLength: 1, maxLength: 50));
@@ -82,6 +86,14 @@ var personStrategy = Strategy.Compose<Person>(ctx =>
     return new Person(name, age);
 });
 ```
+
+## Parameters
+
+| Hypothesis | Conjecture | When to use |
+|---|---|---|
+| `@given(st.integers())` | Automatic from type | From the type of the parameter |
+| `@given(custom_strategy)` | `[From<MyProvider>]` | Custom `IStrategyProvider<T>` |
+| — | `[FromMethod("MethodName")]` | Static factory on test class returns `Strategy<T>` |
 
 ## Settings
 
@@ -95,9 +107,7 @@ var personStrategy = Strategy.Compose<Person>(ctx =>
 | — | `MaxUnsatisfiedRatio = 200` | 200 |
 | — | `ExamplesPath = "examples/"` | next to the test's source file |
 
-### Assembly-Level Defaults
-
-Python Hypothesis uses `settings.register_profile()`. In Conjecture, use the assembly-level attribute. For a longer run in CI, set the environment variable `CONJECTURE_DURATION_SECONDS`: [How to test longer in CI](how-to/test-longer-in-ci.md).
+For all tests:
 
 ```csharp
 // Python:
@@ -108,22 +118,4 @@ Python Hypothesis uses `settings.register_profile()`. In Conjecture, use the ass
 [assembly: ConjectureSettings(MaxExamples = 1000)]
 ```
 
-## Parameter Resolution
-
-| Hypothesis | Conjecture | When to use |
-|---|---|---|
-| `@given(st.integers())` | Automatic from type | Default — just declare parameter type |
-| `@given(custom_strategy)` | `[From<MyProvider>]` | Custom `IStrategyProvider<T>` |
-| — | `[FromMethod("MethodName")]` | Static factory on test class returns `Strategy<T>` |
-
-## Key Differences
-
-1. **Shrinking works the same way.** Like Hypothesis, Conjecture shrinks the choices behind a value, not the value itself. You never write shrink functions.
-
-2. **Strategies are resolved from types.** In Hypothesis you must pass strategies to `@given()`. In Conjecture, `[PropertyTest]` auto-resolves strategies for `int`, `string`, `List<T>`, your own types, etc. Use `[From<T>]` only when you need a custom strategy.
-
-3. **LINQ instead of `.map`/`.filter`/`.flatmap`.** Conjecture uses C# LINQ conventions, enabling query syntax (`from ... in ... select ...`).
-
-4. **Source generator instead of `st.builds()`.** Use your type in a test, and the source generator writes a strategy for it. It takes the place of `st.register_type_strategy` too: put [`[DefaultStrategy]`](how-to/use-source-generators.md#limit-the-values) on a provider.
-
-5. **No profiles.** Use `[assembly: ConjectureSettings(...)]` for assembly-wide defaults and `[PropertyTest(MaxExamples = ...)]` for per-test overrides. `CONJECTURE_DURATION_SECONDS` makes one run longer without changing the code.
+To test longer in CI, set the environment variable `CONJECTURE_DURATION_SECONDS`. See [How to test longer in CI](how-to/test-longer-in-ci.md).
