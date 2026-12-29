@@ -31,7 +31,7 @@ public sealed class ForConfiguration<T>
 
         if (selector.Body is not MemberExpression { Expression: ParameterExpression } property)
         {
-            throw new ConjectureException($"Override for {Internal.TypeName.Of(typeof(T))} needs one property of the type, such as x => x.Name, and not {selector}.{HintFor(selector.Body)}");
+            throw new ConjectureException($"Override for {Internal.TypeName.Of(typeof(T))} needs one property of the type, such as x => x.Name, and not {selector.Parameters[0].Name} => {TextOf(selector.Body)}.{HintFor(selector.Body)}");
         }
 
         if (!overrides.TryAdd(property.Member.Name, strategy as Strategy<TProperty> ?? strategy.Select(static value => (TProperty)value)))
@@ -45,9 +45,23 @@ public sealed class ForConfiguration<T>
     /// <summary>How to override a property of a property.</summary>
     private static string HintFor(Expression selected)
     {
-        return selected is MemberExpression { Expression: MemberExpression { Expression: ParameterExpression } outer } inner
+        return selected is UnaryExpression { NodeType: ExpressionType.Convert, Operand: MemberExpression { Expression: ParameterExpression } property }
+            ? $" Leave out the cast, as in x => x.{property.Member.Name}."
+            : selected is MemberExpression { Expression: MemberExpression { Expression: ParameterExpression } outer } inner
             ? $" Override {outer.Member.Name} instead, with Strategy.For<{Internal.TypeName.Of(outer.Type)}>(c => c.Override(x => x.{inner.Member.Name}, ...))."
             : "";
+    }
+
+    /// <summary>Writes the selector as in the code. .NET shows a cast as a method, and a variable as the class that the compiler made for it.</summary>
+    private static string TextOf(Expression selected)
+    {
+        return selected switch
+        {
+            MemberExpression { Expression: ConstantExpression or null } variable => variable.Member.Name,
+            MemberExpression { Expression: { } owner } member => $"{(owner is UnaryExpression ? $"({TextOf(owner)})" : TextOf(owner))}.{member.Member.Name}",
+            UnaryExpression { NodeType: ExpressionType.Convert } cast => $"({Internal.TypeName.Of(cast.Type)}){TextOf(cast.Operand)}",
+            _ => selected.ToString(),
+        };
     }
 
     /// <summary>Infrastructure — called by source-generated providers. Refuses an override that would have no effect.</summary>

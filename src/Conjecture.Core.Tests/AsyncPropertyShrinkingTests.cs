@@ -54,6 +54,7 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
         {
             MaxExamples = 100,
             Deadline = TimeSpan.FromMilliseconds(200),
+            LeastExtraTime = TimeSpan.FromSeconds(1),
         };
 
         var sw = Stopwatch.StartNew();
@@ -68,7 +69,7 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
     [Fact]
     public async Task ForAll_ExampleOverTheDeadline_ShowsItAndTheSeed()
     {
-        ConjectureSettings settings = new() { Deadline = TimeSpan.FromMilliseconds(50), Seed = 0xCAFE };
+        ConjectureSettings settings = new() { Deadline = TimeSpan.FromMilliseconds(50), Seed = 0xCAFE, LeastExtraTime = TimeSpan.FromSeconds(1) };
 
         var failure = await Assert.ThrowsAsync<ConjectureException>(
             () => Property.ForAll(Strategy.Constant(42), static _ => Task.Delay(10_000), settings));
@@ -85,7 +86,7 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
     [Fact]
     public async Task ForAll_CommandOverTheDeadline_ShowsTheStepsAndTheSeed()
     {
-        ConjectureSettings settings = new() { Deadline = TimeSpan.FromMilliseconds(200), Seed = 1 };
+        ConjectureSettings settings = new() { Deadline = TimeSpan.FromMilliseconds(200), Seed = 1, LeastExtraTime = TimeSpan.FromSeconds(1) };
 
         var failure = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAll<int, string>(new SlowMachine(), settings: settings));
 

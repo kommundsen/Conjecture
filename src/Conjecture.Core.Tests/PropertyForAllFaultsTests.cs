@@ -135,7 +135,7 @@ public class PropertyForAllFaultsTests
 
         var ex = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAllFaults(test));
 
-        Assert.StartsWith("faults.Run threw FormatException, but the test passed. Await faults.Run", ex.Message);
+        Assert.StartsWith("faults.Run threw FormatException, but the test passed. If the exception is expected, catch it inside of faults.Run. If not, await faults.Run", ex.Message);
         Assert.EndsWith("System.FormatException: lost", ex.Message);
         Assert.IsType<FormatException>(ex.InnerException);
     }

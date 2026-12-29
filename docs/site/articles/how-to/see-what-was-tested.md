@@ -61,6 +61,19 @@ A label that fewer than 1% of the examples have shows a count, such as `3 of 100
 
 Call `Property.Label` in every example, before anything that returns early or changes the values. An example that doesn't get there counts as one without the label.
 
+To count several kinds, leave out the condition and put the kind in the text:
+
+```csharp
+Property.Label($"{(items.Count > 100 ? "long" : "short")} list");
+```
+
+```text
+  short list: 97%
+  long list: 3%
+```
+
+The summary shows at most 20 labels, so don't use one for each value.
+
 ## Require a share
 
 With `atLeast`, the test fails when too few examples have the label:

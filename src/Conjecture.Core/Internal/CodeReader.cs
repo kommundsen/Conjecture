@@ -22,7 +22,7 @@ namespace Conjecture.Internal;
 internal sealed class CodeReader
 {
     // Takes about a tenth of a second.
-    private const int MaxMethods = 5000;
+    private const int DefaultMaxMethods = 5000;
 
     // The compiler adds this method for a switch on many strings.
     private const string StringHash = "ComputeStringHash";
@@ -45,6 +45,7 @@ internal sealed class CodeReader
     private readonly MemberInfo test;
     private readonly Type testClass;
     private readonly string testName;
+    private readonly int maxMethods;
     private readonly Func<Assembly, bool> isProject;
     private readonly Lazy<Type[]> projectTypes;
     private readonly HashSet<MethodBase> seen = [];
@@ -55,9 +56,10 @@ internal sealed class CodeReader
     private int depth;
     private bool counts;
 
-    private CodeReader(MemberInfo test, Func<Assembly, bool>? isProject)
+    private CodeReader(MemberInfo test, Func<Assembly, bool>? isProject, int maxMethods)
     {
         this.test = test;
+        this.maxMethods = maxMethods;
         var assembly = test.Module.Assembly;
         this.isProject = isProject ?? IsProject;
         projectTypes = new(() => [.. LoadProjects(assembly).SelectMany(GetTypes)]);
@@ -88,11 +90,12 @@ internal sealed class CodeReader
     /// <summary>Reads the code that <paramref name="test"/> can reach. The test is a method or a state machine type.</summary>
     /// <param name="test">Where to start.</param>
     /// <param name="isProject">Tells which assemblies to read. By default, the one of the test and the projects it uses.</param>
-    internal static CodeConstants Read(MemberInfo test, Func<Assembly, bool>? isProject = null)
+    /// <param name="maxMethods">How many methods to read at most.</param>
+    internal static CodeConstants Read(MemberInfo test, Func<Assembly, bool>? isProject = null, int maxMethods = DefaultMaxMethods)
     {
         try
         {
-            CodeReader reader = new(test, isProject);
+            CodeReader reader = new(test, isProject, maxMethods);
             reader.ReadQueue();
             return reader.constants;
         }
@@ -190,12 +193,16 @@ internal sealed class CodeReader
         }
     }
 
-    private void Add(MethodBase method, int methodDepth, bool counts)
+    /// <summary>Returns <see langword="false"/> if the method was added before, or if there are too many.</summary>
+    private bool Add(MethodBase method, int methodDepth, bool counts)
     {
-        if (seen.Count < MaxMethods && seen.Add(method))
+        if (seen.Count >= maxMethods || !seen.Add(method))
         {
-            queue.Enqueue((method, methodDepth, counts));
+            return false;
         }
+
+        queue.Enqueue((method, methodDepth, counts));
+        return true;
     }
 
     private void Follow(MethodBase target)
@@ -212,14 +219,19 @@ internal sealed class CodeReader
             }
         }
 
-        if (target.DeclaringType is not { } type || !isProject(type.Assembly) || seen.Contains(target))
+        if (target.DeclaringType is not { } type || !isProject(type.Assembly))
         {
             return;
         }
 
         // A lambda in the test is part of the test.
         var isTest = IsPartOfTest(target, type);
-        Add(target, depth + 1, counts: !isTest);
+        if (!Add(target, depth + 1, counts: !isTest))
+        {
+            // Following it anyway could go on forever, because a default method of an interface implements itself.
+            return;
+        }
+
         FollowInitializer(type);
         if (target is ConstructorInfo && seenTypes.Add(type))
         {

@@ -88,6 +88,27 @@ public static class Property
         CurrentExample.Data.Value?.AddLabel(label, condition, atLeast);
     }
 
+    /// <summary>Counts the examples that get here, or those with the same text. The test output shows their share.</summary>
+    /// <remarks>
+    /// The text can depend on the input. The output shows a limited number of texts, so use one for each kind of input and not for
+    /// each value. Outside of a property test, and for an <c>[Example]</c>, it does nothing.
+    /// </remarks>
+    /// <param name="label">What to call these examples.</param>
+    /// <example>
+    /// <code>
+    /// [PropertyTest]
+    /// public void Total_is_never_negative(Order order)
+    /// {
+    ///     Property.Label($"paid by {order.Payment}");
+    ///     Assert.True(order.Total >= 0);
+    /// }
+    /// </code>
+    /// </example>
+    public static void Label(string label)
+    {
+        Label(label, condition: true);
+    }
+
     /// <summary>
     /// Skips a bug that you know about, so that the test can find the next one. When <paramref name="condition"/> is
     /// <see langword="true"/> and the current example fails, another example is tried instead.

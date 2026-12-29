@@ -99,6 +99,53 @@ public static class CheckedScoreFile
 
 The test then also has to catch `InvalidDataException`.
 
+## Use what was read
+
+Many damaged files can still be read. Their wrong values then fail later, in code that trusts them. So don't stop after reading, and also do what your program does with the result. This class shows the best score:
+
+```csharp
+public static class Scoreboard
+{
+    public static string Best(int[] scores)
+    {
+        return $"Best: {scores.Max()}";
+    }
+}
+
+public class ScoreboardTests
+{
+    private static Strategy<byte[]> DamagedFiles()
+    {
+        return Strategy.DamagedFiles(ScoreFile.Write([10, 20, 30]));
+    }
+
+    [PropertyTest(MaxExamples = 1000)]
+    public void Best_DamagedFile_StillWorks([FromMethod(nameof(DamagedFiles))] byte[] file)
+    {
+        int[] scores;
+        try
+        {
+            scores = CheckedScoreFile.Read(file);
+        }
+        catch (Exception ex) when (ex is EndOfStreamException or InvalidDataException)
+        {
+            return;
+        }
+
+        Scoreboard.Best(scores);
+    }
+}
+```
+
+The reader is right to accept a file without scores, but `Max` throws for it:
+
+```text
+file = valid file of 16 bytes: byte 0 set to 0x00
+System.InvalidOperationException: Sequence contains no elements
+```
+
+Keep the code after reading outside of the `try`. Otherwise the test can hide a failure there that throws the same exception.
+
 ## Damage a JSON file
 
 When the valid file is a JSON object or array, three in four damaged files are still valid JSON. A JSON reader rejects nearly all others, so they don't test the code after it. This code adds up an order:
@@ -150,7 +197,7 @@ These are the changes:
 
 - A property or an item is missing or comes twice.
 - A value is `null`, has another type, or is an unusual one, such as empty text or a number that is too large for `long`.
-- A property has another name.
+- A property has another name. In one of 20 cases it is `"\ud83d"`, half of an emoji. `JsonDocument.Parse` accepts it, but reading the name throws an `InvalidOperationException`, also in `TryGetProperty`. Anyone can send you such a name.
 
 Some wrong results throw nothing. When `price` is missing, `Total` returns 0. `JsonSerializerOptions.Strict` rejects such an order, and also `null` for `lines`, but not `null` as an item of a list.
 

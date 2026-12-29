@@ -119,6 +119,27 @@ public sealed class ForConfigurationTests
     }
 
     [Fact]
+    public void Override_CastInTheSelector_SaysToLeaveItOut()
+    {
+        ForConfiguration<SampleRecord> cfg = new();
+
+        var ex = Assert.Throws<ConjectureException>(() => cfg.Override(static x => (long)x.Id, Strategy.Constant(1L)));
+
+        Assert.EndsWith("and not x => (long)x.Id. Leave out the cast, as in x => x.Id.", ex.Message);
+    }
+
+    [Fact]
+    public void Override_PropertyOfAVariable_ShowsItAsInTheCode()
+    {
+        ForConfiguration<Customer> cfg = new();
+        Customer other = new(new("Oslo"));
+
+        var ex = Assert.Throws<ConjectureException>(() => cfg.Override(_ => other.Address.City, Strategy.Constant("Oslo")));
+
+        Assert.EndsWith("and not _ => other.Address.City.", ex.Message);
+    }
+
+    [Fact]
     public void Override_SamePropertyTwice_Throws()
     {
         ForConfiguration<SampleRecord> cfg = new();

@@ -47,14 +47,14 @@ internal sealed class LowerCountPass : IShrinkPass
         return progress;
     }
 
-    private static async ValueTask<bool> TryLower(ShrinkState state, int index)
+    private async ValueTask<bool> TryLower(ShrinkState state, int index)
     {
         var nodes = state.Nodes;
         var number = nodes[index];
         for (var by = number.Value - number.Min; by > 0; by /= 2)
         {
             var lowered = ShrinkHelper.Replace(nodes, index, number.WithValue(number.Value - by));
-            var used = await state.FindUsedNodes(lowered);
+            var used = await state.FindUsedNodes(lowered, PassName);
             if (used is null || used.Count >= nodes.Count)
             {
                 // Most numbers decide nothing, and this costs one call for each of them.

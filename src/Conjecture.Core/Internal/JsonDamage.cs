@@ -19,6 +19,9 @@ internal static class JsonDamage
     private static readonly JsonReaderOptions Options =
         new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true, MaxDepth = int.MaxValue };
 
+    // Such a name often fails for a reason that hides the others, because .NET throws as soon as it reads the name.
+    private const ulong HalfEmojiNameRarity = 20;
+
     // Around the limits of int, long and double.
     private static readonly string[] Numbers = ["0", "-1", "1", "0.5", "2147483648", "9223372036854775808", "1e400"];
     private static readonly string[] Texts = ["\"\"", "\" \"", "\"0\"", "\"\\u0000\"", HalfEmoji];
@@ -125,7 +128,7 @@ internal static class JsonDamage
                 return new(value.ItemStart, value.ItemStart, $"{item},", DamageNotes.DamageKind.ValueRepeated, $"{path} repeated");
             case Change.Rename:
                 var name = Encoding.UTF8.GetString(file[value.Name..value.NameEnd]);
-                var other = DrawText(data, [$"{name[..^1]}x\"", "\"\"", HalfEmoji], name);
+                var other = DrawName(data, name);
                 return new(value.Name, value.NameEnd, other, DamageNotes.DamageKind.Renamed, $"{path} renamed to {other}");
             case Change.SetNull:
                 return Set("null");
@@ -139,6 +142,13 @@ internal static class JsonDamage
         {
             return new(value.Start, value.End, text, DamageNotes.DamageKind.ValueSet, $"{path} set to {Shorten(text)} instead of {Shorten(raw)}");
         }
+    }
+
+    private static string DrawName(ConjectureData data, string current)
+    {
+        string[] names = current is "\"\"" ? ["\"x\""] : [$"{current[..^1]}x\"", "\"\""];
+        var choice = data.NextInteger(0, HalfEmojiNameRarity - 1);
+        return choice == HalfEmojiNameRarity - 1 && current != HalfEmoji ? HalfEmoji : names[choice % (ulong)names.Length];
     }
 
     private static string DrawText(ConjectureData data, string[] texts, string current)

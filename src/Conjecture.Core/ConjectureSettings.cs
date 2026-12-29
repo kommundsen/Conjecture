@@ -163,6 +163,21 @@ public sealed record ConjectureSettings
     /// <summary>How long an example may take that was running when an earlier test process ended.</summary>
     internal TimeSpan HangTimeLimit { get; init; } = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// How much longer than <see cref="Deadline"/> to wait at least for an example, before it counts as one that never ends. A busy
+    /// machine can hold up any thread for seconds.
+    /// </summary>
+    internal TimeSpan LeastExtraTime { get; init; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// How long to wait for an example that missed <paramref name="deadline"/>, on top of it. If it still runs then, it is one that never
+    /// ends.
+    /// </summary>
+    internal TimeSpan ExtraTimeFor(TimeSpan deadline)
+    {
+        return deadline > LeastExtraTime ? deadline : LeastExtraTime;
+    }
+
     /// <summary>Where the examples are that ran when a test process ended.</summary>
     internal UnfinishedExamples Unfinished { get; init; } = UnfinishedExamples.Shared;
 

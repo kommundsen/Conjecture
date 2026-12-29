@@ -316,12 +316,44 @@ public sealed class UnfinishedExamplesTests : IDisposable
     [Fact]
     public async Task ForAll_LoopThatNeverEnds_StopsAtTheDeadline()
     {
-        var settings = SettingsWith(new(folder)) with { Deadline = TimeSpan.FromMilliseconds(200), Seed = 1 };
+        var settings = SettingsWith(new(folder)) with { Deadline = TimeSpan.FromMilliseconds(200), LeastExtraTime = TimeSpan.FromSeconds(1), Seed = 1 };
 
         var failure = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAll(Strategy.Integers(5, 5), _ => Loop(), settings));
 
         Assert.Contains("deadline of 200 ms", failure.Message);
         Assert.Contains("value = 5", failure.Message);
+    }
+
+    [Fact]
+    public async Task ForAll_StrategyNeverEnds_SaysThatTheInputWasBeingMade()
+    {
+        var settings = SettingsWith(new(folder)) with { Deadline = TimeSpan.FromMilliseconds(200), LeastExtraTime = TimeSpan.FromMilliseconds(300), Seed = 1 };
+        var strategy = Strategy.Compose(ctx =>
+        {
+            var number = ctx.Generate(Strategy.Integers<int>());
+            Loop();
+            return number;
+        });
+
+        var failure = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAll(strategy, static _ => { }, settings));
+
+        Assert.Equal(
+            string.Join(
+                Environment.NewLine,
+                "An example took longer than the deadline of 200 ms. It still ran after 500 ms, while a strategy was still making the input. The test itself didn't start.",
+                "Reproduce with: new ConjectureSettings { Seed = 0x1 }"),
+            failure.Message);
+    }
+
+    [Fact]
+    public async Task ForAll_CommandNeverEnds_ShowsTheCommands()
+    {
+        var settings = SettingsWith(new(folder)) with { Deadline = TimeSpan.FromMilliseconds(200), LeastExtraTime = TimeSpan.FromMilliseconds(300), Seed = 1 };
+
+        var failure = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAll(Strategy.StateMachineRuns(new EndlessMachine(Loop)), static _ => { }, settings));
+
+        Assert.Contains("Commands that ran, with the last one unfinished:", failure.Message);
+        Assert.Contains("  [1] \"go\"" + Environment.NewLine + "Reproduce with", failure.Message);
     }
 
     [Fact]
@@ -399,6 +431,34 @@ public sealed class UnfinishedExamplesTests : IDisposable
 
         Assert.True(process.ExitCode == 0 != crashes, output + await error);
         return await error;
+    }
+
+    /// <summary>Never returns from its second command.</summary>
+    private sealed class EndlessMachine(Action loop) : IStateMachine<int, string>
+    {
+        public int InitialState()
+        {
+            return 0;
+        }
+
+        public IEnumerable<Strategy<string>> Commands(int state)
+        {
+            yield return Strategy.Constant("go");
+        }
+
+        public int RunCommand(int state, string command)
+        {
+            if (state > 0)
+            {
+                loop();
+            }
+
+            return state + 1;
+        }
+
+        public void Invariant(int state)
+        {
+        }
     }
 
     private static void Draw(ConjectureData data, int count)

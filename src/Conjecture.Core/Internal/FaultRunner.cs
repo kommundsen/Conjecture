@@ -64,8 +64,8 @@ internal sealed class FaultRunner(Func<Faults, Task> test, Func<Exception> excep
         if (faults.RunFailure is { } failure)
         {
             throw new ConjectureException(
-                $"faults.Run threw {failure.GetType().Name}, but the test passed. Await faults.Run, so that the test fails too. If the exception is expected, catch it "
-                + $"inside of faults.Run.{Environment.NewLine}{failure.GetType().FullName}: {failure.Message}",
+                $"faults.Run threw {failure.GetType().Name}, but the test passed. If the exception is expected, catch it inside of faults.Run. If not, "
+                + $"await faults.Run, and don't catch what it throws.{Environment.NewLine}{failure.GetType().FullName}: {failure.Message}",
                 failure);
         }
     }

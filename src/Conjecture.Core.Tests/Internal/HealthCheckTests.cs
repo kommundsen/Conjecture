@@ -96,6 +96,17 @@ public class HealthCheckTests
     }
 
     [Fact]
+    public async Task Run_ExampleIsHeldUpForSecondsOnce_Passes()
+    {
+        ConjectureSettings settings = new() { MaxExamples = 5, Deadline = TimeSpan.FromMilliseconds(300) };
+        var count = 0;
+
+        var result = await TestRunner.Run(settings, _ => Thread.Sleep(++count == 2 ? 2000 : 0));
+
+        Assert.True(result.Passed);
+    }
+
+    [Fact]
     public async Task Run_SlowExampleFailsWhenTriedAgain_ReportsThatFailure()
     {
         ConjectureSettings settings = new() { MaxExamples = 5, Deadline = TimeSpan.FromMilliseconds(300) };
