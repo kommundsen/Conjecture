@@ -603,6 +603,10 @@ public static partial class Strategy
     }
 
     /// <summary>Returns a strategy for <typeparamref name="T"/> with property overrides applied via <paramref name="configure"/>. It must be a type of your own.</summary>
+    /// <remarks>
+    /// When it generates a value, it throws a <see cref="ConjectureException"/> if no strategy was generated for the type, or if an
+    /// override has no effect, such as one of a calculated property. The test then stops, without a failing example.
+    /// </remarks>
     public static Strategy<T> For<T>(Action<ForConfiguration<T>> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);

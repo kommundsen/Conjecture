@@ -282,7 +282,7 @@ public static class StrategyRegistry
     {
         var key = typeof(T);
         return !OverrideProviders.TryGetValue(key, out var factory)
-            ? throw new InvalidOperationException(
+            ? throw new ConjectureException(
                 $"No strategy was generated for '{key.FullName}', so nothing can be overridden. {HowToGenerate(key)}")
             : (Strategy<T>)factory(cfg);
     }

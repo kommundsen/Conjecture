@@ -283,10 +283,21 @@ public sealed class PlainTypeGeneratorTests
     [Fact]
     public void Override_OfAPropertyThatIsNotGenerated_SaysWhichOnesAre()
     {
+        // A test runs it while it looks for a failing example.
         var error = Assert.ThrowsAny<Exception>(static () => Run(
             "public record Target(int A, int B) { public int Sum => A + B; }",
-            "public class Tests { public static object Run() => Strategy.For<Target>(c => c.Override(t => t.Sum, Strategy.Constant(1))).Sample(); }"));
+            """
+            public class Tests
+            {
+                public static object Run()
+                {
+                    Property.ForAll(Strategy.For<Target>(c => c.Override(t => t.Sum, Strategy.Constant(1))), static _ => { }).GetAwaiter().GetResult();
+                    return 0;
+                }
+            }
+            """));
 
+        Assert.DoesNotContain("Falsifying example", error.ToString());
         Assert.Contains("Target.Sum can't be overridden", error.ToString());
         Assert.Contains("What can be: A, B.", error.ToString());
     }

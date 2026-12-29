@@ -40,7 +40,7 @@ public sealed class ForConfiguration<T>
 
     /// <summary>Infrastructure — called by source-generated providers. Refuses an override that would have no effect.</summary>
     /// <param name="names">The properties that are generated.</param>
-    /// <exception cref="ArgumentException">Thrown when another property is overridden.</exception>
+    /// <exception cref="ConjectureException">Thrown when another property is overridden. A strategy can be made while an example runs, and any other exception would count as a failing example.</exception>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public void AllowOnly(params string[] names)
     {
@@ -49,7 +49,7 @@ public sealed class ForConfiguration<T>
         {
             if (!names.Contains(name, StringComparer.Ordinal))
             {
-                throw new ArgumentException(
+                throw new ConjectureException(
                     $"{Internal.TypeName.Of(typeof(T))}.{name} can't be overridden, because no parameter of the constructor has its name, and it can't be set. What can be: {string.Join(", ", names)}.");
             }
         }
