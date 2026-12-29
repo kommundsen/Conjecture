@@ -99,6 +99,63 @@ public static class CheckedScoreFile
 
 The test then also has to catch `InvalidDataException`.
 
+## Damage a JSON file
+
+When the valid file is a JSON object or array, three in four damaged files are still valid JSON. A JSON reader rejects nearly all others, so they don't test the code after it. This code adds up an order:
+
+```csharp
+public record Line(string Name, decimal Price, int Quantity);
+
+public record Order(int Id, List<Line> Lines);
+
+public static class OrderFile
+{
+    public static decimal Total(byte[] file)
+    {
+        var order = JsonSerializer.Deserialize<Order>(file, JsonSerializerOptions.Web)!;
+        return order.Lines.Sum(line => line.Price * line.Quantity);
+    }
+}
+
+public class OrderFileTests
+{
+    private static Strategy<byte[]> DamagedOrders()
+    {
+        return Strategy.DamagedFiles("""{"id":17,"lines":[{"name":"Pen","price":10.5,"quantity":2}]}"""u8.ToArray());
+    }
+
+    [PropertyTest(MaxExamples = 1000)]
+    public void Total_DamagedOrder_SaysSo([FromMethod(nameof(DamagedOrders))] byte[] file)
+    {
+        try
+        {
+            OrderFile.Total(file);
+        }
+        catch (JsonException)
+        {
+        }
+    }
+}
+```
+
+A failure shows the path of each change:
+
+```text
+file = valid file of 60 bytes: $.lines removed
+file = valid file of 60 bytes: $ set to null instead of {...}
+file = valid file of 60 bytes: $.lines[0] set to null instead of {"name":"Pen","price":10.5,"quantity":2}
+```
+
+These are the changes:
+
+- A property or an item is missing or comes twice.
+- A value is `null`, has another type, or is an unusual one, such as empty text or a number that is too large for `long`.
+- A property has another name.
+
+Some wrong results throw nothing. When `price` is missing, `Total` returns 0. `JsonSerializerOptions.Strict` rejects such an order, and also `null` for `lines`, but not `null` as an item of a list.
+
+For code that must only get valid JSON, add `Where` with a check that parses the file.
+
 ## Set limits
 
 - **`MemoryLimitMegabytes`** fails an example that allocates more than that. All memory that .NET allocates for the example counts, on every thread that it starts, also when it is freed again. Start with a hundred times the size of the file, and at least 10 MB.
@@ -186,13 +243,15 @@ public class SignatureTests
 
 ## See the whole file
 
-When the valid file is text in UTF-8, the message also shows the text around each change. This one cuts an emoji of a JSON file in half:
+When the valid file is text in UTF-8, the message also shows the text around each change. This file isn't valid UTF-8 any more:
 
 ```text
-file = valid file of 48 bytes: byte 17 set to 0x5D, '...:17,"name":"\ud83d\ude00"...' became '...:17,"name":"]ud83d\ude00"...'
+file = valid file of 31 bytes: byte 0 set to 0x80, 'name=😀;cit...' became '\x80ame=😀;cit...'
 ```
 
 A line break shows as `\n`, and a byte that is no text as `\xFF`.
+
+For [changes that keep JSON valid](#damage-a-json-file), it shows the path instead.
 
 The message shows the changes instead of the bytes, in the order they were made. Each position counts in the file as the changes before it left it. To get all bytes, set `ExportReproduction = true`. Conjecture then [writes a test](export-repros.md) with the smallest failing file as an array.
 

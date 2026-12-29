@@ -31,7 +31,9 @@ internal static class DamageNotes
         }
 
         var isText = Utf8.IsValid(note.Valid) && !note.Valid.AsSpan().ContainsAny(NotInText);
-        var changes = note.Changes.Select(change => isText ? $"{change.Text}, {Show(change.Before)} became {Show(change.After)}" : change.Text);
+        var changes = note.Changes.Select(change => isText && change is { Before: { } before, After: { } after }
+            ? $"{change.Text}, {Show(before)} became {Show(after)}"
+            : change.Text);
         return $"valid file of {Amount.Of(note.Valid.Length, "byte")}: {string.Join(", then ", changes)}";
     }
 
@@ -44,7 +46,11 @@ internal static class DamageNotes
                 DamageKind.Set => new ValueKind(1, "bytes set"),
                 DamageKind.CutOff => new(2, "cut off"),
                 DamageKind.Removed => new(3, "bytes removed"),
-                _ => new(4, "bytes repeated"),
+                DamageKind.Repeated => new(4, "bytes repeated"),
+                DamageKind.ValueSet => new(5, "JSON values set"),
+                DamageKind.ValueRemoved => new(6, "JSON values removed"),
+                DamageKind.ValueRepeated => new(7, "JSON values repeated"),
+                _ => new(8, "JSON properties renamed"),
             })
             : null;
     }
@@ -87,9 +93,9 @@ internal static class DamageNotes
     /// <summary>One change.</summary>
     /// <param name="Kind">What kind it is.</param>
     /// <param name="Text">What it did.</param>
-    /// <param name="Before">The place in the file before the change.</param>
+    /// <param name="Before">The place in the file before the change, or <see langword="null"/> if <paramref name="Text"/> says it all.</param>
     /// <param name="After">The same place after it.</param>
-    internal sealed record Damage(DamageKind Kind, string Text, Excerpt Before, Excerpt After);
+    internal sealed record Damage(DamageKind Kind, string Text, Excerpt? Before = null, Excerpt? After = null);
 
     internal enum DamageKind
     {
@@ -97,6 +103,10 @@ internal static class DamageNotes
         CutOff,
         Removed,
         Repeated,
+        ValueSet,
+        ValueRemoved,
+        ValueRepeated,
+        Renamed,
     }
 
     /// <summary>A few bytes from a file.</summary>

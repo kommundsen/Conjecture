@@ -3,16 +3,23 @@
 
 using System.Numerics;
 using System.Runtime.InteropServices;
+using System.Text;
 
 using Conjecture.Internal;
 
 namespace Conjecture;
 
-/// <summary>Makes a few changes to a valid file, of the kinds that break a reader: wrong sizes and offsets, missing and repeated parts.</summary>
+/// <summary>
+/// Makes a few changes to a valid file, of the kinds that break a reader: wrong sizes and offsets, missing and repeated parts.
+/// Most changes to a JSON file keep it valid JSON, because a JSON reader finds nearly all others before the code under test sees them.
+/// </summary>
 internal sealed class DamagedFileStrategy(Strategy<byte[]> validFiles, int maxChanges) : Strategy<byte[]>
 {
     private const int LongestRemoval = 16;
     private const int LongestRepeat = 64;
+
+    // One in this many damaged JSON files gets changes to its bytes.
+    private const int BytesRarity = 4;
 
     // Zero, one and the values right around where a size, a count or an offset gets too large for its type.
     private static readonly byte[] ByteEdges = [0, 1, 0x7F, 0x80, 0xFE, 0xFF];
@@ -43,6 +50,7 @@ internal sealed class DamagedFileStrategy(Strategy<byte[]> validFiles, int maxCh
         }
 
         List<byte> file = [.. valid];
+        var isJson = JsonDamage.IsJson(valid) && data.NextInteger(0, BytesRarity - 1) != BytesRarity - 1;
         var countNode = data.NodeCount;
         List<DamageNotes.Damage> changes = [];
         var count = (int)data.NextInteger(1, (ulong)maxChanges);
@@ -57,7 +65,7 @@ internal sealed class DamagedFileStrategy(Strategy<byte[]> validFiles, int maxCh
                 break;
             }
 
-            changes.Add(Apply(data, file));
+            changes.Add(isJson ? ApplyToJson(data, file) : Apply(data, file));
             data.EndElement(starts, i);
         }
 
@@ -74,6 +82,16 @@ internal sealed class DamagedFileStrategy(Strategy<byte[]> validFiles, int maxCh
         file.CopyTo(damaged);
         DamageNotes.Add(damaged, new(valid, changes));
         return damaged;
+    }
+
+    private static DamageNotes.Damage ApplyToJson(ConjectureData data, List<byte> file)
+    {
+        var bytes = CollectionsMarshal.AsSpan(file);
+        var values = JsonDamage.Find(bytes)!;
+        var change = JsonDamage.Draw(data, bytes, values, DrawPosition(data, values.Count));
+        file.RemoveRange(change.From, change.To - change.From);
+        file.InsertRange(change.From, Encoding.UTF8.GetBytes(change.Text));
+        return new(change.Kind, change.Description);
     }
 
     private static DamageNotes.Damage Apply(ConjectureData data, List<byte> file)

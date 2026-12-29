@@ -1,0 +1,241 @@
+// Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
+// See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
+
+using System.Text;
+using System.Text.Json;
+
+namespace Conjecture.Internal;
+
+/// <summary>
+/// Finds changes to a JSON file that keep it valid JSON, such as a property that is missing or has another type. They get past the JSON
+/// reader, so they test the code that uses what it read.
+/// </summary>
+internal static class JsonDamage
+{
+    // Half of an emoji. It is valid JSON, but .NET can't make a string of it.
+    private const string HalfEmoji = "\"\\ud83d\"";
+
+    // No limit for the depth, because a change can put a value into another array.
+    private static readonly JsonReaderOptions Options =
+        new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true, MaxDepth = int.MaxValue };
+
+    // Around the limits of int, long and double.
+    private static readonly string[] Numbers = ["0", "-1", "1", "0.5", "2147483648", "9223372036854775808", "1e400"];
+    private static readonly string[] Texts = ["\"\"", "\" \"", "\"0\"", "\"\\u0000\"", HalfEmoji];
+
+    // The first ones are the simplest to understand, so the shrinker gets there.
+    private enum Change
+    {
+        Remove,
+        SetNull,
+        SetOtherType,
+        SetOtherValue,
+        Repeat,
+        Rename,
+    }
+
+    /// <summary>Whether <paramref name="file"/> is a JSON object or array. A text with only a number is valid JSON too, but nobody means that.</summary>
+    internal static bool IsJson(ReadOnlySpan<byte> file)
+    {
+        return Find(file) is [{ Type: JsonTokenType.StartArray or JsonTokenType.StartObject }, ..];
+    }
+
+    /// <summary>The values in <paramref name="file"/>, or <see langword="null"/> if it isn't valid JSON.</summary>
+    internal static List<Value>? Find(ReadOnlySpan<byte> file)
+    {
+        var offset = file.StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
+        Utf8JsonReader reader = new(file[offset..], Options);
+        List<Value> values = [];
+        Stack<int> open = [];
+        var name = -1;
+        var nameEnd = -1;
+        try
+        {
+            while (reader.Read())
+            {
+                var start = offset + (int)reader.TokenStartIndex;
+                var end = offset + (int)reader.BytesConsumed;
+                switch (reader.TokenType)
+                {
+                    case JsonTokenType.PropertyName:
+                        // The consumed bytes include the colon.
+                        (name, nameEnd) = (start, start + reader.ValueSpan.Length + 2);
+                        break;
+                    case JsonTokenType.EndArray or JsonTokenType.EndObject:
+                        var closed = open.Pop();
+                        values[closed] = values[closed] with { End = end };
+                        break;
+                    default:
+                        var parent = open.TryPeek(out var container) ? container : -1;
+                        values.Add(new(parent, start, end, name, nameEnd, reader.TokenType));
+                        name = -1;
+                        if (reader.TokenType is JsonTokenType.StartArray or JsonTokenType.StartObject)
+                        {
+                            open.Push(values.Count - 1);
+                        }
+
+                        break;
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+
+        return values;
+    }
+
+    /// <summary>Draws a change to the value at <paramref name="index"/>.</summary>
+    internal static Replacement Draw(ConjectureData data, ReadOnlySpan<byte> file, List<Value> values, int index)
+    {
+        var value = values[index];
+        var raw = Encoding.UTF8.GetString(file[value.Start..value.End]);
+        var path = PathTo(file, values, index);
+        var otherValues = OtherValues(value.Type, raw);
+        List<Change> changes = value.Parent < 0 ? [] : [Change.Remove];
+        if (value.Type != JsonTokenType.Null)
+        {
+            changes.Add(Change.SetNull);
+        }
+
+        changes.Add(Change.SetOtherType);
+        if (otherValues.Length > 0)
+        {
+            changes.Add(Change.SetOtherValue);
+        }
+
+        if (value.Parent >= 0)
+        {
+            changes.Add(Change.Repeat);
+        }
+
+        if (value.HasName)
+        {
+            changes.Add(Change.Rename);
+        }
+
+        switch (changes[(int)data.NextInteger(0, (ulong)changes.Count - 1)])
+        {
+            case Change.Remove:
+                var (from, to) = WithComma(values, index);
+                return new(from, to, "", DamageNotes.DamageKind.ValueRemoved, $"{path} removed");
+            case Change.Repeat:
+                var item = Encoding.UTF8.GetString(file[value.ItemStart..value.End]);
+                return new(value.ItemStart, value.ItemStart, $"{item},", DamageNotes.DamageKind.ValueRepeated, $"{path} repeated");
+            case Change.Rename:
+                var name = Encoding.UTF8.GetString(file[value.Name..value.NameEnd]);
+                var other = DrawText(data, [$"{name[..^1]}x\"", "\"\"", HalfEmoji], name);
+                return new(value.Name, value.NameEnd, other, DamageNotes.DamageKind.Renamed, $"{path} renamed to {other}");
+            case Change.SetNull:
+                return Set("null");
+            case Change.SetOtherType:
+                return Set(DrawText(data, OtherTypes(value.Type, raw), raw));
+            default:
+                return Set(DrawText(data, otherValues, raw));
+        }
+
+        Replacement Set(string text)
+        {
+            return new(value.Start, value.End, text, DamageNotes.DamageKind.ValueSet, $"{path} set to {Shorten(text)} instead of {Shorten(raw)}");
+        }
+    }
+
+    private static string DrawText(ConjectureData data, string[] texts, string current)
+    {
+        var others = Array.FindAll(texts, text => text != current);
+        return others[data.NextInteger(0, (ulong)others.Length - 1)];
+    }
+
+    private static string[] OtherTypes(JsonTokenType type, string raw)
+    {
+        return type switch
+        {
+            JsonTokenType.String => ["0", "true", "[]", "{}", $"[{raw}]"],
+            JsonTokenType.Number => ["\"x\"", $"\"{raw}\"", "true", "[]", "{}"],
+            JsonTokenType.StartArray => ["0", "\"x\"", "true", "{}"],
+            JsonTokenType.StartObject => ["0", "\"x\"", "true", "[]", $"[{raw}]"],
+            _ => ["0", "\"x\"", "[]", "{}"],
+        };
+    }
+
+    private static string[] OtherValues(JsonTokenType type, string raw)
+    {
+        return type switch
+        {
+            JsonTokenType.String => [.. Texts, $"{raw[..^1]}x\""],
+            JsonTokenType.Number => Numbers,
+            JsonTokenType.True => ["false"],
+            JsonTokenType.False => ["true"],
+            JsonTokenType.StartArray => ["[]", "[null]"],
+            JsonTokenType.StartObject when raw != "{}" => ["{}"],
+            _ => [],
+        };
+    }
+
+    /// <summary>What to remove, so that the commas are still right: everything up to the next value, or from the one before.</summary>
+    private static (int From, int To) WithComma(List<Value> values, int index)
+    {
+        var value = values[index];
+        var next = values.FindIndex(index + 1, other => other.Parent == value.Parent);
+        if (next >= 0)
+        {
+            return (value.ItemStart, values[next].ItemStart);
+        }
+
+        var previous = values.FindLastIndex(index - 1, index, other => other.Parent == value.Parent);
+        return previous >= 0 ? (values[previous].End, value.End) : (value.ItemStart, values[value.Parent].End - 1);
+    }
+
+    /// <summary>Where the value is, written as in the messages of <see cref="JsonException"/>, such as <c>$.lines[0].price</c>.</summary>
+    private static string PathTo(ReadOnlySpan<byte> file, List<Value> values, int index)
+    {
+        var path = "";
+        for (var i = index; values[i].Parent >= 0; i = values[i].Parent)
+        {
+            var value = values[i];
+            if (value.HasName)
+            {
+                var name = Encoding.UTF8.GetString(file[(value.Name + 1)..(value.NameEnd - 1)]);
+                path = (name.Length > 0 && name.All(static c => char.IsLetterOrDigit(c) || c == '_') ? $".{name}" : $"['{name}']") + path;
+            }
+            else
+            {
+                path = $"[{values.Take(i).Count(other => other.Parent == value.Parent)}]{path}";
+            }
+        }
+
+        return $"${path}";
+    }
+
+    /// <summary>Shortens JSON for a message, which should stay on one line.</summary>
+    private static string Shorten(string text)
+    {
+        const int longest = 40;
+        return text[0] switch
+        {
+            _ when text.Length <= longest && !text.Contains('\n') => text,
+            '{' => "{...}",
+            '[' => "[...]",
+            _ => $"{text[..(char.IsHighSurrogate(text[longest - 1]) ? longest - 1 : longest)]}...",
+        };
+    }
+
+    /// <summary>A value in a JSON file. Positions count in bytes.</summary>
+    /// <param name="Parent">The index of the array or object that it is in, or -1.</param>
+    /// <param name="Start">Where it starts.</param>
+    /// <param name="End">Where it ends.</param>
+    /// <param name="Name">Where the name of the property starts, or -1.</param>
+    /// <param name="NameEnd">Where that name ends.</param>
+    /// <param name="Type">The token that it starts with.</param>
+    internal readonly record struct Value(int Parent, int Start, int End, int Name, int NameEnd, JsonTokenType Type)
+    {
+        internal bool HasName => Name >= 0;
+
+        /// <summary>Where the value starts, with its name if it has one.</summary>
+        internal int ItemStart => HasName ? Name : Start;
+    }
+
+    /// <summary>A change: the bytes from <paramref name="From"/> up to <paramref name="To"/> become <paramref name="Text"/>.</summary>
+    internal readonly record struct Replacement(int From, int To, string Text, DamageNotes.DamageKind Kind, string Description);
+}
