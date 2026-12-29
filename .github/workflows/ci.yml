@@ -11,7 +11,57 @@ permissions:
   contents: read
 
 jobs:
-  build-and-test:
+  test:
+    name: test (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-latest
+            dotnet: '10.0.x'
+          # Paths, open files, time zones and the time of a thread work differently on Windows.
+          # The tests for slowness also run on a Mac, in mac.yml.
+          - name: Windows
+            os: windows-latest
+            dotnet: '10.0.x'
+          # The packages target .NET 10, and .NET 11 projects use the same files. So these are the same tests, on the newer runtime.
+          - name: .NET 11
+            os: ubuntu-latest
+            dotnet: |
+              10.0.x
+              11.0.x
+            newest-runtime: true
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ matrix.dotnet }}
+
+      - name: Build
+        run: dotnet build src/Conjecture.slnx -c Release
+
+      # Norwegian settings write 0,5 instead of 0.5, so a message that depends on the computer's settings fails here.
+      - name: Use Norwegian settings
+        if: runner.os == 'Windows'
+        run: |
+          Set-Culture nb-NO
+          $culture = pwsh -NoProfile -Command '(Get-Culture).Name'
+          if ($culture -ne 'nb-NO') { throw "The culture is $culture, not nb-NO." }
+
+      - name: Use .NET 11
+        if: matrix.newest-runtime
+        run: |
+          dotnet --list-runtimes | grep "Microsoft.NETCore.App 11"
+          echo "DOTNET_ROLL_FORWARD=LatestMajor" >> "$GITHUB_ENV"
+
+      - name: Test
+        run: dotnet test src/Conjecture.slnx -c Release --no-build
+
+  packages:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -22,9 +72,6 @@ jobs:
 
       - name: Build
         run: dotnet build src/Conjecture.slnx -c Release
-
-      - name: Test
-        run: dotnet test src/Conjecture.slnx -c Release --no-build
 
       - name: Check for deprecated packages
         run: |
@@ -62,52 +109,6 @@ jobs:
 
       - name: Use the packages on .NET 11
         run: tests/PackageSmokeTest/run.sh /tmp/packages net11.0 11.0.100
-
-  # The packages target .NET 10, and .NET 11 projects use the same files. So these are the same tests, on the newer runtime.
-  test-on-net11:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: |
-            10.0.x
-            11.0.x
-
-      - name: Build
-        run: dotnet build src/Conjecture.slnx -c Release
-
-      - name: Test on .NET 11
-        run: |
-          dotnet --list-runtimes | grep "Microsoft.NETCore.App 11"
-          dotnet test src/Conjecture.slnx -c Release --no-build
-        env:
-          DOTNET_ROLL_FORWARD: LatestMajor
-
-  # Paths, open files, time zones and the time of a thread work differently on Windows.
-  # Norwegian settings write 0,5 instead of 0.5, so a message that depends on the computer's settings fails here.
-  # The tests for slowness also run on a Mac, in mac.yml.
-  test-on-windows:
-    runs-on: windows-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Build
-        run: dotnet build src/Conjecture.slnx -c Release
-
-      - name: Use Norwegian settings
-        run: Set-Culture nb-NO
-
-      - name: Test
-        run: |
-          if ((Get-Culture).Name -ne 'nb-NO') { throw "The culture is $((Get-Culture).Name), not nb-NO." }
-          dotnet test src/Conjecture.slnx -c Release --no-build
 
   playground:
     runs-on: ubuntu-latest
