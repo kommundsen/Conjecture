@@ -20,10 +20,12 @@ jobs:
           - name: Linux
             os: ubuntu-latest
             dotnet: '10.0.x'
-          # Paths, open files, time zones and the time of a thread work differently on Windows.
-          # The tests for slowness also run on a Mac, in mac.yml.
+          # Each system has its own paths, open files and time zones, and its own way to tell the time of a thread.
           - name: Windows
             os: windows-latest
+            dotnet: '10.0.x'
+          - name: Mac
+            os: macos-latest
             dotnet: '10.0.x'
           # The packages target .NET 10, and .NET 11 projects use the same files. So these are the same tests, on the newer runtime.
           - name: .NET 11

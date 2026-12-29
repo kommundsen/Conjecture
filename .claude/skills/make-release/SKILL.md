@@ -34,7 +34,7 @@ Open a pull request with the results. It's for the user to merge.
 
 ## 3. Tag
 
-1. Wait until all checks on `main` pass for the merged commit. The `Mac` workflow runs only there, and tries again by itself for a few hours when GitHub has no free Mac. If it's still red after that, run its failed job again. Don't tag without a green `Mac` run.
+1. Wait until all checks on `main` pass for the merged commit. GitHub cancels `test (Mac)` when it has no free Mac. Then run the failed jobs again. Don't tag without a green `test (Mac)`.
 2. Ask the user for a yes to push the tag. Then:
 
    ```bash
