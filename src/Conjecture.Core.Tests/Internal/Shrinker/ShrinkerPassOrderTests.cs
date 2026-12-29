@@ -26,7 +26,8 @@ public class ShrinkerPassOrderTests
         var tiers = GetPassTiers();
         var all = tiers.SelectMany(t => t).ToList();
 
-        Assert.Equal(17, all.Count);
+        Assert.Equal(18, all.Count);
+        Assert.Contains(all, static p => p is SimplerCharactersPass);
         Assert.Contains(all, static p => p is ZeroBlocksPass);
         Assert.Contains(all, static p => p is SplitWideCharactersPass);
         Assert.Contains(all, static p => p is ReplaceWideCharactersPass);
@@ -53,7 +54,8 @@ public class ShrinkerPassOrderTests
         Assert.True(tiers.Length >= 3, $"Expected ≥ 3 tiers, got {tiers.Length}.");
 
         var tier0 = tiers[0];
-        Assert.Equal(4, tier0.Length);
+        Assert.Equal(5, tier0.Length);
+        Assert.Contains(tier0, p => p is SimplerCharactersPass);
         Assert.Contains(tier0, p => p is DeleteElementsPass);
         Assert.Contains(tier0, p => p is ZeroBlocksPass);
         Assert.Contains(tier0, p => p is SplitWideCharactersPass);

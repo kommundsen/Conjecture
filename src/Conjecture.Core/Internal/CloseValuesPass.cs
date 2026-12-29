@@ -20,10 +20,13 @@ internal sealed class CloseValuesPass : IShrinkPass
     public async ValueTask<bool> TryReduce(ShrinkState state)
     {
         var progress = false;
+        StuckNodes stuck = new();
         for (var i = 0; i < state.Nodes.Count; i++)
         {
+            var node = state.Nodes[i];
+            var isLowered = false;
             var partners = 0;
-            for (var j = i + 1; j < state.Nodes.Count && partners < MaxPartners; j++)
+            for (var j = i + 1; j < state.Nodes.Count && partners < MaxPartners && !stuck.IsStuck(state, node); j++)
             {
                 if (!HasSameLimits(state.Nodes[i], state.Nodes[j]))
                 {
@@ -33,14 +36,17 @@ internal sealed class CloseValuesPass : IShrinkPass
                 partners++;
                 foreach (var step in Steps)
                 {
-                    progress |= await TryLower(state, i, j, step);
+                    isLowered |= await TryLower(state, i, j, step);
                 }
 
                 if (i >= state.Nodes.Count)
                 {
-                    return progress;
+                    return progress || isLowered;
                 }
             }
+
+            stuck.Note(node, isLowered);
+            progress |= isLowered;
         }
 
         return progress;

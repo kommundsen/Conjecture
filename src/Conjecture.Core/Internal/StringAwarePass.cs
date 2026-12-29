@@ -25,9 +25,16 @@ internal sealed class StringAwarePass : IShrinkPass
         }
 
         var progress = false;
+        StuckNodes stuck = new();
         for (var i = 0; i < state.Nodes.Count; i++)
         {
-            progress |= state.Nodes[i].Kind == IRNodeKind.StringChar && await TryShrinkChar(state, i);
+            var node = state.Nodes[i];
+            if (node.Kind == IRNodeKind.StringChar && !stuck.IsStuck(state, node))
+            {
+                var isLowered = await TryShrinkChar(state, i);
+                stuck.Note(node, isLowered);
+                progress |= isLowered;
+            }
         }
 
         return progress;
@@ -51,8 +58,10 @@ internal sealed class StringAwarePass : IShrinkPass
             charCount++;
         }
 
+        // Another pass removed as many characters as it could, so of a long string, only a few lengths are worth a try.
         var newLen = currentLen;
-        while (newLen > lenNode.Min)
+        var shortest = charCount > ShrinkHelper.Large ? Math.Max(lenNode.Min, currentLen - ShrinkHelper.MostFailuresInLarge) : lenNode.Min;
+        while (newLen > shortest)
         {
             newLen--;
             var toRemove = (int)(currentLen - newLen);

@@ -17,16 +17,19 @@ internal sealed class SplitWideCharactersPass : IShrinkPass
         var wide = FindWide(state.Nodes);
         for (var size = wide.Count; size > 0; size /= 2)
         {
-            for (var skip = 0; skip < wide.Count;)
+            var failures = 0;
+            for (var skip = 0; skip < wide.Count && (state.Nodes.Count <= ShrinkHelper.Large || failures < ShrinkHelper.MostFailuresInLarge);)
             {
                 if (await state.TryUpdate(Split(state.Nodes, [.. wide.Skip(skip).Take(size)])))
                 {
                     progress = true;
+                    failures = 0;
                     wide = FindWide(state.Nodes);
                 }
                 else
                 {
                     skip += size;
+                    failures++;
                 }
             }
         }

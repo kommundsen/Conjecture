@@ -39,8 +39,9 @@ After finding a failing example, Conjecture runs shrink passes in three groups. 
 |---|---|
 | **First group** | |
 | DeleteElements | Removes elements from lists, strings, sets and dictionaries, and steps from stateful test sequences: all at once, then half, down to single ones |
-| ZeroBlocks | Sets values to their minimum, also starting with all at once |
 | SplitWideCharacters | Replaces emoji and other characters that take two `char`s with two simple ones |
+| ZeroBlocks | Sets values to their minimum, also starting with all at once |
+| SimplerCharacters | Replaces many characters of a long text at once, for bugs that need letters or digits |
 | ReplaceWideCharacters | Replaces an emoji everywhere at once with another character, for bugs that need one that repeats |
 | **Second group** | |
 | FloatSimplification | Looks for floating-point numbers with fewer decimals, closer to zero |
@@ -58,7 +59,7 @@ After finding a failing example, Conjecture runs shrink passes in three groups. 
 
 The passes interact: a smaller number from IntegerReduction may allow DeleteElements to remove more.
 
-Your test runs once for each candidate, so the number of candidates decides how long shrinking takes. Conjecture never runs the same one twice, and a typical bug takes 50 to 200 runs.
+Your test runs once for each candidate, so the number of candidates decides how long shrinking takes. Conjecture never runs the same one twice, and a typical bug takes 50 to 200 runs. In an example with more than 1,000 values, it stops trying to lower a value after 30 equal ones had to stay.
 
 ## When shrinking stops
 

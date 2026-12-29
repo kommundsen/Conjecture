@@ -27,21 +27,27 @@ internal sealed class LexMinimizePass : IShrinkPass
     public async ValueTask<bool> TryReduce(ShrinkState state)
     {
         var progress = false;
+        StuckNodes stuck = new();
         for (var i = 0; i < state.Nodes.Count; i++)
         {
-            if (!state.Nodes[i].IsIntegerLike)
+            var node = state.Nodes[i];
+            if (!node.IsIntegerLike || stuck.IsStuck(state, node))
             {
                 continue;
             }
 
+            var isLowered = false;
             foreach (var step in Steps)
             {
                 if (await ShrinkHelper.Lower(state, [i], step))
                 {
-                    progress = true;
+                    isLowered = true;
                     break;
                 }
             }
+
+            stuck.Note(node, isLowered);
+            progress |= isLowered;
         }
 
         return progress;
