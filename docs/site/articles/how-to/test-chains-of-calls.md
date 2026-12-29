@@ -174,6 +174,7 @@ calls.Add((INumbers n, int count) => Helpers.Drop(n, count), Strategy.Integers(0
 
 ## Know the limits
 
+- **A bug that needs many specific calls is rare.** With a dozen calls to choose from, only one of hundreds of chains can have the six that it takes. Raise `MaxExamples` to 1,000 or more for such an API, or add fewer calls to each test. `Property.Label` [counts](see-what-was-tested.md#count-a-kind-of-example) how often a call comes up.
 - **Which calls are possible depends on their types, and not on values.** When a call is only allowed in some states, such as `Withdraw` with enough money, use a [state machine](test-stateful-systems.md).
 - **Both implementations need a type in common** for the first parameter, such as an interface.
 - **Two runs share the generated arguments.** If a call changes a list that it gets, the second run gets the changed one. `Property.ForAllEqual` makes a new chain for each implementation.

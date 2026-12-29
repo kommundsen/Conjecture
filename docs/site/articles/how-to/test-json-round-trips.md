@@ -50,6 +50,29 @@ public class BasketJsonTests
 
 Keep the assertion on `Items`. A property that is never written gives the same JSON twice, so comparing only the JSON doesn't notice that it is lost.
 
+## Limit numbers that JSON doesn't have
+
+A `double` or `float` can be infinite or `NaN`, and JSON has no way to write those. `System.Text.Json` throws an `ArgumentException` for them, so a type with such a property fails its first test:
+
+```text
+measurement = Measurement { Sensor = "", Celsius = Infinity }
+```
+
+If your code never gets such values, leave them out for all tests:
+
+```csharp
+public record Measurement(string Sensor, double Celsius);
+
+[DefaultStrategy]
+public class Measurements : IStrategyProvider<Measurement>
+{
+    public Strategy<Measurement> Create() => Strategy.For<Measurement>(measurement => measurement
+        .Override(x => x.Celsius, Strategy.Doubles(-1e6, 1e6)));
+}
+```
+
+If it does, set `NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals` in the options of your application. The numbers are then written as texts, such as `"NaN"`.
+
 ## Test every type of a hierarchy
 
 A test with the base type gets all types that inherit from it:

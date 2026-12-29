@@ -76,7 +76,7 @@ internal static class GrowthReport
     internal static string FormatHang<T>(WatchedCall<T> call, TimeSpan limit, Array? input, Array? part, TimeSpan partLimit, ulong? seed)
     {
         StringBuilder sb = new();
-        sb.AppendLine($"{call.Caller} didn't finish within {Seconds(limit)} with {Amount.Of(call.Size, "item")}. It never ends, or a few more items multiply its time.");
+        sb.AppendLine($"{call.Caller} didn't finish within {Seconds(limit)} with {Amount.Of(call.Size, "item")}. It never ends, or it is far too slow for this input.");
         sb.AppendLine("The call can't be stopped, so it goes on until the test process ends, and can slow down other tests.");
         if (part is not null)
         {
