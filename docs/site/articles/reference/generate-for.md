@@ -1,17 +1,14 @@
 # Strategy.For&lt;T&gt;() reference
 
-API surface, attribute reference, primitive mapping, and diagnostic codes for `Strategy.For<T>()` and the constraint attributes.
+`Strategy.For<T>()` gives the default strategy of a type. This page also has the types that work, the attributes that limit values, and the build errors.
 
 ## `Strategy.For<T>()`
-
-**Namespace:** `Conjecture`  
-**Package:** `Conjecture.Core` (bundled — no extra NuGet package)
 
 ```csharp
 // Returns the default strategy for T.
 public static Strategy<T> For<T>();
 
-// Returns the registered strategy for T with property overrides applied.
+// The same, but with other strategies for some properties.
 public static Strategy<T> For<T>(Action<ForConfiguration<T>> configure);
 ```
 
@@ -19,9 +16,7 @@ public static Strategy<T> For<T>(Action<ForConfiguration<T>> configure);
 
 ## `ForConfiguration<T>`
 
-Passed to the `configure` callback in `Strategy.For<T>(cfg => ...)`.
-
-### `Override<TProperty, TValue>`
+The `cfg` in `Strategy.For<T>(cfg => ...)`.
 
 ```csharp
 public ForConfiguration<T> Override<TProperty, TValue>(
@@ -30,7 +25,7 @@ public ForConfiguration<T> Override<TProperty, TValue>(
     where TValue : TProperty;
 ```
 
-Replaces the strategy for the property identified by `selector` with `strategy`. Multiple overrides can be chained; all other properties use their generated defaults.
+Uses `strategy` for one property. The others keep their default strategies.
 
 ```csharp
 Strategy<Order> orders = Strategy.For<Order>(cfg => cfg
@@ -38,7 +33,8 @@ Strategy<Order> orders = Strategy.For<Order>(cfg => cfg
     .Override(o => o.Customer, Strategy.Strings(minLength: 1)));
 ```
 
-**Constraints:**
+Rules:
+
 - `selector` must name a property of `T` itself, such as `o => o.Total`. Anything else, such as `o => o.Customer.Name`, throws a `ConjectureException` that says how to write it. So does a second override of the same property.
 - The property must be one that the strategy sets. For another one, such as a calculated `Total`, the test stops with a `ConjectureException`.
 - The strategy can give a more specific type than the property has. `Strategy.Lists(...)` works for an `IReadOnlyList<T>` property.
@@ -60,7 +56,7 @@ public sealed class StrategyRangeAttribute : Attribute
 }
 ```
 
-Limits a number, date or time to [`min`, `max`]. Applies to all number types of .NET, `BigInteger`, `DateOnly`, `TimeOnly`, `DateTime`, `DateTimeOffset` and `TimeSpan`. Write dates, times and exact decimals as text, because an attribute can't hold them. Text is read the same way on every machine.
+Limits a number, date or time to the values from `min` to `max`. Works for all number types of .NET, `BigInteger`, `DateOnly`, `TimeOnly`, `DateTime`, `DateTimeOffset` and `TimeSpan`. Write dates, times and exact decimals as text, because an attribute can't hold them. Text is read the same way on every machine.
 
 A limit that the type doesn't have, such as 300 for a `byte`, is a build error, [CON117](analyzers.md#con117-strategyrange-doesnt-fit-the-type). `[Range]` from `System.ComponentModel.DataAnnotations` works too, and may have limits outside of the type.
 
@@ -79,7 +75,7 @@ public partial record Product(
 public sealed class StrategyStringLengthAttribute(int minLength, int maxLength) : Attribute
 ```
 
-Constrains the length of generated strings to [`minLength`, `maxLength`].
+Limits text to `minLength` to `maxLength` characters.
 
 ```csharp
 [GenerateStrategy]
@@ -95,7 +91,7 @@ public partial record Customer(
 public sealed class StrategySizeAttribute(int minSize, int maxSize) : Attribute
 ```
 
-Limits the number of items in an array, list, set or dictionary to [`minSize`, `maxSize`]. Without it, a collection has 0 to 100 items. A collection never gets more than 100,000 items above `minSize`, however high `maxSize` is. The test output says when that limit applied. A wrong limit, or another type, is a build error, [CON120](analyzers.md#con120-strategysize-or-strategystringlength-cant-work).
+Limits the number of items in an array, list, set or dictionary. Without it, a collection has 0 to 100 items. A collection never gets more than 100,000 items above `minSize`, however high `maxSize` is. The test output says when that limit applied. A wrong limit, or another type, is a build error, [CON120](analyzers.md#con120-strategysize-or-strategystringlength-cant-work).
 
 ```csharp
 [GenerateStrategy]
@@ -116,7 +112,7 @@ public sealed class StrategyRegexAttribute(string pattern) : Attribute
 }
 ```
 
-Constrains generated strings to match `pattern`. With [`UnicodeCoverage.Full`](regex-strategies.md#unicodecoverage), escapes such as `\d` also give characters outside ASCII.
+Gives text that matches `pattern`. With [`UnicodeCoverage.Full`](regex-strategies.md#unicodecoverage), escapes such as `\d` also give characters outside ASCII.
 
 ```csharp
 [GenerateStrategy]
@@ -133,7 +129,7 @@ It can't be combined with `[StrategyStringLength]`, which is error [CON115](anal
 public sealed class StrategyMaxDepthAttribute(int maxDepth) : Attribute
 ```
 
-Applied to the **type** (not a parameter) to cap recursive generation depth. A type that contains itself is at most 5 deep without it. Types that contain each other give a [CON313](#con313--mutual-recursion-without-strategymaxdepth) warning without it.
+Goes on the **type**, not on a parameter. Limits how deep a type can contain itself. Without it, that is 5. Types that contain each other should have it, or you get the warning [CON313](#con313-types-that-contain-each-other-without-strategymaxdepth).
 
 ```csharp
 [GenerateStrategy]
@@ -144,7 +140,7 @@ public partial class TreeNode
 }
 ```
 
-At depth 0, nullable recursive parameters produce `null` (leaf nodes). At depth > 0, recursion continues up to the cap.
+At the deepest level, the parts that can be `null` are `null`.
 
 ## Supported types
 
@@ -169,7 +165,7 @@ These work as a `[PropertyTest]` parameter, in `Strategy.For<T>()`, and as a par
 | `TimeZoneInfo` | `Strategy.TimeZones()` |
 | `Rune`, `Index`, `Range`, `Version` | `Strategy.Runes()`, `Strategy.Indices()`, `Strategy.Ranges()`, `Strategy.Versions()` |
 | `Uri`, `IPAddress`, `IPEndPoint`, `MailAddress` | See [Network strategies](network-strategies.md) |
-| `T?` (value type) | `inner.OrNull()` (~10% null probability) |
+| `T?` (value type) | `inner.OrNull()` (`null` in about 10%) |
 | Enum `T` | `Strategy.Enums<T>()` |
 | `T[]`, `List<T>`, `IEnumerable<T>`, and the other list interfaces | `Strategy.Lists(inner)` |
 | `Queue<T>`, `Stack<T>`, `LinkedList<T>`, `Collection<T>`, `ObservableCollection<T>`, `ReadOnlyCollection<T>`, `Memory<T>`, `ReadOnlyMemory<T>` | Made from a list |
@@ -189,8 +185,6 @@ These work as a `[PropertyTest]` parameter, in `Strategy.For<T>()`, and as a par
 | [Your own types](#your-own-types) | Made from their parts |
 
 A collection has 0 to 100 elements. [`[StrategySize]`](#strategysize) changes that.
-
-`[StrategyRange]`, `[StrategyStringLength]`, `[StrategySize]`, and `[StrategyRegex]` override the defaults for the individual parameter they are applied to. They work on `[PropertyTest]` parameters too.
 
 ## Your own types
 
@@ -303,14 +297,14 @@ public class Tokens : IStrategyProvider<Token>
 Strategy<Token> tokens = Strategy.For<Token>();
 ```
 
-### CON313 — mutual recursion without `[StrategyMaxDepth]`
+### CON313: types that contain each other without `[StrategyMaxDepth]`
 
 **Severity:** Warning
 
-Two or more `[GenerateStrategy]` types reference each other without either having `[StrategyMaxDepth]`. Generation may be very deep or diverge.
+Two or more `[GenerateStrategy]` types contain each other, and none has `[StrategyMaxDepth]`. The values can get very deep.
 
 ```csharp
-// Warning — CON313:
+// Warning CON313:
 [GenerateStrategy]
 public partial record Parent(Child? Child);
 
@@ -340,7 +334,7 @@ public class SmallNumbers : IStrategyProvider<int>  // CON314
 
 ## See also
 
-- [How to use Strategy.For&lt;T&gt;()](../how-to/use-generate-for.md) — step-by-step recipes
-- [Understanding Strategy.For&lt;T&gt;() source generation](../explanation/generate-for-source-generator.md) — design rationale and registry mechanics
-- [Reference: Analyzers](analyzers.md) — CON200–CON205, CON300–CON302 (type-declaration diagnostics)
-- [Reference: Attributes](attributes.md) — `[GenerateStrategy]`, `[From<T>]`, `[FromMethod]`
+- [How to use Strategy.For&lt;T&gt;()](../how-to/use-generate-for.md) 
+- [How the source generator works](../explanation/generate-for-source-generator.md)
+- [Analyzers](analyzers.md), also for CON200 to CON205 and CON300 to CON302
+- [Attributes](attributes.md)

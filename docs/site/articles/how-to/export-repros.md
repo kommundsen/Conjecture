@@ -1,17 +1,17 @@
 # How to export counterexamples to files
 
-When a property test fails and is shrunk, Conjecture can write the minimal counterexample to a file. This is useful for saving reproducers as CI artifacts, sharing failures with teammates, or feeding them to other tools.
+Conjecture can write a failing example to a file with a test, for example to download it from CI or to send it to someone.
 
-## Enable export
+## Turn it on
 
-Set `ExportReproduction = true` in settings:
+For one test:
 
 ```csharp
 [PropertyTest(ExportReproduction = true)]
 public bool My_property(int value) => value < 1000;
 ```
 
-Or at the assembly level to export all failures:
+For all tests:
 
 ```csharp
 [assembly: ConjectureSettings(ExportReproduction = true)]
@@ -19,14 +19,7 @@ Or at the assembly level to export all failures:
 
 ## Configure the output path
 
-By default, repros are written to `.conjecture/repros/` in the project folder of the tests. Override with `ReproductionPath`:
-
-```csharp
-[PropertyTest(ExportReproduction = true, ReproductionPath = ".repros/")]
-public bool My_property(int value) => value < 1000;
-```
-
-Or assembly-wide:
+The files go to `.conjecture/repros/` in the project folder of the tests. To use another folder:
 
 ```csharp
 [assembly: ConjectureSettings(
@@ -34,11 +27,11 @@ Or assembly-wide:
     ReproductionPath = ".repros/")]
 ```
 
-A relative path starts at the project folder, as `ExamplesPath` does. Start the name of the folder with a dot, as above. In any other folder inside the project, the next build compiles the files as well, and a file with a `TODO` may not build. Add the folder to `.gitignore` if you don't want to commit the files.
+A relative path starts at the project folder. **Start the name of the folder with a dot.** Otherwise the next build compiles the files too, and a file with a `TODO` may not build. Add the folder to `.gitignore` if you don't want to commit the files.
 
-## Output format
+## What is in the file
 
-Each exported file is named after the test class, the method and the time of the failure:
+The name has the test class, the method and the time:
 
 ```text
 .repros/
@@ -47,7 +40,7 @@ Each exported file is named after the test class, the method and the time of the
 
 When a run finds [several failures](find-several-bugs.md), each has its own file. The names of the other ones end with a number, such as `_2`.
 
-The file contains a test that calls the property with the shrunk values. For the property above:
+The file has a test with the failing values:
 
 ```csharp
 // Seed: 0xDEADBEEF
@@ -67,18 +60,18 @@ public class MyTests_My_property_20260509143000
 }
 ```
 
-Copy the file into your test project to run it. It also writes records, collections, tuples and other objects that their constructor and public properties can make. Two things need your help, and a `TODO` comment marks them:
+Copy it into your test project to run it. A `TODO` comment marks what you have to fill in:
 
-- A value that can't be written as code. The file has `default!` in its place.
-- A test class whose constructor has parameters, such as `ITestOutputHelper`.
+- A value that can't be written as code. The file has `default!` there.
+- The parameters of the constructor of your test class, such as `ITestOutputHelper`.
 
 Types that are `private` can't be used from the file.
 
-When a strategy or the invariant of a state machine throws, there are no values to call the property with. The file then has only comments: the values up to that point, the steps of the state machine, the exception, and the seed that repeats the failure.
+When a strategy or the invariant of a state machine throws, there are no values to call the property with. The file then only has comments, with the values so far, the steps, the exception and the seed.
 
-## CI artifact example
+## Save the files in CI
 
-In a GitHub Actions workflow:
+In GitHub Actions:
 
 ```yaml
 - name: Run tests
@@ -97,5 +90,5 @@ In a GitHub Actions workflow:
 
 ## See also
 
-- [Reference: Settings](../reference/settings.md) — `ExportReproduction`, `ReproductionPath`
-- [How to reproduce a failure](reproduce-a-failure.md) — pin a seed to replay a failure
+- [Reference: Settings](../reference/settings.md)
+- [How to reproduce a failure](reproduce-a-failure.md)

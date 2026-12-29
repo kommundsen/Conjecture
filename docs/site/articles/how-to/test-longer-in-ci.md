@@ -1,6 +1,6 @@
 # How to test longer in CI
 
-A property tries 100 examples by default, which takes milliseconds for most code. That is right while you work. A build at night has more time, and can find bugs that need rare values.
+A property tries 100 examples by default, which takes milliseconds for most code. A build at night has more time, and can find bugs that need rare values.
 
 ## Set the time for all properties
 

@@ -1,8 +1,6 @@
 # Conjecture.Core
 
-Property-based testing for .NET, inspired by [Hypothesis](https://github.com/HypothesisWorks/hypothesis). Generates random inputs from type-aware strategies, shrinks failing cases to a minimal counterexample, and saves failing examples to try them first in the next run.
-
-The package bundles Roslyn analyzers, code fixes, and a source generator — no extra packages required.
+Property-based testing for .NET, based on [Hypothesis](https://github.com/HypothesisWorks/hypothesis). You write a rule that your code should follow, and Conjecture tries to break it with random input. When it finds a failure, it shrinks the input to a small example.
 
 ## Install
 
@@ -10,7 +8,7 @@ The package bundles Roslyn analyzers, code fixes, and a source generator — no 
 dotnet add package Conjecture.Core
 ```
 
-Add an adapter for your test framework: [`Conjecture.Xunit.V3`](https://www.nuget.org/packages/Conjecture.Xunit.V3), [`Conjecture.NUnit`](https://www.nuget.org/packages/Conjecture.NUnit), or [`Conjecture.MSTest`](https://www.nuget.org/packages/Conjecture.MSTest).
+You also need the package for your test framework: [`Conjecture.Xunit.V3`](https://www.nuget.org/packages/Conjecture.Xunit.V3), [`Conjecture.NUnit`](https://www.nuget.org/packages/Conjecture.NUnit), or [`Conjecture.MSTest`](https://www.nuget.org/packages/Conjecture.MSTest).
 
 ## Usage
 
@@ -28,7 +26,7 @@ public class ListTests
 }
 ```
 
-For parameters where the default type-based strategy isn't right, supply a custom `IStrategyProvider`:
+To choose the values of a parameter yourself, write an `IStrategyProvider`:
 
 ```csharp
 using Conjecture;

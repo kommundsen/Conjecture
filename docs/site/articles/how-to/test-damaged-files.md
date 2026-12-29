@@ -1,6 +1,6 @@
 # How to test damaged files
 
-Code that reads files, messages or uploads must also cope with broken ones. A wrong size in a file of a few bytes can take gigabytes of memory, or start a loop that never ends. Anyone who can send you a file can then stop your server.
+Code that reads files or uploads must also handle broken ones. One wrong size in a small file can take gigabytes of memory, or start a loop that never ends. Then anyone who can send you a file can stop your server.
 
 Random bytes rarely find such bugs, because a reader rejects them at the first check. `Strategy.DamagedFiles` starts with a valid file and changes a few bytes.
 
@@ -253,7 +253,7 @@ A line break shows as `\n`, and a byte that is no text as `\xFF`.
 
 For [changes that keep JSON valid](#damage-a-json-file), it shows the path instead.
 
-The message shows the changes instead of the bytes, in the order they were made. Each position counts in the file as the changes before it left it. To get all bytes, set `ExportReproduction = true`. Conjecture then [writes a test](export-repros.md) with the smallest failing file as an array.
+The message shows the changes in the order they were made, and not all bytes. To get those, set `ExportReproduction = true`. Conjecture then [writes a test](export-repros.md) with the smallest failing file as an array.
 
 ## See also
 

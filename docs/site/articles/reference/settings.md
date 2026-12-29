@@ -1,60 +1,40 @@
 # Settings reference
 
-`ConjectureSettings` controls engine behavior per-test or across an assembly.
+Settings apply to one test or to all tests in an assembly.
 
-## Settings precedence
+## Which one wins
 
-Settings are resolved in this order (most specific wins):
+The first of these that has a value:
 
 1. The environment variable [`CONJECTURE_DURATION_SECONDS`](#run-longer-without-changing-the-code), which only sets the duration
-2. `[PropertyTest]` attribute — per-test overrides
-3. `[assembly: ConjectureSettings]` — assembly-level defaults
-4. Built-in defaults — `ConjectureSettings` record defaults
+2. `[PropertyTest]`, for one test
+3. `[assembly: ConjectureSettings]`, for all tests
+4. The defaults in the table below
 
-## Complete settings table
+## All settings
+
+`[PropertyTest]` has all of these except `ExamplesPath`, `MaxUnsatisfiedRatio` and `Logger`. `[assembly: ConjectureSettings]` has all except `Logger`. `Property.ForAll` takes a `ConjectureSettings` with all of them.
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| `MaxExamples` | `int` | `100` | Number of generated examples per test. Must be > 0. |
+| `MaxExamples` | `int` | `100` | How many examples to generate for each test. Must be > 0. |
 | `Duration` | `TimeSpan?` | `null` | How long to test. The usual run is repeated with new seeds until the time is up or an example fails. `null` = one run. On the attributes, use `DurationSeconds` (`0` = one run). |
-| `Seed` | `ulong?` | `null` | Fixed PRNG seed for reproducibility. `null` = random. On the attributes, leave it out for a random seed. Another version of Conjecture gives [other examples](versions.md#seeds) for the same seed. |
-| `SaveExamples` | `bool` | `true` | Persist and replay failing examples across runs, and remember the input that [crashes the test process](../how-to/find-crashes-and-hangs.md). |
+| `Seed` | `ulong?` | `null` | Repeats the same examples. `null` = random. On the attributes, leave it out for a random seed. Another version of Conjecture gives [other examples](versions.md#seeds) for the same seed. |
+| `SaveExamples` | `bool` | `true` | Save failing examples and run them again next time. Also remembers the input that [crashes the test process](../how-to/find-crashes-and-hangs.md). |
 | `ExamplesPath` | `string?` | `null` | Folder for the saved examples. A relative path starts at the project folder. By default, each example is next to the source file of its test. |
-| `Deadline` | `TimeSpan?` | `null` | Per-example timeout, which also ends [a test that hangs](../how-to/find-crashes-and-hangs.md#when-a-test-never-ends). An example that is only slow is tried again, and must be too slow twice to fail the test. `null` = no deadline. On the attributes, use `DeadlineMilliseconds` (int milliseconds; `0` = no deadline). |
+| `Deadline` | `TimeSpan?` | `null` | Time limit for each example, which also ends [a test that hangs](../how-to/find-crashes-and-hangs.md#when-a-test-never-ends). An example that is only slow is tried again, and must be too slow twice to fail the test. `null` = no deadline. On the attributes, use `DeadlineMilliseconds` (int milliseconds; `0` = no deadline). |
 | `MemoryLimitMegabytes` | `int?` | `null` | How much memory an example may allocate. Memory that is freed again counts too, and memory outside of .NET doesn't. `null` = no limit. On the attributes, `0` = no limit. `Property.ForAllParallel` ignores it. See [How to test damaged files](../how-to/test-damaged-files.md). |
 | `MaxUnsatisfiedRatio` | `int` | `200` | How many examples may be rejected for each one that is tested, before Conjecture stops the test. Must be ≥ 0. |
-| `UseTargeting` | `bool` | `true` | Enable or disable the targeted testing phase (hill climbing after generation). |
-| `TargetingProportion` | `double` | `0.5` | Fraction of `MaxExamples` reserved for targeting. Must be in `[0.0, 1.0)`. |
-| `Logger` | `ILogger` | the test output | Structured logging sink. Without a test of xUnit v3, NUnit or MSTest, and in a property inside another one, it writes nothing by default. |
+| `UseTargeting` | `bool` | `true` | Look for higher scores with [targeted testing](../how-to/use-targeted-testing.md), if the test uses it. |
+| `TargetingProportion` | `double` | `0.5` | How much of `MaxExamples` goes to targeted testing. From 0 up to, but not including, 1. |
+| `Logger` | `ILogger` | the test output | Where to write [logs](../how-to/configure-logging.md). Without a test of xUnit v3, NUnit or MSTest, and in a property inside another one, it writes nothing by default. |
 | `UseCodeConstants` | `bool` | `true` | Try the constants in the code that a test calls. See [Constants from your code](strategies.md#constants-from-your-code). |
 | `ExplainFailures` | `bool` | `true` | Say in the failure message which other values fail. See [Which other values fail](../explanation/shrinking.md#which-other-values-fail). |
 | `ReportMultipleBugs` | `bool` | `true` | Look for other bugs after the first failing example, for at most 5 seconds, and report up to 5 different failures. See [How to find several bugs in one run](../how-to/find-several-bugs.md). |
-| `ExportReproduction` | `bool` | `false` | Write the shrunk counterexample to a `.cs` file when a `[PropertyTest]` fails. |
-| `ReproductionPath` | `string` | `".conjecture/repros/"` | Folder for exported repro files. A relative path starts at the project folder. **Start the name of the folder with a dot,** or the next build compiles the files too. See [Configure the output path](../how-to/export-repros.md#configure-the-output-path). Used when `ExportReproduction = true`. |
+| `ExportReproduction` | `bool` | `false` | Write the failing example to a `.cs` file when a `[PropertyTest]` fails. |
+| `ReproductionPath` | `string` | `".conjecture/repros/"` | Folder for those files. A relative path starts at the project folder. **Start the name of the folder with a dot,** or the next build compiles the files too. See [Configure the output path](../how-to/export-repros.md#configure-the-output-path). |
 
-## `[PropertyTest]` attribute properties
-
-`[PropertyTest]` has these properties. `[assembly: ConjectureSettings]` has them too, plus `ExamplesPath` and `MaxUnsatisfiedRatio`. The defaults apply when neither attribute sets a value:
-
-| Property | Type | Default | Notes |
-|---|---|---|---|
-| `MaxExamples` | `int` | `100` | |
-| `DurationSeconds` | `int` | `0` | `0` = one run |
-| `Seed` | `ulong` | not set | Not set = random seed |
-| `SaveExamples` | `bool` | `true` | |
-| `DeadlineMilliseconds` | `int` | `0` | `0` = no deadline |
-| `MemoryLimitMegabytes` | `int` | `0` | `0` = no limit |
-| `UseTargeting` | `bool` | `true` | |
-| `TargetingProportion` | `double` | `0.5` | |
-| `UseCodeConstants` | `bool` | `true` | |
-| `ExplainFailures` | `bool` | `true` | |
-| `ReportMultipleBugs` | `bool` | `true` | |
-| `ExportReproduction` | `bool` | `false` | |
-| `ReproductionPath` | `string` | `".conjecture/repros/"` | Start the name of the folder with a dot, or the next build compiles the files too |
-
-## Assembly-level defaults
-
-Apply settings to all tests in an assembly:
+## Settings for all tests
 
 ```csharp
 // In any .cs file in your test project:
@@ -92,9 +72,9 @@ Set the environment variable `CONJECTURE_DURATION_SECONDS` to run every property
 - **`Property.ForAllFaults` ignores it on its own,** because each run would be the same. Inside a `[PropertyTest]` or a `Property.ForAll`, it runs again for each new example.
 - **A `Property.ForAll` inside another property ignores it.** So do the assembly settings there. Only a `Duration` in its own settings counts.
 
-## Programmatic settings
+## Settings in code
 
-The `ConjectureSettings` record is immutable and supports `with` expressions:
+`ConjectureSettings` is a record, so you can change a copy with `with`:
 
 ```csharp
 ConjectureSettings defaults = new();
@@ -102,22 +82,22 @@ ConjectureSettings ci = defaults with { MaxExamples = 1000, SaveExamples = false
 ConjectureSettings debug = defaults with { Seed = 42UL, Deadline = TimeSpan.FromSeconds(30) };
 ```
 
-## Common configurations
+## Examples
 
-### CI — more examples, no database
+### More examples in CI
 
 ```csharp
 [assembly: ConjectureSettings(MaxExamples = 1000, SaveExamples = false)]
 ```
 
-### Debugging — reproduce a specific failure
+### Repeat a failure
 
 ```csharp
 [PropertyTest(Seed = 0xDEADBEEF12345678)]
 public bool Debugging_this_test(int value) => ...;
 ```
 
-### Per-example deadline — catch performance regressions
+### Fail when an example is too slow
 
 ```csharp
 [PropertyTest(DeadlineMilliseconds = 1000)]
@@ -128,7 +108,7 @@ public bool Sort_is_fast(List<int> items)
 }
 ```
 
-### Relaxed filtering — heavy `Property.Assume` usage
+### Allow more rejected examples
 
 ```csharp
 [assembly: ConjectureSettings(MaxExamples = 500, MaxUnsatisfiedRatio = 500)]

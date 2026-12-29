@@ -1,20 +1,8 @@
 # Tutorial 3: Custom Strategies
 
-This tutorial covers the different ways to provide custom strategies for `[PropertyTest]` test parameters.
+## When you don't need one
 
-## Automatic Resolution
-
-By default, Conjecture resolves strategies from parameter types. This works for:
-
-- Numbers, `bool`, `char` and `string`
-- Dates and times, `Guid`, `Uri`, `Version` and a few more types of .NET
-- Enums
-- Lists, arrays, sets, dictionaries and tuples of these
-- Nullable value types, such as `int?`
-
-[Supported types](../reference/generate-for.md#supported-types) has the full list.
-
-Your own records, classes and structs work too, if they are made of these types:
+Conjecture knows most types of .NET, such as numbers, strings, dates, enums and collections. [Supported types](../reference/generate-for.md#supported-types) has the full list. Your own records, classes and structs work too:
 
 ```csharp
 public record Point(double X, double Y);
@@ -28,11 +16,9 @@ public void Moving_a_point_there_and_back_changes_nothing(Point point)
 }
 ```
 
-You need a custom strategy when a type has rules that its values must follow, such as an email address or a positive amount.
+Write a strategy when the values must follow a rule, such as an email address or a positive amount.
 
-## Option 1: `IStrategyProvider<T>` with `[From<T>]`
-
-Create a class that implements `IStrategyProvider<T>`:
+## `[From<T>]`: a class with a strategy
 
 ```csharp
 public class EmailAddress : IStrategyProvider<string>
@@ -44,7 +30,7 @@ public class EmailAddress : IStrategyProvider<string>
 }
 ```
 
-Apply it to a parameter:
+Name the class at the parameter:
 
 ```csharp
 [PropertyTest]
@@ -54,9 +40,7 @@ public bool Emails_contain_at_sign([From<EmailAddress>] string email)
 }
 ```
 
-### Providers for Your Own Types
-
-For domain types, write the provider in the test project:
+It works the same way for your own types:
 
 ```csharp
 public record Money(decimal Amount, string Currency);
@@ -76,9 +60,17 @@ public bool Money_amount_is_non_negative([From<MoneyStrategy>] Money money)
 }
 ```
 
-## Option 2: `[FromMethod]` — Static Factory Methods
+A provider can use another one:
 
-If you prefer keeping the strategy close to the test, use a static factory method:
+```csharp
+public class NonEmptyListOfMoney : IStrategyProvider<List<Money>>
+{
+    public Strategy<List<Money>> Create() =>
+        Strategy.Lists(new MoneyStrategy().Create(), minSize: 1, maxSize: 20);
+}
+```
+
+## `[FromMethod]`: a method in the test class
 
 ```csharp
 public class PaymentTests
@@ -97,11 +89,11 @@ public class PaymentTests
 }
 ```
 
-The method must be `static`, return `Strategy<T>`, and be defined on the test class.
+The method must be `static`, have no parameters and return `Strategy<T>`.
 
-## Option 3: `[DefaultStrategy]`
+## `[DefaultStrategy]`: for all tests
 
-With `[DefaultStrategy]` on a provider, all tests use it, without an attribute on the parameters. Inside it, `Strategy.For` makes the parts that have no rules:
+With `[DefaultStrategy]` on a provider, all tests use it. Inside it, `Strategy.For` generates the parts that have no rules:
 
 ```csharp
 public record Product(Guid Id, string Name, decimal Price);
@@ -120,29 +112,17 @@ public void Every_product_costs_something(List<Product> products)
 }
 ```
 
-See [How to generate values of your own types](../how-to/use-source-generators.md) for details.
+See [How to generate values of your own types](../how-to/use-source-generators.md).
 
-## Composing Providers
+## Which one to use
 
-Providers can use other strategies internally:
-
-```csharp
-public class NonEmptyListOfMoney : IStrategyProvider<List<Money>>
-{
-    public Strategy<List<Money>> Create() =>
-        Strategy.Lists(new MoneyStrategy().Create(), minSize: 1, maxSize: 20);
-}
-```
-
-## When to Use What
-
-| Approach | Best for |
+| Use | For |
 |---|---|
-| Automatic resolution | Built-in types, collections, and your own types without rules |
-| `[From<T>]` with `IStrategyProvider<T>` | Reusable strategies shared across tests |
-| `[FromMethod]` | One-off strategies specific to a test class |
-| `[DefaultStrategy]` on a provider | Your own types with rules that hold in all tests |
+| Nothing | Types without rules |
+| `[FromMethod]` | One test class |
+| `[From<T>]` | Several test classes |
+| `[DefaultStrategy]` | Rules for your own type that hold in all tests |
 
 ## Next
 
-[Tutorial 4: Shrinking Explained](04-shrinking-explained.md) — understand how Conjecture minimizes counterexamples.
+[Tutorial 4: Shrinking Explained](04-shrinking-explained.md)

@@ -1,8 +1,6 @@
 # How to explore strategies interactively
 
-See what a strategy generates, in any C# application or file-based app. The methods are in the namespace `Conjecture.Interactive`, so they don't show up in normal tests.
-
-## Install
+You can print what a strategy generates, in any C# app. Add the package:
 
 ```bash
 dotnet add package Conjecture.Core
@@ -14,61 +12,55 @@ Or in a [file-based app](https://learn.microsoft.com/en-us/dotnet/core/sdk/file-
 #:package Conjecture.Core@*
 ```
 
-Then add the namespaces:
+The methods are in a namespace of their own:
 
 ```csharp
 using Conjecture;
 using Conjecture.Interactive;
 ```
 
-## Preview sample values
-
-Call `.Preview()` on any strategy to see a comma-separated list of samples:
+## Show some values
 
 ```csharp
 Console.WriteLine(Strategy.Integers<int>(0, 100).Preview());
 ```
 
-Pass `count` (default 20, max 100) and `seed` for reproducibility:
+This shows 20 values. You can ask for up to 100, and set a seed to get the same ones each time:
 
 ```csharp
 Console.WriteLine(Strategy.Strings(5, 20).Preview(count: 10, seed: 42));
 ```
 
-## Show an indexed sample table
-
-`.SampleTable()` renders a two-column index/value text table:
+`SampleTable` puts them in a table:
 
 ```csharp
 Console.WriteLine(Strategy.Doubles(-1, 1).SampleTable(count: 5));
 ```
 
-## Plot a distribution histogram
-
-`.Histogram()` returns a text bar chart. Works on any `IConvertible` strategy:
+## Show a histogram
 
 ```csharp
 Console.WriteLine(Strategy.Integers<int>(0, 1000).Histogram());
 ```
 
-Use the `selector` overload for non-numeric strategies:
+For values that aren't numbers, pass a function that returns one:
 
 ```csharp
 Console.WriteLine(Strategy.Strings(0, 50).Histogram(s => s.Length));
 ```
 
-Tweak `sampleSize` (default 1000) and `bucketCount` (default 20) for resolution.
+It takes 1,000 values and has 20 bars. Change that with `sampleSize` and `bucketCount`.
 
-## Trace a shrink sequence
+## Show how a value shrinks
 
-`.ShrinkTrace()` shows step by step how a failing value shrinks. The function returns `true` when the value fails:
+The function returns `true` when the value fails:
 
 ```csharp
 ShrinkTraceResult<int> trace = Strategy.Integers<int>(0, 100_000).ShrinkTrace(seed: 42, x => x >= 1000);
 Console.WriteLine(trace.Text);
 ```
 
-The result is a `ShrinkTraceResult<T>` with `.Steps` (list of `ShrinkStep<T>`) and `.Text` (rendered table).
+`trace.Steps` has the steps as a list.
 
 > [!NOTE]
-> The value generated from the given seed must fail, otherwise `ArgumentException` is thrown.
+> The first value for the seed must fail. Otherwise you get an `ArgumentException`.

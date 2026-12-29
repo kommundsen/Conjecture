@@ -1,25 +1,10 @@
 # How to test stateful systems
 
-Property tests work well for pure functions, but many real systems are stateful: a stack, a queue, a cache, a domain aggregate. For these, the interesting bugs emerge from *sequences of operations*, not from any single input.
+A stack, a cache or a shopping cart can work for each call alone, and fail for some calls in a row. Describe it as a state machine, and Conjecture tries random commands and checks a rule after each one.
 
-Conjecture's stateful testing engine models your system as a state machine and automatically explores command sequences, verifying that an invariant holds after every step.
+## Write the state machine
 
-> [!NOTE]
-> For background on why this approach finds bugs that unit tests miss, see [Understanding targeted and stateful testing](../explanation/targeted-testing.md).
-
-## When to use stateful testing
-
-Use `Strategy.StateMachineRuns` when:
-
-- Your system is **stateful** and correctness depends on the order of operations.
-- You want to verify a **safety invariant** holds across all reachable states.
-- Bugs arise from *interaction between commands*, not from any single input.
-
-For pure functions (sorting, parsing, encoding), a regular `[PropertyTest]` test is simpler and faster.
-
-## Implement `IStateMachine<TState, TCommand>`
-
-### 1. Define state and commands
+Start with the state and the commands:
 
 ```csharp
 // Immutable state snapshot
@@ -41,7 +26,7 @@ public abstract class StackCommand
 }
 ```
 
-### 2. Implement the machine
+`ModelCount` is what the count should be. The machine says which commands there are, what they do, and what must always be true:
 
 ```csharp
 public sealed class StackMachine : IStateMachine<StackState, StackCommand>
@@ -85,9 +70,9 @@ public sealed class StackMachine : IStateMachine<StackState, StackCommand>
 }
 ```
 
-### 3. Write the property test
+All examples use the same machine, so keep what changes in the state and not in fields.
 
-All examples use the same machine, so keep what changes in the state and not in fields. Expose the machine as an `IStrategyProvider<T>` and use `[From<T>]`:
+## Write the test
 
 ```csharp
 public sealed class StackMachineProvider : IStrategyProvider<StateMachineRun<StackState>>
@@ -105,11 +90,11 @@ public void Stack_InvariantHoldsForAllCommandSequences(
 }
 ```
 
-The engine generates random command sequences (up to `maxSteps`), calls `RunCommand` for each command, and asserts `Invariant` after every step.
+`run` has already been checked when the test gets it, so the body can be empty.
 
 ## Restrict commands based on state
 
-`Commands(TState state)` receives the current state, so you can prevent commands that don't apply:
+`Commands` gets the current state. Leave out commands that make no sense there:
 
 ```csharp
 public IEnumerable<Strategy<StackCommand>> Commands(StackState state)
@@ -126,15 +111,12 @@ public IEnumerable<Strategy<StackCommand>> Commands(StackState state)
 }
 ```
 
-State-dependent `Commands` also prevents unrelated errors (like `InvalidOperationException` from popping an empty stack) from obscuring the real invariant violation you're testing for.
-
-Each strategy is as likely as the others. If one command should run more often, return a single `OneOf` with weights, such as `Strategy.OneOf((9, push), (1, pop))`.
-
-If `Commands` returns an empty sequence, the engine stops generating further steps and moves on to the next run.
+- Each command is as likely as the others. To change that, return one `OneOf` with weights, such as `Strategy.OneOf((9, push), (1, pop))`.
+- If there are no commands, the run ends.
 
 ## Test a service or a database
 
-When commands need `await`, implement `IStateMachineAsync<TState, TCommand>` instead. It has the same members, and `Property.ForAll` runs it:
+When commands need `await`, implement `IStateMachineAsync<TState, TCommand>`, and run it with `Property.ForAll`:
 
 ```csharp
 public sealed class CartMachine(CartClient client) : IStateMachineAsync<int, string>
@@ -179,13 +161,13 @@ public Task Cart_CountMatchesTheModel()
 }
 ```
 
-`InitialState` runs once per example, so reset the system there. When a command or the invariant fails, the message lists the smallest sequence of commands that still fails.
+`InitialState` runs once for each example, so reset the system there.
 
-To find races between concurrent calls to the service, see [How to find race conditions](find-race-conditions.md).
+To find bugs with calls at the same time, see [How to find race conditions](find-race-conditions.md).
 
-## Read the failure output
+## Read the failure
 
-The message lists the smallest sequence of commands that still fails, with the state after each one:
+The message has the shortest list of commands that fails, with the state after each one:
 
 ```text
 Falsifying example found after 12 examples (shrunk 7 times)
@@ -198,21 +180,8 @@ Before shrinking:
 ...
 ```
 
-`✗` marks the command after which the invariant failed, or the command that threw. A failure in the test body itself has no `✗`, because all commands succeeded.
+`✗` marks the command after which the rule was broken, or the one that threw. If the test body itself failed, there is no `✗`.
 
-States are easier to read when the type overrides `ToString`.
+If a state is hard to read, override its `ToString`.
 
-## Reproduce a specific sequence
-
-Every failure is tied to a seed, shown in the failure message. Pin it to replay deterministically:
-
-```csharp
-[PropertyTest(Seed = 0x499602D2)]
-public void Stack_InvariantHoldsForAllCommandSequences(
-    [From<StackMachineProvider>] StateMachineRun<StackState> run)
-{
-    // Replays the exact same sequence every run.
-}
-```
-
-Remove the seed once the bug is fixed so the property resumes random exploration.
+To run the same commands again, [use the seed](reproduce-a-failure.md).

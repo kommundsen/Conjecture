@@ -1,15 +1,15 @@
 # Tutorial 2: Strategies and Composition
 
-In [Tutorial 1](01-your-first-property-test.md), Conjecture auto-resolved strategies from parameter types. This tutorial shows you how to use strategies explicitly and compose them.
+A strategy says how to generate values. In [Tutorial 1](01-your-first-property-test.md), Conjecture picked one from the type of the parameter. Here you make your own.
 
-## The `Strategy` Class
+## Create a strategy
 
-`Strategy` is a static factory class with methods for creating strategies:
+The methods of `Strategy` create strategies:
 
 ```csharp
 using Conjecture;
 
-// Numeric types — generic over IBinaryInteger<T>
+// Any integer type
 Strategy.Integers<int>();             // full int range
 Strategy.Integers<int>(0, 100);       // [0, 100]
 Strategy.Integers<byte>();            // [0, 255]
@@ -45,29 +45,28 @@ Strategy.Integers<int>().OrNull(); // int or null
 Strategy.Tuples(Strategy.Strings(), Strategy.Integers<int>());
 ```
 
-## LINQ Combinators
+The [reference](../reference/strategies.md) lists all of them.
 
-Strategies compose with LINQ extension methods from `StrategyExtensions`:
+## Change and combine strategies
 
-### `Select` — Transform Values
+### `Select` changes each value
 
 ```csharp
 // Prices in steps of 0.05
 Strategy<decimal> prices = Strategy.Integers<int>(1, 2_000).Select(n => n * 0.05m);
 ```
 
-### `Where` — Filter Values
+### `Where` leaves out values
 
 ```csharp
 // Only odd numbers
 Strategy<int> odds = Strategy.Integers<int>(0, 1000).Where(n => n % 2 != 0);
 ```
 
-> **Warning:** Don't make `Where` predicates too restrictive. Conjecture gives up on an example when `Where` rejects too many values, and stops the test when that happens too often. Prefer constraining the input range instead.
+> [!WARNING]
+> Don't leave out most of the values. The test gets slow, and Conjecture stops it when too many are rejected. Limit the range instead.
 
-### `SelectMany` — Dependent Generation
-
-Generate a value, then use it to create another strategy:
+### `SelectMany` uses one value to generate the next
 
 ```csharp
 // Generate a list, then pick an element from it
@@ -77,7 +76,7 @@ Strategy<(List<int> list, int element)> listWithElement =
             Strategy.ElementOf(list).Select(elem => (list, elem)));
 ```
 
-### `Zip` — Pair Strategies
+### `Zip` makes pairs
 
 ```csharp
 Strategy<(string, int)> pairs =
@@ -90,23 +89,23 @@ Strategy<KeyValuePair<string, int>> kvps =
         (k, v) => new KeyValuePair<string, int>(k, v));
 ```
 
-### `OrNull` — Add Null Possibility
+### `OrNull` adds `null`
 
 ```csharp
 Strategy<int?> maybeInt = Strategy.Integers<int>().OrNull();
 ```
 
-### `WithLabel` — Name for Counterexamples
+### `WithLabel` names the value
 
 ```csharp
 Strategy<int> ages = Strategy.Integers<int>(0, 150).WithLabel("age");
 ```
 
-The failure message of `Property.ForAll` then says `age = 18` instead of `value = 18`. In a `[PropertyTest]`, the names of the parameters are used.
+The failure message of `Property.ForAll` then says `age = 18` instead of `value = 18`. In a `[PropertyTest]`, it uses the names of the parameters.
 
-## Query Syntax
+## Query syntax
 
-Because Conjecture implements `Select`, `Where`, and `SelectMany`, you can use C# query syntax:
+The same works with `from` and `select`:
 
 ```csharp
 var orderStrategy =
@@ -118,9 +117,9 @@ var orderStrategy =
     select new Order(customerId, items);
 ```
 
-## `Strategy.Compose` — Imperative Style
+## `Strategy.Compose`
 
-For complex generation logic that doesn't fit LINQ, use `Strategy.Compose`:
+When you need loops or conditions, use `Strategy.Compose`:
 
 ```csharp
 var bstStrategy = Strategy.Compose<BinarySearchTree>(ctx =>
@@ -135,14 +134,13 @@ var bstStrategy = Strategy.Compose<BinarySearchTree>(ctx =>
 });
 ```
 
-`IGenerationContext` provides:
-- `ctx.Generate(strategy)` — draw a value from a strategy
-- `ctx.Assume(condition)` — reject the current example if `false`
-- `ctx.Maximize(number)` and `ctx.Minimize(number)` — steer later examples, see [How to use targeted testing](../how-to/use-targeted-testing.md)
+- `ctx.Generate(strategy)` gives a value from a strategy.
+- `ctx.Assume(condition)` skips the example if the condition is false.
+- `ctx.Maximize(number)` and `ctx.Minimize(number)` steer later examples. See [How to use targeted testing](../how-to/use-targeted-testing.md).
 
-## Using Custom Strategies in Tests
+## Use it in a test
 
-A parameter of your own type gets a strategy [without any work](../how-to/use-source-generators.md). To use another one, implement `IStrategyProvider<T>`:
+Put the strategy in a class that implements `IStrategyProvider<T>`:
 
 ```csharp
 public class OrderStrategy : IStrategyProvider<Order>
@@ -162,4 +160,4 @@ public bool Orders_have_items([From<OrderStrategy>] Order order)
 
 ## Next
 
-[Tutorial 3: Custom Strategies](03-custom-strategies.md) — deep dive into `IStrategyProvider<T>`, `[From<T>]`, and `[FromMethod]`.
+[Tutorial 3: Custom Strategies](03-custom-strategies.md) shows the other ways to use a strategy in a test.

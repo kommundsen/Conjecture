@@ -1,6 +1,6 @@
 # How to check Equals, CompareTo and Parse
 
-`Property.ForAllInterfaceRules` checks that a type follows the rules of the .NET interfaces that it implements. The compiler only checks that the methods exist. It can't check that equal values have equal hash codes, or that `TryParse` never throws. When a type breaks such a rule, a dictionary loses its keys, or a sorted list has the wrong order.
+`Property.ForAllInterfaceRules` checks that a type follows the rules of the .NET interfaces that it implements. For example, equal values must have equal hash codes, and `TryParse` must never throw. If a type breaks such a rule, a dictionary can lose its keys, or a list is sorted wrong.
 
 Use it for types with a handwritten `Equals`, `CompareTo` or `Parse`. The compiler writes `Equals` and `GetHashCode` for a record, so a record without its own versions has little to check.
 
@@ -144,7 +144,7 @@ await Property.ForAllInterfaceRules(Strategy.OneOf(Strategy.For<OrderId>(), Stra
 - **Text is written and read with the invariant culture.**
 - **The text must be the same after parsing, not the value.** `DateTime` leaves out fractions of a second, for example.
 - **The [assembly settings](../reference/settings.md) come from the project of the type**, not from the test project. Pass `settings` to change something.
-- **Trimming and Native AOT** can remove the methods that this looks for, so run such tests without them.
+- **Run these tests without trimming and Native AOT.** They can remove the methods that this looks for.
 
 ## See also
 

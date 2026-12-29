@@ -17,14 +17,14 @@ Strategy<string> Strategy.Strings(
     int maxLength = 20)
 ```
 
-Generates strings with length in `[minLength, maxLength]`.
+Generates strings of `minLength` to `maxLength` characters.
 
 | Parameter | Default | Description |
 |---|---|---|
 | `minLength` | `0` | Smallest `string.Length`. Must be ≥ 0 and ≤ `maxLength`. |
 | `maxLength` | `20` | Largest `string.Length`. |
-| `minCodePoint` | `null` | Minimum Unicode code point. When only `maxCodePoint` is given, it is 32 (space), or 0 if the maximum is lower. |
-| `maxCodePoint` | `null` | Maximum Unicode code point. When only `minCodePoint` is given, it is 126 (`~`), or 0x10FFFF if the minimum is higher. |
+| `minCodePoint` | `null` | Lowest Unicode code point. When only `maxCodePoint` is given, it is 32 (space), or 0 if the maximum is lower. |
+| `maxCodePoint` | `null` | Highest Unicode code point. When only `minCodePoint` is given, it is 126 (`~`), or 0x10FFFF if the minimum is higher. |
 | `alphabet` | | The characters that the strings can have. |
 
 Without a code point or an alphabet, about half of the strings are printable ASCII, and the others also have letters of other languages and emoji, such as `é`, `ß`, `Ж`, `中` and `😀`, line breaks (`\n`, `\r`) and tabs. They shrink to printable ASCII when the failure doesn't need the others. When your code only takes text on one line, use [`StringCharacters.Printable`](#choose-the-characters-by-name).
@@ -83,21 +83,21 @@ Strategy<string> Strategy.IdentifierStrings(
     int maxDigits = 4)
 ```
 
-Generates identifier-like strings of the form `[a-z]+\d+` — a lowercase alphabetic prefix followed by a numeric suffix.
+Generates lowercase letters followed by digits, such as `abc123`.
 
 | Parameter | Default | Description |
 |---|---|---|
-| `minPrefixLength` | `1` | Minimum length of the alphabetic prefix. Must be ≥ 1. |
-| `maxPrefixLength` | `6` | Maximum length of the alphabetic prefix. |
-| `minDigits` | `1` | Minimum number of digits in the numeric suffix. Must be ≥ 1. |
-| `maxDigits` | `4` | Maximum number of digits in the numeric suffix. |
+| `minPrefixLength` | `1` | Fewest letters. Must be ≥ 1. |
+| `maxPrefixLength` | `6` | Most letters. |
+| `minDigits` | `1` | Fewest digits. Must be ≥ 1. |
+| `maxDigits` | `4` | Most digits. |
 
 ```csharp
 Strategy.IdentifierStrings();          // e.g. "abc123", "x9", "hello4567"
 Strategy.IdentifierStrings(1, 3, 1, 2); // e.g. "ab12", "z7"
 ```
 
-The numeric suffix shrinks toward smaller numbers, and the prefix shrinks toward shorter strings — so failing identifiers reduce to minimal forms like `"a0"`.
+Shrinks toward fewer letters and a smaller number, such as `"a0"`.
 
 ## `Strategy.NumericStrings`
 
@@ -109,14 +109,14 @@ Strategy<string> Strategy.NumericStrings(
     string? suffix = null)
 ```
 
-Generates strings consisting entirely of digits, optionally wrapped with a fixed prefix and/or suffix.
+Generates digits, with a fixed text before or after them if you want.
 
 | Parameter | Default | Description |
 |---|---|---|
-| `minDigits` | `1` | Minimum number of digit characters. Must be ≥ 1. |
-| `maxDigits` | `6` | Maximum number of digit characters. |
-| `prefix` | `null` | Fixed string prepended to the digits (e.g. `"ID-"`). |
-| `suffix` | `null` | Fixed string appended to the digits (e.g. `"-US"`). |
+| `minDigits` | `1` | Fewest digits. Must be ≥ 1. |
+| `maxDigits` | `6` | Most digits. |
+| `prefix` | `null` | Text before the digits, such as `"ID-"`. |
+| `suffix` | `null` | Text after the digits, such as `"-US"`. |
 
 ```csharp
 Strategy.NumericStrings();             // e.g. "4", "10293", "7"
@@ -125,7 +125,7 @@ Strategy.NumericStrings(prefix: "ORD-"); // e.g. "ORD-123", "ORD-4"
 Strategy.NumericStrings(prefix: "#", suffix: "!"); // e.g. "#42!"
 ```
 
-The digit portion uses numeric-aware shrinking: it shrinks numerically (toward zero) rather than lexicographically. This means `"100"` shrinks to `"99"`, `"50"`, ..., `"1"`, `"0"` — not `"00"`, `"0"`.
+The digits shrink as a number, toward zero.
 
 ## `Strategy.VersionStrings`
 
@@ -136,20 +136,20 @@ Strategy<string> Strategy.VersionStrings(
     int maxPatch = 9)
 ```
 
-Generates semantic version strings in `MAJOR.MINOR.PATCH` format.
+Generates version numbers such as `1.2.3`.
 
 | Parameter | Default | Description |
 |---|---|---|
-| `maxMajor` | `9` | Maximum value for the major version component. Must be ≥ 0. |
-| `maxMinor` | `9` | Maximum value for the minor version component. Must be ≥ 0. |
-| `maxPatch` | `9` | Maximum value for the patch version component. Must be ≥ 0. |
+| `maxMajor` | `9` | Highest major version. Must be ≥ 0. |
+| `maxMinor` | `9` | Highest minor version. Must be ≥ 0. |
+| `maxPatch` | `9` | Highest patch version. Must be ≥ 0. |
 
 ```csharp
 Strategy.VersionStrings();           // e.g. "1.2.3", "0.0.1", "9.4.0"
 Strategy.VersionStrings(99, 99, 99); // e.g. "12.0.47"
 ```
 
-Each component shrinks independently toward zero. The smallest one is `"0.0.0"`.
+Shrinks toward `"0.0.0"`.
 
 ## `Strategy.Runes`
 
@@ -158,26 +158,26 @@ Strategy<Rune> Strategy.Runes()
 Strategy<Rune> Strategy.Runes(Rune min, Rune max)
 ```
 
-Generates `System.Text.Rune` values across the full Unicode scalar range (U+0000–U+10FFFF), excluding the UTF-16 surrogate range U+D800–U+DFFF (those are not valid scalars). The ranged overload accepts codepoint-inclusive bounds.
+Generates any Unicode character as a `System.Text.Rune`, or one from `min` to `max`.
 
 ```csharp
-Strategy.Runes();                                             // any scalar — covers BMP, supplementary planes, emoji
-Strategy.Runes(new Rune(0x1F600), new Rune(0x1F64F));         // emoticon block U+1F600..U+1F64F
+Strategy.Runes();                                             // any character
+Strategy.Runes(new Rune(0x1F600), new Rune(0x1F64F));         // emoji faces
 ```
 
-Shrinks toward U+0000 (or `min` when 0 is not in range). Use this when a property test must exercise full Unicode behaviour — surrogate pairs, supplementary planes, emoji — instead of being constrained to ASCII or the BMP.
+Shrinks toward U+0000, or `min`.
 
-## Choosing the right strategy
+## Which one to use
 
 | Need | Strategy |
 |---|---|
-| Arbitrary text input | `Strategy.Strings()` |
+| Any text | `Strategy.Strings()` |
 | Text on one line | `Strategy.Strings(StringCharacters.Printable)` |
 | Text with `\0` and other control characters | `Strategy.Strings(StringCharacters.WithControl)` |
 | Printable ASCII only | `Strategy.Strings(StringCharacters.PrintableAscii)` |
-| Domain-specific character set | `Strategy.Strings("abc")` |
-| Code identifiers, variable names | `Strategy.IdentifierStrings()` |
-| IDs, invoice numbers, codes | `Strategy.NumericStrings(prefix: "INV-")` |
-| Version fields, semver parsing | `Strategy.VersionStrings()` |
-| Single Unicode scalar (full range) | `Strategy.Runes()` |
+| Only some characters | `Strategy.Strings("abc")` |
+| Names such as `abc123` | `Strategy.IdentifierStrings()` |
+| IDs and invoice numbers | `Strategy.NumericStrings(prefix: "INV-")` |
+| Version numbers | `Strategy.VersionStrings()` |
+| One Unicode character | `Strategy.Runes()` |
 | Text in a format of your own | `Strategy.Matching(pattern)` |

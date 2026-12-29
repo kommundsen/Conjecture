@@ -29,16 +29,16 @@ Strategy<string> names = Strategy.Strings().NonEmpty();
 Strategy<List<int>> numbers = Strategy.Lists(Strategy.Integers<int>()).NonEmpty();
 ```
 
-## `|` operator — inline `OneOf`
+## The `|` operator
 
-The `|` operator combines two strategies into a `OneOf`, picking one at random per example:
+`|` combines two strategies. Each example uses one of them:
 
 ```csharp
 Strategy<int> smallOrLarge = Strategy.Integers<int>(0, 10) | Strategy.Integers<int>(990, 1000);
-// Equivalent to: Strategy.OneOf(Strategy.Integers<int>(0, 10), Strategy.Integers<int>(990, 1000))
+// The same as Strategy.OneOf(Strategy.Integers<int>(0, 10), Strategy.Integers<int>(990, 1000))
 ```
 
-Chain for more alternatives:
+It works for more than two:
 
 ```csharp
 Strategy<string> keywords =
@@ -47,5 +47,4 @@ Strategy<string> keywords =
     Strategy.Constant("null");
 ```
 
-> [!NOTE]
-> The `|` operator always gives equal probability to each operand, regardless of how many alternatives are chained. This is the same semantics as `Strategy.OneOf`.
+Each one is equally likely, as with `Strategy.OneOf`.

@@ -1,6 +1,6 @@
 # How to generate linked data
 
-Orders belong to a customer, order lines to an order and a product, and employees to a manager. When you generate each list on its own, almost no order has the id of a customer that exists. This page shows how to generate data in which the links are right.
+Orders belong to a customer, and employees to a manager. If you generate each list on its own, almost no order has the id of a customer that exists. This page shows how to get the links right.
 
 ## Customers with orders
 
@@ -39,7 +39,7 @@ public static class TestData
 
 - **`distinctBy`** says what no two items may have in common, here the id.
 - **`ListsLinkedTo`** calls your function with the customer that an order belongs to. Some customers get many orders and others none.
-- **Without customers there are no orders.** So the examples also have an empty shop, and customers without orders. If the code never gets an empty shop, use `minSize: 1` for the customers.
+- **Some shops are empty.** If your code never gets one, use `minSize: 1` for the customers.
 
 Use it in a test with `[FromMethod]`:
 
@@ -60,8 +60,6 @@ A report that joins customers with orders leaves out customers without orders. T
 shop = Shop { Customers = [Customer { Id = 1, Name = " " }], Orders = [] }
 ```
 
-Shrinking removes customers and orders that don't matter, and the orders that are left keep their customer.
-
 ## Generate the rest of the type
 
 `Strategy.For<T>` makes the whole item, so only replace the link:
@@ -76,7 +74,7 @@ public static Strategy<List<Invoice>> InvoicesOf(List<Customer> customers) =>
 
 ## Links to two lists
 
-An order line belongs to an order and a product. Pass both lists. To allow each pair only once, like a primary key of two columns, return a tuple from `distinctBy`:
+An order line belongs to an order and a product. Pass both lists. To allow each pair only once, return a tuple from `distinctBy`:
 
 ```csharp
 public record Product(int Id);

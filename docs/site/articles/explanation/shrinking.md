@@ -1,39 +1,37 @@
 # Understanding shrinking
 
-When a property test fails, Conjecture doesn't just report the first counterexample it found — it searches for a simpler one. This process is called **shrinking**, and it's what separates a useful property testing tool from a noise generator.
-
-## Why shrinking matters
-
-Suppose your property fails on:
+When a test fails, Conjecture looks for a smaller input that also fails. An input such as this:
 
 ```text
 items = [847, -29341, 0, 5, 1024, -7, 42, 331, 0, -88, 16]
 ```
 
-Which elements matter? Is the length important? The sign? Without shrinking you'd spend time investigating red herrings.
-
-With shrinking, Conjecture reduces this to something like:
+becomes this, and you can see that the code fails for a list with one item:
 
 ```text
 items = [0]
 ```
 
-Now the bug is obvious — the code fails on a list with a single element.
-
 ## How shrinking works
 
-A strategy doesn't make a value directly. It asks for a series of simple choices, such as "a number from 0 to 100" or "`true` or `false`", and builds the value from the answers. The strategy for `int` asks for one number. The strategy for `List<int>` asks before each element whether there is another one, and then for the element. A strategy made with `Strategy.Compose` asks for whatever the strategies in it ask for, one after another.
+A strategy makes a value from random choices, such as "a number from 0 to 100". The strategy for `int` makes one choice. The one for `List<int>` chooses before each item whether there is another one, and then the item.
 
-So:
-- Behind every generated value is a list of choices
-- The same choices, given to the same strategy, always make the same value
-- A shorter list, or one with smaller numbers, nearly always makes a simpler value
+The same choices always give the same value, and fewer or smaller choices nearly always give a simpler one. So Conjecture shrinks the choices, not the value. It changes them, makes a new value, and keeps it if the test still fails.
 
-Shrinking changes the choices, not the value. It doesn't need to know anything about the type. It looks for fewer and smaller choices that still make the test fail.
+This is why it works for every strategy without code from you. In QuickCheck and FsCheck, a generator needs a shrink function for its type.
+
+## What values shrink to
+
+- **Numbers:** toward zero, with few decimals. A test that fails above 1000 ends on 1001 for a `double`, not on 1000.0000000000001
+- **Strings:** shorter, with simple characters such as a space or `a`
+- **Collections:** fewer items, then simpler ones
+- **Enums:** the first value
+- **Recursive structures:** fewer levels
+- **State machines:** fewer commands, then simpler ones
 
 ## The shrink passes
 
-After finding a failing example, Conjecture runs shrink passes in three groups. When a group makes progress it starts over with the first one, so the passes that remove the most always get the next try. It ends when no pass finds anything.
+You don't need to know this to use Conjecture. A pass is one way to make the choices simpler. There are three groups. When a group finds something, Conjecture starts again with the first one. It ends when no pass finds anything.
 
 | Pass | What it does |
 |---|---|
@@ -58,24 +56,22 @@ After finding a failing example, Conjecture runs shrink passes in three groups. 
 | StringAware, NumericAware | Try simpler characters, and lower the numbers inside a text |
 | DeleteCommandPairs | Removes two steps from stateful test sequences that only make sense together, such as opening and closing a file |
 
-The passes interact: a smaller number from IntegerReduction may allow DeleteElements to remove more.
-
-Your test runs once for each candidate, so the number of candidates decides how long shrinking takes. Conjecture never runs the same one twice, and a typical bug takes 50 to 200 runs. In an example with more than 1,000 values, it stops trying to lower a value after 30 equal ones had to stay.
-
 ## When shrinking stops
 
-Shrinking ends when no pass finds a smaller example, or after one minute. The message says so if the time ran out, because a smaller example may then exist. An example that takes longer than the deadline is skipped, so one that hangs doesn't hold up the rest.
+Shrinking stops when nothing smaller fails, or after one minute. The message says so if the time ran out. Most bugs take 50 to 200 runs of the test. An example that takes longer than the deadline is skipped.
+
+In an example with more than 1,000 values, Conjecture stops trying to lower a value after 30 equal ones had to stay.
 
 ## Which other values fail
 
-The smallest example shows one value for each argument, but not whether that value matters. So after shrinking, Conjecture changes one argument at a time, runs the test again, and adds a remark:
+After shrinking, Conjecture changes one argument at a time, and says which other values fail:
 
 ```text
 name = ""     // every value tried fails
 count = 1001  // fails from 1001 up
 ```
 
-Here the bug has nothing to do with the name, and the code goes wrong above 1000.
+Here the name doesn't matter, and the code goes wrong above 1000.
 
 | Remark | Meaning |
 |---|---|
@@ -88,19 +84,19 @@ Here the bug has nothing to do with the name, and the code goes wrong above 1000
 | `fails with 3 or more items` | The size of a list or string decides |
 | `fails like this from 13 to 19` | A value outside of the limits fails as well, but in another way |
 
-An argument without a remark has no simple pattern, such as a test that only fails for odd numbers. Limits are for integers, floating-point numbers, `decimal`, dates, times and durations, when the strategy's value reaches the test unchanged. A nullable number or a number changed by `Select` gets no limits.
+An argument without a remark has no simple pattern, such as a test that fails for odd numbers. Limits work for numbers, dates, times and durations. They don't work for nullable numbers, or numbers changed by `Select`.
 
-When a record, tuple or other object has no remark of its own, Conjecture changes its parts one at a time instead:
+For a record, tuple or other object, Conjecture changes its parts one at a time:
 
 ```text
 order = Order { Id = 1, Day = 2026-01-01, Quantity = 101 }  // Quantity: fails from 101 up; Id, Day: every value tried fails
 ```
 
-This works for your own types, `Strategy.Compose`, `Strategy.Tuples`, `Zip`, `Select` and `from … select`, also when they are nested, as in `Buyer.Age: fails from 18 up`. A part needs a property, field or tuple item that has the value exactly as the strategy gave it. A part that others depend on, such as a start before an end, gets no remark, because the others would change with it.
+This also works for objects inside others, as in `Buyer.Age: fails from 18 up`. A part gets a remark only if a property, field or tuple item has the value exactly as the strategy gave it, and no other part depends on it.
 
-**A remark is a hint, not a proof.** It describes the values that Conjecture tried, with all other arguments as they are in the example. A single value that passes among millions is easily missed.
+**A remark is a hint, not a proof.** Conjecture tries some values, not all of them, and keeps the other arguments as they are.
 
-This takes about 25 to 200 more runs of the failing test, and ends after 2 seconds. A test that passes doesn't run more often. Set `ExplainFailures = false` to turn it off, for example when each run is expensive:
+This takes about 25 to 200 more runs of a failing test, and at most 2 seconds. To turn it off:
 
 ```csharp
 [PropertyTest(ExplainFailures = false)]
@@ -109,32 +105,11 @@ public bool My_property(int value) => ...;
 
 ## One bug at a time
 
-A smaller example may fail because of another bug. Conjecture only keeps an example that fails in the same way as the first one: with the same type of exception, thrown from the same place in your code. For an assertion, that is the line with the assertion.
+A smaller input can fail because of another bug. Conjecture only keeps it if it fails in the same way: with the same type of exception, from the same place in your code. For an assertion, that is its line.
 
-## Why universal shrinking works
+## Seed
 
-Earlier property testing frameworks (QuickCheck, FsCheck) use type-directed shrinking: every generator comes with a `shrink` function that knows how to produce "simpler" values of that type. Integers shrink toward zero; lists shrink by removing elements; and so on.
-
-This works well for simple types but breaks down for complex ones. If you build a custom generator by composing simpler generators, you have to write a custom shrinker that understands your composition — and the composition of shrinkers is fragile.
-
-Conjecture avoids this entirely. Because shrinking works on the choices, any value that can be generated can be shrunk — including types composed with `Strategy.Compose`, types involving `SelectMany`, and custom `IStrategyProvider<T>` implementations. The quality of shrinking depends only on how well the passes reduce the choices, not on the complexity of the type.
-
-The practical result: a deeply nested custom object type built from a `Strategy.Compose` factory shrinks just as well as a plain integer.
-
-## What shrinking produces
-
-For common types:
-- **Integers** shrink toward zero
-- **Floats/doubles** shrink toward zero, and prefer few decimals: a test that fails above 1000 ends on 1001, not on 1000.0000000000001
-- **Strings** shrink toward shorter strings with simpler characters (spaces, `"a"`)
-- **Collections** shrink by removing elements, then shrinking remaining elements
-- **Enums** shrink toward the first declared value
-- **Recursive structures** shrink toward shallower trees and simpler leaf values
-- **State machine runs** shrink by removing commands, then simplifying command arguments
-
-## Seed and reproducibility
-
-Every failure is tied to a seed — the start of the random numbers that led to the failing example. The message of a new failure has it:
+The message of a new failure has the smallest example, what it throws, the seed, and the first example that failed:
 
 ```text
 Falsifying example found after 47 examples (shrunk 31 times)
@@ -145,17 +120,16 @@ Before shrinking:
 value = 1785221475
 ```
 
-The message shows the smallest failing example, what it throws, and the example that failed first. To reproduce the exact sequence that led to the failure (not just the shrunk counterexample), pin the seed:
+Set the seed to run the same examples again:
 
 ```csharp
 [PropertyTest(Seed = 0xDEADBEEF12345678)]
 public bool My_property(int value) => ...;
 ```
 
-A seed gives the same examples only with the same version of Conjecture and the same test. See [Seeds](../reference/versions.md#seeds).
+This needs the same version of Conjecture and the same test. See [Seeds](../reference/versions.md#seeds).
 
-## Further reading
+## See also
 
-- [Tutorial 4: Shrinking Explained](../tutorials/04-shrinking-explained.md) — interactive walkthrough
 - [How to reproduce a failure](../how-to/reproduce-a-failure.md)
-- [How to generate recursive structures](../how-to/generate-recursive-structures.md) — how recursive shrinking works
+- [How to find several bugs in one run](../how-to/find-several-bugs.md)

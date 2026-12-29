@@ -1,6 +1,6 @@
 # Strategies reference
 
-All factory methods on the `Strategy` static class, plus LINQ combinators from `StrategyExtensions`.
+All the strategies, and the methods that combine them.
 
 ## Edge cases
 
@@ -63,7 +63,7 @@ Half of them come from the methods that the test calls first, a quarter from the
 
 - **Only the projects of your solution count,** not NuGet packages or .NET. Calls through an interface lead to every implementation in the projects that the test uses.
 - **Constants in the test itself don't count,** and neither do texts for exceptions and interpolated strings.
-- **Not found:** values from configuration files, calls through reflection, characters outside of the Basic Multilingual Plane in a text, and `DateTimeOffset` constants. Two constants that are needed at the same time are still rarely found.
+- **Not found:** values from configuration files, calls through reflection, emoji and other characters above U+FFFF in a text, and `DateTimeOffset` constants. Two constants that are needed at the same time are still rarely found.
 
 A seed can give other examples after a constant in your code changes, or after a call to other code is added. [Saved examples](../explanation/example-database.md) don't depend on it. To turn it off:
 
@@ -74,81 +74,36 @@ public bool My_property(int value) => ...;
 
 ## Numeric strategies
 
-### `Strategy.Integers<T>()`
+### `Strategy.Integers`
 
 ```csharp
 Strategy<T> Strategy.Integers<T>()
     where T : IBinaryInteger<T>, IMinMaxValue<T>
-```
-
-Generates values across the full range of `T`. Works with `int`, `long`, `byte`, `short`, `uint`, `ulong`, `sbyte`, `ushort`, `nint`, `nuint`, `Int128`, and `UInt128`. `BigInteger` is not supported here because it has no `IMinMaxValue<>` bounds — use the ranged overload below.
-
-### `Strategy.Integers<T>(T min, T max)`
-
-```csharp
 Strategy<T> Strategy.Integers<T>(T min, T max)
     where T : IBinaryInteger<T>
-```
-
-Generates values in `[min, max]` inclusive. `min` must be ≤ `max`.
-
-### `Strategy.Integers(BigInteger min, BigInteger max)`
-
-```csharp
 Strategy<BigInteger> Strategy.Integers(BigInteger min, BigInteger max)
 ```
 
-Generates `BigInteger` values in `[min, max]` inclusive. Ranged-only — there is no parameterless `Integers<BigInteger>()` form because `BigInteger` is unbounded. A test parameter of this type gets numbers of up to 255 bits, unless [`[StrategyRange]`](generate-for.md#strategyrange) says otherwise. Shrinks toward whichever bound is closest to zero (or zero when the range contains it).
+Generates any value of an integer type, or one from `min` to `max`. Works with all of them, from `sbyte` to `UInt128`, `nint` and `nuint`.
 
-### `Strategy.Doubles()`
+A `BigInteger` has no largest value, so it always needs limits. A test parameter of this type gets numbers of up to 255 bits, unless [`[StrategyRange]`](generate-for.md#strategyrange) says otherwise.
+
+Shrinks toward zero, or toward the limit that is closest to it.
+
+### `Strategy.Doubles`, `Strategy.Floats` and `Strategy.Halves`
 
 ```csharp
 Strategy<double> Strategy.Doubles()
-```
-
-Generates any `double`, including `NaN`, `+Infinity`, `-Infinity`, and denormals.
-
-### `Strategy.Doubles(double min, double max)`
-
-```csharp
 Strategy<double> Strategy.Doubles(double min, double max)
-```
-
-Generates `double` values in `[min, max]`. Neither bound may be `NaN`.
-
-### `Strategy.Floats()`
-
-```csharp
 Strategy<float> Strategy.Floats()
-```
-
-Generates any `float`, including `NaN`, `+Infinity`, `-Infinity`, and denormals.
-
-### `Strategy.Floats(float min, float max)`
-
-```csharp
 Strategy<float> Strategy.Floats(float min, float max)
-```
-
-Generates `float` values in `[min, max]`. Neither bound may be `NaN`.
-
-### `Strategy.Halves()`
-
-```csharp
 Strategy<Half> Strategy.Halves()
-```
-
-Generates any `Half` (16-bit IEEE 754 float), including `NaN`, `+Infinity`, `-Infinity`, and denormals.
-
-### `Strategy.Halves(Half min, Half max)`
-
-```csharp
 Strategy<Half> Strategy.Halves(Half min, Half max)
 ```
 
-Generates `Half` values in `[min, max]`. Neither bound may be `NaN`.
+Without limits, they generate any value, also `NaN` and both infinities. The limits can't be `NaN`.
 
-### `Strategy.Decimals()`
+### `Strategy.Decimals`
 
 ```csharp
 Strategy<decimal> Strategy.Decimals()
@@ -156,9 +111,9 @@ Strategy<decimal> Strategy.Decimals(decimal min, decimal max)
 Strategy<decimal> Strategy.Decimals(decimal min, decimal max, int scale)
 ```
 
-Generates `decimal` values across the full range, or in `[min, max]`. With `scale`, they have at most that many decimal places, such as 2 for amounts of money.
+Generates any `decimal`, or one from `min` to `max`. With `scale`, it has at most that many decimal places, such as 2 for amounts of money.
 
-### `Strategy.RoundingModes()`
+### `Strategy.RoundingModes`
 
 ```csharp
 Strategy<MidpointRounding> Strategy.RoundingModes()
@@ -166,110 +121,55 @@ Strategy<MidpointRounding> Strategy.RoundingModes()
 
 Picks one of the five `MidpointRounding` modes. Shrinks toward `ToEven`, which .NET uses by default.
 
-### `Strategy.Booleans()`
+### `Strategy.Booleans`
 
 ```csharp
 Strategy<bool> Strategy.Booleans()
 ```
 
-Generates `true` and `false` with equal probability.
+Generates `true` and `false` equally often.
 
 ## String strategies
 
-See [String strategies reference](string-strategies.md) for `Strings`, `IdentifierStrings`, `NumericStrings`, `VersionStrings` and `Runes`, and [Regex strategies reference](regex-strategies.md) for `Matching`, `NotMatching` and known formats such as `UrlStrings`.
+For `Strings`, `IdentifierStrings`, `NumericStrings`, `VersionStrings` and `Runes`, see [String strategies](string-strategies.md). For `Matching`, `NotMatching` and formats such as `UrlStrings`, see [Regex strategies](regex-strategies.md).
 
-### `Strategy.Chars()`
+### `Strategy.Chars`
 
 ```csharp
 Strategy<char> Strategy.Chars()
 ```
 
-Generates `char` values across the full range, also halves of a surrogate pair. For whole characters, use `Strategy.Runes()`.
+Generates any `char`, also half of an emoji. For whole characters, use `Strategy.Runes()`.
 
-### `Strategy.Guids()`
+### `Strategy.Guids`
 
 ```csharp
 Strategy<Guid> Strategy.Guids()
 ```
 
-Generates `Guid` values from random bytes, so their version bits are random too.
+Generates a `Guid` from random bytes, so its version is random too.
 
 ## Date and time strategies
-
-### `Strategy.DateTimes()`
 
 ```csharp
 Strategy<DateTime> Strategy.DateTimes()
 Strategy<DateTime> Strategy.DateTimes(DateTime min, DateTime max)
-```
-
-Generates `DateTime` values across the full range, or in `[min, max]`. Without limits, their `Kind` is `Unspecified`. [`.WithKinds()`](time-strategies.md#withkinds) gives all three kinds.
-
-### `Strategy.DateTimeOffsets()`
-
-```csharp
 Strategy<DateTimeOffset> Strategy.DateTimeOffsets()
-```
-
-Generates `DateTimeOffset` values across the full range, all with offset zero.
-
-### `Strategy.DateTimeOffsets(DateTimeOffset min, DateTimeOffset max)`
-
-```csharp
 Strategy<DateTimeOffset> Strategy.DateTimeOffsets(DateTimeOffset min, DateTimeOffset max)
-```
-
-Generates `DateTimeOffset` values in `[min, max]`.
-
-### `Strategy.TimeSpans()`
-
-```csharp
 Strategy<TimeSpan> Strategy.TimeSpans()
-```
-
-Generates `TimeSpan` values across the full range.
-
-### `Strategy.TimeSpans(TimeSpan min, TimeSpan max)`
-
-```csharp
 Strategy<TimeSpan> Strategy.TimeSpans(TimeSpan min, TimeSpan max)
-```
-
-Generates `TimeSpan` values in `[min, max]`.
-
-### `Strategy.DateOnlys()`
-
-```csharp
 Strategy<DateOnly> Strategy.DateOnlys()
-```
-
-Generates `DateOnly` values across the full range.
-
-### `Strategy.DateOnlys(DateOnly min, DateOnly max)`
-
-```csharp
 Strategy<DateOnly> Strategy.DateOnlys(DateOnly min, DateOnly max)
-```
-
-Generates `DateOnly` values in `[min, max]`.
-
-### `Strategy.TimeOnlys()`
-
-```csharp
 Strategy<TimeOnly> Strategy.TimeOnlys()
-```
-
-Generates `TimeOnly` values across the full range.
-
-### `Strategy.TimeOnlys(TimeOnly min, TimeOnly max)`
-
-```csharp
 Strategy<TimeOnly> Strategy.TimeOnlys(TimeOnly min, TimeOnly max)
 ```
 
-Generates `TimeOnly` values in `[min, max]`.
+Each one generates any value of its type, or one from `min` to `max`.
 
-For boundary-focused extensions (`.NearMidnight()`, `.NearDstTransition()`, etc.) and `Strategy.TimeZones`/`Strategy.SkewedClocks` factory methods, see [Time strategies reference](time-strategies.md).
+- **`DateTimes`:** Without limits, their `Kind` is `Unspecified`. [`.WithKinds()`](time-strategies.md#withkinds) gives all three kinds.
+- **`DateTimeOffsets`:** Without limits, their offset is zero.
+
+For time zones, clocks, and values near midnight or a change to daylight saving time, see [Time strategies](time-strategies.md).
 
 ## Globalization strategies
 
@@ -277,83 +177,57 @@ For boundary-focused extensions (`.NearMidnight()`, `.NearDstTransition()`, etc.
 
 ```csharp
 Strategy<CultureInfo> Strategy.Cultures()
-```
-
-Picks uniformly from `CultureInfo.GetCultures(CultureTypes.AllCultures)`. Shrinks toward `CultureInfo.InvariantCulture` (placed at index 0).
-
-### `Strategy.Cultures(CultureTypes types)`
-
-```csharp
 Strategy<CultureInfo> Strategy.Cultures(CultureTypes types)
 ```
 
-Picks uniformly from `CultureInfo.GetCultures(types)`. Shrinks toward `CultureInfo.InvariantCulture` (placed at index 0).
+Picks one of the cultures of .NET, or one of the given types. Shrinks toward `CultureInfo.InvariantCulture`.
 
 To pick cultures by calendar, see [Culture and calendar strategies](time-strategies.md#culture-and-calendar-strategies).
 
 ## Index and Range strategies
 
-### `Strategy.Indices(int maxValue = 100)`
-
 ```csharp
 Strategy<Index> Strategy.Indices(int maxValue = 100)
-```
-
-Generates `System.Index` values whose `Value` falls in `[0, maxValue]`. Both from-start and from-end forms are produced. All generated indices are valid for slice/range expressions on an array of length `maxValue`, but a from-start index with value `maxValue` is out of bounds for element access — use `maxValue - 1` as the upper bound if you need safe element indexing. The shrink target is `(Index)0` (from-start, value 0).
-
-A negative `maxValue` throws `ArgumentOutOfRangeException`.
-
-### `Strategy.Ranges(int maxValue = 100)`
-
-```csharp
 Strategy<Range> Strategy.Ranges(int maxValue = 100)
 ```
 
-Generates `System.Range` values whose `Start` and `End` indices fall in `[0, maxValue]`. Mixed from-start/from-end combinations are valid (e.g. `1..^2`), and the generated range is always well-formed against an array of length `maxValue`. The shrink target is `0..0`.
+They generate values that fit an array of length `maxValue`, counted from the start or from the end, such as `1..^2`. They shrink toward `0` and `0..0`.
 
-A negative `maxValue` throws `ArgumentOutOfRangeException`.
+An `Index` can also be just after the last item. For `array[index]`, pass the length minus one. A negative `maxValue` throws an `ArgumentOutOfRangeException`.
 
 ## Version strategies
-
-### `Strategy.Versions(int maxMajor = 9, int maxMinor = 9, int maxBuild = 9, int maxRevision = 9)`
 
 ```csharp
 Strategy<Version> Strategy.Versions(int maxMajor = 9, int maxMinor = 9, int maxBuild = 9, int maxRevision = 9)
 ```
 
-Generates `System.Version` values whose `Major`, `Minor`, `Build`, and `Revision` components fall within `[0, maxMajor]`, `[0, maxMinor]`, `[0, maxBuild]`, and `[0, maxRevision]` respectively. Each component is drawn from `Strategy.Integers<int>(0, max*)` and the four values are projected into `new Version(major, minor, build, revision)`.
+Generates a `System.Version` with four parts, each from 0 to its maximum. Shrinks toward `0.0.0.0`. A negative maximum throws an `ArgumentOutOfRangeException`.
 
-The shrink target is `new Version(0, 0, 0, 0)` — when a property fails, the shrinker drives every component down to zero. The defaults keep components small so shrinking converges quickly; raise them when your property depends on larger version numbers.
+For text such as `"1.2.3"`, see [`Strategy.VersionStrings()`](string-strategies.md).
 
-A negative value for any `max*` argument throws `ArgumentOutOfRangeException`.
+## Network strategies
 
-Resolves via [`Strategy.For<T>()`](generate-for.md) for `Version`, so `[PropertyTest]` parameters typed as `System.Version` work without an explicit factory call.
-
-For the string-shaped counterpart (e.g. `"1.2.3"`), see [`Strategy.VersionStrings()`](string-strategies.md).
-
-## Network and address-format strategies
-
-See [Network strategies reference](network-strategies.md) for `IPAddresses`, `IPEndPoints`, `HostNameStrings`, `Uris`, `EmailAddresses`, `EmailAddressStrings`, and the `IPAddressKind` enum.
+For IP addresses, host names, URIs and email addresses, see [Network strategies](network-strategies.md).
 
 ## Collection strategies
 
-### `Strategy.Arrays<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)`
+### `Strategy.Arrays`
 
 ```csharp
 Strategy<T[]> Strategy.Arrays<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)
 ```
 
-Generates `T[]` with length in `[minSize, maxSize]`. `minSize` must be ≥ 0 and ≤ `maxSize`. For a fixed-size array, set `minSize == maxSize`.
+Generates an array with `minSize` to `maxSize` items. For a fixed size, give the same number twice.
 
-### `Strategy.Lists<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)`
+### `Strategy.Lists`
 
 ```csharp
 Strategy<List<T>> Strategy.Lists<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)
 ```
 
-Generates `List<T>` with length in `[minSize, maxSize]`. `minSize` must be ≥ 0 and ≤ `maxSize`. Larger lists than `minSize` + 100,000 are never made, because a test would take too long, and the [test output](../how-to/see-what-was-tested.md#read-the-summary) says so. The same is true for the other collections, and for the characters of a string.
+Generates a list with `minSize` to `maxSize` items. A list never has more than `minSize` + 100,000 items, because the test would take too long. The [test output](../how-to/see-what-was-tested.md#read-the-summary) says so. The same is true for the other collections, and for the characters of a string.
 
-### `Strategy.Lists<T>(Strategy<T> elements, Func<T, object?> distinctBy, int minSize = 0, int maxSize = 100)`
+### `Strategy.Lists` with `distinctBy`
 
 ```csharp
 Strategy<List<T>> Strategy.Lists<T>(Strategy<T> elements, Func<T, object?> distinctBy, int minSize = 0, int maxSize = 100)
@@ -386,15 +260,15 @@ Strategy<List<T>> Strategy.ListsLinkedToEarlier<T>(
 
 Generate items that belong to other ones, such as orders of a customer, or that refer to earlier items in the same list, such as employees with a manager. See [How to generate linked data](../how-to/generate-linked-data.md).
 
-### `Strategy.Sets<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)`
+### `Strategy.Sets`
 
 ```csharp
 Strategy<HashSet<T>> Strategy.Sets<T>(Strategy<T> elements, int minSize = 0, int maxSize = 100)
 ```
 
-Generates `HashSet<T>` with `minSize` to `maxSize` different elements.
+Generates a `HashSet<T>` with `minSize` to `maxSize` different items.
 
-### `Strategy.Dictionaries<TKey, TValue>(Strategy<TKey> keys, Strategy<TValue> values, int minSize = 0, int maxSize = 100)`
+### `Strategy.Dictionaries`
 
 ```csharp
 Strategy<Dictionary<TKey, TValue>> Strategy.Dictionaries<TKey, TValue>(
@@ -405,27 +279,27 @@ Strategy<Dictionary<TKey, TValue>> Strategy.Dictionaries<TKey, TValue>(
     where TKey : notnull
 ```
 
-Generates `Dictionary<TKey, TValue>` with entry count in `[minSize, maxSize]`.
+Generates a dictionary with `minSize` to `maxSize` entries.
 
 ## Choice strategies
 
-### `Strategy.Constant<T>(T value)`
+### `Strategy.Constant`
 
 ```csharp
 Strategy<T> Strategy.Constant<T>(T value)
 ```
 
-Always produces the same `value`. Useful as a degenerate case in `OneOf` or `Recursive`.
+Always gives `value`. Useful in `OneOf` and `Recursive`.
 
-### `Strategy.OneOf<T>(params Strategy<T>[] strategies)`
+### `Strategy.OneOf`
 
 ```csharp
 Strategy<T> Strategy.OneOf<T>(params Strategy<T>[] strategies)
 ```
 
-Picks one strategy per example uniformly at random, then generates a value from it.
+Picks one of the strategies for each value, equally often.
 
-### `Strategy.OneOf<T>(params ReadOnlySpan<(int Weight, Strategy<T> Strategy)> choices)`
+### `Strategy.OneOf` with weights
 
 ```csharp
 Strategy<T> Strategy.OneOf<T>(params ReadOnlySpan<(int Weight, Strategy<T> Strategy)> choices)
@@ -441,15 +315,15 @@ Strategy<int> amounts = Strategy.OneOf(
 
 A weight must be 1 or more. As with the other `OneOf`, a failing example shrinks to the first strategy that also fails, whatever the weights are, so put the simplest one first.
 
-### `Strategy.ElementOf<T>(IReadOnlyList<T> values)`
+### `Strategy.ElementOf`
 
 ```csharp
 Strategy<T> Strategy.ElementOf<T>(IReadOnlyList<T> values)
 ```
 
-Picks one element from `values` uniformly at random. `values` must be non-empty. For some elements more often than others, use [`OneOf` with weights](#strategyoneoftparams-readonlyspanint-weight-strategyt-strategy-choices) and `Constant`.
+Picks one of `values`, equally often. The list can't be empty. To pick some more often than others, use [`OneOf` with weights](#strategyoneof-with-weights) and `Constant`.
 
-### `Strategy.Subsets<T>(IReadOnlyList<T> values, ...)`
+### `Strategy.Subsets`
 
 ```csharp
 Strategy<T[]> Strategy.Subsets<T>(IReadOnlyList<T> values, int minSize = 0, int? maxSize = null)
@@ -463,7 +337,7 @@ Strategy<string[]> roles = Strategy.Subsets(["reader", "writer", "admin"], minSi
 
 A failing example shrinks to the values that it needs. If any values will do, it keeps the first ones.
 
-### `Strategy.DamagedFiles(...)`
+### `Strategy.DamagedFiles`
 
 ```csharp
 Strategy<byte[]> Strategy.DamagedFiles(byte[] validFile)
@@ -489,7 +363,7 @@ When the valid file is a JSON object or array, three in four damaged files have 
 
 A failing example shrinks to fewer changes. See [How to test damaged files](../how-to/test-damaged-files.md).
 
-### `Strategy.Permutations<T>(IReadOnlyList<T> values)`
+### `Strategy.Permutations`
 
 ```csharp
 Strategy<T[]> Strategy.Permutations<T>(IReadOnlyList<T> values)
@@ -506,7 +380,7 @@ Strategy<(List<int> Sent, int[] Received)> deliveries =
 
 A failing example shrinks toward the order of `values`, so often only one value is in another place.
 
-### `Strategy.ElementOfOrNull<T>(values)`
+### `Strategy.ElementOfOrNull`
 
 ```csharp
 Strategy<T?> Strategy.ElementOfOrNull<T>(IReadOnlyList<T> values)
@@ -517,14 +391,14 @@ Strategy<T?> Strategy.ElementOfOrNull<T>(IReadOnlyCollection<T> values)
 
 Picks one element from `values`, and `null` for about 10% of the values. When `values` is empty, it is always `null`.
 
-### `Strategy.Enums<T>()`
+### `Strategy.Enums`
 
 ```csharp
 Strategy<T> Strategy.Enums<T>()
     where T : struct, Enum
 ```
 
-Picks one declared value from `T` uniformly at random.
+Picks one of the declared values, equally often.
 
 ### `.OrNull()`
 
@@ -537,25 +411,23 @@ Also generates `null`, for about 10% of the values. Works on strategies of value
 
 ## Tuple strategies
 
-### `Strategy.Tuples<T1, T2>`
-
 ```csharp
 Strategy<(T1, T2)> Strategy.Tuples<T1, T2>(Strategy<T1> first, Strategy<T2> second)
 Strategy<(T1, T2, T3)> Strategy.Tuples<T1, T2, T3>(Strategy<T1> first, Strategy<T2> second, Strategy<T3> third)
 Strategy<(T1, T2, T3, T4)> Strategy.Tuples<T1, T2, T3, T4>(Strategy<T1> first, Strategy<T2> second, Strategy<T3> third, Strategy<T4> fourth)
 ```
 
-Generates value tuples from independent strategies. Each element is drawn independently.
+Generates a tuple with a value from each strategy.
 
 ## Composition strategies
 
-### `Strategy.Compose<T>(Func<IGenerationContext, T> body)`
+### `Strategy.Compose`
 
 ```csharp
 Strategy<T> Strategy.Compose<T>(Func<IGenerationContext, T> body)
 ```
 
-Imperative strategy builder. The `body` receives an `IGenerationContext` and calls `ctx.Generate(strategy)` to draw values.
+Builds a value in ordinary code. `ctx.Generate(strategy)` gives the next value of a strategy:
 
 ```csharp
 var strategy = Strategy.Compose<Person>(ctx =>
@@ -566,20 +438,21 @@ var strategy = Strategy.Compose<Person>(ctx =>
 });
 ```
 
-`IGenerationContext` members:
-- `T Generate<T>(Strategy<T> strategy)` — draw a value
-- `void Assume(bool condition)` — skip current example if false
-- `void Maximize(double observation, string label = "default")`, `void Minimize(...)` — steer later examples toward larger or smaller numbers, see [How to use targeted testing](../how-to/use-targeted-testing.md)
+`ctx` has these methods:
 
-### `Strategy.Recursive<T>(Strategy<T> baseCase, Func<Strategy<T>, Strategy<T>> recursive, int maxDepth = 5)`
+- `T Generate<T>(Strategy<T> strategy)` gives a value
+- `void Assume(bool condition)` skips the example if the condition is false
+- `void Maximize(double observation, string label = "default")`, `void Minimize(...)` move later examples toward larger or smaller numbers, see [How to use targeted testing](../how-to/use-targeted-testing.md)
 
-See [How to generate recursive structures](../how-to/generate-recursive-structures.md).
+### `Strategy.Recursive`
 
-### `Strategy.StateMachineRuns(IStateMachine<TState, TCommand> machine, int maxSteps = 50)`
+Builds values that contain others of the same type, such as trees. See [How to generate recursive structures](../how-to/generate-recursive-structures.md).
 
-See [How to test stateful systems](../how-to/test-stateful-systems.md).
+### `Strategy.StateMachineRuns`
 
-### `Strategy.CallChains<TStart, TResult>(Action<CallChainConfiguration> configure, int minCalls = 0, int maxCalls = 10)`
+Runs random commands on something that has a state. See [How to test stateful systems](../how-to/test-stateful-systems.md).
+
+### `Strategy.CallChains`
 
 ```csharp
 Strategy<CallChain<TStart, TResult>> Strategy.CallChains<TStart, TResult>(
@@ -636,29 +509,29 @@ For code that must clean up when something goes wrong, `Property.ForAllFaults` l
 
 For code that gets slow with large inputs, `Property.ForAllSizes` measures how the time grows. The inputs can be arrays, text, trees or anything else that the test can make. See [How to test code for slowness](../how-to/test-for-slowness.md).
 
-## LINQ combinators
+## LINQ methods
 
-All combinators are extension methods on `Strategy<T>`.
+They also work as `from ... select` queries, except for `Zip`, `OrNull` and `WithLabel`.
 
-### `Select<TSource, TResult>(Func<TSource, TResult> selector)`
+### `Select`
 
-Maps each generated value. Equivalent to `strategy.map(f)` in Hypothesis.
+Changes each value.
 
 ```csharp
 Strategy<string> upperStrings = Strategy.Strings().Select(s => s.ToUpperInvariant());
 ```
 
-### `Where<T>(Func<T, bool> predicate)`
+### `Where`
 
-Filters generated values. Use sparingly — see CON101.
+Leaves out some values. If it leaves out most of them, the test gets slow, see [CON101](analyzers.md#con101-where-that-rejects-most-values).
 
 ```csharp
 Strategy<int> odds = Strategy.Integers<int>(0, 1000).Where(n => n % 2 != 0);
 ```
 
-### `SelectMany<TSource, TResult>(Func<TSource, Strategy<TResult>> selector)`
+### `SelectMany`
 
-Generates a value, then uses it to create another strategy. Enables dependent generation.
+Uses a value to make the next strategy.
 
 ```csharp
 Strategy<(List<int>, int)> listWithElement =
@@ -667,25 +540,16 @@ Strategy<(List<int>, int)> listWithElement =
             Strategy.ElementOf(list).Select(elem => (list, elem)));
 ```
 
-### `Zip<TFirst, TSecond>(Strategy<TSecond> second)`
+### `Zip`
 
 ```csharp
 Strategy<(T, TSecond)> Zip<T, TSecond>(this Strategy<T> source, Strategy<TSecond> second)
 Strategy<TResult> Zip<T, TSecond, TResult>(this Strategy<T> source, Strategy<TSecond> second, Func<T, TSecond, TResult> resultSelector)
 ```
 
-Generates a pair from two independent strategies.
+Generates a pair, with one value from each strategy.
 
-### `OrNull<T>()`
-
-```csharp
-Strategy<T?> OrNull<T>(this Strategy<T> source)
-    where T : struct
-```
-
-Wraps the strategy to produce `null` approximately 10% of the time.
-
-### `WithLabel<T>(string label)`
+### `WithLabel`
 
 ```csharp
 Strategy<T> WithLabel<T>(this Strategy<T> source, string label)
@@ -696,4 +560,4 @@ Names the value in the failure message of `Property.ForAll`, which otherwise say
 
 ## Extension methods
 
-See [Extension methods reference](extension-methods.md) for `.Positive()`, `.NonEmpty()`, `|` operator, and related conveniences.
+For `.Positive()`, `.NonEmpty()`, `|` and similar ones, see [Extension methods](extension-methods.md).

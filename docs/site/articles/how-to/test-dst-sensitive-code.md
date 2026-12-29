@@ -60,4 +60,4 @@ public void ZoneId_GivesTheZone([FromMethod(nameof(ZoneIds))] string id)
 
 - [Reference: Time strategies](../reference/time-strategies.md)
 - [How to test recurring event schedules across DST](test-recurring-events-across-dst.md)
-- [Explanation: Why time bugs are disproportionately dangerous](../explanation/time-bugs.md)
+- [Explanation: Why time bugs are easy to miss](../explanation/time-bugs.md)

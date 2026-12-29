@@ -1,21 +1,6 @@
 # How to generate recursive structures
 
-Some data structures are inherently recursive — expression trees, JSON documents, abstract syntax trees, nested lists. `Strategy.Recursive<T>` generates bounded-depth recursive structures that shrink toward base cases automatically.
-
-> [!NOTE]
-> For how recursive shrinking works internally, see [Understanding shrinking](../explanation/shrinking.md).
-
-## When to use
-
-Use `Strategy.Recursive<T>` when:
-
-- Your type is **self-referential** (a node that contains child nodes of the same type).
-- You need to test a parser, evaluator, transformer, or serializer on **tree-shaped inputs**.
-- You want the shrinker to **reduce depth** on failure, not just simplify leaf values.
-
-For flat types (integers, lists, dictionaries), the standard strategies are simpler and sufficient.
-
-## API
+Use `Strategy.Recursive` for types that contain themselves, such as trees, expressions and JSON. For your own types, you often don't need it: a [test parameter](use-source-generators.md) of such a type gets values of up to 5 levels.
 
 ```csharp
 Strategy<T> Strategy.Recursive<T>(
@@ -30,7 +15,7 @@ Strategy<T> Strategy.Recursive<T>(
 | `recursive` | Function that receives a `self` strategy and returns a strategy for non-leaf nodes. `self` recurses at depth − 1. |
 | `maxDepth` | Maximum recursion depth. Generated values have depth in `[0, maxDepth]`. Must be ≥ 0. |
 
-## Example: expression trees
+## Example: expressions
 
 ```csharp
 public abstract class Expr { }
@@ -50,9 +35,9 @@ Strategy<Expr> exprStrategy = Strategy.Recursive<Expr>(
     maxDepth: 5);
 ```
 
-When a failure is found, the shrinker reduces tree depth and simplifies leaf values. The result is typically a depth-1 or depth-0 tree.
+A failure shrinks to fewer levels and simpler values, often to one or two levels.
 
-## Example: JSON-like values
+## Example: JSON
 
 ```csharp
 public abstract class JsonValue { }
@@ -83,21 +68,23 @@ private static Strategy<JsonValue> JsonStrategy(int maxDepth) =>
         maxDepth);
 ```
 
-## Control depth
+## Limit the depth
 
-`maxDepth` caps the target depth drawn per example. At `maxDepth = 0`, only `baseCase` is ever used.
+Each example gets a depth from 0 to `maxDepth`. With 0, only `baseCase` is used:
 
 ```csharp
-// Always a leaf — useful for baseline comparison
+// Always a leaf
 Strategy<Expr> leaves = Strategy.Recursive<Expr>(baseCase, self => baseCase, maxDepth: 0);
 
 // Up to 3 levels deep
 Strategy<Expr> shallow = Strategy.Recursive<Expr>(baseCase, self => ..., maxDepth: 3);
 ```
 
-## Compose with other combinators
+A depth of up to 20 is safe. Much deeper values can fill the stack.
 
-Recursive strategies are ordinary `Strategy<T>` values:
+## Combine it
+
+The result works like any other strategy:
 
 ```csharp
 // Filter
@@ -113,7 +100,3 @@ var strategy = Strategy.Compose(ctx =>
     return ExprDepth(expr);
 });
 ```
-
-## Stack safety
-
-`Strategy.Recursive<T>` uses C# call-stack recursion proportional to `maxDepth`. Values up to `maxDepth = 20` are routinely safe. For very deep structures, keep `maxDepth` in the range that makes sense for your domain.

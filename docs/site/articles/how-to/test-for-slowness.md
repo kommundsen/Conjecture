@@ -1,6 +1,6 @@
 # How to test code for slowness
 
-`Property.ForAllSizes` runs a method with larger and larger inputs, and fails when the time grows too fast. It finds a loop inside a loop, which is quick with the ten items of a normal test and slow with a hundred thousand. It also finds [input that is nested so deep](#find-crashes-from-nested-input) that it would end the process, and [calls that never end](#find-calls-that-never-end).
+`Property.ForAllSizes` runs a method with larger and larger inputs, and fails when the time grows too fast. That finds a loop inside a loop, which is quick with ten items and slow with a hundred thousand. It also finds [stack overflows](#find-crashes-from-nested-input) and [calls that never end](#find-calls-that-never-end).
 
 ## Write the test
 
@@ -44,9 +44,9 @@ public class NumbersTests
 - **`Growth.Linear`** is the default: twice as many items may take about twice as long. Sorting passes too.
 - **`Growth.Quadratic`** allows four times as long.
 
-A test usually takes up to 10 seconds, sometimes a few seconds more, and longer on a busy machine. After 10 seconds, it tries no more kinds of input, but it still finishes the one that it measures. Conjecture tries random, sorted, reversed and equal items. It also searches for small inputs that are slow, and repeats a part of them.
+Conjecture tries random, sorted, reversed and equal items. It also looks for small inputs that are slow, and repeats a part of them. A test takes about 10 seconds, and longer on a busy machine.
 
-Use `[Fact]`, `[Test]` or `[TestMethod]`, not `[PropertyTest]`. One call already tries many inputs, and `[PropertyTest]` repeats all of it for each example. A `[PropertyTest]` without parameters stops after 30 seconds, when the call in progress has finished, and says so in its output. With parameters it runs every example, which can take many minutes, so set `MaxExamples` to a low number.
+Use `[Fact]`, `[Test]` or `[TestMethod]`, not `[PropertyTest]`. One call already tries many inputs, and `[PropertyTest]` repeats all of it for each example. If you need `[PropertyTest]` for its parameters, set `MaxExamples` to a low number, or the test takes many minutes.
 
 ## Read the failure
 
@@ -61,9 +61,9 @@ Input: random items, such as -26480, -406332936, -726168933, 1668315371, 1621635
 Reproduce with: new GrowthOptions { Seed = 0x2A }
 ```
 
-`Input` says which kind of input was slow, with a few of its items. When one item is slow on its own, it shows that instead, such as `' ' repeated`. To use the seed, pass `options: new() { Seed = 0x2A }`. It repeats the inputs, but the times differ a little in each run.
+`Input` says which kind of input was slow, with a few of its items. To use the seed, pass `options: new() { Seed = 0x2A }`. It repeats the inputs, but not the exact times.
 
-Here, a `HashSet<int>` instead of the list fixes it.
+To fix this one, use a `HashSet<int>` instead of the list.
 
 ## Test a method that takes text
 
@@ -73,20 +73,18 @@ Use a strategy for characters, and make the string yourself:
 await Property.ForAllSizes(Strategy.Chars(), characters => Parser.Parse(new string(characters)));
 ```
 
-When the code under test has a regular expression, Conjecture tries the characters in its pattern more often, and repeats parts of it, such as the `<!--` of `<!--.*?-->`. It can also help to give pieces of text instead of characters, such as `Strategy.ElementOf(["<p>", "<", " "])`, and to join them with `string.Concat`. To test only a regular expression, [`Strategy.ReDoSStrings`](audit-regex-for-redos.md) is more thorough.
+If the code has a regular expression, Conjecture tries the characters in its pattern more often. To test only a regular expression, [`Strategy.ReDoSStrings`](audit-regex-for-redos.md) is more thorough.
 
-A method that trims its text can hide a slow run of spaces. A text of only spaces is empty after `Trim()`, so the slow part never sees them. Conjecture also tries a repeated piece between other ones, but it can't try them all. When the method trims, write a second test that puts text around the items:
+For formats such as HTML or Markdown, give pieces of text instead of characters. If the method trims its text, also put something around the items. Otherwise a long run of spaces is gone before the slow part sees it:
 
 ```csharp
 var pieces = Strategy.ElementOf(["# ", "a", " ", "\n"]);
 await Property.ForAllSizes(pieces, items => Parser.Parse("x\n" + string.Concat(items) + "x"));
 ```
 
-The line break before the items matters for a pattern that only looks at the start of a line.
-
 ## Find crashes from nested input
 
-A method that calls itself for each level of its input needs more of the stack for a deeper one. When the stack is full, .NET ends the whole process, and no `catch` can stop that. A text of 20 KB can be enough. This method counts the brackets at the start of a text:
+A method that calls itself for each level of its input can fill the stack. .NET then ends the whole process, and no `catch` can stop that. A text of 20 KB can be enough. This method counts the brackets at the start of a text:
 
 ```csharp
 public static class Nested
@@ -118,9 +116,7 @@ Input: '(' repeated
 Reproduce with: new GrowthOptions { Seed = 0x2A }
 ```
 
-The test itself runs the method on a thread with a stack of 512 MB, and keeps its inputs small enough for that. It still crashes when the method never stops calling itself, also for a small input.
-
-To fix the method, refuse input that is nested too deep, as `System.Text.Json` does after 64 levels, or use a loop with a `Stack<T>`. A method that calls `RuntimeHelpers.EnsureSufficientExecutionStack()` for each level passes too, whether the exception leaves the method or something catches it.
+To fix the method, refuse input that is nested too deep, as `System.Text.Json` does after 64 levels, or use a loop with a `Stack<T>`. Calling `RuntimeHelpers.EnsureSufficientExecutionStack()` for each level works too.
 
 If the input can't get that deep, such as a tree that keeps itself balanced in real use, turn the check off:
 
@@ -166,15 +162,15 @@ Input: ['{']
 Reproduce with: new GrowthOptions { Seed = 0x2A }
 ```
 
-Conjecture also looks for a smaller input. It tries longer and longer parts of the one that didn't finish, so the items in `Input` are next to each other there. It shows the whole input when no smaller part is slow, or when the call that didn't finish holds a lock that the others need.
+Conjecture also looks for a smaller part of the input that never ends, and shows that.
 
-.NET can't stop a call. Up to three go on in the background until the test process ends, and each can keep a processor busy. So fix this failure before others in the same run, such as a test that took too long.
+.NET can't stop a call. It goes on in the background and can slow down the other tests, so fix this failure first.
 
 There is no time limit while a debugger is attached, so you can pause the test and see where the call is.
 
 ## Test a method that takes a tree
 
-Some code is only slow for some shapes of a tree. This search tree doesn't keep itself balanced, and `ToText` copies the text of a node again for each node above it. That is fast, until the tree is deep:
+Some code is only slow for some shapes of a tree. In this search tree, `ToText` copies the text of a node again for each node above it. That is slow when the tree is deep:
 
 ```csharp
 public class SearchTree(int value)
@@ -243,24 +239,25 @@ When you know which shape can be slow, or when there are no items to make it fro
 await Property.ForAllSizes(size => MakeDeepTree(size), tree => tree.ToText());
 ```
 
-- **The size is the number of parts,** such as the nodes of a tree. Don't use it as the depth of a full tree: each level would double the work, and the test would call that exponential.
+- **The size is the number of parts,** such as the nodes of a tree, and not its depth.
 - **Only this kind of input is tested.** For another one, such as a balanced tree, write another test.
 
 ## Know the limits
 
 - **A pass doesn't prove that no input is slow.** A rare one can be missed.
-- **Making the input should be fast too.** Its time doesn't count, but when it takes long, the sizes stay small, and a slow method can be missed.
+- **Making the input should be fast too.** Its time doesn't count, but if it is slow, only small sizes are tried.
 - **Only work on the test's own thread counts.** Waiting, `async` code, databases and `Parallel` can't be tested.
 - **Nested input is only found on 64-bit Windows, Linux and macOS,** and only when a few items that repeat make it. For text such as `{"a":{"a":`, use a strategy with pieces like `{"a":`.
 - **Test one method at a time for nested input.** When a method in the test stops with `EnsureSufficientExecutionStack()`, the whole test counts as safe, also when another method in it isn't.
-- **A method that uses much of the stack for each call can fail although it stops in time,** from about 48 KB, such as with a large `stackalloc` after `EnsureSufficientExecutionStack()`. Set `AllowDeepCalls` for it.
+- **A method that never stops calling itself still ends the process,** also for a small input.
+- **A method that uses more than about 48 KB of the stack for each call can fail although it stops in time.** Set `AllowDeepCalls` for it.
 - **Read a LINQ query to its end.** `numbers => numbers.Where(IsValid)` does no work. Add `.ToList()`.
 - **Code that is always slow passes.** The test only looks at how the time grows.
-- **An input that you make from a size must have the same kind of items at every size.** If a few items cost about 1,000 times as much as the others, and a small input has none of them, a fast method can fail.
+- **An input that you make from a size must have the same kind of items at every size.** Otherwise a fast method can fail.
 - **The method must not throw.** If it does for some items, catch the exception in the test, or use a strategy that only gives valid ones.
 - **In a browser, a method that never ends blocks the test,** because it runs on the only thread.
 
-A busy machine makes the test slower, but should not make it fail: it measures the time that the processor works for the test, and measures again before it fails. On a system other than Linux, macOS and Windows, such as a browser, it uses the time on the clock, and a busy machine can make it fail.
+A busy machine makes the test slower, but should not make it fail, because only the processor time of the test counts. A browser can't measure that, so there it can fail.
 
 ## See also
 

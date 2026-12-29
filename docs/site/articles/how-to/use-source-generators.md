@@ -1,6 +1,6 @@
 # How to generate values of your own types
 
-A test can take a parameter of your own type, such as a record. A source generator in `Conjecture.Core` writes the strategy for it while your test project builds. The type itself needs no attribute, and the project that it is in needs no reference to Conjecture.
+A test can take a parameter of your own type, such as a record. A source generator writes the strategy for it when your test project builds. The type needs no attribute, and its project needs no reference to Conjecture.
 
 ## Use the type in a test
 
@@ -44,7 +44,7 @@ When a type can't be generated, the build says [why](../reference/generate-for.m
 
 ## Limit the values
 
-Many types refuse some values, or never get them in practice. When a constructor throws, the failure shows what it was called with:
+Many types don't allow all values. When a constructor throws, the failure shows what it was called with:
 
 ```text
 percent = <new Percent(value: 101) throws the exception below. ...>

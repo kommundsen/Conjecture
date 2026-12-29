@@ -1,89 +1,21 @@
 # How to configure logging
 
-Conjecture emits structured log events covering assumption rejection rates, shrink progress, timing, and failures. With all three test frameworks, the log is in the output of the test.
+Conjecture writes a log to the output of the test. This works by itself with xUnit v3, NUnit and MSTest, also for `Property.ForAll` in a `[Fact]`, `[Test]` or `[TestMethod]`.
 
-## Auto-wired output
-
-Each adapter routes Conjecture logs to the test framework's native output automatically:
-
-# [xUnit v3](#tab/xunit-v3)
-
-Logs appear in the xUnit v3 test output automatically. No configuration required.
-
-```csharp
-using Conjecture;
-using Xunit;
-
-public class MyTests
-{
-    [PropertyTest]
-    public void Reverse_TwiceIsIdentity(List<int> xs)
-    {
-        Assert.Equal(xs, xs.AsEnumerable().Reverse().Reverse().ToList());
-    }
-}
-```
-
-# [NUnit](#tab/nunit)
-
-Logs appear in `TestContext.Out` automatically. No configuration required.
-
-```csharp
-using Conjecture;
-using NUnit.Framework;
-
-[TestFixture]
-public class MyTests
-{
-    [PropertyTest]
-    public void Reverse_TwiceIsIdentity(List<int> xs)
-    {
-        Assert.That(xs.AsEnumerable().Reverse().Reverse(), Is.EqualTo(xs));
-    }
-}
-```
-
-# [MSTest](#tab/mstest)
-
-Logs appear in the output of the test automatically. No configuration required.
-
-```csharp
-using Conjecture;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
-
-[TestClass]
-public class MyTests
-{
-    [PropertyTest]
-    public void Reverse_TwiceIsIdentity(List<int> xs)
-    {
-        CollectionAssert.AreEqual(xs, xs.AsEnumerable().Reverse().Reverse().ToList());
-    }
-}
-```
-
-***
-
-`Property.ForAll` and the other methods of `Property` do the same in a `[Fact]`, `[Test]` or `[TestMethod]`, unless you pass a logger.
-
-## Typical output
-
-A passing run:
+A test that passes shows [what it tested](see-what-was-tested.md):
 
 ```text
 [Information] Tested 100 examples.
   xs: empty 10%, 1 item 11%, 2 to 5 items 24%, more 55%
 ```
 
-See [How to see what a property tested](see-what-was-tested.md) for what it says.
-
-A failing run:
+A test that fails shows the seed:
 
 ```text
 [Error] Property test failed after 23 example(s), seed=0x00000000DEADBEEF
 ```
 
-A targeted run adds targeting events:
+With [targeted testing](use-targeted-testing.md), it also shows the best number:
 
 ```text
 [Information] Tested 50 examples.
@@ -94,7 +26,7 @@ A targeted run adds targeting events:
 
 ## Supply a custom logger
 
-Pass an `ILogger` via `ConjectureSettings.Logger` to integrate Conjecture events into your application's logging pipeline:
+Pass an `ILogger` in the settings of `Property.ForAll`:
 
 ```csharp
 using Microsoft.Extensions.Logging;
@@ -107,13 +39,15 @@ ILogger logger = factory.CreateLogger("Conjecture");
 ConjectureSettings settings = new() { Logger = logger, MaxExamples = 200 };
 ```
 
-To suppress all output:
+To turn the log off:
 
 ```csharp
 using Microsoft.Extensions.Logging.Abstractions;
 
 ConjectureSettings settings = new() { Logger = NullLogger.Instance };
 ```
+
+The test output leaves out the Debug events. To see them, pass a logger with the level `LogLevel.Debug`.
 
 ## Log event catalog
 
@@ -135,5 +69,3 @@ The texts can change in any version. The IDs don't get another meaning.
 | 12 | Debug | `Targeting step: label={Label} improved to score={NewScore}` |
 | 13 | Information | `{Tested}`, the summary of what was tested |
 | 14 | Warning | `{Uncertainty}`, for a label that may be too rare |
-
-The test output leaves out the Debug events. To see them, pass your own logger to `Property.ForAll` and set its level to `LogLevel.Debug`.

@@ -1,33 +1,25 @@
-# Why time bugs are disproportionately dangerous
+# Why time bugs are easy to miss
 
-Time-related bugs are among the most expensive in enterprise .NET. They are rare enough that teams underinvest in testing them, subtle enough that they survive code review, and devastating when they occur — corrupting billing records, misfiring scheduled tasks, or creating silent data loss that takes days to diagnose. This page explains the four mechanisms that make time bugs so difficult to catch.
+Bugs with time only happen on some days, in some time zones or on some servers, and rarely on the machine of the developer. These are the common kinds, and the strategies that find them.
 
-## DST transitions create invalid and ambiguous times
+## Daylight saving time
 
-Twice a year, most time zones perform a Daylight Saving Time (DST) adjustment:
+Most changes happen twice a year:
 
-- **Spring-forward**: clocks skip from 02:00 to 03:00. The times 02:00–02:59 do not exist in that zone on that day. Any code that constructs or maps a local time in this gap either throws, silently wraps, or produces an incorrect result.
-- **Fall-back**: clocks repeat 01:00–01:59. Every local time in that window is ambiguous — it could be the first or second occurrence. Code that does not explicitly handle this maps to the wrong UTC instant roughly half the time.
+- **In spring**, clocks skip an hour, such as from 02:00 to 03:00. A local time of 02:30 doesn't exist on that day.
+- **In autumn**, an hour happens twice. In most of Europe, a local time of 02:30 can then mean two moments.
 
-The impact is concrete: a nightly billing job scheduled for 02:30 local time will skip its execution during spring-forward and run twice during fall-back. A cron-based reminder will fire at the wrong UTC time for all users in the affected zone.
+A job at 02:30 may then not run at all, or run twice. `.NearDstTransition()` generates times around these changes.
 
-Standard unit tests almost never cover this because developers write tests against `DateTime.UtcNow` and specific dates, not against the ±1-hour window around the transition. Conjecture's `.NearDstTransition()` makes values in exactly this region.
+## `DateTime.Kind`
 
-## `DateTime.Kind` silently redefines semantics
+A `DateTime` can be `Utc`, `Local` or `Unspecified`. The same date and time with another kind is another moment, but `==` ignores the kind, so tests don't notice when it's wrong. Many serializers and database libraries lose the kind, or change it. The bug often shows up only when a server is in another time zone.
 
-`DateTime.Kind` is a three-valued property — `Utc`, `Local`, `Unspecified` — that .NET uses to interpret the value. The same ticks with a different `Kind` represent a different instant, but the property is invisible in most logs, JSON output, and database records:
+`Strategy.DateTimes().WithKinds()` generates all three.
 
-- Serialisers that assume `Kind == Utc` will emit the wrong timestamp when given a `Local` or `Unspecified` value.
-- ORMs that coerce `Unspecified` to `Utc` silently shift timestamps by the server's UTC offset.
-- `DateTime.Compare` and `==` ignore `Kind`, so tests written with `Assert.Equal` pass even when the stored value has the wrong kind.
+## Precision in databases
 
-The `Unspecified` kind is the most dangerous: it is the default when parsing without explicit format information and is also the value returned by many date arithmetic operations. Teams discover these bugs months later when a server is moved to a different time zone.
-
-`Strategy.DateTimes().WithKinds()` generates all three kinds in a single property, making it impossible to accidentally test only `Utc`.
-
-## Database providers strip or round time values
-
-The gap between what .NET stores in a `DateTimeOffset` and what the database returns is a persistent source of bugs:
+A database often keeps less than .NET does:
 
 | Scenario | What happens |
 |---|---|
@@ -36,48 +28,39 @@ The gap between what .NET stores in a `DateTimeOffset` and what the database ret
 | PostgreSQL `timestamptz` | Rounds to microseconds, and stores the moment without its offset |
 | MySQL `datetime` without a precision | Rounds to seconds, and has no offset |
 
-The bug manifests as a roundtrip inequality: `original != db.Reload().Timestamp`. Because this inequality only involves sub-millisecond precision or the offset value, it is invisible to any test that asserts only on the date and time components.
+So the value that you read back isn't the one that you wrote. `.WithPrecision(...)` generates values with the precision of the database, and `.WithStrippedOffset()` shows what happens when the offset gets lost.
 
-`.WithPrecision(TimeSpan precision)` lets you generate values that already have the precision the provider will store, making the roundtrip property deterministically true or false. `.WithStrippedOffset()` models offset-dropping providers explicitly.
+## Clocks that disagree
 
-## Clock skew breaks distributed invariants
+Two servers never have exactly the same time. The difference is usually some milliseconds, and sometimes much more. Code goes wrong when it sorts events by the time of different servers, or expects that a clock never goes back.
 
-In distributed systems, each node's `DateTimeOffset.UtcNow` is not identical. NTP keeps clocks roughly synchronised, but "roughly" means differences of tens to hundreds of milliseconds under normal conditions, and arbitrary differences during failover or leap-second events. Bugs that depend on this:
+`Strategy.SkewedClocks(count, maxSkew, create)` generates clocks that disagree. `Strategy.ClocksWithAdvances(advanceCount, maxJump, create, allowBackward: true)` generates a clock and steps to move it by, also backward. `create` makes the clock, such as `start => new FakeTimeProvider(start)`.
 
-- Leader elections that assume the leader's clock is always ahead of followers.
-- Event-sourcing systems that use `UtcNow` as a sequence number and fail when events arrive out of order.
-- Token expiry checks that rely on clock monotonicity.
-- Rate limiters that bucket requests by minute and silently allow extra requests at minute boundaries.
+## Other calendars
 
-These bugs are untestable with `DateTime.UtcNow` because the test process has a single clock. `Strategy.SkewedClocks(count, maxSkew, create)` generates clocks that disagree by at most `maxSkew`, and `Strategy.ClocksWithAdvances(advanceCount, maxJump, create, allowBackward: true)` generates a clock with steps to move it by, including backward jumps. `create` makes the clock from its start, such as `start => new FakeTimeProvider(start)`.
+Some cultures don't use the Gregorian calendar by default:
 
-## Non-Gregorian calendars expose hidden assumptions
+- **Hijri and Umm al-Qura:** a year has about 354 days.
+- **Hebrew:** a leap year has 13 months.
+- **Japanese:** the year starts again at 1 with each era.
+- **Persian:** the year starts in March.
+- **Thai Buddhist:** the year is 543 higher.
 
-Almost every Gregorian-tested time invariant has a sibling that breaks under another calendar. The mismatch is rarely in `DateTime` itself — `DateTime` is a tick count, calendar-agnostic — but in code that *interprets* a `DateTime` against a culture: localized parsing, month or year arithmetic, era boundaries, and supported-range limits.
+So a date that is written with the user's culture and read with the invariant one can get another year. `culture.Calendar.AddMonths` can also give another date than `DateTime.AddMonths`, and throws an `ArgumentOutOfRangeException` for dates that the calendar doesn't support. For the Persian calendar, those are all dates before 22 March 622.
 
-Five families surface most of the bugs:
-
-- **Hijri / Umm al-Qura**: ~354-day year, lunar months. Month indices roll faster than callers expect; date arithmetic that assumes 12 months ≈ 365 days drifts by ~11 days per Gregorian year.
-- **Hebrew**: leap years insert a 13th month (Adar II); month numbering is non-monotonic across leap and common years.
-- **Japanese-era**: era boundaries (Reiwa starting 2019-05-01, Heisei ending 2019-04-30) split the year. `culture.Calendar.GetYear` returns era-relative year, so `1` recurs every era change.
-- **Persian (Solar Hijri)**: 365- or 366-day year aligned to the equinox, not to January 1; `MinSupportedDateTime` is `0622-03-22`.
-- **Thai-Buddhist**: same month and day structure as Gregorian, but year offset by +543. Code that displays the year through the culture and re-parses with `InvariantCulture` round-trips to the wrong year.
-
-The most direct demonstration is month arithmetic. `DateTime.AddMonths(d, 1)` adds a Gregorian month regardless of culture. `culture.Calendar.AddMonths(d, 1)` adds a calendar month — for `HijriCalendar` that may be 29 or 30 days, for `HebrewCalendar` it depends on the Adar II insertion. Worse, calling `Calendar.AddMonths` on a `DateTime` outside `MinSupportedDateTime`/`MaxSupportedDateTime` throws `ArgumentOutOfRangeException` — so generic time-handling code that worked for `GregorianCalendar` (range 0001-01-01..9999-12-31) suddenly throws for arbitrary inputs under Persian (`0622-03-22..`) or Hijri (`0622-07-18..`).
-
-`Strategy.CulturesNonGregorian()` and `Strategy.CulturesByCalendar<TCalendar>()` make these calendars first-class inputs. Compose them with `Strategy.DateTimes()` and assert the property in two passes — once asserting the call succeeds within `MinSupportedDateTime..MaxSupportedDateTime`, and once asserting Gregorian-only equivalence (`culture.Calendar.AddMonths(d, n)` ticks-equal `d.AddMonths(n)`) holds **only** when `culture.Calendar.GetType() == typeof(GregorianCalendar)`. Inverting the property — assuming agreement holds for everyone — is what creates the original bug.
+`Strategy.CulturesNonGregorian()` and `Strategy.CulturesByCalendar<TCalendar>()` generate such cultures.
 
 ## What the strategies don't cover
 
-The time strategies use the types of .NET: `DateTimeOffset`, `DateTime`, `DateOnly`, `TimeOnly` and `TimeZoneInfo`. There are none for NodaTime, but you can make its types from these with `Select`.
+There are no strategies for the types of NodaTime. You can make them from `DateTimeOffset` and the others with `Select`.
 
-`.NearDstTransition()` uses the changes between 2020 and 2030. For older rules, or for a day that a country skipped, such as 30 December 2011 in Samoa, use `Strategy.DateTimeOffsets(min, max)` around that date.
+`.NearDstTransition()` uses the changes from 2020 to 2030. For other years, use it on `Strategy.DateTimeOffsets(min, max)`. For a day that a country skipped, such as 30 December 2011 in Samoa, use `Strategy.DateTimeOffsets(min, max)` around it.
 
 ## See also
 
 - [How to test DST-sensitive code](../how-to/test-dst-sensitive-code.md)
 - [How to test DateTime.Kind safety](../how-to/test-datetime-kind-safety.md)
-- [How to test DateOnly/TimeOnly boundary conditions](../how-to/test-dateonly-timeonly-boundaries.md)
+- [How to test DateOnly and TimeOnly boundary conditions](../how-to/test-dateonly-timeonly-boundaries.md)
 - [How to test DB provider DateTimeOffset precision](../how-to/test-datetimeoffset-precision.md)
 - [How to test recurring event schedules across DST](../how-to/test-recurring-events-across-dst.md)
 - [Reference: Time strategies](../reference/time-strategies.md)

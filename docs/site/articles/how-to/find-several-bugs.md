@@ -38,14 +38,14 @@ The stack trace below is from failure 1.
 
 xUnit shows the stack trace of the first failure after the message, so the last line says which one it is. With `Property.ForAll`, that is the whole exception.
 
-Two failures are different when they have another type of exception, or come from another place in your code. So two assertions in one test count as two failures. This has four limits:
+Two failures are different when they have another type of exception, or come from another place in your code. So two assertions in one test count as two failures. This isn't always right:
 
 - **One assertion counts as one failure,** even when two bugs break it. Skip the first bug, as described below, to see the second one.
 - **The same call twice in one statement counts as one failure,** such as the casts in `(decimal)price + (decimal)amount`, because the stack traces look the same. Without debug symbols (a `.pdb` file), they count as two.
 - **One example shows one failure.** With `Property.ForAllFaults`, that is the first call that fails the test.
 - **One bug can give several failures,** when it ends in another exception for another input. Fix the first one and run the test again.
 
-After the first failure, the test runs the rest of its examples, for at most 5 seconds. It stops when it has 5 different failures. A failure that comes up while Conjecture looks for a smaller example is shown too.
+After the first failure, the test runs the rest of its examples, for at most 5 seconds or until it has 5 different failures.
 
 Conjecture [saves an example](manage-example-database.md) of each failure. After you fix one bug, the next run tries the other ones first.
 
@@ -128,4 +128,4 @@ For all tests:
 
 - [How to reproduce a failure](reproduce-a-failure.md)
 - [How to see what a property tested](see-what-was-tested.md)
-- [Reference: Settings](../reference/settings.md) — `ReportMultipleBugs`
+- [Reference: Settings](../reference/settings.md)
