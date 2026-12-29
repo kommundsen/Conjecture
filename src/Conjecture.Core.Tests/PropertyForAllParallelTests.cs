@@ -2,6 +2,7 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Collections.Concurrent;
+using System.Globalization;
 
 using Conjecture.Internal;
 
@@ -160,6 +161,8 @@ public class PropertyForAllParallelTests
     [Fact]
     public async Task ForAllParallel_Deadlock_ShowsTheCommandsThatStillRun()
     {
+        // Messages are the same in every culture, also in one with a decimal comma.
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("nb-NO");
         var ex = await Assert.ThrowsAsync<ConjectureException>(
             () => Property.ForAllParallel(
                 static () => new Rendezvous(),

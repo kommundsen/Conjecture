@@ -2,6 +2,7 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Diagnostics;
+using System.Globalization;
 using System.Reflection;
 using System.Text;
 
@@ -184,7 +185,7 @@ internal sealed class ExampleWatch : IDisposable
         if (!ends)
         {
             throw new ConjectureException(
-                $"An example didn't finish within {limit.TotalSeconds:0.###} seconds. An earlier test process ended while it ran." + Environment.NewLine
+                string.Create(CultureInfo.InvariantCulture, $"An example didn't finish within {limit.TotalSeconds:0.###} seconds. An earlier test process ended while it ran.") + Environment.NewLine
                 + "It never ends, or it is slow. If it is only slow, set a longer Deadline." + Environment.NewLine
                 + "It can't be stopped, so it goes on until the test process ends, and can slow down other tests." + Environment.NewLine
                 + text);
