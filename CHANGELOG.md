@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+---
+
+## [0.44.0] — 2026-12-29
+
 ### Breaking changes
 
 - `Strategy.For<T>(c => c.Override(...))` throws a `ConjectureException` when an override has no effect or nothing was generated for the type. It was an `ArgumentException` or `InvalidOperationException`, which the test reported as a falsifying example with a seed
