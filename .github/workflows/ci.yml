@@ -85,10 +85,12 @@ jobs:
         env:
           DOTNET_ROLL_FORWARD: LatestMajor
 
-  # Each system has its own way to tell the time of a thread.
-  # The same tests run on a Mac in mac.yml.
-  slowness:
+  # Paths, open files, time zones and the time of a thread work differently on Windows.
+  # Norwegian settings write 0,5 instead of 0.5, so a message that depends on the computer's settings fails here.
+  # The tests for slowness also run on a Mac, in mac.yml.
+  test-on-windows:
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
@@ -96,8 +98,16 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Test for slowness
-        run: dotnet test src/Conjecture.Core.Tests -c Release --filter "FullyQualifiedName~GrowthCheck|FullyQualifiedName~DepthCheck|FullyQualifiedName~ForAllSizes"
+      - name: Build
+        run: dotnet build src/Conjecture.slnx -c Release
+
+      - name: Use Norwegian settings
+        run: Set-Culture nb-NO
+
+      - name: Test
+        run: |
+          if ((Get-Culture).Name -ne 'nb-NO') { throw "The culture is $((Get-Culture).Name), not nb-NO." }
+          dotnet test src/Conjecture.slnx -c Release --no-build
 
   playground:
     runs-on: ubuntu-latest
