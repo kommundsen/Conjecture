@@ -5,7 +5,10 @@ set -euo pipefail
 packages=$(realpath "$1")
 version=$(basename "$packages"/Conjecture.Core.*.nupkg .nupkg)
 work=$(mktemp -d)
-cp "$(dirname "$0")"/{PackageSmokeTest.csproj,Program.cs} "$work"
+
+# Not a .csproj in the repository, because an editor that opens the folder tries to load it, without the properties below.
+cp "$(dirname "$0")/PackageSmokeTest.csproj.template" "$work/PackageSmokeTest.csproj"
+cp "$(dirname "$0")/Program.cs" "$work"
 cd "$work"
 
 # Takes a newer patch of the same feature band, but no newer band.
