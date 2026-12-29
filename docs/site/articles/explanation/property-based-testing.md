@@ -39,7 +39,7 @@ public bool Sort_output_is_ordered(List<int> items)
 
 Conjecture calls each of these with 100 lists. Some are random, and others have [values that often break code](../reference/strategies.md#edge-cases), such as empty lists, duplicates and `int.MinValue`.
 
-## Failures are small
+## Shrinking
 
 A random list that fails can have a hundred items when two are enough. Conjecture shrinks it, for example to `[0, -1]` for a broken sort. You don't write any code for that. See [Understanding shrinking](shrinking.md).
 
@@ -47,10 +47,10 @@ A random list that fails can have a hundred items when two are enough. Conjectur
 
 Properties work well for:
 
-- **Code without side effects**, such as sorting, parsing and calculations
-- **Writing and reading back**, such as serializers
-- **A new version of old code**, which should [give the same answers](../how-to/compare-old-and-new-code.md)
-- **Things with state**, such as a queue or a cache. See [How to test stateful systems](../how-to/test-stateful-systems.md)
+- Code without side effects, such as sorting, parsing and calculations
+- Writing and reading back, such as serializers
+- A new version of old code, which should [give the same answers](../how-to/compare-old-and-new-code.md)
+- Things with state, such as a queue or a cache. See [How to test stateful systems](../how-to/test-stateful-systems.md)
 
 Use a normal test when:
 

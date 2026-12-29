@@ -61,7 +61,7 @@ Strategy.Integers<int>(2, 1_000_000).Where(IsPrime);
 Strategy.ElementOf(new[] { 2, 3, 5, 7, 11, 13 });
 ```
 
-If you can't, allow more:
+If you can't, allow more. The default is 200 rejected examples for each one that is tested:
 
 ```csharp
 [assembly: ConjectureSettings(MaxUnsatisfiedRatio = 500)]
@@ -82,6 +82,6 @@ The compiler shows this for `Property.ForAllFaults(faults => ..., ...)` when an 
 
 ## A test is slow
 
-- **Many examples are rejected.** The [test output](see-what-was-tested.md#read-the-summary) says how many, such as `Tested 100 examples, and rejected 250 more.`
-- **The setup is slow.** It [runs for each example](../tutorials/05-framework-adapters.md#setup-cleanup-and-skipping).
-- **The code itself is slow.** Lower `MaxExamples`, and [test longer in CI](test-longer-in-ci.md).
+- Many examples are rejected. The [test output](see-what-was-tested.md#read-the-summary) says how many, such as `Tested 100 examples, and rejected 250 more.`
+- The setup is slow. It [runs for each example](../tutorials/05-framework-adapters.md#setup-cleanup-and-skipping).
+- The code itself is slow. Lower `MaxExamples`, and [test longer in CI](test-longer-in-ci.md).

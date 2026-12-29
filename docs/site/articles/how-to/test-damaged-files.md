@@ -158,9 +158,9 @@ For code that must only get valid JSON, add `Where` with a check that parses the
 
 ## Set limits
 
-- **`MemoryLimitMegabytes`** fails an example that allocates more than that. All memory that .NET allocates for the example counts, on every thread that it starts, also when it is freed again. Start with a hundred times the size of the file, and at least 10 MB.
-- **`DeadlineMilliseconds`** fails an example that takes too long or [never ends](find-crashes-and-hangs.md#when-a-test-never-ends). Choose a generous one, because a build server can be slow.
-- **`MaxExamples`** should be 1000 or more. Reading a small file takes microseconds, and the worst bugs need the right change in the right place. To try even more at night, [set a duration](test-longer-in-ci.md).
+- `MemoryLimitMegabytes` fails an example that allocates more than that. All memory that .NET allocates for the example counts, on every thread that it starts, also when it is freed again. Start with a hundred times the size of the file, and at least 10 MB.
+- `DeadlineMilliseconds` fails an example that takes too long or [never ends](find-crashes-and-hangs.md#when-a-test-never-ends). Choose a generous one, because a build server can be slow.
+- `MaxExamples` should be 1000 or more. Reading a small file takes microseconds, and the worst bugs need the right change in the right place. To try even more at night, [set a duration](test-longer-in-ci.md).
 
 ## See what was tested
 
@@ -202,22 +202,22 @@ The first line has the shares of all changes. A file can have several.
 
 ## Choose good files
 
-- **Small ones.** In a file of a megabyte, most changes only hit the content. Half of the changes are close to the start or the end, where most formats have their sizes and offsets.
-- **Several ones,** with different features of the format. Save them next to the tests:
+- Use small files. In a file of a megabyte, most changes only hit the content. Half of the changes are close to the start or the end, where most formats have their sizes and offsets.
+- Use several files, with different features of the format. Save them next to the tests:
 
   ```csharp
   Strategy<byte[]> invoices = Strategy.DamagedFiles(
       Strategy.ElementOf([.. Directory.GetFiles("Invoices").Select(File.ReadAllBytes)]));
   ```
 
-- **Generated ones,** when your code can also write the format:
+- Generate them, when your code can also write the format:
 
   ```csharp
   Strategy<byte[]> scores = Strategy.DamagedFiles(
       Strategy.Arrays(Strategy.Integers<int>()).Select(ScoreFile.Write), maxChanges: 1);
   ```
 
-- **With a correct checksum.** When a reader checks one first, it rejects nearly every damaged file, and the rest of it isn't tested. Turn the check off in the test, or calculate the checksum again with `Select`.
+- Watch out for a checksum. When a reader checks one first, it rejects nearly every damaged file, and the rest of it isn't tested. Turn the check off in the test, or calculate the checksum again with `Select`.
 
 ## Test that changes are noticed
 
@@ -253,7 +253,7 @@ A line break shows as `\n`, and a byte that is no text as `\xFF`.
 
 For [changes that keep JSON valid](#damage-a-json-file), it shows the path instead.
 
-The message shows the changes in the order they were made, and not all bytes. To get those, set `ExportReproduction = true`. Conjecture then [writes a test](export-repros.md) with the smallest failing file as an array.
+The message shows the changes in the order they were made. Each position is in the file as the changes before it left it. To get all the bytes, set `ExportReproduction = true`. Conjecture then [writes a test](export-repros.md) with the smallest failing file as an array.
 
 ## See also
 

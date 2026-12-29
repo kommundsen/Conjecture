@@ -85,7 +85,7 @@ If you don't have a test framework yet, use xUnit v3.
 | Setup and cleanup, once for the class | `IClassFixture<T>` | `[OneTimeSetUp]`, `[OneTimeTearDown]` | `[ClassInitialize]`, `[ClassCleanup]` |
 | Skip the whole test | `Assert.Skip` | `Assert.Ignore` | `Assert.Inconclusive` |
 
-**Setup runs for each example.** A property has 100 examples, and more when it shrinks a failure. A setup of 50 milliseconds then adds about 5 seconds, so put slow setup, such as starting a server, in the setup for the class. With xUnit v3 and NUnit, the test output says so when setup and cleanup take more than a second and most of the time.
+Setup runs for each example. A property has 100 examples, and more when it shrinks a failure. A setup of 50 milliseconds then adds about 5 seconds, so put slow setup, such as starting a server, in the setup for the class. With xUnit v3 and NUnit, the test output says so when setup and cleanup take more than a second, and more than half of the test's time.
 
 - The deadline of an example includes its setup and cleanup.
 - NUnit uses one instance of the class for all examples. Reset its fields in `[SetUp]`, or add `[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]`.

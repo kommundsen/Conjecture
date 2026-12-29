@@ -28,7 +28,7 @@ jobs:
           path: '**/*.conjecture.txt'
 ```
 
-**Every property takes the full time,** so count them first: 90 properties of one minute take 90 minutes if they run one after another. xUnit runs test classes at the same time, NUnit and MSTest only when you turn that on. Finding the smallest failing example can take another minute, so leave some room in the limits of the build and of the test framework, such as `Timeout`.
+Every property takes the full time, so count them first: 90 properties of one minute take 90 minutes if they run one after another. xUnit runs test classes at the same time, NUnit and MSTest only when you turn that on. Finding the smallest failing example can take another minute, so leave some room in the limits of the build and of the test framework, such as `Timeout`.
 
 Some tests don't run longer:
 

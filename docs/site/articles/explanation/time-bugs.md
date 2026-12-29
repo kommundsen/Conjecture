@@ -1,19 +1,19 @@
 # Why time bugs are easy to miss
 
-Bugs with time only happen on some days, in some time zones or on some servers, and rarely on the machine of the developer. These are the common kinds, and the strategies that find them.
+Time bugs only show up on some days, in some time zones or on some servers, and rarely on the developer's machine. These are the common kinds, and the strategies that find them.
 
 ## Daylight saving time
 
 Most changes happen twice a year:
 
-- **In spring**, clocks skip an hour, such as from 02:00 to 03:00. A local time of 02:30 doesn't exist on that day.
-- **In autumn**, an hour happens twice. In most of Europe, a local time of 02:30 can then mean two moments.
+- In spring, clocks skip an hour, such as from 02:00 to 03:00. A local time of 02:30 doesn't exist on that day.
+- In autumn, an hour happens twice. In most of Europe, a local time of 02:30 can then mean two moments.
 
 A job at 02:30 may then not run at all, or run twice. `.NearDstTransition()` generates times around these changes.
 
 ## `DateTime.Kind`
 
-A `DateTime` can be `Utc`, `Local` or `Unspecified`. The same date and time with another kind is another moment, but `==` ignores the kind, so tests don't notice when it's wrong. Many serializers and database libraries lose the kind, or change it. The bug often shows up only when a server is in another time zone.
+A `DateTime` can be `Utc`, `Local` or `Unspecified`. The same date and time with another kind is a different moment, but `==` ignores the kind, so tests don't notice when it's wrong. Many serializers and database libraries lose the kind, or change it. The bug often shows up only when a server is in another time zone.
 
 `Strategy.DateTimes().WithKinds()` generates all three.
 
@@ -46,7 +46,7 @@ Some cultures don't use the Gregorian calendar by default:
 - **Persian:** the year starts in March.
 - **Thai Buddhist:** the year is 543 higher.
 
-So a date that is written with the user's culture and read with the invariant one can get another year. `culture.Calendar.AddMonths` can also give another date than `DateTime.AddMonths`, and throws an `ArgumentOutOfRangeException` for dates that the calendar doesn't support. For the Persian calendar, those are all dates before 22 March 622.
+So a date that is written with the user's culture and read with the invariant one can end up in a different year. `culture.Calendar.AddMonths` can also give a different date from `DateTime.AddMonths`, and throws an `ArgumentOutOfRangeException` for dates that the calendar doesn't support. For the Persian calendar, those are all dates before 22 March 622.
 
 `Strategy.CulturesNonGregorian()` and `Strategy.CulturesByCalendar<TCalendar>()` generate such cultures.
 

@@ -78,7 +78,7 @@ public partial record UkPostcode(
 
 ## Types that contain themselves
 
-These are at most 5 levels deep. The last level has `null` or an empty collection. A type that always contains another one of itself is a build error, because its values would never end.
+A type that contains itself is at most 5 levels deep. On the last level, that part is `null` or an empty collection. A type that always contains another one of itself is a build error, because its values would never end.
 
 For another depth, write a provider with [`Strategy.Recursive`](generate-recursive-structures.md). With `[GenerateStrategy]`, use `[StrategyMaxDepth]`:
 
@@ -94,7 +94,7 @@ public partial class TreeNode
 }
 ```
 
-Types with `[GenerateStrategy]` that contain each other need it on at least one of them. Otherwise you get a **CON313** warning. Deep values take longer to generate and shrink, so start with 3.
+Types with `[GenerateStrategy]` that contain each other need `[StrategyMaxDepth]` on at least one of them. Otherwise you get a CON313 warning. Deep values take longer to generate and shrink, so start with 3.
 
 ## See also
 

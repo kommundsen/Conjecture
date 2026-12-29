@@ -12,23 +12,23 @@ The [changelog](../changelog.md) lists the changes of each version. The four pac
 
 ## What stays the same until 2.0
 
-- **Your code compiles and runs.** This covers all public types and members of the four packages. Something that will go away is marked `[Obsolete]` in a minor version first, and removed in the next major version.
-- **Default settings,** such as 100 examples for each test.
-- **What a strategy can generate.** The limits you give always hold. Without limits, a strategy gets no new kinds of values, such as when strings began to include emoji in 0.37.0.
-- **What you need.** 1.x works with .NET 10 and .NET 11, and with the major version of your test framework that 1.0 needs. A minor version can need a newer minor version of the test framework.
+- Your code compiles and runs. This covers all public types and members of the four packages. Something that will go away is marked `[Obsolete]` in a minor version first, and removed in the next major version.
+- Default settings, such as 100 examples for each test.
+- What a strategy can generate: the limits you give always hold. Without limits, a strategy gets no new kinds of values, such as when strings began to include emoji in 0.37.0.
+- What you need: 1.x works with .NET 10 and .NET 11, and with the major version of your test framework that 1.0 needs. A minor version can need a newer minor version of the test framework.
 
 ## What can change in any version
 
-- **Which examples your tests get,** and so also what a [seed](#seeds) gives. Conjecture may try some values more often than before.
-- **Which example a failure shrinks to.**
-- **Texts,** such as failure messages, the summary, logs and exported files. Don't compare them in tests or parse them.
-- **Names in the telemetry.** The changelog says so.
-- **Files of [saved examples](#saved-examples).**
+- Which examples your tests get, and so also what a [seed](#seeds) gives. Conjecture may try some values more often than before.
+- Which example a failure shrinks to
+- Texts, such as failure messages, the summary, logs and exported files. Don't compare them in tests or parse them.
+- Names in the telemetry. The changelog then says so.
+- Files of [saved examples](#saved-examples)
 
 In a minor version also:
 
-- **Analyzer rules.** New ones are infos or warnings, which can fail a build that treats warnings as errors. A new rule is only an error if the test couldn't work anyway.
-- **Members of `IGenerationContext`.** Conjecture implements this interface, so code that uses it isn't affected. The interfaces that you implement, such as `IStrategyProvider<T>` and `IStateMachine<TState, TCommand>`, get no new members that you'd have to add.
+- Analyzer rules: new ones are infos or warnings, which can fail a build that treats warnings as errors. A new rule is only an error if the test couldn't work anyway.
+- Members of `IGenerationContext`: Conjecture implements this interface, so code that uses it isn't affected. The interfaces that you implement, such as `IStrategyProvider<T>` and `IStateMachine<TState, TCommand>`, get no new members that you'd have to add.
 
 The namespace `Conjecture.Generated` is only for the code that the source generator writes. Don't call it yourself. An assembly that was built with an earlier 1.x keeps working.
 
@@ -36,7 +36,7 @@ A new version can also find a bug in your code that earlier ones missed. That is
 
 ## Seeds
 
-**A seed is for repeating a failure now, not for keeping it.** It gives the same examples as long as all of these stay the same:
+Use a seed to repeat a failure that you are working on, not to keep it for later. It gives the same examples as long as all of these stay the same:
 
 - The version of Conjecture
 - The parameters of the test and their strategies

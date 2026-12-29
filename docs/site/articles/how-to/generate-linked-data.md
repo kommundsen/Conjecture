@@ -37,9 +37,9 @@ public static class TestData
 }
 ```
 
-- **`distinctBy`** says what no two items may have in common, here the id.
-- **`ListsLinkedTo`** calls your function with the customer that an order belongs to. Some customers get many orders and others none.
-- **Some shops are empty.** If your code never gets one, use `minSize: 1` for the customers.
+- `distinctBy` says what no two items may have in common, here the id.
+- `ListsLinkedTo` calls your function with the customer that an order belongs to. Some customers get many orders and others none.
+- Some shops are empty. If that can't happen in your app, use `minSize: 1` for the customers.
 
 Use it in a test with `[FromMethod]`:
 

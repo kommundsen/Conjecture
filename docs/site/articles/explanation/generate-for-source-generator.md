@@ -1,12 +1,12 @@
 # Understanding Strategy.For&lt;T&gt;() source generation
 
-`Strategy.For<T>()` returns a strategy that a source generator wrote while your test project was built. A `[PropertyTest]` parameter of type `T` uses the same one.
+For your own types, `Strategy.For<T>()` returns a strategy that a source generator wrote when your test project was built. A `[PropertyTest]` parameter of type `T` uses the same strategy.
 
 ## Why not reflection?
 
-- **Errors come earlier.** When a type can't be generated, the build fails and says why. With reflection, you'd find out when the test runs.
-- **It works with trimming and Native AOT.** They remove code that is only used through reflection.
-- **You can step through it.** The generated code is normal C#.
+- Errors come earlier. When a type can't be generated, the build fails and says why. With reflection, you'd find out when the test runs.
+- It works with trimming and Native AOT. They remove code that is only used through reflection.
+- You can step through it. The generated code is normal C#.
 
 ## How the generator works
 

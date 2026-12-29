@@ -37,7 +37,6 @@ public class SortTests
 Pick the package for your test framework:
 
 ```bash
-# Pick the adapter for your test framework:
 dotnet add package Conjecture.Xunit.V3   # xUnit v3
 dotnet add package Conjecture.NUnit      # NUnit
 dotnet add package Conjecture.MSTest     # MSTest

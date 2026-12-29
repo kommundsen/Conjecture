@@ -6,8 +6,8 @@ Some bugs only show up for input that is rarely generated, such as a very long l
 
 A test with `Property.Maximize` or `Property.Minimize` runs in two parts:
 
-1. **Half of the examples are generated as usual.** Conjecture remembers the one with the best number. [`TargetingProportion`](../reference/settings.md) changes how many.
-2. **The other half start from the best one.** Conjecture changes one drawn number at a time, up or down. The steps double while the result gets better, and then get smaller again. When nothing helps any more, it tries random changes.
+1. Half of the examples are generated as usual. Conjecture remembers the one with the best number. [`TargetingProportion`](../reference/settings.md) changes how many.
+2. The other half start from the best one. Conjecture changes one drawn number at a time, up or down. The steps double while the result gets better, and then get smaller again. When nothing helps any more, it tries random changes.
 
 Together they use at most `MaxExamples` examples.
 

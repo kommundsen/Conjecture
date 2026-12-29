@@ -27,7 +27,7 @@ The files go to `.conjecture/repros/` in the project folder of the tests. To use
     ReproductionPath = ".repros/")]
 ```
 
-A relative path starts at the project folder. **Start the name of the folder with a dot.** Otherwise the next build compiles the files too, and a file with a `TODO` may not build. Add the folder to `.gitignore` if you don't want to commit the files.
+A relative path starts at the project folder. If the folder is inside the project, start its name with a dot. Otherwise the next build compiles the files too, and a file with a `TODO` may not build. Add the folder to `.gitignore` if you don't want to commit the files.
 
 ## What is in the file
 

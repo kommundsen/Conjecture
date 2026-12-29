@@ -30,7 +30,7 @@ Generating the examples and running the test on them.
 
 ### `PropertyTest.Shrinking`
 
-Shrinking. One for each different failure.
+One for each different failure that is shrunk.
 
 | Tag | Type | Description |
 |---|---|---|
@@ -55,8 +55,8 @@ The `Meter` has the name `Conjecture.Core` and the version of the package.
 | `conjecture.property.failures_total` | Counter (`long`) | `failures` | Runs that failed. A run counts once, also when it found several failures |
 | `conjecture.property.duration_seconds` | Histogram (`double`) | `s` | Time of each run, with shrinking but without targeted testing |
 | `conjecture.generation.rejections_total` | Counter (`long`) | `rejections` | Examples rejected by `Property.Assume()`. If it is high compared to `examples_total`, the strategy fits the test badly |
-| `conjecture.shrink.passes_total` | Counter (`long`) | `passes` | Attempts to shrink. The tag `pass_name` has the kind, such as `zero_blocks`, `delete_blocks` or `lex_minimize` |
-| `conjecture.shrink.reductions_total` | Counter (`long`) | `reductions` | Attempts that made the example smaller |
+| `conjecture.shrink.passes_total` | Counter (`long`) | `passes` | How many times a [shrink pass](../explanation/shrinking.md#the-shrink-passes) ran. The tag `pass_name` has its name, such as `zero_blocks`, `delete_blocks` or `lex_minimize` |
+| `conjecture.shrink.reductions_total` | Counter (`long`) | `reductions` | How many times an example got smaller |
 | `conjecture.targeting.best_score` | Histogram (`double`) | | Best score of each label after targeted testing. The label isn't in a tag |
 | `conjecture.database.replays_total` | Counter (`long`) | `replays` | Saved examples that were run again at the start of a run |
 | `conjecture.database.saves_total` | Counter (`long`) | `saves` | Runs that saved failing examples |

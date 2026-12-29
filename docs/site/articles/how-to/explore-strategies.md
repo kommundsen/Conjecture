@@ -12,7 +12,7 @@ Or in a [file-based app](https://learn.microsoft.com/en-us/dotnet/core/sdk/file-
 #:package Conjecture.Core@*
 ```
 
-The methods are in a namespace of their own:
+`Preview` and the other methods on this page are in the namespace `Conjecture.Interactive`:
 
 ```csharp
 using Conjecture;

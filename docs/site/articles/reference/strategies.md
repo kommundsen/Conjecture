@@ -61,8 +61,8 @@ So before a test runs, Conjecture reads the compiled code that it calls, and tri
 
 Half of them come from the methods that the test calls first, a quarter from the methods that those call, and so on.
 
-- **Only the projects of your solution count,** not NuGet packages or .NET. Calls through an interface lead to every implementation in the projects that the test uses.
-- **Constants in the test itself don't count,** and neither do texts for exceptions and interpolated strings.
+- Only the projects of your solution count, not NuGet packages or .NET. Calls through an interface lead to every implementation in the projects that the test uses.
+- Constants in the test itself don't count, and neither do texts for exceptions and interpolated strings.
 - **Not found:** values from configuration files, calls through reflection, emoji and other characters above U+FFFF in a text, and `DateTimeOffset` constants. Two constants that are needed at the same time are still rarely found.
 
 A seed can give other examples after a constant in your code changes, or after a call to other code is added. [Saved examples](../explanation/example-database.md) don't depend on it. To turn it off:
@@ -173,7 +173,7 @@ For time zones, clocks, and values near midnight or a change to daylight saving 
 
 ## Globalization strategies
 
-### `Strategy.Cultures()`
+### `Strategy.Cultures`
 
 ```csharp
 Strategy<CultureInfo> Strategy.Cultures()
@@ -193,7 +193,7 @@ Strategy<Range> Strategy.Ranges(int maxValue = 100)
 
 They generate values that fit an array of length `maxValue`, counted from the start or from the end, such as `1..^2`. They shrink toward `0` and `0..0`.
 
-An `Index` can also be just after the last item. For `array[index]`, pass the length minus one. A negative `maxValue` throws an `ArgumentOutOfRangeException`.
+An `Index` can also point just after the last item, such as `^0`, and `array[index]` then throws. To pick an item, use `Strategy.Integers(0, length - 1)`. A negative `maxValue` throws an `ArgumentOutOfRangeException`.
 
 ## Version strategies
 
@@ -446,11 +446,19 @@ var strategy = Strategy.Compose<Person>(ctx =>
 
 ### `Strategy.Recursive`
 
+```csharp
+Strategy<T> Strategy.Recursive<T>(Strategy<T> baseCase, Func<Strategy<T>, Strategy<T>> recursive, int maxDepth = 5)
+```
+
 Builds values that contain others of the same type, such as trees. See [How to generate recursive structures](../how-to/generate-recursive-structures.md).
 
 ### `Strategy.StateMachineRuns`
 
-Runs random commands on something that has a state. See [How to test stateful systems](../how-to/test-stateful-systems.md).
+```csharp
+Strategy<StateMachineRun<TState>> Strategy.StateMachineRuns<TState, TCommand>(IStateMachine<TState, TCommand> machine, int maxSteps = 50)
+```
+
+Runs up to `maxSteps` random commands on something that has a state. See [How to test stateful systems](../how-to/test-stateful-systems.md).
 
 ### `Strategy.CallChains`
 
@@ -511,7 +519,7 @@ For code that gets slow with large inputs, `Property.ForAllSizes` measures how t
 
 ## LINQ methods
 
-They also work as `from ... select` queries, except for `Zip`, `OrNull` and `WithLabel`.
+You can also write `Select`, `Where` and `SelectMany` as `from ... select` queries.
 
 ### `Select`
 

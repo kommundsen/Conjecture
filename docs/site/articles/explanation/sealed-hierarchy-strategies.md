@@ -12,7 +12,7 @@ A test with a `Shape` parameter should get circles and rectangles. The source ge
 
 ## How the generator works
 
-The generator looks for all types in the project of the base type that inherit from it, directly or not. Then it combines their strategies:
+The generator looks in the project of the base type for all types that inherit from it or implement it, directly or not. It leaves out abstract ones. Then it combines their strategies:
 
 ```csharp
 internal sealed class ShapeStrategyProvider : IStrategyProvider<Shape>
@@ -31,7 +31,7 @@ Each type is as likely as the others. A type with a `[DefaultStrategy]` provider
 
 Types in other projects are left out. Otherwise a test could get other types only because you added a reference. To include them, write an `IStrategyProvider<Shape>` with `[DefaultStrategy]` that lists all types in `Strategy.OneOf`.
 
-If the base type has `[GenerateStrategy]`, only the types that have it too are included. The others give a **CON205** warning.
+If the base type has `[GenerateStrategy]`, only the types that have it too are included. The others give a CON205 warning.
 
 ## C# 15 unions
 

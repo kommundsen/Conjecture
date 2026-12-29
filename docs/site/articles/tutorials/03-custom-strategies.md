@@ -1,8 +1,8 @@
 # Tutorial 3: Custom Strategies
 
-## When you don't need one
+## When you don't need a custom strategy
 
-Conjecture knows most types of .NET, such as numbers, strings, dates, enums and collections. [Supported types](../reference/generate-for.md#supported-types) has the full list. Your own records, classes and structs work too:
+Conjecture can generate many .NET types, such as numbers, strings, dates, enums and collections. [Supported types](../reference/generate-for.md#supported-types) has the full list. Your own records, classes and structs work too:
 
 ```csharp
 public record Point(double X, double Y);

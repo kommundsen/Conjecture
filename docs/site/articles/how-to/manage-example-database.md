@@ -19,9 +19,9 @@ To keep an input as a permanent regression test, add it as an [`[Example]`](../r
 
 ## Commit the examples or ignore them
 
-**Commit them**, and CI and your team replay the failures that are still open.
+Commit them, and CI and your team replay the failures that are still open.
 
-**Ignore them**, and each developer and each CI run starts fresh. Add this to `.gitignore`:
+Ignore them, and each developer and each CI run starts fresh. Add this to `.gitignore`:
 
 ```gitignore
 *.conjecture.txt

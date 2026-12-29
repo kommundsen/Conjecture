@@ -1,10 +1,10 @@
 # How the regex strategies work
 
-`Strategy.Matching` generates texts that match a regular expression, and `Strategy.NotMatching` texts that don't.
+`Strategy.Matching` generates strings that match a regular expression, and `Strategy.NotMatching` strings that don't.
 
 ## Why not filter random text?
 
-`Strategy.Strings().Where(regex.IsMatch)` almost never finds a text that matches. So Conjecture reads the pattern, and generates each part of it: a number of repetitions, a character of a class, or one side of a `|`.
+`Strategy.Strings().Where(regex.IsMatch)` almost never finds a string that matches. So Conjecture reads the pattern, and generates each part of it: a number of repetitions, a character of a class, or one side of a `|`.
 
 These are simple choices, so [shrinking](shrinking.md) works as for other values. A failure ends with few repetitions, the first characters of each class and the first side of each `|`.
 
@@ -18,12 +18,12 @@ A lookahead such as `(?=[a-f])` says what must come next, without being a part o
 
 That isn't always enough, for example for `(?<=a+)` or `(?=\1)`. Conjecture then generates the text of the lookaround as well, and puts it over the text next to it, or the other way round. For `(?=ab)a`, the result is `ab`.
 
-## Every text is checked
+## Every string is checked
 
-.NET's `Regex` checks each text before your test gets it. If it doesn't match, Conjecture tries again, up to 50 times. It also puts characters around the text, because `\b` only matches next to a letter.
+.NET's `Regex` checks each string before your test gets it. If it doesn't match, Conjecture tries again, up to 50 times. It also puts characters around the string, because `\b` only matches next to a letter.
 
 > [!WARNING]
-> If no attempt matches, the example is skipped. This always happens for a pattern that matches nothing, such as `a$b`. It can also happen when .NET needs more than a second to check a text, or with complex lookarounds. Simplify the lookaround, or allow more characters next to it.
+> If no attempt matches, the example is skipped. This always happens for a pattern that matches nothing, such as `a$b`. It can also happen when .NET needs more than a second to check a string, or with complex lookarounds. Simplify the lookaround, or allow more characters next to it.
 
 ## Which syntax the parser knows
 

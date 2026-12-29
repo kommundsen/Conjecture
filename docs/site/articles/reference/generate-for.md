@@ -129,7 +129,7 @@ It can't be combined with `[StrategyStringLength]`, which is error [CON115](anal
 public sealed class StrategyMaxDepthAttribute(int maxDepth) : Attribute
 ```
 
-Goes on the **type**, not on a parameter. Limits how deep a type can contain itself. Without it, that is 5. Types that contain each other should have it, or you get the warning [CON313](#con313-types-that-contain-each-other-without-strategymaxdepth).
+Goes on the type, not on a parameter. Limits how deep a type can contain itself. Without it, that is 5. Types that contain each other should have it, or you get the warning [CON313](#con313-types-that-contain-each-other-without-strategymaxdepth).
 
 ```csharp
 [GenerateStrategy]
@@ -334,7 +334,7 @@ public class SmallNumbers : IStrategyProvider<int>  // CON314
 
 ## See also
 
-- [How to use Strategy.For&lt;T&gt;()](../how-to/use-generate-for.md) 
+- [How to use Strategy.For&lt;T&gt;()](../how-to/use-generate-for.md)
 - [How the source generator works](../explanation/generate-for-source-generator.md)
 - [Analyzers](analyzers.md), also for CON200 to CON205 and CON300 to CON302
 - [Attributes](attributes.md)

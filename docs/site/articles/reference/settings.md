@@ -25,14 +25,14 @@ The first of these that has a value:
 | `Deadline` | `TimeSpan?` | `null` | Time limit for each example, which also ends [a test that hangs](../how-to/find-crashes-and-hangs.md#when-a-test-never-ends). An example that is only slow is tried again, and must be too slow twice to fail the test. `null` = no deadline. On the attributes, use `DeadlineMilliseconds` (int milliseconds; `0` = no deadline). |
 | `MemoryLimitMegabytes` | `int?` | `null` | How much memory an example may allocate. Memory that is freed again counts too, and memory outside of .NET doesn't. `null` = no limit. On the attributes, `0` = no limit. `Property.ForAllParallel` ignores it. See [How to test damaged files](../how-to/test-damaged-files.md). |
 | `MaxUnsatisfiedRatio` | `int` | `200` | How many examples may be rejected for each one that is tested, before Conjecture stops the test. Must be ≥ 0. |
-| `UseTargeting` | `bool` | `true` | Look for higher scores with [targeted testing](../how-to/use-targeted-testing.md), if the test uses it. |
+| `UseTargeting` | `bool` | `true` | Use [targeted testing](../how-to/use-targeted-testing.md), if the test calls `Property.Maximize` or `Property.Minimize`. |
 | `TargetingProportion` | `double` | `0.5` | How much of `MaxExamples` goes to targeted testing. From 0 up to, but not including, 1. |
 | `Logger` | `ILogger` | the test output | Where to write [logs](../how-to/configure-logging.md). Without a test of xUnit v3, NUnit or MSTest, and in a property inside another one, it writes nothing by default. |
 | `UseCodeConstants` | `bool` | `true` | Try the constants in the code that a test calls. See [Constants from your code](strategies.md#constants-from-your-code). |
 | `ExplainFailures` | `bool` | `true` | Say in the failure message which other values fail. See [Which other values fail](../explanation/shrinking.md#which-other-values-fail). |
 | `ReportMultipleBugs` | `bool` | `true` | Look for other bugs after the first failing example, for at most 5 seconds, and report up to 5 different failures. See [How to find several bugs in one run](../how-to/find-several-bugs.md). |
 | `ExportReproduction` | `bool` | `false` | Write the failing example to a `.cs` file when a `[PropertyTest]` fails. |
-| `ReproductionPath` | `string` | `".conjecture/repros/"` | Folder for those files. A relative path starts at the project folder. **Start the name of the folder with a dot,** or the next build compiles the files too. See [Configure the output path](../how-to/export-repros.md#configure-the-output-path). |
+| `ReproductionPath` | `string` | `".conjecture/repros/"` | Folder for those files. A relative path starts at the project folder. Start the name of the folder with a dot, or the next build compiles the files too. See [Configure the output path](../how-to/export-repros.md#configure-the-output-path). |
 
 ## Settings for all tests
 
@@ -65,12 +65,12 @@ The overload without a strategy only takes `AllowDeepCalls`. With one of the oth
 
 Set the environment variable `CONJECTURE_DURATION_SECONDS` to run every property for that many seconds, for example in a build at night. See [How to test longer in CI](../how-to/test-longer-in-ci.md).
 
-- **It wins over all other settings,** also over a duration in the code.
-- **It must be a whole number,** 1 or more. Any other value makes the tests fail, so that a typing error doesn't go unnoticed.
-- **`MaxExamples` still counts for each run.** The time can end in the middle of a run, but at least one example is tested.
-- **`Property.ForAllSizes` ignores it,** because it decides itself how long it measures.
-- **`Property.ForAllFaults` ignores it on its own,** because each run would be the same. Inside a `[PropertyTest]` or a `Property.ForAll`, it runs again for each new example.
-- **A `Property.ForAll` inside another property ignores it.** So do the assembly settings there. Only a `Duration` in its own settings counts.
+- It wins over all other settings, also over a duration in the code.
+- It must be a whole number, 1 or more. Any other value makes the tests fail, so that a typing error doesn't go unnoticed.
+- `MaxExamples` still counts for each run. The time can end in the middle of a run, but at least one example is tested.
+- `Property.ForAllSizes` ignores it, because it decides itself how long it measures.
+- `Property.ForAllFaults` ignores it on its own, because each run would be the same. Inside a `[PropertyTest]` or a `Property.ForAll`, it runs again for each new example.
+- A `Property.ForAll` inside another property ignores it. So do the assembly settings there. Only a `Duration` in its own settings counts.
 
 ## Settings in code
 

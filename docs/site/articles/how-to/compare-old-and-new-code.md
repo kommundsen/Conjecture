@@ -72,10 +72,10 @@ The new code starts at 0, so it is wrong when all numbers are negative.
 
 ## Know what counts as equal
 
-- **Exceptions** are answers too. Both implementations must throw the same type, and the message can differ.
-- **Collections** are equal when their elements are, also in a record. The order counts, but not in a set or dictionary.
-- **A type with an `Equals` that you wrote** uses it.
-- **Other records and structs** compare all their fields, and **other classes** their public properties and fields.
+- Exceptions are answers too. Both implementations must throw the same type, and the message can differ.
+- Collections are equal when their elements are, also in a record. The order counts, but not in a set or dictionary.
+- A type with an `Equals` that you wrote uses it.
+- Other records and structs compare all their fields, and other classes their public properties and fields.
 
 If small differences don't matter, pass a comparer:
 
@@ -130,12 +130,12 @@ await Property.ForAllEqual(
     });
 ```
 
-## Know the limits
+## Limits
 
-- **A bug in both implementations stays hidden.** The test only finds differences.
-- **Answers must be repeatable.** Leave out random values and the current time.
-- **Of an endless sequence, only the first 10,000 elements are compared.** The same goes for any sequence that doesn't know its length, such as a LINQ query.
-- **A method passed by its name**, as in `ForAllEqual(strategy, Old.Run, New.Run)`, doesn't use the [assembly settings](../reference/settings.md) of the test project. Use lambdas, or pass `settings`.
+- A bug in both implementations stays hidden. The test only finds differences.
+- Answers must be repeatable. Leave out random values and the current time.
+- Of an endless sequence, only the first 10,000 elements are compared. The same goes for any sequence that doesn't know its length, such as a LINQ query.
+- A method passed by its name, as in `ForAllEqual(strategy, Old.Run, New.Run)`, doesn't use the [assembly settings](../reference/settings.md) of the test project. Use lambdas, or pass `settings`.
 
 ## See also
 
