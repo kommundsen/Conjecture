@@ -1,45 +1,39 @@
 ---
 name: decision
 description: >
-  Record an Architecture Decision Record (ADR) in `docs/decisions/` for the Conjecture project.
-  Use this skill whenever the user wants to document a design choice, record why something was built a certain way, capture a tradeoff, or note a decision that constrains future work — even if they don't say "ADR" explicitly.
-  Triggers on phrases like "record this decision", "document why we chose", "log the architecture decision", "we decided to use X", or when the implement skill identifies a design choice that should be captured first.
+  Record an architecture decision (ADR) in `docs/decisions/`. Use when a design choice constrains later work
+  or had real alternatives, or when the user says "record this decision" or "document why we chose X".
 ---
 
-Record an Architecture Decision Record (ADR) in `docs/decisions/`.
+# Record a decision
 
-## Input
+1. Search `docs/decisions/` for decisions on the same subject. The new one may replace or extend an old one.
+2. Take the next number after the highest one there. Check open pull requests too, so that two don't get the same number.
+3. Write `docs/decisions/NNNN-<title-in-kebab-case>.md`:
 
-Short title of the decision, e.g. `Use iterative shrinking instead of coroutines`.
+   ```markdown
+   # NNNN. <Title, as an instruction>
 
-## Steps
+   **Date:** <today>
+   **Status:** Accepted
 
-1. List existing ADRs in `docs/decisions/` to determine the next sequence number.
-2. Create `docs/decisions/NNNN-<slugified-title>.md` where NNNN is zero-padded.
-3. Use this template:
+   ## Context
 
-```markdown
-# NNNN. <Title>
+   <The problem, with measurements if there are any>
 
-**Date:** <today>
-**Status:** Accepted | Proposed | Superseded by NNNN
+   ## Decision
 
-## Context
+   <What was chosen, and the reason for each part>
 
-<What is the issue? Why does this decision need to be made? What constraints exist?>
+   ## Consequences
 
-## Decision
+   <What gets harder, limits, and behavior that surprises>
 
-<What was decided and why?>
+   ## Alternatives Considered
 
-## Consequences
+   <Each option that was tried or weighed, and why it lost>
+   ```
 
-<What are the trade-offs? What becomes easier or harder?>
+4. If it replaces an old decision, set the old **Status** to `Superseded by NNNN`. Don't change the old text otherwise.
 
-## Alternatives Considered
-
-<What other options were evaluated?>
-```
-
-4. Ask clarifying questions if context or rationale is unclear before writing.
-5. If this decision supersedes a prior ADR, update the old one's **Status** to `Superseded by NNNN`.
+Write plainly and briefly, and use the terms in `CONTEXT.md`. If you don't know the reason for a choice, ask. Don't make one up.

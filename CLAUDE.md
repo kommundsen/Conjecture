@@ -9,7 +9,11 @@ When discussing terms naming new concepts and types etc referer `./CONTEXT.md` f
 
 ## Build & Test
 
-`dotnet format` runs automatically via hook after every .cs file edit — no need to run manually.
+A hook fixes the whitespace of every .cs file you edit. Fix the other style errors once, when you're done, and read the diff:
+
+```bash
+dotnet format src/ --include <changed files> --exclude-diagnostics IDE0130
+```
 
 ```bash
 dotnet build src/                                                     # check for warnings
@@ -19,9 +23,15 @@ dotnet test src/                                                      # full sui
 
 ## Code Style
 
-`.editorconfig` holds the style rules, and the build enforces most of them as errors. Read it before writing code. The build doesn't catch this one:
+`.editorconfig` holds the style rules. Read it before writing code. The build misses many of them, and `dotnet format` misses this one:
 
 - Use expression bodies for properties that only return a value.
+
+## Workflow
+
+- Write a failing test before the code that makes it pass.
+- Commit subject: imperative, under 72 characters, says what changes for users, such as `Shrink long strings in fewer runs`. Add a body when the reason isn't obvious.
+- Record larger design choices with the `decision` skill.
 
 ## Project Structure
 
