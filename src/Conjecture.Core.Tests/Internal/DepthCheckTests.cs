@@ -105,6 +105,51 @@ public sealed class DepthCheckTests(ITestOutputHelper output)
         Assert.Equal(65_536, result.Points[^1].Size);
     }
 
+    /// <summary>With such a call, another number of items never changes how much of a block of 64 KB is left.</summary>
+    [Theory]
+    [InlineData(64, 0)]
+    [InlineData(64, 16)]
+    [InlineData(64, 32)]
+    [InlineData(64, 48)]
+    [InlineData(128, 0)]
+    [InlineData(128, 16)]
+    [InlineData(128, 32)]
+    [InlineData(128, 48)]
+    public void FindTooDeep_CallTakesWholeBlocks_IsFound(int kilobytes, int kilobytesBefore)
+    {
+        Assert.SkipUnless(StackDepth.IsSupported, "This system can't tell.");
+        const int trial = 1024;
+        var other = StackOfCall(trial) - trial;
+        var variables = (kilobytes * 1024) - (int)other;
+        Assert.Equal(kilobytes * 1024, StackOfCall(variables));
+
+        DepthCheck<int> check = new((size, _) => () => FillThenCallItself(kilobytesBefore * 1024, size, variables));
+
+        Assert.NotNull(check.FindTooDeep([(new("items", static size => size), 64)], TestContext.Current.CancellationToken));
+    }
+
+    private static long StackOfCall(int variables)
+    {
+        return FindAddress(0, variables) - FindAddress(1, variables);
+    }
+
+    /// <summary>The address of the variables in the last call.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+    private static long FindAddress(int times, int variables)
+    {
+        Span<byte> bytes = stackalloc byte[variables];
+        bytes[0] = 1;
+        return times == 0 ? Unsafe.ByteOffset(ref Unsafe.NullRef<byte>(), ref bytes[0]) : FindAddress(times - 1, variables) + bytes[0] - 1;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static long FillThenCallItself(int before, int times, int variables)
+    {
+        Span<byte> bytes = stackalloc byte[before + 16];
+        bytes[0] = 1;
+        return FindAddress(times, variables) + bytes[0];
+    }
+
     [Fact]
     public void Measure_LargeVariable_CountsIt()
     {
