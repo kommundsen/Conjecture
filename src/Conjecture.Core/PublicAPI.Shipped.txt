@@ -523,3 +523,4 @@ Conjecture.ConjectureSettingsAttribute.MemoryLimitMegabytes.get -> int
 Conjecture.ConjectureSettingsAttribute.MemoryLimitMegabytes.set -> void
 Conjecture.ConjectureSettings.MemoryLimitMegabytes.get -> int?
 Conjecture.ConjectureSettings.MemoryLimitMegabytes.init -> void
+static Conjecture.Property.Label(string! label) -> void

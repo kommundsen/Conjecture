@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+---
+
+## [0.46.0] — 2026-12-29
+
 ### Added
 
 - `Property.Label(text)` without a condition [counts the examples with the same text](https://ommundsen.dev/Conjecture/articles/how-to/see-what-was-tested.html#count-a-kind-of-example)
