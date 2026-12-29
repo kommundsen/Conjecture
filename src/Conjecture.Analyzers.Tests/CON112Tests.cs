@@ -44,6 +44,20 @@ public sealed class CON112Tests
     }
 
     [Theory]
+    [InlineData("_ = {0};")]
+    [InlineData("var run = {0};")]
+    [InlineData("Task run = {0};")]
+    public async Task RunOfFaultsIsNeverUsed_EmitsCon112(string statement)
+    {
+        await VerifyAsync(
+            $"Task M() => Property.ForAllFaults(faults => {{ {statement.Replace("{0}", "{|#0:faults.Run(async () => { await Task.Yield(); })|}")} }});",
+            new DiagnosticResult(CON112Analyzer.Rule).WithLocation(0).WithArguments("faults.Run"));
+    }
+
+    [Theory]
+    [InlineData("Task M() => Property.ForAllFaults(async faults => { var run = faults.Run(async () => { await Task.Yield(); }); await run; });")]
+    [InlineData("Task M() => Property.ForAllFaults(faults => { var run = faults.Run(async () => { await Task.Yield(); }); return run; });")]
+    [InlineData("Task M() => Property.ForAllFaults(faults => { _ = faults.Run(() => { }); });")]
     [InlineData("Task M() => Property.ForAllFaults(faults => { faults.Run(() => { }); });")]
     [InlineData("Task M() => Property.ForAllFaults(faults => faults.Run(async () => { await Task.Yield(); }));")]
     [InlineData("Task M() => Property.ForAllFaults(async faults => { await faults.Run(async () => { await Task.Yield(); }); });")]

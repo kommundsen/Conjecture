@@ -36,13 +36,41 @@ internal sealed class CON112Analyzer : DiagnosticAnalyzer
         var invocation = (IInvocationOperation)context.Operation;
         var method = invocation.TargetMethod;
 
-        // A statement drops the task. An assignment, also to a discard, shows that it is on purpose.
-        if (invocation.Parent is IExpressionStatementOperation
-            && method.ContainingNamespace.ToDisplayString() == "Conjecture"
-            && NameOf(method) is { } name)
+        if (method.ContainingNamespace?.ToDisplayString() == "Conjecture"
+            && NameOf(method) is { } name
+            && (invocation.Parent is IExpressionStatementOperation || (method.Name == "Run" && IsNeverUsed(invocation))))
         {
             context.ReportDiagnostic(Diagnostic.Create(Rule, invocation.Syntax.GetLocation(), name));
         }
+    }
+
+    /// <summary>
+    /// Whether the task goes to a discard or to a variable that nothing reads. For <c>Property.ForAll</c> that can be on purpose, but
+    /// a test in <c>Property.ForAllFaults</c> always needs to know how the run ended.
+    /// </summary>
+    private static bool IsNeverUsed(IOperation task)
+    {
+        while (task.Parent is IConversionOperation conversion)
+        {
+            task = conversion;
+        }
+
+        return task.Parent switch
+        {
+            ISimpleAssignmentOperation { Target: IDiscardOperation } => true,
+            IVariableInitializerOperation { Parent: IVariableDeclaratorOperation { Symbol: var variable } } => !IsRead(variable, task),
+            _ => false,
+        };
+    }
+
+    private static bool IsRead(ILocalSymbol variable, IOperation operation)
+    {
+        while (operation.Parent is { } parent)
+        {
+            operation = parent;
+        }
+
+        return operation.Descendants().Any(o => o is ILocalReferenceOperation reference && SymbolEqualityComparer.Default.Equals(reference.Local, variable));
     }
 
     private static string? NameOf(IMethodSymbol method)
