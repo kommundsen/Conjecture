@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Text;
+using System.Text.RegularExpressions;
+
 using Conjecture.Internal;
 
 namespace Conjecture.Tests;
@@ -94,6 +97,59 @@ public sealed class DamagedFileStrategyTests
         var second = Strategy.DamagedFiles(Valid).WithSeed(7).Sample(50);
 
         Assert.Equal(first, second);
+    }
+
+    [Fact]
+    public async Task DamagedFiles_OfText_ShowsTheTextAroundTheChange()
+    {
+        var valid = Encoding.UTF8.GetBytes("""{"id":17,"name":"\ud83d\ude00","city":"Tromsø"}""");
+        var failure = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(
+            Strategy.DamagedFiles(valid), file => Assert.False(file.Length == valid.Length - 7), Settings with { Seed = 1 }));
+
+        Assert.Matches(@"value = valid file of 48 bytes: 7 bytes removed at \d+, '[^\n]+' became '[^\n]+'\r?\n", failure.Message);
+    }
+
+    [Theory]
+    [InlineData("abc", 1, 1, "'a\\xFFc'")]
+    [InlineData("a\n\tc", 3, 1, "'a\\n\\t\\xFF'")]
+    [InlineData("øøøøøøøøøøøøøøøøø", 16, 1, "'...øøøøøø\\xFF\\xB8øøøøø...'")]
+    [InlineData("aøøøøøøøøøøøøøøøø", 17, 1, "'...øøøøøø\\xFF\\xB8øøøøø...'")]
+    [InlineData("0123456789", 0, 0, "'0123456789'")]
+    public void Describe_ShowsWholeLettersAndDamagedBytes(string text, int at, int length, string expected)
+    {
+        var valid = Encoding.UTF8.GetBytes(text);
+        byte[] damaged = [.. valid];
+        damaged.AsSpan(at, length).Fill(0xFF);
+        var before = DamageNotes.Excerpt.Of(valid, at, length);
+
+        DamageNotes.Add(damaged, new(valid, [new(DamageNotes.DamageKind.Set, "change", before, DamageNotes.Excerpt.Of(damaged, at, length))]));
+
+        Assert.EndsWith($" became {expected}", ValueDisplay.Format(damaged));
+    }
+
+    [Fact]
+    public void Describe_LongPart_LeavesOutItsMiddle()
+    {
+        var valid = Encoding.UTF8.GetBytes(new string('a', 100) + new string('b', 100));
+        byte[] damaged = [.. valid[..50]];
+
+        DamageNotes.Add(damaged, new(valid,
+            [new(DamageNotes.DamageKind.CutOff, "cut off after 50 bytes", DamageNotes.Excerpt.Of(valid, 50, 150), DamageNotes.Excerpt.Of(damaged, 50, 0))]));
+
+        Assert.Equal(
+            $"valid file of 200 bytes: cut off after 50 bytes, '...{new string('a', 32)}...{new string('b', 32)}' became '...{new string('a', 12)}'",
+            ValueDisplay.Format(damaged));
+    }
+
+    [Fact]
+    public async Task DamagedFiles_Summary_ShowsTheKindsOfDamage()
+    {
+        RecordingLogger logger = new();
+
+        await Property.ForAll(Strategy.DamagedFiles(Valid), static _ => { }, Settings with { Logger = logger });
+
+        Assert.Contains(logger.Messages, static message => Regex.IsMatch(
+            message, @"value: bytes set \d+%, cut off \d+%, bytes removed \d+%, bytes repeated \d+%$"));
     }
 
     [Fact]

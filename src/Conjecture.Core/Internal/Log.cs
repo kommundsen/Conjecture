@@ -74,4 +74,8 @@ internal static partial class Log
     [LoggerMessage(EventId = 17, Level = LogLevel.Warning,
         Message = "Explaining the failure failed because of a bug in Conjecture")]
     internal static partial void ExplainingFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 18, Level = LogLevel.Warning,
+        Message = "{Remark}")]
+    internal static partial void SlowExample(ILogger logger, string remark);
 }

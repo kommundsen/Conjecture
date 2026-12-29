@@ -2,6 +2,7 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Numerics;
+using System.Runtime.InteropServices;
 
 using Conjecture.Internal;
 
@@ -43,7 +44,7 @@ internal sealed class DamagedFileStrategy(Strategy<byte[]> validFiles, int maxCh
 
         List<byte> file = [.. valid];
         var countNode = data.NodeCount;
-        List<string> changes = [];
+        List<DamageNotes.Damage> changes = [];
         var count = (int)data.NextInteger(1, (ulong)maxChanges);
         var starts = data.StartCollection(count);
         for (var i = 0; i < count; i++)
@@ -65,29 +66,26 @@ internal sealed class DamagedFileStrategy(Strategy<byte[]> validFiles, int maxCh
         // Such as a byte that was set to the value that it had. A test may need a file that differs from the valid one.
         if (file.Count == valid.Length && valid.AsSpan().SequenceEqual(file.ToArray()))
         {
-            file[0] ^= 1;
-            changes = [$"byte 0 set to 0x{file[0]:X2}"];
+            changes = [SetBytes(file, 0, [(byte)(file[0] ^ 1)])];
         }
 
         // Not a collection expression, which returns the same array for all empty files. Each one needs its own note.
         var damaged = new byte[file.Count];
         file.CopyTo(damaged);
-        DamageNotes.Add(damaged, new(valid.Length, changes));
+        DamageNotes.Add(damaged, new(valid, changes));
         return damaged;
     }
 
-    private static string Apply(ConjectureData data, List<byte> file)
+    private static DamageNotes.Damage Apply(ConjectureData data, List<byte> file)
     {
         var change = (Change)data.NextInteger(0, (ulong)Change.Repeat);
         var at = DrawPosition(data, file.Count);
         switch (change)
         {
             case Change.AddToByte:
-                file[at] += data.NextInteger(0, 1) == 0 ? (byte)1 : (byte)0xFF;
-                return $"byte {at} set to 0x{file[at]:X2}";
+                return SetBytes(file, at, [(byte)(file[at] + (data.NextInteger(0, 1) == 0 ? 1 : 0xFF))]);
             case Change.FlipBit:
-                file[at] ^= (byte)(1 << (int)data.NextInteger(0, 7));
-                return $"byte {at} set to 0x{file[at]:X2}";
+                return SetBytes(file, at, [(byte)(file[at] ^ (1 << (int)data.NextInteger(0, 7)))]);
             case Change.SetShort:
                 return SetNumber(data, file, at, ShortEdges);
             case Change.SetInt:
@@ -95,20 +93,40 @@ internal sealed class DamagedFileStrategy(Strategy<byte[]> validFiles, int maxCh
             case Change.SetLong:
                 return SetNumber(data, file, at, LongEdges);
             case Change.CutOff:
-                file.RemoveRange(at, file.Count - at);
-                return $"cut off after {Amount.Of(at, "byte")}";
+                return Replace(file, at, file.Count - at, [], DamageNotes.DamageKind.CutOff, $"cut off after {Amount.Of(at, "byte")}");
             case Change.Remove:
                 var removed = (int)data.NextInteger(1, (ulong)Math.Min(LongestRemoval, file.Count - at));
-                file.RemoveRange(at, removed);
-                return $"{Amount.Of(removed, "byte")} removed at {at}";
+                return Replace(file, at, removed, [], DamageNotes.DamageKind.Removed, $"{Amount.Of(removed, "byte")} removed at {at}");
             case Change.Repeat:
-                var repeated = (int)data.NextInteger(1, (ulong)Math.Min(LongestRepeat, file.Count - at));
-                file.InsertRange(at, file.GetRange(at, repeated));
-                return $"{Amount.Of(repeated, "byte")} at {at} repeated";
+                var repeated = file.GetRange(at, (int)data.NextInteger(1, (ulong)Math.Min(LongestRepeat, file.Count - at)));
+                return Replace(
+                    file, at, repeated.Count, [.. repeated, .. repeated], DamageNotes.DamageKind.Repeated, $"{Amount.Of(repeated.Count, "byte")} at {at} repeated");
             default:
-                file[at] = ByteEdges[data.NextInteger(0, (ulong)ByteEdges.Length - 1)];
-                return $"byte {at} set to 0x{file[at]:X2}";
+                return SetBytes(file, at, [ByteEdges[data.NextInteger(0, (ulong)ByteEdges.Length - 1)]]);
         }
+    }
+
+    private static DamageNotes.Damage SetBytes(List<byte> file, int at, byte[] bytes)
+    {
+        return Replace(file, at, bytes.Length, bytes, DamageNotes.DamageKind.Set, bytes.Length == 1
+            ? $"byte {at} set to 0x{bytes[0]:X2}"
+            : $"bytes {at} to {at + bytes.Length - 1} set to {string.Join(' ', bytes.Select(static b => $"{b:X2}"))}");
+    }
+
+    private static DamageNotes.Damage Replace(List<byte> file, int at, int length, byte[] bytes, DamageNotes.DamageKind kind, string text)
+    {
+        var before = DamageNotes.Excerpt.Of(CollectionsMarshal.AsSpan(file), at, length);
+        if (length == bytes.Length)
+        {
+            bytes.CopyTo(CollectionsMarshal.AsSpan(file)[at..]);
+        }
+        else
+        {
+            file.RemoveRange(at, length);
+            file.InsertRange(at, bytes);
+        }
+
+        return new(kind, text, before, DamageNotes.Excerpt.Of(CollectionsMarshal.AsSpan(file), at, bytes.Length));
     }
 
     /// <summary>
@@ -127,7 +145,7 @@ internal sealed class DamagedFileStrategy(Strategy<byte[]> validFiles, int maxCh
         return (int)data.NextInteger(0, (ulong)length - 1, chosen);
     }
 
-    private static string SetNumber<T>(ConjectureData data, List<byte> file, int at, T[] edges) where T : IBinaryInteger<T>
+    private static DamageNotes.Damage SetNumber<T>(ConjectureData data, List<byte> file, int at, T[] edges) where T : IBinaryInteger<T>
     {
         var value = edges[data.NextInteger(0, (ulong)edges.Length - 1)];
         var bytes = new byte[value.GetByteCount()];
@@ -140,14 +158,7 @@ internal sealed class DamagedFileStrategy(Strategy<byte[]> validFiles, int maxCh
             value.WriteBigEndian(bytes);
         }
 
-        var length = Math.Min(bytes.Length, file.Count - at);
-        for (var i = 0; i < length; i++)
-        {
-            file[at + i] = bytes[i];
-        }
-
-        return length == 1
-            ? $"byte {at} set to 0x{bytes[0]:X2}"
-            : $"bytes {at} to {at + length - 1} set to {string.Join(' ', bytes.Take(length).Select(static b => $"{b:X2}"))}";
+        // A number at the end of the file is cut off, because the size stays the same.
+        return SetBytes(file, at, bytes[..Math.Min(bytes.Length, file.Count - at)]);
     }
 }

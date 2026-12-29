@@ -59,6 +59,9 @@ internal sealed class ConjectureData
     /// <summary>The largest size of a collection or string whose maximum was too high, or 0 if none was.</summary>
     internal int LimitedSize { get; private set; }
 
+    /// <summary>How much longer than the deadline this example may block its thread, to tell a slow example from one that never ends.</summary>
+    internal TimeSpan ExtraTime { get; set; }
+
     /// <summary>The labels that the test asked about, and whether they apply to this example.</summary>
     internal IReadOnlyDictionary<string, ExampleLabel> Labels => labels;
 
@@ -504,6 +507,13 @@ internal sealed class ConjectureData
     /// <summary>Notes the kind of a value, and of the parts of one that is no kind itself, such as <c>order.Total</c>.</summary>
     private void NoteKinds(ValuePart whole, int depth)
     {
+        if (whole.Value is byte[] file && DamageNotes.KindsOf(file) is { } damage)
+        {
+            // The size of the file says little about what was tested.
+            argumentKinds.AddRange(damage.Select(kind => (whole.Name, kind)));
+            return;
+        }
+
         var kind = ValueKind.Of(whole.Value);
         argumentKinds.Add((whole.Name, kind));
         if (kind == ValueKind.Other && depth < MaxPartDepth)

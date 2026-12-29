@@ -190,6 +190,19 @@ public class PropertyForAllInterfaceRulesTests
     }
 
     [Fact]
+    public async Task StrategyThrows_SaysThatNoValueCouldBeMade()
+    {
+        var failure = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAllInterfaceRules(
+            Strategy.Integers(0, 100).Select(static id => id >= 10 ? throw new ArgumentException("Too large.") : id),
+            settings: new() { Seed = 1, SaveExamples = false }));
+
+        Assert.StartsWith("No value could be made, because the strategy threw an exception.", failure.Message);
+        Assert.DoesNotContain("Falsifying", failure.Message);
+        Assert.EndsWith("Use a strategy that only makes values that the type accepts.", failure.Message);
+        Assert.IsType<ArgumentException>(failure.InnerException);
+    }
+
+    [Fact]
     public async Task Cancelled_Throws()
     {
         await Assert.ThrowsAnyAsync<OperationCanceledException>(

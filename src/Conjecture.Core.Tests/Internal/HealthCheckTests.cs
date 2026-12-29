@@ -3,6 +3,7 @@
 
 using Conjecture;
 using Conjecture.Internal;
+using Conjecture.Tests;
 
 namespace Conjecture.Core.Tests.Internal;
 
@@ -59,7 +60,56 @@ public class HealthCheckTests
         var ex = await Assert.ThrowsAsync<ConjectureException>(
             () => TestRunner.Run(settings, static _ => Thread.Sleep(60)));
 
-        Assert.Contains("20 ms", ex.Message);
+        Assert.Matches(@"deadline of 20 ms\. It took \d+ ms, and (\d+ ms|too long again) when it was tried again\.", ex.Message);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Run_ExampleOverTheDeadlineOnce_PassesWithAWarning(bool isAsync)
+    {
+        RecordingLogger logger = new();
+        ConjectureSettings settings = new() { MaxExamples = 5, Deadline = TimeSpan.FromMilliseconds(300), Logger = logger };
+        List<ulong> values = [];
+
+        var result = await TestRunner.RunAsync(settings, async data =>
+        {
+            values.Add(data.NextInteger(0, ulong.MaxValue));
+            if (values.Count == 2)
+            {
+                if (isAsync)
+                {
+                    await Task.Delay(500);
+                }
+                else
+                {
+                    Thread.Sleep(500);
+                }
+            }
+        });
+
+        Assert.True(result.Passed);
+        Assert.Equal(5, result.ExampleCount);
+        Assert.Equal(6, values.Count);
+        Assert.Equal(values[1], values[2]);
+        Assert.Contains(logger.Messages, static message => message.Contains("longer than the deadline of 300 ms, but only", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Run_SlowExampleFailsWhenTriedAgain_ReportsThatFailure()
+    {
+        ConjectureSettings settings = new() { MaxExamples = 5, Deadline = TimeSpan.FromMilliseconds(300) };
+        var count = 0;
+
+        var result = await TestRunner.Run(settings, _ =>
+        {
+            count++;
+            Thread.Sleep(count == 1 ? 500 : 0);
+            Assert.Equal(1, count);
+        });
+
+        Assert.False(result.Passed);
+        Assert.Equal(1, result.ExampleCount);
     }
 
     [Fact]

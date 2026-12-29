@@ -126,6 +126,10 @@ public class MoneyTests
 }
 ```
 
+## Values that can't be made
+
+A strategy can make a value that the constructor refuses, such as an empty product code. The test then fails with `No value could be made, because the strategy threw an exception`. That is no broken rule. Limit the strategy to what the type accepts, such as `Strategy.Strings(1, 20)`.
+
 ## Include the default of a struct
 
 Everyone can write `default(OrderId)`, even if the constructor doesn't allow such a value. A string in it is then `null`, and `Equals` or `GetHashCode` may throw. Your strategy doesn't make this value unless you add it:

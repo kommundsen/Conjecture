@@ -18,6 +18,8 @@ public sealed class UnfinishedExamplesTests : IDisposable
     private readonly string folder = Path.Combine(Path.GetTempPath(), $"conjecture-{Guid.NewGuid():N}");
     private volatile bool isOver;
 
+    private string ReportPath => Path.Combine(folder, UnfinishedExamples.ReportName);
+
     private static MemberInfo ThisTest { get; } = typeof(UnfinishedExamplesTests);
 
     public void Dispose()
@@ -185,7 +187,37 @@ public sealed class UnfinishedExamplesTests : IDisposable
 
         // Once to see whether it ends, and once as a saved example.
         Assert.Equal([expected, expected], values.Take(2));
+        Assert.False(File.Exists(ReportPath));
         Assert.Equal(7, values.Count);
+    }
+
+    [Fact]
+    public async Task ForAll_TheInputIsTriedAgain_IsInAFileMeanwhile()
+    {
+        List<string> reports = [];
+        Action<int> test = _ => reports.Add(File.Exists(ReportPath) ? File.ReadAllText(ReportPath) : "");
+        LeaveUnfinished(static data =>
+        {
+            Strategy.Integers(7, 7).Generate(data);
+            data.NoteInput();
+        }, test.Method, seed: 1);
+
+        await Property.ForAll(Strategy.Integers(7, 7), test, SettingsWith(new(folder)) with { MaxExamples = 1 });
+
+        Assert.Contains("ended during an example of", reports[0]);
+        Assert.Contains("value = 7", reports[0]);
+        Assert.Equal("", reports[1]);
+    }
+
+    [Fact]
+    public void Rent_NoExampleIsLeft_DeletesTheReport()
+    {
+        new UnfinishedExamples(folder).WriteReport("text", append: false);
+        Assert.True(File.Exists(ReportPath));
+
+        using var note = new UnfinishedExamples(folder).Rent();
+
+        Assert.False(File.Exists(ReportPath));
     }
 
     [Fact]

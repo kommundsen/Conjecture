@@ -39,6 +39,15 @@ internal sealed class ExampleWatch : IDisposable
     /// <summary>What <see cref="Run"/> returns for an example that blocks its thread for longer than the deadline.</summary>
     internal static Task Blocked { get; } = new TaskCompletionSource().Task;
 
+    /// <summary>
+    /// How much longer to wait for an example that missed its deadline. If it still runs then, it is one that never ends. A short
+    /// deadline gets at least a second, because a busy machine can hold up a thread for that long.
+    /// </summary>
+    internal static TimeSpan ExtraTimeFor(TimeSpan deadline)
+    {
+        return deadline > TimeSpan.FromSeconds(1) ? deadline : TimeSpan.FromSeconds(1);
+    }
+
     internal Task Run(ConjectureData data)
     {
         if (note is not null)
@@ -46,7 +55,7 @@ internal sealed class ExampleWatch : IDisposable
             data.StartNote(note, id);
         }
 
-        return thread is null ? Test(data) : thread.Run(() => Test(data), settings.Deadline!.Value) ?? Blocked;
+        return thread is null ? Test(data) : thread.Run(() => Test(data), settings.Deadline!.Value + data.ExtraTime) ?? Blocked;
     }
 
     /// <summary>
@@ -78,7 +87,7 @@ internal sealed class ExampleWatch : IDisposable
 
             try
             {
-                if (await RunAgain(example, describe))
+                if (await RunAgain(example, describe, isInside))
                 {
                     ended.Add(example.Nodes);
                 }
@@ -128,7 +137,7 @@ internal sealed class ExampleWatch : IDisposable
         }
     }
 
-    private async Task<bool> RunAgain(UnfinishedExample example, Func<IReadOnlyList<IRNode>, ulong?, string>? describe)
+    private async Task<bool> RunAgain(UnfinishedExample example, Func<IReadOnlyList<IRNode>, ulong?, string>? describe, bool isInside)
     {
         var name = NameOf(member!);
         if (!example.HasValues)
@@ -140,10 +149,12 @@ internal sealed class ExampleWatch : IDisposable
             }
 
             WriteError(message.ToString());
+            settings.Unfinished.WriteReport(message.ToString(), append: isInside);
             return false;
         }
 
-        WriteError($"Conjecture: an earlier test process ended during an example of {name}. It runs again now. If the process ends again, this is the input:");
+        var introduction = $"Conjecture: an earlier test process ended during an example of {name}. It runs again now. If the process ends again, this is the input:";
+        WriteError(introduction);
         using ExampleThread ownThread = new();
         var text = "";
 
@@ -154,6 +165,7 @@ internal sealed class ExampleWatch : IDisposable
             return Task.CompletedTask;
         }, settings.HangTimeLimit);
         WriteError(text);
+        settings.Unfinished.WriteReport(introduction + Environment.NewLine + text, append: isInside);
 
         // Not returned if the example goes on, so that the next run tries it again.
         var ownNote = settings.Unfinished.Rent();
@@ -164,7 +176,7 @@ internal sealed class ExampleWatch : IDisposable
             data.StartNote(ownNote, id);
         }
 
-        var limit = settings.Deadline ?? settings.HangTimeLimit;
+        var limit = settings.Deadline is { } deadline ? deadline + ExtraTimeFor(deadline) : settings.HangTimeLimit;
         var started = Stopwatch.GetTimestamp();
         var run = ownThread.Run(() =>
         {
@@ -172,7 +184,13 @@ internal sealed class ExampleWatch : IDisposable
             return test(data);
         }, limit);
         var left = limit - Stopwatch.GetElapsedTime(started);
-        if (run is null || await Task.WhenAny(run, Task.Delay(left > TimeSpan.Zero ? left : TimeSpan.Zero)) != run)
+        var ends = run is not null && await Task.WhenAny(run, Task.Delay(left > TimeSpan.Zero ? left : TimeSpan.Zero)) == run;
+        if (!isInside)
+        {
+            settings.Unfinished.DeleteReport();
+        }
+
+        if (!ends)
         {
             throw new ConjectureException(
                 $"An example didn't finish within {limit.TotalSeconds:0.###} seconds. An earlier test process ended while it ran." + Environment.NewLine
@@ -182,7 +200,7 @@ internal sealed class ExampleWatch : IDisposable
         }
 
         // Its failure, if it has one, comes again when the test tries it as a saved example.
-        _ = run.Exception;
+        _ = run!.Exception;
         data.Freeze();
         if (ownNote is not null)
         {

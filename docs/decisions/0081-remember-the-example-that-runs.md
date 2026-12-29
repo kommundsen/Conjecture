@@ -15,6 +15,7 @@ Write the input of each example to a file right before the test runs with it, an
 - **The IR nodes, not the text.** Formatting each value would be slow and calls code of the user. A state machine also notes its commands, because its values can't be shown without running it.
 - **In the output folder,** `.conjecture/running/`. Git ignores it, and each target framework has its own. A file that nobody asks for is deleted after a week. The process keeps its files locked, so another one can tell whether it is still alive.
 - **The next run writes the input to the error output before it tries it.** xUnit, NUnit and MSTest show that output when the process crashes. Several properties can run when a process crashes, so they take turns. The last input on the screen is then the one to blame.
+- **It also goes to a file, `crash.txt`,** until the input ends. VSTest hides the error output of xUnit v3 tests, because they run in a process of their own.
 - **An example that doesn't end within 30 seconds, or within `Deadline`, fails its test.** One that was stopped by hand before 30 seconds isn't tried again.
 - **With a `Deadline`, examples run on a thread of their own,** so that the test can fail while a loop goes on.
 
