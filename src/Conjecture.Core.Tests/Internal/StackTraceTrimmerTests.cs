@@ -57,12 +57,14 @@ public class StackTraceTrimmerTests
         var trace = Trace(
             "System.Reflection.MethodBase.Invoke(Object obj, Object[] parameters)",
             "System.Reflection.MethodInvoker.Invoke(Object obj, Span`1 args)",
+            "System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)",
             "MyTests.MyClass.MyTest()");
 
         var result = StackTraceTrimmer.Trim(trace);
 
         Assert.DoesNotContain("System.Reflection.MethodBase", result);
         Assert.DoesNotContain("System.Reflection.MethodInvoker", result);
+        Assert.DoesNotContain("System.Reflection.RuntimeMethodInfo", result);
         Assert.Contains("MyTests.MyClass.MyTest", result);
     }
 
