@@ -21,6 +21,7 @@ internal static class StackTraceTrimmer
         "System.Reflection.MethodBase.",
         "System.Reflection.MethodBaseInvoker.",
         "System.Reflection.MethodInvoker.",
+        "System.Reflection.RuntimeMethodInfo.",
         "Microsoft.VisualStudio.TestPlatform.MSTest.",
     ];
 
