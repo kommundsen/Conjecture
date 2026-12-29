@@ -27,6 +27,8 @@ public class CustomerTests
 }
 ```
 
+A type with a `double` or `float` needs [a limit](test-json-round-trips.md#limit-numbers-that-json-doesnt-have) for this test, because JSON has no infinite numbers.
+
 The generator finds `Customer` in the test, and `Address` in `Customer`. `Strategy.For<Customer>()` gives the same strategy, to combine it with others.
 
 This works for:

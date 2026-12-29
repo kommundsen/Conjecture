@@ -8,6 +8,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Breaking changes
+
+- `Strategy.For<T>(c => c.Override(...))` throws a `ConjectureException` when an override has no effect or nothing was generated for the type. It was an `ArgumentException` or `InvalidOperationException`, which the test reported as a falsifying example with a seed
+- CON112 also reports a `faults.Run` with an async function whose task goes to a discard, as in `_ = faults.Run(...)`, or to a variable that nothing reads. The test could pass although the code always throws
+- `Property.ForAllSizes` can fail for more methods that call themselves, see Fixed
+
 ### Added
 
 - When an input ends the test process, such as with a stack overflow, the next run [shows that input](https://ommundsen.dev/Conjecture/articles/how-to/find-crashes-and-hangs.html) right before it tries it again. When someone stopped a test that never ended, the next run fails with the input after 30 seconds. `SaveExamples = false` turns this off
@@ -16,9 +22,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Changed
 
 - `Deadline` also stops a synchronous test that never ends, and the message shows the input. The test run waited forever. With a deadline, a synchronous test now runs on another thread than the constructor of its test class
+- The summary of a passing test shows at most 5 parts of each argument, such as the properties of a record, and says how many more there are. [How to see what a property tested](https://ommundsen.dev/Conjecture/articles/how-to/see-what-was-tested.html) says how to leave the summary out
+- Long strings shrink much faster. One that fails from 50,000 characters took the full minute and ended in random characters. It now takes 6 seconds and ends in the same simple character
 
 ### Fixed
 
+- `Property.ForAllSizes` missed a possible stack overflow when each call takes exactly 64, 128 or 256 KB of the stack
 - `Property.ForAllSizes` found exponential time less often on a busy machine, or called it something like `n to the power of 8.8`. It now measures again before it stops at a small input, and always measures the slowest inputs that it found
 - `Property.ForAllSizes` called a linear method exponential or cubic when a few items cost about 1,000 times as much as the others. A small input often had none of them. It now also compares an input with its own pieces, which have the same items
 - One bug was sometimes shown as two or three different failures with the same exception and stack trace, when one statement makes the same call more than once, such as `(decimal)price + (decimal)amount`. It's now one failure
