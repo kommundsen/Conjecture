@@ -9,7 +9,7 @@ description: >
 
 Input: a version such as `v0.47.0`. Without one, suggest it: new public API or a breaking change means a new minor version, only fixes a new patch version.
 
-Stop and report if a step fails. The user merges the pull requests. Never push a tag without the user's explicit yes to that version, because a version on nuget.org can't be replaced.
+Stop and report if a step fails. The user merges the pull requests and approves the release on GitHub, because a version on nuget.org can't be replaced. Never approve it for them, also not through the API.
 
 ## 1. Prepare a branch
 
@@ -32,20 +32,24 @@ Stop and report if a step fails. The user merges the pull requests. Never push a
 
 Open a pull request with the results. It's for the user to merge.
 
-## 3. Tag
+## 3. Release
 
-1. Wait until all checks on `main` pass for the merged commit. GitHub cancels `test (Mac)` when it has no free Mac. Then run the failed jobs again. Don't tag without a green `test (Mac)`.
-2. Ask the user for a yes to push the tag. Then:
+1. Wait until the CI run on `main` passes for the merged commit. It publishes that commit as a preview to GitHub Packages. If the user wants the preview tried in other projects first, wait for that.
+2. Start the release. It takes the newest commit on `main`, so check that it's the one you mean:
 
    ```bash
-   git fetch origin main
-   git tag <version> <merged commit>
-   git push origin <version>
+   gh api -X POST repos/kommundsen/Conjecture/actions/workflows/release.yml/dispatches -f ref=main -f 'inputs[version]=<version without v>'
    ```
 
-The tag starts `release.yml`, which publishes the packages and the GitHub release, and `docs.yml`, which publishes the docs.
+   With the name of another branch as `ref`, it's a trial that publishes nothing.
+3. The run repeats all checks with the final version. GitHub cancels `test (Mac)` when it has no free Mac. Then run the failed jobs again.
+4. When `publish` waits, send the user the link to the run and ask them to approve it: **Review deployments**, `production`, **Approve and deploy**. After 30 days without an answer the run fails.
+
+After the approval, the run creates the tag, publishes the packages and the GitHub release, and deploys the docs. If it fails after it created the tag, run the failed jobs again. If the workflow itself needs a fix, merge that and start the release with the same version: it then publishes the existing tag.
+
+A tag that someone pushes also starts `release.yml`, for when the way above doesn't work. Never push one without the user's explicit yes to that version.
 
 ## 4. Finish
 
-1. Check that both workflows pass, and that all four packages are on nuget.org. That can take 45 minutes.
+1. Check that the run passes, and that all four packages are on nuget.org. That can take 45 minutes.
 2. Open a pull request that sets `PackageValidationBaselineVersion` in `src/Directory.Build.props` to the new version, and deletes every `CompatibilitySuppressions.xml`. Check it with `dotnet restore src/ --no-http-cache` and `dotnet pack src/ -c Release`.
