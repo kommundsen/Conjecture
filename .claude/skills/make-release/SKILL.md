@@ -1,127 +1,51 @@
 ---
 name: make-release
 description: >
-  Run the full release preparation checklist for Conjecture: promote PublicAPI files,
-  update CHANGELOG, run tests, run benchmarks, check breaking changes, then output the
-  commit message and tag commands. Use whenever the user wants to cut a new release.
-  Triggers on "make-release", "prepare release", "cut a release", or "/make-release <version>".
+  Prepare and publish a release of Conjecture. Use when the user wants to cut a release,
+  or says "prepare a release" or "/make-release <version>".
 ---
 
-# make-release
+# Make a release
 
-Prepare a Conjecture release. Run every step in order — stop and report if anything fails.
+Input: a version such as `v0.47.0`. Without one, suggest it: new public API or a breaking change means a new minor version, only fixes a new patch version.
 
-## Input
+Stop and report if a step fails. The user merges the pull requests. Never push a tag without the user's explicit yes to that version, because a version on nuget.org can't be replaced.
 
-`/make-release <version>` — e.g. `/make-release v0.7.0-alpha.1`
+## 1. Prepare a branch
 
-The version must start with `v` and follow the project's MinVer tag convention.
+1. Move the entries of each `src/**/PublicAPI.Unshipped.txt` to `PublicAPI.Shipped.txt`, and leave only `#nullable enable`. Lines with `*REMOVED*` delete their line in `Shipped.txt`.
+2. Move new analyzer rules from `src/Conjecture.Analyzers/AnalyzerReleases.Unshipped.md` to `AnalyzerReleases.Shipped.md`, under a heading for the version.
+3. In `CHANGELOG.md`, put the entries under `## [<version without v>] — <date>`, and leave an empty `## [Unreleased]` above it. Compare them with `git log <last tag>..HEAD`, and add what is missing. Write for users, not about the code.
 
-## Steps
+## 2. Check it
 
-### 1. Create a release branch
+1. Run `dotnet test src/`.
+2. Pack with the new version: `dotnet pack src/ -c Release -o /tmp/packages -p:MinVerVersionOverride=<version without v>`. This compares the public API with the last release. Every entry in a `CompatibilitySuppressions.xml` must be in the changelog as a breaking change.
+3. Try the packages in new xUnit, NUnit and MSTest projects, set up as in `docs/site/articles/quick-start.md`. Include a passing test, a failing test, and a record without Conjecture attributes. New projects show bugs that the tests here miss.
+4. Compare the benchmarks with the last tag, checked out in another folder:
 
-```bash
-git checkout -b release/<version>
-```
-
-e.g. `release/v0.7.0-alpha.1`. All subsequent changes are made on this branch.
-
-### 2. Promote PublicAPI files
-
-Find every `src/**/PublicAPI.Unshipped.txt` that contains more than just `#nullable enable`.
-
-For each such file:
-1. Read its entries (all lines after `#nullable enable`).
-2. Append those entries to the matching `PublicAPI.Shipped.txt`.
-3. Reset `Unshipped.txt` to exactly:
-   ```
-   #nullable enable
-   ```
-
-### 3. Update CHANGELOG.md
-
-Open `CHANGELOG.md` and:
-1. Replace the `## [Unreleased]` heading with `## [<version stripped of leading v>] — <today's date YYYY-MM-DD>`.
-2. Insert a new empty `## [Unreleased]` section (with a blank line and `---` separator) above it.
-3. Under the new version heading, summarise the public API additions drawn from the Unshipped entries you just promoted — group by project (`Core`, `Xunit.V3`, `NUnit`, `MSTest`) using bullet points. Keep it human-readable, not a raw API dump.
-
-### 4. Run tests
-
-```bash
-dotnet test src/
-```
-
-- If the build fails, stop immediately and report the errors.
-- If any test fails, stop immediately and report the failures.
-- On success, report the total passed/skipped counts per assembly.
-
-### 5. Run benchmarks (sanity check — not a hard gate)
-
-Benchmarks take 30+ minutes. Run them in the background and poll for progress.
-
-**5a. Start benchmarks in the background** using `run_in_background: true`:
-
-```bash
-cd src/Conjecture.Benchmarks && dotnet run -c Release -- --filter "*" --job short
-```
-
-**5b. Poll with Monitor every 30 seconds** — pass the background command's output path to Monitor and report progress to the user each time a new benchmark completes (look for lines like `| Method |` table rows or `// * Summary *` in the output). Keep reporting until the process finishes.
-
-**5c. Once complete:**
-- Summarise results: ops/sec and allocated bytes per operation for each benchmark.
-- Flag any benchmark generating < 100k ops/sec or allocating > 1 KB/op as worth reviewing.
-- Tell the user the results and ask whether to continue if anything looks regressed.
-
-### 6. Check the breaking changes
-
-`dotnet pack src/ -c Release -o /tmp/packages` compares the packages with the previous release. Check that every entry in a `CompatibilitySuppressions.xml` is in `CHANGELOG.md`.
-
-### 7. Output the release commit message
-
-Print a ready-to-copy commit message — do NOT commit:
-
-```
-Prepares <version> release
-
-- Promotes PublicAPI.Unshipped → PublicAPI.Shipped across all packages
-- Updates CHANGELOG for <version>
-```
-
-### 8. Publish branch and open PR
-
-After the user commits:
-
-1. Push the branch:
    ```bash
-   git push -u origin release/<version>
+   dotnet run -c Release --project src/Conjecture.Benchmarks -- --filter "*" --iterationTime 100 --warmupCount 2 --iterationCount 6
    ```
-2. Open a PR against `main` using the repo's PR template (`.github/pull_request_template.md`). Read the template first, then fill it in with the release context:
+
+   This is noisy. Run the benchmarks that look slower again with `--iterationTime 200 --warmupCount 4 --iterationCount 8` before you believe it.
+
+Open a pull request with the results. It's for the user to merge.
+
+## 3. Tag
+
+1. Wait until all checks on `main` pass for the merged commit. The `Mac` workflow runs only there, and tries again by itself for a few hours when GitHub has no free Mac. If it's still red after that, run its failed job again. Don't tag without a green `Mac` run.
+2. Ask the user for a yes to push the tag. Then:
+
    ```bash
-   gh pr create --base main --head release/<version> --title "Release <version>" --body "$(cat <<'EOF'
-   <filled-in template>
-   EOF
-   )"
+   git fetch origin main
+   git tag <version> <merged commit>
+   git push origin <version>
    ```
-3. Output the PR URL.
 
-### 9. Output the tag commands
+The tag starts `release.yml`, which publishes the packages and the GitHub release, and `docs.yml`, which publishes the docs.
 
-Once the PR is merged, wait until all checks on `main` pass. The `Mac` workflow runs only there, not on pull requests. When GitHub has no free Mac, it tries again by itself for a few hours. If it's still red after that, run its failed job again. Don't tag a commit without a green `Mac` run. Then print the commands to tag and trigger the release workflow:
+## 4. Finish
 
-```bash
-git checkout main
-git pull origin main
-git tag <version>
-git push origin <version>
-```
-
-Once the packages are on nuget.org, open a PR that sets `PackageValidationBaselineVersion` in `src/Directory.Build.props` to <version> and deletes every `CompatibilitySuppressions.xml`.
-
-Remind the user: pushing the tag triggers the GitHub Actions `release.yml` workflow — build → test → pack → NuGet push → GitHub Release (with auto-generated release notes).
-
-## Guidelines
-
-- Never commit or tag — committing, merging, and tagging are the user's responsibility. The skill pushes the branch and opens the PR.
-- Never skip a step even if the user says "just do the important bits".
-- If tests fail, do not proceed to benchmarks.
+1. Check that both workflows pass, and that all four packages are on nuget.org. That can take 45 minutes.
+2. Open a pull request that sets `PackageValidationBaselineVersion` in `src/Directory.Build.props` to the new version, and deletes every `CompatibilitySuppressions.xml`. Check it with `dotnet restore src/ --no-http-cache` and `dotnet pack src/ -c Release`.

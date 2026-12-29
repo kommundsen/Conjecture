@@ -1,13 +1,13 @@
 #!/bin/bash
-# Auto-format .cs files after Edit/Write tool calls.
-# Runs dotnet format on the changed file only; always exits 0 (non-blocking).
+# Fixes the whitespace of a .cs file after Edit and Write. Always exits 0, so it never blocks.
+# It doesn't load the solution, which takes longer than the timeout. The build finds the other style errors.
+# Reads the path without jq, which Git Bash on Windows doesn't have.
 
-FILE_PATH=$(cat | jq -r '.tool_input.file_path')
+FILE=$(sed -n 's/.*"file_path" *: *"\([^"]*\)".*/\1/p' | head -n 1 | sed 's/\\\\/\//g')
 
-case "$FILE_PATH" in
+case "$FILE" in
   *.cs)
-    REL_PATH="${FILE_PATH#$CLAUDE_PROJECT_DIR/}"
-    dotnet format src/ --include "$REL_PATH" --exclude-diagnostics IDE0130 2>/dev/null
+    dotnet format whitespace "$(dirname "$FILE")" --folder --include "$(basename "$FILE")" > /dev/null 2>&1
     ;;
 esac
 
