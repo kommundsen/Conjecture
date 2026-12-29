@@ -51,6 +51,9 @@ public sealed class Faults
         }
     }
 
+    /// <summary>What an asynchronous call of <c>Run</c> threw. If the test passes anyway, nobody awaited it.</summary>
+    internal Exception? RunFailure { get; private set; }
+
     /// <summary>What went wrong, for the message.</summary>
     internal string Description { get; private set; } = "";
 
@@ -128,7 +131,12 @@ public sealed class Faults
         }
     }
 
-    /// <inheritdoc cref="Run(Action)"/>
+    /// <summary>
+    /// Runs the code under test, which may fail because of the fault. Nothing fails outside of it. Await it: the test fails if this throws
+    /// and the test doesn't.
+    /// </summary>
+    /// <param name="action">The code under test. If it should throw without a fault, catch that exception in here.</param>
+    /// <inheritdoc cref="Run(Action)" path="/returns"/>
     [OverloadResolutionPriority(2)]
     public async Task<bool> Run(Func<Task> action)
     {
@@ -143,13 +151,18 @@ public sealed class Faults
         {
             return false;
         }
+        catch (Exception e)
+        {
+            RunFailure ??= e;
+            throw;
+        }
         finally
         {
             Stop();
         }
     }
 
-    /// <inheritdoc cref="Run(Action)"/>
+    /// <inheritdoc cref="Run(Func{Task})"/>
     [OverloadResolutionPriority(1)]
     public Task<bool> Run(Func<ValueTask> action)
     {

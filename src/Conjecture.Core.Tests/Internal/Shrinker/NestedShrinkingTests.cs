@@ -93,4 +93,26 @@ public class NestedShrinkingTests
 
         Assert.All(smallest, static sum => Assert.Equal(10, sum));
     }
+
+    [Fact]
+    public async Task ThreeListsOfTheSameSize_ReachTheSmallest()
+    {
+        var lists = Strategy.Compose(static ctx =>
+        {
+            var first = ctx.Generate(Strategy.Lists(Strategy.Integers(0, 20), 1, 10));
+            var second = ctx.Generate(Strategy.Lists(Strategy.Integers(0, 20), first.Count, first.Count));
+            return (First: first, Second: second, Flags: ctx.Generate(Strategy.Lists(Strategy.Booleans(), first.Count, first.Count)));
+        });
+
+        for (ulong seed = 1; seed <= 10; seed++)
+        {
+            var ex = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(
+                lists,
+                static x => !x.First.Zip(x.Second, x.Flags).Any(static row => row.Third && row.First > row.Second),
+                new() { Seed = seed, SaveExamples = false },
+                TestContext.Current.CancellationToken));
+
+            Assert.Matches(@"\[1\]\D+\[0\]\D+\[true\]", ex.Message);
+        }
+    }
 }

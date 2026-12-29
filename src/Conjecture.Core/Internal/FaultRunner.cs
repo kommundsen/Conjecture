@@ -60,6 +60,14 @@ internal sealed class FaultRunner(Func<Faults, Task> test, Func<Exception> excep
         {
             throw new ConjectureException("The test ended before faults.Run did, so its result was lost. Await it, and make the test async.");
         }
+
+        if (faults.RunFailure is { } failure)
+        {
+            throw new ConjectureException(
+                $"faults.Run threw {failure.GetType().Name}, but the test passed. Await faults.Run, so that the test fails too. If the exception is expected, catch it "
+                + $"inside of faults.Run.{Environment.NewLine}{failure.GetType().FullName}: {failure.Message}",
+                failure);
+        }
     }
 
     private IEnumerable<FaultKind> FindKinds(bool usesCancellation)

@@ -355,7 +355,7 @@ internal sealed class ConjectureData
             repeatEnd = 0;
         }
 
-        return chosen ?? (PrngAdapter.NextUInt64(rng!, max - min) + min);
+        return Experiment?.Choose(min, max) ?? chosen ?? (PrngAdapter.NextUInt64(rng!, max - min) + min);
     }
 
     internal void InsertCommandStart()

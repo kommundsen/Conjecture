@@ -8,9 +8,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Breaking changes
+
+- `Property.ForAllFaults` fails when `faults.Run` threw and the test passed anyway. This finds every forgotten `await`, also the ones that CON112 can't see. A test that expects an exception without a fault must [catch it inside of `faults.Run`](https://ommundsen.dev/Conjecture/articles/how-to/test-clean-up-after-failures.html#when-the-code-should-throw)
+- `Strategy.For<T>(c => c.Override(...))` throws a `ConjectureException` when a property is overridden twice, where the last one won. It also throws one, and no `ArgumentException`, when the selector isn't a property of the type
+
+### Added
+
+- [How to test an MCP server for security gaps](https://ommundsen.dev/Conjecture/articles/how-to/test-mcp-server-security.html)
+
 ### Changed
 
 - `Strategy.DamagedFiles` keeps three in four damaged JSON files valid, and changes what is in them: a property is missing, comes twice or has another type, or a number is too large. About 90% of the files were only syntax errors, which the JSON reader finds. A failure shows the path, such as `$.lines[0].price removed`. [Damage a JSON file](https://ommundsen.dev/Conjecture/articles/how-to/test-damaged-files.html#damage-a-json-file)
+- `Property.ForAllInterfaceRules` tries the empty text, texts with a space at the start or end, and numbers next to each other much more often. It finds a `TryParse` that throws for an empty text, or one that accepts spaces when `Parse` doesn't, in nearly every run
+- `Property.ForAllSizes` writes the sizes that it tried and the seed to the output when it passes
+- The errors for `Override` say how to override a property of a property, and what to do for interfaces and types such as `Uri`. The old advice led to the same error again
 - An example that misses its `Deadline` is tried again, and the test fails only when it is too slow both times or never ends. A busy computer could fail a test for no reason. A loop that never ends now fails the test after twice the deadline, or one second more when the deadline is shorter than a second
 - `Strategy.DamagedFiles` shows the text around each change when the valid file is text, and the summary of a passing test shows the kinds of changes. [How to test damaged files](https://ommundsen.dev/Conjecture/articles/how-to/test-damaged-files.html) says how to count the files that your code could still read
 - `Property.ForAllInterfaceRules` says that no value could be made when the strategy throws, such as for a value that the constructor refuses. It read like a broken rule
@@ -18,6 +30,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Fixed
 
 - The input that ends the test process stayed hidden when xUnit runs with VSTest. The next run now also writes it to [`crash.txt`](https://ommundsen.dev/Conjecture/articles/how-to/find-crashes-and-hangs.html#when-xunit-runs-with-vstest) in the output folder
+- Shrinking stopped early when a number or another list decides how many values are drawn, such as in a loop in `Strategy.Compose`. It now reaches the smallest example in many more cases
+- A list was said to fail `unless empty` when the smallest example has an item that isn't the simplest one, such as `[[0, 0]]` when `[[0]]` passes
 
 ---
 

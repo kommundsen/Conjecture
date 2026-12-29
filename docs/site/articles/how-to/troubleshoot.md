@@ -28,6 +28,12 @@ It's also thrown when the test itself can't run, such as when a parameter has no
 [assembly: ConjectureSettings(MaxUnsatisfiedRatio = 500)]
 ```
 
+## `Cannot implicitly convert type 'Task' to 'ValueTask'`
+
+The compiler shows this for `Property.ForAllFaults(faults => ..., ...)` when an argument after the function is wrong, and not the function. Version 0.44.0 moved the exception and the kinds of faults into `FaultOptions`.
+
+**Fix:** pass `new FaultOptions { Exception = ..., Kinds = ... }`, and a token by its name, as in `cancellationToken: token`.
+
 ## The test run crashes or never ends
 
 Run it again to see which input did it. See [How to find the input that crashes or hangs a test](find-crashes-and-hangs.md).

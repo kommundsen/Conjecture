@@ -669,17 +669,17 @@ internal static class TestRunner
                 throw new ShrinkTimeLimitException();
             }
 
+            var used = data.IRNodes;
             if (replay.Failure is null)
             {
-                return new(replay.Status, candidate, []);
+                return new(replay.Status, used, []);
             }
 
             // The test may have used other values than the candidate has, so it can be larger than what we have.
-            var used = data.IRNodes;
             var isFirst = ReferenceEquals(candidate, nodes);
             if (!isFirst && !ShrinkHelper.IsSimpler(used, smallestNodes))
             {
-                return new(Status.Valid, candidate, []);
+                return new(Status.Valid, used, []);
             }
 
             if (!await IsSameFailure(replay.Failure))
@@ -690,7 +690,7 @@ internal static class TestRunner
                     await addOther(used, replay.Failure);
                 }
 
-                return new(Status.Valid, candidate, []);
+                return new(Status.Valid, used, []);
             }
 
             smallestNodes = used;

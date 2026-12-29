@@ -21,6 +21,7 @@ Add `Property.ForAllFaults` to Core. The test wraps its fakes and says what must
 - **Lost answers are opt-in** (`FaultKinds.LostAnswers`). They failed 5 of 18 correct examples in the prototype. Calls that keep failing after the first one failed 3 of 18, and found nothing new, so they are left out. They can be a new value later.
 - **Runs with a fault use another thread and have a time limit,** because a lock that is never released would block the test forever.
 - **`DispatchProxy` implements the interfaces.** It needs code that is made at run time, so `Faults.Wrap` has the warnings for trimming and AOT. The rest of Core stays trimmable, and `Faults.Point` works everywhere.
+- **A failure of `faults.Run` that the test doesn't see fails the test.** Without an `await`, a test passed although the code always throws, and CON112 can't see every form of it. The cost: a test that expects an exception without a fault has to catch it inside of `faults.Run`.
 
 ## Consequences
 

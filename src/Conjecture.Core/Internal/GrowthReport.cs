@@ -66,6 +66,15 @@ internal static class GrowthReport
         return Finish(sb, exception.Input, seed);
     }
 
+    /// <summary>The summary of a check that passed.</summary>
+    internal static string FormatPassed(int largestSize, Growth limit, ulong? seed)
+    {
+        StringBuilder sb = new();
+        sb.AppendLine(string.Create(
+            CultureInfo.InvariantCulture, $"Tested sizes from {GrowthMeter<object>.SmallestSize} to {largestSize:N0}. The time didn't grow faster than Growth.{limit}."));
+        return Finish(sb, null, seed);
+    }
+
     /// <summary>The message when a call never ended.</summary>
     /// <param name="call">The call.</param>
     /// <param name="limit">How long it took at least.</param>

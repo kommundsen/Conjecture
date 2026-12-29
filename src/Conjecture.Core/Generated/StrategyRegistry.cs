@@ -283,8 +283,28 @@ public static class StrategyRegistry
         var key = typeof(T);
         return !OverrideProviders.TryGetValue(key, out var factory)
             ? throw new ConjectureException(
-                $"No strategy was generated for '{key.FullName}', so nothing can be overridden. {HowToGenerate(key)}")
+                $"No strategy was generated for {TypeName.Of(key)}, so nothing can be overridden. {HowToReplaceOverride<T>()}")
             : (Strategy<T>)factory(cfg);
+    }
+
+    /// <summary>What to do instead of an override. The generator writes nothing for some types, and then the advice to ask for it leads nowhere.</summary>
+    private static string HowToReplaceOverride<T>()
+    {
+        var name = TypeName.Of(typeof(T));
+        if (typeof(T).IsInterface || typeof(T).IsAbstract)
+        {
+            return $"It is {(typeof(T).IsInterface ? "an interface" : "abstract")}, so override the properties of the types that implement it, and combine those strategies with Strategy.OneOf.";
+        }
+
+        try
+        {
+            _ = Resolve<T>();
+            return $"Its values aren't made from its properties. Change them with Select, as in Strategy.For<{name}>().Select(...), or write them with Strategy.Compose.";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ConjectureException)
+        {
+            return HowToGenerate(typeof(T));
+        }
     }
 
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Only clears a cache.")]

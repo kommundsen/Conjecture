@@ -243,6 +243,16 @@ internal sealed class FailureExplainer
             }
         }
 
+        // Random elements often have what the failure really needs, such as a list with at least two items. Then the size alone isn't enough.
+        if (argument.Size > 0)
+        {
+            (var effect, var drawn) = await Run(new Dictionary<string, int> { [argument.Path] = argument.End }, simplestAfter: nodes[argument.Start].Value);
+            if (Find(drawn, target) is { } changed)
+            {
+                variations.Add(new(effect, changed));
+            }
+        }
+
         if (argument.Number is { } number)
         {
             var unit = number.Units[0];
@@ -496,7 +506,7 @@ internal sealed class FailureExplainer
     }
 
     private async Task<(Effect Effect, IReadOnlyList<DrawnArgument> Arguments)> Run(
-        IReadOnlyDictionary<string, int> redrawn, IReadOnlyList<IRNode>? candidate = null, BigInteger? position = null)
+        IReadOnlyDictionary<string, int> redrawn, IReadOnlyList<IRNode>? candidate = null, BigInteger? position = null, ulong? simplestAfter = null)
     {
         var timeLeft = timeLimit - Stopwatch.GetElapsedTime(started);
 
@@ -506,7 +516,7 @@ internal sealed class FailureExplainer
             throw new ShrinkTimeLimitException();
         }
 
-        Experiment experiment = new(redrawn, position);
+        Experiment experiment = new(redrawn, position, simplestAfter);
         var effect = await run(ConjectureData.ForExperiment(candidate ?? nodes, experiment, random.Split(), constants), timeLeft);
         return (effect, experiment.Arguments);
     }

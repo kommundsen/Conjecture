@@ -39,7 +39,7 @@ Strategy<Order> orders = Strategy.For<Order>(cfg => cfg
 ```
 
 **Constraints:**
-- `selector` must name a property of `T` itself, such as `o => o.Total`. Anything else, such as `o => o.Customer.Name`, throws an `ArgumentException`.
+- `selector` must name a property of `T` itself, such as `o => o.Total`. Anything else, such as `o => o.Customer.Name`, throws a `ConjectureException` that says how to write it. So does a second override of the same property.
 - The property must be one that the strategy sets. For another one, such as a calculated `Total`, the test stops with a `ConjectureException`.
 - The strategy can give a more specific type than the property has. `Strategy.Lists(...)` works for an `IReadOnlyList<T>` property.
 

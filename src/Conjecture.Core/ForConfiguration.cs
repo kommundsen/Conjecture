@@ -22,7 +22,7 @@ public sealed class ForConfiguration<T>
     /// <typeparam name="TValue">The type of the values, such as <c>List&lt;int&gt;</c> for a property of type <c>IReadOnlyList&lt;int&gt;</c>.</typeparam>
     /// <param name="selector">Names one property of the type, such as <c>x => x.Name</c>.</param>
     /// <param name="strategy">The strategy for its values.</param>
-    /// <exception cref="ArgumentException">Thrown when <paramref name="selector"/> isn't a property of the type.</exception>
+    /// <exception cref="ConjectureException">Thrown when <paramref name="selector"/> isn't a property of the type, or is one that already has an override.</exception>
     public ForConfiguration<T> Override<TProperty, TValue>(Expression<Func<T, TProperty>> selector, Strategy<TValue> strategy)
         where TValue : TProperty
     {
@@ -31,11 +31,23 @@ public sealed class ForConfiguration<T>
 
         if (selector.Body is not MemberExpression { Expression: ParameterExpression } property)
         {
-            throw new ArgumentException($"Name one property of the type, such as x => x.Name, and not {selector}.", nameof(selector));
+            throw new ConjectureException($"Override for {Internal.TypeName.Of(typeof(T))} needs one property of the type, such as x => x.Name, and not {selector}.{HintFor(selector.Body)}");
         }
 
-        overrides[property.Member.Name] = strategy as Strategy<TProperty> ?? strategy.Select(static value => (TProperty)value);
+        if (!overrides.TryAdd(property.Member.Name, strategy as Strategy<TProperty> ?? strategy.Select(static value => (TProperty)value)))
+        {
+            throw new ConjectureException($"{Internal.TypeName.Of(typeof(T))}.{property.Member.Name} is overridden twice. Keep one of them.");
+        }
+
         return this;
+    }
+
+    /// <summary>How to override a property of a property.</summary>
+    private static string HintFor(Expression selected)
+    {
+        return selected is MemberExpression { Expression: MemberExpression { Expression: ParameterExpression } outer } inner
+            ? $" Override {outer.Member.Name} instead, with Strategy.For<{Internal.TypeName.Of(outer.Type)}>(c => c.Override(x => x.{inner.Member.Name}, ...))."
+            : "";
     }
 
     /// <summary>Infrastructure — called by source-generated providers. Refuses an override that would have no effect.</summary>

@@ -83,6 +83,8 @@ items:
     href: test-message-handlers.md
   - name: Test an ASP.NET Core app for security gaps
     href: test-aspnetcore-security.md
+  - name: Test an MCP server for security gaps
+    href: test-mcp-server-security.md
   - name: Test authorization policies
     href: test-authorization-policies.md
   - name: Test the order of middleware
