@@ -39,15 +39,6 @@ internal sealed class ExampleWatch : IDisposable
     /// <summary>What <see cref="Run"/> returns for an example that blocks its thread for longer than the deadline.</summary>
     internal static Task Blocked { get; } = new TaskCompletionSource().Task;
 
-    /// <summary>
-    /// How much longer to wait for an example that missed its deadline. If it still runs then, it is one that never ends. A short
-    /// deadline gets at least a second, because a busy machine can hold up a thread for that long.
-    /// </summary>
-    internal static TimeSpan ExtraTimeFor(TimeSpan deadline)
-    {
-        return deadline > TimeSpan.FromSeconds(1) ? deadline : TimeSpan.FromSeconds(1);
-    }
-
     internal Task Run(ConjectureData data)
     {
         if (note is not null)
@@ -176,7 +167,7 @@ internal sealed class ExampleWatch : IDisposable
             data.StartNote(ownNote, id);
         }
 
-        var limit = settings.Deadline is { } deadline ? deadline + ExtraTimeFor(deadline) : settings.HangTimeLimit;
+        var limit = settings.Deadline is { } deadline ? deadline + settings.ExtraTimeFor(deadline) : settings.HangTimeLimit;
         var started = Stopwatch.GetTimestamp();
         var run = ownThread.Run(() =>
         {
@@ -236,15 +227,7 @@ internal sealed class ExampleWatch : IDisposable
             return describe(example.Nodes, example.Seed);
         }
 
-        StringBuilder message = new();
-        message.AppendLine("Commands that ran, with the last one unfinished:");
-        for (var i = 0; i < example.Commands.Count; i++)
-        {
-            message.AppendLine($"  [{i}] {example.Commands[i]}");
-        }
-
-        CounterexampleFormatter.AppendReproduceLine(message, example.Seed, hasAttribute: false);
-        return message.ToString();
+        return CounterexampleFormatter.FormatCommands(example.Commands, example.Seed, hasAttribute: false);
     }
 
     /// <summary>Writes past <see cref="Console.Error"/>, because MSTest keeps that until the test ends.</summary>

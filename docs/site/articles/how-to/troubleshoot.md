@@ -76,9 +76,14 @@ Conjecture stopped the test. It doesn't mean that your property is false. The me
 - A [label](see-what-was-tested.md#require-a-share) is too rare.
 - The test can't run, for example because an `[Example]` doesn't fit the parameters.
 
-## `Cannot implicitly convert type 'Task' to 'ValueTask'`
+## CS0029: Cannot implicitly convert type 'Task' to 'ValueTask'
 
-The compiler shows this for `Property.ForAllFaults(faults => ..., ...)` when an argument after the function is wrong, and not the function. Pass `new FaultOptions { Exception = ..., Kinds = ... }`, and a token by its name, as in `cancellationToken: token`.
+```text
+error CS0029: Cannot implicitly convert type 'System.Threading.Tasks.Task' to 'System.Threading.Tasks.ValueTask'
+error CS1662: Cannot convert lambda expression to intended delegate type because some of the return types in the block are not implicitly convertible to the delegate return type
+```
+
+The compiler shows these for `Property.ForAllFaults(faults => ..., ...)` when an argument after the function is wrong, and not the function. Pass `new FaultOptions { Exception = ..., Kinds = ... }`, and a token by its name, as in `cancellationToken: token`.
 
 ## A test is slow
 

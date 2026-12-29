@@ -89,12 +89,14 @@ public void CountNames_Ends(string text)
 ```
 
 ```text
-An example took longer than the deadline of 1000 ms. It still ran after 2000 ms.
+An example took longer than the deadline of 1000 ms. It still ran after 6000 ms.
 text = "{+{T"
 Reproduce with: [PropertyTest(Seed = 0x3143CE81F752D929)]
 ```
 
-A busy computer can slow down any test, so Conjecture tries a slow example again. The test only fails when it is too slow both times, or never ends.
+A busy computer can hold up any test for seconds. So Conjecture waits longer for an example that misses its deadline: as long again, and at least 5 seconds. If the example ends in that time, it is tried once more, and the test only fails when it is too slow again.
+
+The message says so when a strategy was still making the input. Then look for the loop in the strategy.
 
 Without a deadline, let the test hang for at least 30 seconds. Then stop the run, and start it again. Conjecture tries the input that was running, and fails the test when that takes longer than 30 seconds. If you stop the run earlier, the input isn't tried again, unless the process was killed.
 

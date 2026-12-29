@@ -5,7 +5,7 @@ From version 1.0, Conjecture follows [Semantic Versioning](https://semver.org/).
 | Update | What it can bring |
 |---|---|
 | Patch, such as 1.4.2 to 1.4.3 | Bug fixes |
-| Minor, such as 1.4 to 1.5 | New features, and other examples for your tests |
+| Minor, such as 1.4 to 1.5 | New features, other examples for your tests, and more checks in features that look for bugs |
 | Major, such as 1.x to 2.0 | Breaking changes |
 
 The [changelog](../changelog.md) lists the changes of each version. The four packages always have the same version number, so update them together.
@@ -27,6 +27,7 @@ The [changelog](../changelog.md) lists the changes of each version. The four pac
 
 In a minor version also:
 
+- What Conjecture tries or checks for you: new kinds of damage in `Strategy.DamagedFiles`, new faults in `Property.ForAllFaults`, and new rules in `Property.ForAllInterfaceRules`. A test that passed can then fail. The changelog lists each one. To leave out a rule or a kind of fault, use `except` or `FaultOptions.Kinds`.
 - Analyzer rules: new ones are infos or warnings, which can fail a build that treats warnings as errors. A new rule is only an error if the test couldn't work anyway.
 - Members of `IGenerationContext`: Conjecture implements this interface, so code that uses it isn't affected. The interfaces that you implement, such as `IStrategyProvider<T>` and `IStateMachine<TState, TCommand>`, get no new members that you'd have to add.
 

@@ -101,6 +101,20 @@ internal static class CounterexampleFormatter
         return sb.ToString();
     }
 
+    /// <summary>Shows the commands of a state machine whose last one didn't end, so that it can't run again for the message.</summary>
+    internal static string FormatCommands(IReadOnlyList<string> commands, ulong? seed, bool hasAttribute)
+    {
+        StringBuilder sb = new();
+        sb.AppendLine("Commands that ran, with the last one unfinished:");
+        for (var i = 0; i < commands.Count; i++)
+        {
+            sb.AppendLine($"  [{i}] {commands[i]}");
+        }
+
+        AppendReproduceLine(sb, seed, hasAttribute);
+        return sb.ToString();
+    }
+
     internal static string FormatExplicit(IEnumerable<(string name, object? value)> parameters, Exception failure)
     {
         StringBuilder sb = new();

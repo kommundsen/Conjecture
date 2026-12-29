@@ -11,4 +11,17 @@
           Condition="$(MSBuildProjectName.EndsWith('Tests')) and '$(IsTestProject)' != 'true'">
     <Error Text="`dotnet test` can't run the tests in $(MSBuildProjectName). Reference Microsoft.NET.Test.Sdk." />
   </Target>
+
+  <!-- nuget.org shows the release notes with each version. They are its section of the changelog, which a version between two releases
+       doesn't have. -->
+  <Target Name="_ReadReleaseNotes" BeforeTargets="GenerateNuspec" DependsOnTargets="MinVer" Condition="'$(IsPackable)' != 'false'">
+    <PropertyGroup>
+      <_Changelog>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../CHANGELOG.md'))</_Changelog>
+      <_ReleaseSection>$([System.Text.RegularExpressions.Regex]::Match($(_Changelog), `(?s)\n## \[$([System.Text.RegularExpressions.Regex]::Escape($(PackageVersion)))\][^\n]*\n(.*?)(\n---|\n## |$)`).Groups[1].Value.Trim())</_ReleaseSection>
+      <PackageReleaseNotes>All versions: https://ommundsen.dev/Conjecture/articles/changelog.html</PackageReleaseNotes>
+      <PackageReleaseNotes Condition="'$(_ReleaseSection)' != ''">$(_ReleaseSection)
+
+$(PackageReleaseNotes)</PackageReleaseNotes>
+    </PropertyGroup>
+  </Target>
 </Project>

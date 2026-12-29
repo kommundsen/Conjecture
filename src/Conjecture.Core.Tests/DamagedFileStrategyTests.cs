@@ -240,6 +240,18 @@ public sealed class DamagedFileStrategyTests
     }
 
     [Fact]
+    public void DamagedFiles_OfJson_RarelyMakesAnUnreadableName()
+    {
+        var names = Strategy.DamagedFiles(Strategy.Constant(Encoding.UTF8.GetBytes(Order)), maxChanges: 1).WithSeed(1).Sample(5000)
+            .Select(static file => ValueDisplay.Format(file))
+            .Where(static change => change.Contains(" renamed to ", StringComparison.Ordinal))
+            .ToList();
+
+        Assert.True(names.Count > 100, $"{names.Count}");
+        Assert.InRange(names.Count(static change => change.EndsWith("\"\\ud83d\"", StringComparison.Ordinal)), 1, names.Count / 10);
+    }
+
+    [Fact]
     public async Task DamagedFiles_OfJson_SummaryShowsTheKindsOfDamage()
     {
         RecordingLogger logger = new();

@@ -215,6 +215,9 @@ public class PropertyForAllInterfaceRulesTests
 
         Assert.StartsWith("No value could be made, because the strategy threw an exception.", failure.Message);
         Assert.DoesNotContain("Falsifying", failure.Message);
+
+        // xUnit only indents lines that end like those of the operating system.
+        Assert.DoesNotContain("\n", failure.Message.Replace(Environment.NewLine, "", StringComparison.Ordinal));
         Assert.EndsWith("Use a strategy that only makes values that the type accepts.", failure.Message);
         Assert.IsType<ArgumentException>(failure.InnerException);
     }

@@ -14,7 +14,7 @@ internal sealed class ShrinkState
     // The passes often come up with the same candidate again. A hash is enough to tell, since 128 bits don't collide by chance.
     private readonly HashSet<UInt128> tried = [];
 
-    private readonly HashSet<UInt128> measured = [];
+    private readonly HashSet<(string Pass, UInt128 Candidate)> measured = [];
 
     internal IReadOnlyList<IRNode> Nodes { get; private set; }
 
@@ -83,18 +83,20 @@ internal sealed class ShrinkState
     }
 
     /// <summary>
-    /// The nodes that a run with <paramref name="candidate"/> uses, which can be fewer. Returns <see langword="null"/> if it was measured
-    /// before.
+    /// The nodes that a run with <paramref name="candidate"/> uses, which can be fewer. Returns <see langword="null"/> if the same pass
+    /// measured it before.
     /// </summary>
+    /// <param name="candidate">What to run.</param>
+    /// <param name="pass">The name of the pass that asks.</param>
     /// <exception cref="ShrinkTimeLimitException">Thrown when the time for shrinking is up.</exception>
-    internal async ValueTask<IReadOnlyList<IRNode>?> FindUsedNodes(IReadOnlyList<IRNode> candidate)
+    internal async ValueTask<IReadOnlyList<IRNode>?> FindUsedNodes(IReadOnlyList<IRNode> candidate, string pass)
     {
         if (Stopwatch.GetElapsedTime(started) >= timeLimit)
         {
             throw new ShrinkTimeLimitException();
         }
 
-        return measured.Add(ShrinkHelper.Hash(candidate)) ? (await attempt(candidate)).Nodes : null;
+        return measured.Add((pass, ShrinkHelper.Hash(candidate))) ? (await attempt(candidate)).Nodes : null;
     }
 
     private void Use(ShrinkAttempt result)

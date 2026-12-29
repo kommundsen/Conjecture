@@ -279,6 +279,15 @@ public class ExampleTallyTests
     }
 
     [Fact]
+    public async Task LabelWithoutCondition_CountsTheExamplesWithTheSameText()
+    {
+        var lines = await LinesOf(static (bool x) => Property.Label($"x is {x}"));
+
+        Assert.Contains(lines, static line => line.StartsWith("  x is True: ", StringComparison.Ordinal) && line.EndsWith('%'));
+        Assert.Contains(lines, static line => line.StartsWith("  x is False: ", StringComparison.Ordinal) && line.EndsWith('%'));
+    }
+
+    [Fact]
     public async Task OutOfTime_WarnsInsteadOfFailing()
     {
         List<string> lines = [];

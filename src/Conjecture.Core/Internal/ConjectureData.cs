@@ -40,6 +40,8 @@ internal sealed class ConjectureData
     private Dictionary<string, KnownBug>? knownBugs;
     private ExampleNote? note;
     private int notedNodes;
+    private volatile bool isMakingArgument;
+    private readonly List<string> commands = [];
 
     internal Status Status { get; private set; } = Status.Valid;
     internal IReadOnlyList<IRNode> IRNodes => nodes;
@@ -61,6 +63,22 @@ internal sealed class ConjectureData
 
     /// <summary>How much longer than the deadline this example may block its thread, to tell a slow example from one that never ends.</summary>
     internal TimeSpan ExtraTime { get; set; }
+
+    /// <summary>Whether a strategy makes an argument of the test right now. An example that missed its deadline can still do so.</summary>
+    internal bool IsMakingArgument => isMakingArgument;
+
+    /// <summary>The commands of the state machine that is made right now. The last one may still run.</summary>
+    internal IReadOnlyList<string> Commands
+    {
+        get
+        {
+            // An example that missed its deadline goes on, on its own thread.
+            lock (commands)
+            {
+                return [.. commands];
+            }
+        }
+    }
 
     /// <summary>The labels that the test asked about, and whether they apply to this example.</summary>
     internal IReadOnlyDictionary<string, ExampleLabel> Labels => labels;
@@ -490,11 +508,18 @@ internal sealed class ConjectureData
     /// <summary>Tells an experiment that the next draws are for one argument of the test, up to <see cref="EndArgument"/>.</summary>
     internal void StartArgument()
     {
+        isMakingArgument = true;
         Experiment?.StartArgument(nodes.Count);
     }
 
     internal void EndArgument(string name, object? value, TupleNames? names = null)
     {
+        isMakingArgument = false;
+        lock (commands)
+        {
+            commands.Clear();
+        }
+
         if (notesArguments)
         {
             // Right away, because the test may change a collection.
@@ -613,6 +638,11 @@ internal sealed class ConjectureData
     /// <summary>Notes the command that runs next, and the values so far.</summary>
     internal void NoteCommand(string command)
     {
+        lock (commands)
+        {
+            commands.Add(command);
+        }
+
         note?.AddCommand(command);
         NoteNodes();
     }

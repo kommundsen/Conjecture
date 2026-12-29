@@ -8,12 +8,16 @@ This page builds a test that makes random tool calls as a second user. It finds:
 |---|---|
 | Users see data of others, also in an error message | The answer has a text that only the other user knows |
 | Users change or delete data of others | The other user reads the same as before |
-| Arguments that crash a tool | The answer is the error of an exception that nobody expected |
+| Arguments that crash a tool, also very long ones | The answer is the error of an exception that nobody expected |
+| Errors that tell how the server works | The message has a stack trace, the name of an exception or a path |
+| Arguments that change a call to another service | A fake service keeps the addresses that the server calls |
 | A tool that no test calls | The server lists its tools |
 | A server without a login | Status 200 without a user |
 | Websites that call a server on your computer | Status 200 with a wrong `Origin` or `Host` |
 
 The example is a shop, in which users have orders. It uses the [C# SDK for MCP](https://csharp.sdk.modelcontextprotocol.io/), with the package `ModelContextProtocol.AspNetCore` 2.5. The package `Microsoft.AspNetCore.Mvc.Testing` runs the server inside of the test process.
+
+If your server has no users, such as one that only reads public data, skip the login and go to [A server without users](#a-server-without-users).
 
 ## Connect as any user
 
@@ -43,16 +47,17 @@ public sealed class ShopServer : WebApplicationFactory<Program>
 
 ## List the tools and their arguments
 
-Write a line for each tool. The argument `id` gets the number of an order of the other user later. Texts are random, or put together from pieces that cause trouble in SQL or a path:
+Write a line for each tool. The argument `id` gets the number of an order of the other user later. Texts are random, very long, or put together from pieces that cause trouble in SQL, a path or an address:
 
 ```csharp
 public record ToolCall(string Tool, Dictionary<string, object?> Arguments);
 
 public static class ToolCalls
 {
-    private static readonly Strategy<string> Texts = Strategy.OneOf(
+    public static Strategy<string> Texts { get; } = Strategy.OneOf(
         Strategy.Strings(),
-        Strategy.Lists(Strategy.ElementOf(["'", "\"", "/", "\\", "../", " "]), maxSize: 3).Select(string.Concat));
+        Strategy.Lists(Strategy.ElementOf(["'", "\"", "/", "\\", "..", "?", "#", "%2F", " "]), maxSize: 3).Select(string.Concat),
+        Strategy.Integers(1, 100_000).Select(length => new string('x', length)));
 
     public static Dictionary<string, Strategy<Dictionary<string, object?>>> Arguments { get; } = new()
     {
@@ -61,6 +66,8 @@ public static class ToolCalls
         ["delete_order"] = Strategy.Constant(new Dictionary<string, object?> { ["id"] = "of Ann" }),
         ["search_orders"] = Texts.Select(text => new Dictionary<string, object?> { ["text"] = text }),
         ["add_order"] = Texts.Select(text => new Dictionary<string, object?> { ["text"] = text }),
+        ["track_parcel"] = Texts.Select(text => new Dictionary<string, object?> { ["number"] = text }),
+        ["find_shops"] = Texts.Select(text => new Dictionary<string, object?> { ["city"] = text }),
     };
 
     public static Strategy<ToolCall> Any { get; } = Strategy.OneOf(
@@ -70,7 +77,9 @@ public static class ToolCalls
 
 ## Test that Bob can't see or change data of Ann
 
-A tool that fails still answers with status 200, so the status says nothing. The answer has `IsError` and a text instead. When the tool throws an `McpException`, its message comes after `An error occurred invoking 'get_order': `. Any other exception ends the text after the name of the tool, and that is the one to look for:
+A tool that fails still answers with status 200, so the status says nothing. The answer has `IsError` and a text instead. When the tool throws an `McpException`, its message comes after `An error occurred invoking 'get_order': `. Any other exception ends the text after the name of the tool, and that is the one to look for.
+
+The message of an `McpException` goes to the model, and from there to anyone. So it must not have a stack trace, the name of an exception or a path:
 
 ```csharp
 public static class Mcp
@@ -82,6 +91,11 @@ public static class Mcp
 
         var texts = answer.Content.OfType<TextContentBlock>().Select(content => content.Text);
         Assert.DoesNotContain($"An error occurred invoking '{call.Tool}'.", texts);
+        if (answer.IsError == true)
+        {
+            Assert.All(texts, text => Assert.DoesNotMatch(@"\n\s+at |Exception\b|[A-Z]:\\|/(home|usr|var|app)/", text));
+        }
+
         return JsonSerializer.Serialize(answer, McpJsonUtilities.DefaultOptions);
     }
 }
@@ -145,6 +159,139 @@ The second test fails when someone adds a tool and forgets the list.
 
 If the server also has resources or prompts, call `ReadResourceAsync` and `GetPromptAsync` in the same way.
 
+## Test the calls to other services
+
+A tool often puts an argument into the address of another service, or into a query. If it forgets to escape the argument, a caller can reach other addresses or change the query. The answer of the tool doesn't show that, so look at what the server sends.
+
+Replace the other services with a fake that keeps the addresses. This works for every `HttpClient` that comes from `IHttpClientFactory`, and no test calls the real services any more:
+
+```csharp
+public sealed class ShopServer : WebApplicationFactory<Program>
+{
+    public ConcurrentQueue<Uri> Calls { get; } = new();
+
+    public bool OthersAreDown { get; set; }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddAuthentication("Test").AddScheme<AuthenticationSchemeOptions, TestLogin>("Test", null);
+            services.ConfigureHttpClientDefaults(http => http.ConfigurePrimaryHttpMessageHandler(() => new FakeServices(this)));
+        });
+    }
+
+    public async Task<McpClient> Connect(string user) { ... }
+}
+
+public sealed class FakeServices(ShopServer server) : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        server.Calls.Enqueue(request.RequestUri!);
+        return Task.FromResult(new HttpResponseMessage(server.OthersAreDown ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK)
+        {
+            Content = new StringContent("{}"),
+        });
+    }
+}
+```
+
+`Connect` stays as it was. Return a real answer of each service instead of `{}` if your tools need one.
+
+The tool `track_parcel` calls `https://parcels.example/parcels/` with the number of the parcel. Whatever the number is, the address must have it as one escaped part. In half of the examples the service is down, which finds errors that say too much:
+
+```csharp
+public class ParcelTests(ShopServer server) : IClassFixture<ShopServer>
+{
+    [Fact]
+    public async Task TrackParcel_OnlyCallsTheAddressOfTheParcel()
+    {
+        await using var client = await server.Connect("ann");
+
+        await Property.ForAll(Strategy.Tuples(ToolCalls.Texts, Strategy.Booleans()), async input =>
+        {
+            (var number, server.OthersAreDown) = input;
+            server.Calls.Clear();
+
+            await Mcp.Send(client, new("track_parcel", new() { ["number"] = number }), 0);
+
+            foreach (var call in server.Calls)
+            {
+                Assert.Equal("parcels.example", call.Host);
+                Assert.Equal("", call.Query + call.Fragment);
+                Assert.Equal(["/", "parcels/", Uri.EscapeDataString(number)], call.Segments);
+            }
+        }, new ConjectureSettings { MaxExamples = 1000 });
+    }
+}
+```
+
+Without escaping, the test fails with `#`, because the rest of the address is cut off. `Uri.EscapeDataString` isn't enough for `.` and `..`, which mean another folder. Refuse those, and an empty number.
+
+The tool `find_shops` puts the city into a query for a database, here in SPARQL:
+
+```text
+SELECT ?shop WHERE { ?shop <urn:city> "Oslo" }
+```
+
+Replace every text in the query with the same word. What is left must be the same for every city:
+
+```csharp
+public class ShopQueryTests(ShopServer server) : IClassFixture<ShopServer>
+{
+    [Fact]
+    public async Task FindShops_CityStaysAText()
+    {
+        await using var client = await server.Connect("ann");
+        var expected = await QueryFor("Oslo");
+
+        await Property.ForAll(ToolCalls.Texts, async city =>
+        {
+            if (await QueryFor(city) is { } query)
+            {
+                Assert.Equal(expected, query);
+            }
+        }, new ConjectureSettings { MaxExamples = 1000 });
+
+        // Null if the tool refused the city.
+        async Task<string?> QueryFor(string city)
+        {
+            server.Calls.Clear();
+            await Mcp.Send(client, new("find_shops", new() { ["city"] = city }), 0);
+            return server.Calls.TryDequeue(out var call)
+                ? Regex.Replace(Uri.UnescapeDataString(call.Query), @"""(\\.|[^""\\\r\n])*""", "text")
+                : null;
+        }
+    }
+}
+```
+
+The pattern is for texts in SPARQL. SQL writes them as `'Oslo'`, and a quote inside as `''`, so use `'([^']|'')*'` there. Parameters are better than escaping where the database has them.
+
+## A server without users
+
+Then there is no data of others, and no login to replace. Leave out `TestLogin`, the tests with Ann and Bob, and the lines without a user in the test of the login below. Everything else stays: the list of the tools, `Mcp.Send` and the calls to other services. This test replaces the one with Ann and Bob:
+
+```csharp
+public class AnyCallTests(ShopServer server) : IClassFixture<ShopServer>
+{
+    [Fact]
+    public async Task AnyCall_IsAnsweredOrRefused()
+    {
+        await using var client = await McpClient.CreateAsync(new HttpClientTransport(
+            new() { Endpoint = new Uri("http://localhost/mcp") }, server.CreateClient(), ownsHttpClient: true));
+
+        await Property.ForAll(
+            ToolCalls.Any,
+            call => Mcp.Send(client, call, id: 1),
+            new ConjectureSettings { MaxExamples = 1000, Deadline = TimeSpan.FromSeconds(5) });
+    }
+}
+```
+
+The deadline finds arguments that keep the server busy.
+
 ## Test the login, Origin and Host
 
 A server that runs on your own computer often has no login. A website in your browser can still reach it: with DNS rebinding, the name of the website suddenly leads to your computer. The browser then sends the name of the website in `Host`, and in `Origin`. The [MCP specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http) says that a server must refuse a wrong `Origin` with status 403.
@@ -199,7 +346,7 @@ CORS doesn't replace it. It keeps a website from reading the answer, but the too
 ## Limits
 
 - It doesn't test the model. Whether a text can talk it into a harmful call is another question. These tests check that such a call can't do more than the user may.
-- Tools that call other services need fakes for those, or the test calls the real ones hundreds of times.
+- The fake only replaces calls through `IHttpClientFactory`. A tool with its own `new HttpClient()` still calls the real service, hundreds of times.
 - A server that uses stdio has one user and no headers. There, only the crashes and the list of tools matter.
 
 ## See also

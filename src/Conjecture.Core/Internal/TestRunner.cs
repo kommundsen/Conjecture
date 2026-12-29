@@ -5,6 +5,7 @@
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
 using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.ExceptionServices;
 
 using Microsoft.Extensions.Logging;
@@ -218,7 +219,7 @@ internal static class TestRunner
                 var data = ConjectureData.ForGeneration(rng.Split(), constants, showsTested);
                 data.Seed = seed;
                 CurrentExample.Data.Value = data;
-                var extraTime = failures.Count == 0 && deadline is { } allowed ? ExampleWatch.ExtraTimeFor(allowed) : TimeSpan.Zero;
+                var extraTime = failures.Count == 0 && deadline is { } allowed ? settings.ExtraTimeFor(allowed) : TimeSpan.Zero;
                 data.ExtraTime = extraTime;
                 exampleSw.Restart();
                 try
@@ -230,8 +231,7 @@ internal static class TestRunner
                             break;
                         }
 
-                        throw DeadlineExceeded(
-                            deadline!.Value, $"It still ran after {Milliseconds(deadline.Value + extraTime)}.", describe?.Invoke([.. data.IRNodes], seed));
+                        throw StillRuns(data, deadline!.Value, extraTime);
                     }
 
                     if (exampleSw.Elapsed > deadline)
@@ -419,6 +419,24 @@ internal static class TestRunner
         finally
         {
             generationActivity?.Stop();
+        }
+
+        ConjectureException StillRuns(ConjectureData running, TimeSpan limit, TimeSpan extraTime)
+        {
+            var howLong = $"It still ran after {Milliseconds(limit + extraTime)}";
+            if (!running.IsMakingArgument)
+            {
+                return DeadlineExceeded(limit, $"{howLong}.", describe?.Invoke([.. running.IRNodes], seed));
+            }
+
+            // Making the value again for the message could hang too.
+            var hasAttribute = settings.Test?.GetCustomAttributes().Any(static attribute => attribute is IPropertyTest) == true;
+            return running.Commands is { Count: > 0 } commands
+                ? DeadlineExceeded(limit, $"{howLong}.", CounterexampleFormatter.FormatCommands(commands, seed, hasAttribute))
+                : DeadlineExceeded(
+                    limit,
+                    $"{howLong}, while a strategy was still making the input. The test itself didn't start.",
+                    CounterexampleFormatter.FormatExample([], seed, hasAttribute));
         }
 
         // A busy machine can hold up any example, so only one that is slow twice fails the test.

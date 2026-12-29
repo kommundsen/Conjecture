@@ -8,6 +8,28 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Added
+
+- `Property.Label(text)` without a condition [counts the examples with the same text](https://ommundsen.dev/Conjecture/articles/how-to/see-what-was-tested.html#count-a-kind-of-example)
+- [How to test an MCP server for security gaps](https://ommundsen.dev/Conjecture/articles/how-to/test-mcp-server-security.html) also checks the calls to other services, error messages that say too much and very long arguments. It has a version for servers without users
+- [How to test damaged files](https://ommundsen.dev/Conjecture/articles/how-to/test-damaged-files.html#use-what-was-read) says to use what was read, where many bugs are
+- The docs site has the whole changelog, and nuget.org shows the changes of each version
+
+### Changed
+
+- An example that misses its `Deadline` gets at least 5 seconds more before the test fails, where it was 1 second. A busy computer could still fail a test for no reason with a single longer pause. A loop that never ends now takes that much longer to fail with a short deadline
+- `Strategy.DamagedFiles` rarely renames a JSON property to half of an emoji. It often hid other failures, because .NET throws as soon as it reads such a name
+- [Versions and compatibility](https://ommundsen.dev/Conjecture/articles/reference/versions.html#what-can-change-in-any-version) says that a minor version of 1.x can add kinds of damage, faults and interface rules, which can fail a test that passed
+
+### Fixed
+
+- A property test could end the process with a stack overflow before its first example. It happened when the code under test has over 5,000 methods and a class doesn't override a default method of its interface. Until you update, `UseCodeConstants = false` avoids it
+- When the deadline passes while a strategy still makes the input, the message says so. It showed `<InvalidOperationException>` as the input, or never came if the strategy never ends
+- Shrinking stopped early when one number is the limit of others, such as the nodes of a graph and its edges, and when two loops of a strategy draw values for the same items
+- The errors for `Override` show the selector as in your code, and say to leave out a cast
+- The error of `Property.ForAllFaults` when `faults.Run` threw and the test passed said to await `faults.Run`, also when the test does. It now names both reasons
+- Some lines of a message of `Property.ForAllInterfaceRules` weren't indented in the output of xUnit on Windows
+
 ---
 
 ## [0.45.0] — 2026-12-29

@@ -1,1 +1,2 @@
 #nullable enable
+static Conjecture.Property.Label(string! label) -> void

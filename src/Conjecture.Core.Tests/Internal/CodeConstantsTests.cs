@@ -12,6 +12,11 @@ public class CodeConstantsTests
 {
     private static readonly int Unrelated = Hidden(1);
 
+    private interface IStep
+    {
+        int Order => 8_675_309;
+    }
+
     private interface IRule
     {
         bool Allows(int value);
@@ -27,6 +32,21 @@ public class CodeConstantsTests
         Assert.Contains(37.5, constants.Doubles.Keys);
         Assert.Contains(249.95m, constants.Decimals.Keys);
         Assert.Contains("REFUND", constants.Strings.Keys);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5000)]
+    public void DefaultMethodOfAnInterface_AtTheLimitOfMethods_IsNotFollowedForever(int maxMethods)
+    {
+        Func<int> test = static () => First(new Step());
+
+        var constants = CodeReader.Read(test.Method, maxMethods: maxMethods);
+
+        Assert.Equal(maxMethods > 3, constants.Integers.ContainsKey(8_675_309));
     }
 
     [Fact]
@@ -196,6 +216,11 @@ public class CodeConstantsTests
         Assert.All(expected, value => Assert.Contains(value, values));
     }
 
+    private static int First(IStep step)
+    {
+        return step.Order;
+    }
+
     private static CodeConstants ConstantsOf(Delegate test)
     {
         return CodeReader.Read(test.Method);
@@ -330,4 +355,6 @@ public class CodeConstantsTests
 
         public int Number { get; }
     }
+
+    private sealed class Step : IStep;
 }

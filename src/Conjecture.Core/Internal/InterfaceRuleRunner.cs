@@ -49,11 +49,11 @@ internal sealed class InterfaceRuleRunner<T>(Strategy<T> strategy, IReadOnlyList
         CounterexampleFormatter.AppendShrinkingStopped(message, result);
         return broken is not null ? message.AppendLine().Append(broken.Message).ToString()
             : CanMakeValues(result.Counterexample!) ? message.ToString()
-            : $"""
-              No value could be made, because the strategy threw an exception. No rule is broken.
-              {message.Replace("Falsifying example found", "Found", 0, "Falsifying example found".Length)}
-              Use a strategy that only makes values that the type accepts.
-              """;
+            : string.Join(
+                Environment.NewLine,
+                "No value could be made, because the strategy threw an exception. No rule is broken.",
+                message.Replace("Falsifying example found", "Found", 0, "Falsifying example found".Length),
+                "Use a strategy that only makes values that the type accepts.");
     }
 
     private bool CanMakeValues(IReadOnlyList<IRNode> nodes)
