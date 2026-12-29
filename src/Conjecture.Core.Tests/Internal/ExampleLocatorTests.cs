@@ -14,7 +14,7 @@ public class ExampleLocatorTests
 
     private static string GetThisFile([CallerFilePath] string path = "")
     {
-        return ExampleLocator.FindSourceFile(path, typeof(ExampleLocatorTests).Assembly.Location)!;
+        return Path.GetFullPath(ExampleLocator.FindSourceFile(path, typeof(ExampleLocatorTests).Assembly.Location)!);
     }
 
     private static (string Folder, string TestId) Locate(Type type, string method, Type[]? parameters = null, string? sourceFile = null, string? databasePath = null)
