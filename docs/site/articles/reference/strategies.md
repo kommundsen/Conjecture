@@ -479,6 +479,14 @@ Makes one or more changes to a valid file, and never returns the valid file itse
 | Remove bytes | Up to 16, or all until the end |
 | Repeat bytes | Up to 64 |
 
+When the valid file is a JSON object or array, three in four damaged files have these changes instead, and are still valid JSON:
+
+| Change | Values |
+|---|---|
+| Set a value | `null`, another type, or an unusual value of the same type |
+| Remove or repeat | A property or an item of an array |
+| Rename a property | One more letter, no letter, or half of an emoji |
+
 A failing example shrinks to fewer changes. See [How to test damaged files](../how-to/test-damaged-files.md).
 
 ### `Strategy.Permutations<T>(IReadOnlyList<T> values)`

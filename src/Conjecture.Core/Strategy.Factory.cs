@@ -150,6 +150,7 @@ public static partial class Strategy
     /// <summary>
     /// Returns a strategy that damages <paramref name="validFile"/>: some bytes get another value, are missing or come twice, or the file ends
     /// too early. The result is never the same as <paramref name="validFile"/>, which isn't changed itself.
+    /// Three in four damaged JSON files are still valid JSON, and have for example a property that is missing or has another type.
     /// </summary>
     /// <param name="validFile">A small file that the code under test can read. The smaller it is, the more changes hit something that matters.</param>
     public static Strategy<byte[]> DamagedFiles(byte[] validFile)
@@ -162,6 +163,7 @@ public static partial class Strategy
     /// <summary>
     /// Returns a strategy that damages the files from <paramref name="validFiles"/>: some bytes get another value, are missing or come twice,
     /// or the file ends too early. The result is never the same as the valid file.
+    /// Three in four damaged JSON files are still valid JSON, and have for example a property that is missing or has another type.
     /// </summary>
     /// <param name="validFiles">Files that the code under test can read, such as from <see cref="ElementOf"/> or what it wrote itself.</param>
     /// <param name="maxChanges">Largest number of changes in one file.</param>

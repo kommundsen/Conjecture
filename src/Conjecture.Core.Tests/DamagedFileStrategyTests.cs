@@ -11,6 +11,7 @@ namespace Conjecture.Tests;
 public sealed class DamagedFileStrategyTests
 {
     private static readonly byte[] Valid = [.. Enumerable.Range(0, 200).Select(static i => (byte)i)];
+    private const string Order = """{"id":17,"paid":false,"lines":[{"sku":"A-1","quantity":2,"unit price":10.5},{"sku":"B-2","quantity":1,"unit price":3}]}""";
     private static readonly ConjectureSettings Settings = new() { SaveExamples = false, MaxExamples = 500 };
 
     [Fact]
@@ -102,11 +103,11 @@ public sealed class DamagedFileStrategyTests
     [Fact]
     public async Task DamagedFiles_OfText_ShowsTheTextAroundTheChange()
     {
-        var valid = Encoding.UTF8.GetBytes("""{"id":17,"name":"\ud83d\ude00","city":"Tromsø"}""");
+        var valid = Encoding.UTF8.GetBytes("""id=17;name="\ud83d\ude00";city="Tromsø";zip=9000""");
         var failure = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(
             Strategy.DamagedFiles(valid), file => Assert.False(file.Length == valid.Length - 7), Settings with { Seed = 1 }));
 
-        Assert.Matches(@"value = valid file of 48 bytes: 7 bytes removed at \d+, '[^\n]+' became '[^\n]+'\r?\n", failure.Message);
+        Assert.Matches(@"value = valid file of \d+ bytes: 7 bytes removed at \d+, '[^\n]+' became '[^\n]+'\r?\n", failure.Message);
     }
 
     [Theory]
@@ -160,5 +161,108 @@ public sealed class DamagedFileStrategyTests
         Assert.Throws<ArgumentOutOfRangeException>(static () => Strategy.DamagedFiles([]));
         Assert.Throws<ArgumentOutOfRangeException>(static () => Strategy.DamagedFiles(Strategy.Constant(Valid), maxChanges: 0));
         Assert.Throws<ArgumentException>(static () => Strategy.DamagedFiles(Strategy.Constant(Array.Empty<byte>())).WithSeed(1).Sample());
+    }
+
+    [Fact]
+    public void DamagedFiles_OfJson_MostlyKeepsItValid()
+    {
+        var files = Strategy.DamagedFiles(Encoding.UTF8.GetBytes(Order)).WithSeed(1).Sample(1000);
+
+        Assert.InRange(files.Count(IsJson), 700, 850);
+    }
+
+    [Theory]
+    [InlineData("\uFEFF{\"a\": [1, 2], \"b\": {}}")]
+    [InlineData("{ /* one */ \"a\": 1, // two\n \"b\": [ 1, 2, ], }")]
+    [InlineData("""[[1,],]""")]
+    [InlineData("{}")]
+    [InlineData("[]")]
+    [InlineData("""{"a\"b":{"":[{"x":null},true,"\\"]}}""")]
+    public void DamagedFiles_OfUnusualJson_KeepsItValid(string json)
+    {
+        var files = Strategy.DamagedFiles(Strategy.Constant(Encoding.UTF8.GetBytes(json)), maxChanges: 5).WithSeed(1).Sample(500);
+
+        Assert.All(files.Where(static file => ValueDisplay.Format(file).Contains(": $", StringComparison.Ordinal)), static file => Assert.True(IsJson(file), Encoding.UTF8.GetString(file)));
+        Assert.True(files.Count(IsJson) > 300);
+    }
+
+    [Fact]
+    public async Task DamagedFiles_OfAnyJson_KeepsItValid()
+    {
+        var valid = JsonStrategies.ObjectNodes().Select(static json => Encoding.UTF8.GetBytes(json.ToJsonString()));
+
+        await Property.ForAll(
+            Strategy.DamagedFiles(valid),
+            static file => Assert.True(IsJson(file) || !ValueDisplay.Format(file).Contains(": $", StringComparison.Ordinal)),
+            Settings);
+    }
+
+    [Theory]
+    [InlineData("\"quantity\":2", "$.lines[0].quantity removed")]
+    [InlineData("\"id\":17", "$.id removed")]
+    [InlineData("\"sku\":\"B-2\"", "$.lines[1].sku removed")]
+    public async Task DamagedFiles_OfJson_ShowsWhatIsMissing(string part, string expected)
+    {
+        var valid = Encoding.UTF8.GetBytes(Order);
+
+        var failure = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(
+            Strategy.DamagedFiles(valid),
+            file => Assert.False(IsJson(file) && Encoding.UTF8.GetString(file) is var text && !text.Contains(part) && text.Length > valid.Length - 20),
+            Settings with { Seed = 1 }));
+
+        Assert.Contains($"value = valid file of {valid.Length} bytes: {expected}\n", failure.Message.ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
+    public void DamagedFiles_OfJson_MakesEachKindOfChange()
+    {
+        var changes = Strategy.DamagedFiles(Strategy.Constant(Encoding.UTF8.GetBytes(Order)), maxChanges: 1).WithSeed(1).Sample(3000)
+            .Select(static file => ValueDisplay.Format(file).Split(": ", 2)[1])
+            .ToHashSet();
+
+        foreach (var change in new[]
+        {
+            "$ set to null instead of {...}",
+            "$.id set to null instead of 17",
+            "$.id set to \"17\" instead of 17",
+            "$.id set to 1e400 instead of 17",
+            "$.id repeated",
+            "$.id renamed to \"idx\"",
+            "$.id renamed to \"\\ud83d\"",
+            "$.lines set to [] instead of [...]",
+            "$.lines[1] repeated",
+            "$.lines[0]['unit price'] set to -1 instead of 10.5",
+            "$.paid set to true instead of false",
+        })
+        {
+            Assert.Contains(change, changes);
+        }
+    }
+
+    [Fact]
+    public async Task DamagedFiles_OfJson_SummaryShowsTheKindsOfDamage()
+    {
+        RecordingLogger logger = new();
+
+        await Property.ForAll(Strategy.DamagedFiles(Encoding.UTF8.GetBytes(Order)), static _ => { }, Settings with { Logger = logger });
+
+        Assert.Contains(logger.Messages, static message => message.Contains("JSON values set ", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("17")]
+    [InlineData("\"text\"")]
+    [InlineData("[a]\nb=1")]
+    [InlineData("{\"a\":1} {\"a\":2}")]
+    public void DamagedFiles_OfOtherText_ChangesItsBytes(string text)
+    {
+        var changes = Strategy.DamagedFiles(Encoding.UTF8.GetBytes(text)).WithSeed(1).Sample(200).Select(ValueDisplay.Format);
+
+        Assert.DoesNotContain(changes, static change => change.Contains(": $", StringComparison.Ordinal));
+    }
+
+    private static bool IsJson(byte[] file)
+    {
+        return JsonDamage.Find(file) is not null;
     }
 }
