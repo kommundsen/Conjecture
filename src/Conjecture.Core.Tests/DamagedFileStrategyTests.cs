@@ -178,11 +178,12 @@ public sealed class DamagedFileStrategyTests
     [InlineData("{}")]
     [InlineData("[]")]
     [InlineData("""{"a\"b":{"":[{"x":null},true,"\\"]}}""")]
+    [InlineData("""{": $":null}""")]
     public void DamagedFiles_OfUnusualJson_KeepsItValid(string json)
     {
         var files = Strategy.DamagedFiles(Strategy.Constant(Encoding.UTF8.GetBytes(json)), maxChanges: 5).WithSeed(1).Sample(500);
 
-        Assert.All(files.Where(static file => ValueDisplay.Format(file).Contains(": $", StringComparison.Ordinal)), static file => Assert.True(IsJson(file), Encoding.UTF8.GetString(file)));
+        Assert.All(files.Where(HasJsonChange), static file => Assert.True(IsJson(file), Encoding.UTF8.GetString(file)));
         Assert.True(files.Count(IsJson) > 300);
     }
 
@@ -193,7 +194,7 @@ public sealed class DamagedFileStrategyTests
 
         await Property.ForAll(
             Strategy.DamagedFiles(valid),
-            static file => Assert.True(IsJson(file) || !ValueDisplay.Format(file).Contains(": $", StringComparison.Ordinal)),
+            static file => Assert.True(IsJson(file) || !HasJsonChange(file)),
             Settings);
     }
 
@@ -271,6 +272,12 @@ public sealed class DamagedFileStrategyTests
         var changes = Strategy.DamagedFiles(Encoding.UTF8.GetBytes(text)).WithSeed(1).Sample(200).Select(ValueDisplay.Format);
 
         Assert.DoesNotContain(changes, static change => change.Contains(": $", StringComparison.Ordinal));
+    }
+
+    /// <summary>Whether the changes are to JSON values, which start with a path. Other changes can show the same characters from the file.</summary>
+    private static bool HasJsonChange(byte[] file)
+    {
+        return ValueDisplay.Format(file).Split(": ", 2)[1].StartsWith('$');
     }
 
     private static bool IsJson(byte[] file)
