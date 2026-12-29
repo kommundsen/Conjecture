@@ -1,8 +1,12 @@
 name: Deploy documentation
 
 on:
-  push:
-    tags: ['v*']
+  # release.yml calls it after a release
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit or tag to build the docs from, instead of the one that started the run
+        type: string
   workflow_dispatch:
 
 permissions:
@@ -19,6 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-dotnet@v6
         with:

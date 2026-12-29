@@ -1,0 +1,163 @@
+name: Checks
+
+# All the checks, for ci.yml and release.yml. They get the packages that passed as the artifact "packages".
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit or tag to check, instead of the one that started the run
+        type: string
+      version:
+        description: Version of the packages, such as 0.47.0, instead of the next preview
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-latest
+            dotnet: '10.0.x'
+          # Each system has its own paths, open files and time zones, and its own way to tell the time of a thread.
+          - name: Windows
+            os: windows-latest
+            dotnet: '10.0.x'
+          - name: Mac
+            os: macos-latest
+            dotnet: '10.0.x'
+          # The packages target .NET 10, and .NET 11 projects use the same files. So these are the same tests, on the newer runtime.
+          - name: .NET 11
+            os: ubuntu-latest
+            dotnet: |
+              10.0.x
+              11.0.x
+            newest-runtime: true
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ matrix.dotnet }}
+
+      - name: Build
+        run: dotnet build src/Conjecture.slnx -c Release
+
+      # Norwegian settings write 0,5 instead of 0.5, so a message that depends on the computer's settings fails here.
+      - name: Use Norwegian settings
+        if: runner.os == 'Windows'
+        run: |
+          Set-Culture nb-NO
+          $culture = pwsh -NoProfile -Command '(Get-Culture).Name'
+          if ($culture -ne 'nb-NO') { throw "The culture is $culture, not nb-NO." }
+
+      - name: Use .NET 11
+        if: matrix.newest-runtime
+        run: |
+          dotnet --list-runtimes | grep "Microsoft.NETCore.App 11"
+          echo "DOTNET_ROLL_FORWARD=LatestMajor" >> "$GITHUB_ENV"
+
+      - name: Test
+        run: dotnet test src/Conjecture.slnx -c Release --no-build
+
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the preview version needs the tags
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      # 0.47.0-preview.12 is 12 commits after 0.46.0. Patch releases don't start a new count, so no two previews get the same version.
+      - name: Choose the version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [ -z "$VERSION" ]; then
+            described=$(git describe --tags --long --match 'v[0-9]*.[0-9]*.0')
+            [[ $described =~ ^v([0-9]+)\.([0-9]+)\.0-([0-9]+)-g ]]
+            VERSION="${BASH_REMATCH[1]}.$((BASH_REMATCH[2] + 1)).0-preview.${BASH_REMATCH[3]}"
+          fi
+          echo "Version $VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "MinVerVersionOverride=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: dotnet build src/Conjecture.slnx -c Release
+
+      - name: Check for deprecated packages
+        run: |
+          deprecated=$(dotnet list src/Conjecture.slnx package --deprecated 2>&1 \
+            | grep '> ' \
+            || true)
+          if [ -n "$deprecated" ]; then
+            echo "::error::Unexpected deprecated NuGet packages detected:"
+            echo "$deprecated"
+            exit 1
+          fi
+
+      - name: Check for vulnerable packages
+        run: |
+          vulnerable=$(dotnet list src/Conjecture.slnx package --vulnerable 2>&1 \
+            | grep '> ' \
+            || true)
+          if [ -n "$vulnerable" ]; then
+            echo "::error::Vulnerable NuGet packages detected:"
+            echo "$vulnerable"
+            exit 1
+          fi
+
+      - name: Pack
+        run: dotnet pack src/Conjecture.slnx -c Release --no-build -o /tmp/packages
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.1xx
+            11.0.x
+
+      - name: Use the packages on the oldest supported SDK
+        run: tests/PackageSmokeTest/run.sh /tmp/packages net10.0 10.0.100
+
+      - name: Use the packages on .NET 11
+        run: tests/PackageSmokeTest/run.sh /tmp/packages net11.0 11.0.100
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: /tmp/packages/*.nupkg
+          if-no-files-found: error
+
+  playground:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build
+        run: |
+          dotnet workload install wasm-tools
+          docs/playground/build.sh
+
+      - name: Test in Chrome
+        working-directory: docs/playground/test
+        run: |
+          npm ci
+          npm test

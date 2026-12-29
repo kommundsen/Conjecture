@@ -1,43 +1,109 @@
 name: Release
+run-name: Release ${{ inputs.version || github.ref_name }}
 
 on:
-  push:
-    tags: ['v*']
-  # Publishes an existing tag with this version of the workflow, for example after a failed release.
+  # Releases the newest commit on main. On another branch it's a trial: the same checks and packages, but nothing is published.
+  # With a version that has a tag, it publishes that tag again, for example after a failed release.
   workflow_dispatch:
     inputs:
-      tag:
-        description: Existing tag to publish, such as v0.30.0
+      version:
+        description: Version to release, such as 0.47.0
         required: true
       skip:
         description: Packages to leave out, separated by spaces
+  # The old way: a tag that someone pushes.
+  push:
+    tags: ['v*']
 
 permissions:
-  contents: write
-  id-token: write # NuGet trusted publishing
+  contents: read
 
 jobs:
-  release:
+  prepare:
     runs-on: ubuntu-latest
-    environment: production # must match the trusted publishing policy on NuGet
+    permissions:
+      contents: read
+      actions: read # to read the rules of the environment
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      commit: ${{ steps.version.outputs.commit }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
+
+      - name: Check the version
+        id: version
+        env:
+          VERSION: ${{ inputs.version || github.ref_name }}
+        run: |
+          version=${VERSION#v}
+          if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$VERSION' isn't a version such as 0.47.0."
+            exit 1
+          fi
+          if commit=$(git rev-parse --verify --quiet "refs/tags/v$version^{commit}"); then
+            echo "::notice::The tag v$version exists, so this publishes $commit."
+          else
+            commit=$GITHUB_SHA
+          fi
+          notes=$(git show "$commit:CHANGELOG.md" | awk -v heading="## [$version]" 'index($0, "## [") == 1 { found = index($0, heading) == 1 } found')
+          if [ -z "$notes" ]; then
+            echo "::error::CHANGELOG.md has no section for $version."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          printf 'Version %s from commit %s\n\n%s\n' "$version" "$commit" "$notes" >> "$GITHUB_STEP_SUMMARY"
+
+      # Without a required reviewer, the job "publish" wouldn't wait for anyone. A pushed tag is an approval by itself.
+      - name: Check that publishing needs an approval
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/production" \
+            --jq '[.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length')
+          echo "Reviewers: $reviewers"
+          if [ "$reviewers" -gt 0 ]; then
+            exit 0
+          fi
+          message="The environment 'production' has no required reviewer. Add one under Settings > Environments."
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            echo "::error::$message"
+            exit 1
+          fi
+          echo "::warning::$message"
+
+  checks:
+    needs: prepare
+    uses: ./.github/workflows/checks.yml
+    with:
+      ref: ${{ needs.prepare.outputs.commit }}
+      version: ${{ needs.prepare.outputs.version }}
+
+  publish:
+    needs: [prepare, checks]
+    if: github.ref == 'refs/heads/main' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # Waits here for the approval. NuGet trusts only this environment in this file: both names are in the policy on nuget.org.
+    environment: production
+    permissions:
+      contents: write
+      id-token: write # NuGet trusted publishing
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      COMMIT: ${{ needs.prepare.outputs.commit }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: packages
 
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
-
-      - name: Build
-        run: dotnet build src/Conjecture.slnx -c Release
-
-      - name: Test
-        run: dotnet test src/Conjecture.slnx -c Release --no-build
-
-      - name: Pack
-        run: dotnet pack src/Conjecture.slnx -c Release --no-build -o ./artifacts
 
       - name: Leave out skipped packages
         if: inputs.skip
@@ -45,8 +111,19 @@ jobs:
           SKIP: ${{ inputs.skip }}
         run: |
           for id in $SKIP; do
-            rm -v ./artifacts/"$id".[0-9]*.nupkg
+            rm -v packages/"$id".[0-9]*.nupkg
           done
+
+      # Before the packages, because a version on nuget.org can't be taken back and must have its tag.
+      - name: Create the tag
+        run: |
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs%2Ftags%2Fv$VERSION" --jq .sha 2> /dev/null) || tag=
+          if [ -z "$tag" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/v$VERSION" -f "sha=$COMMIT"
+          elif [ "$tag" != "$COMMIT" ]; then
+            echo "::error::The tag v$VERSION is on another commit, $tag."
+            exit 1
+          fi
 
       # Right before the push, because the key is only valid for an hour.
       - name: Log in to NuGet
@@ -56,12 +133,25 @@ jobs:
           user: kommundsen
 
       - name: Push to NuGet
-        run: dotnet nuget push ./artifacts/*.nupkg --api-key ${{ steps.nuget.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+        env:
+          KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push 'packages/*.nupkg' --api-key "$KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ inputs.tag || github.ref_name }}
+          tag_name: v${{ env.VERSION }}
           prerelease: true
           generate_release_notes: true
-          files: ./artifacts/*.nupkg
+          files: packages/*.nupkg
+
+  # Part of this run, because a tag from a workflow doesn't start other workflows.
+  docs:
+    needs: [prepare, publish]
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/docs.yml
+    with:
+      ref: ${{ needs.prepare.outputs.commit }}
