@@ -2,6 +2,7 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 namespace Conjecture.Internal;
 
@@ -53,9 +54,6 @@ internal sealed class DepthCheck<TInput>(Func<int, TInput, Action> prepare)
 
     /// <summary>How much a method can need more or less than the last time, without being another method.</summary>
     private const int Tolerance = Block / 4;
-
-    /// <summary>How many sizes to try, to find one that almost fills a small stack.</summary>
-    private const int AttemptsToFit = 10;
 
     private static readonly TimeSpan LongestSearch = TimeSpan.FromSeconds(4);
 
@@ -123,7 +121,7 @@ internal sealed class DepthCheck<TInput>(Func<int, TInput, Action> prepare)
 
         var (small, large) = (points[^2], points[^1]);
         var bytesPerItem = (large.Bytes - small.Bytes) / (double)(large.Size - small.Size);
-        return bytesPerItem >= FewestBytesPerItem && IsDeep(large.Size, large.Bytes) && !IsGuarded(shape, large.Size, large.Bytes, bytesPerItem)
+        return bytesPerItem >= FewestBytesPerItem && IsDeep(large.Size, large.Bytes) && !IsGuarded(shape, large.Size)
             ? new(shape, bytesPerItem, points)
             : null;
     }
@@ -132,44 +130,46 @@ internal sealed class DepthCheck<TInput>(Func<int, TInput, Action> prepare)
     /// Whether the method stops, or goes on in another thread, when little of the stack is left. Runs it with a stack that is just large
     /// enough, but so small that <c>EnsureSufficientExecutionStack</c> throws near the end.
     /// </summary>
-    private bool IsGuarded(InputShape<TInput> shape, int size, long bytes, double bytesPerItem)
+    private bool IsGuarded(InputShape<TInput> shape, int size)
     {
-        for (var attempt = 0; attempt < AttemptsToFit; attempt++)
+        // The same input each time, because another random one could need more.
+        var input = shape.Create(size);
+        if (Measure(input, size) is not { } needed)
         {
-            // A little less than a whole number of blocks, so that the smallest stack that is safe is small enough on every system.
-            size = Math.Max(1, size - Math.Max(1, (int)(((bytes % Block) + Tolerance) / bytesPerItem)));
-
-            // The same input each time, because another random one could need more.
-            var input = shape.Create(size);
-            if (Measure(input, size) is not { } needed)
-            {
-                return true;
-            }
-
-            var stackSize = (int)((needed + (2 * Block) - 1) / Block) * Block;
-            if (stackSize - needed < Sufficient - (2 * Tolerance))
-            {
-                return IsStopped(input, size, needed, stackSize);
-            }
-
-            // Calls with large variables don't fit into the blocks each time.
-            bytes = needed;
+            return true;
         }
 
-        return true;
-    }
-
-    private bool IsStopped(TInput input, int size, long needed, int stackSize)
-    {
+        // Fill up to a little less than a whole number of blocks, so that the smallest stack that is safe is small enough on every
+        // system. Another number of items can't do that when each call takes a whole number of blocks itself.
+        var filler = (int)(((2 * Block) - Tolerance - (needed % Block)) % Block);
+        needed += filler;
+        var stackSize = (int)((needed + (2 * Block) - 1) / Block) * Block;
         try
         {
-            var (used, isStopped) = StackDepth.MeasureGuarded(prepare(size, input), stackSize);
+            var run = prepare(size, input);
+            var (used, isStopped) = StackDepth.MeasureGuarded(() => RunAfterFiller(filler, run), stackSize);
             return isStopped || !(used > needed - Tolerance);
         }
         catch (RunFailedException)
         {
             return true;
         }
+    }
+
+    /// <summary>Uses some of the stack before the run.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void RunAfterFiller(int bytes, Action run)
+    {
+        Span<byte> filler = stackalloc byte[bytes];
+        Keep(filler);
+        run();
+        Keep(filler);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void Keep(Span<byte> filler)
+    {
+        filler.Clear();
     }
 
     /// <summary>Also tells whether the method itself took long. A thread with a large stack can take longer to start and end.</summary>
