@@ -3,7 +3,6 @@ run-name: Release ${{ inputs.version || github.ref_name }}
 
 on:
   # Releases the newest commit on main. On another branch it's a trial: the same checks and packages, but nothing is published.
-  # With a version that has a tag, it publishes that tag again, for example after a failed release.
   workflow_dispatch:
     inputs:
       version:
@@ -26,7 +25,6 @@ jobs:
       actions: read # to read the rules of the environment
     outputs:
       version: ${{ steps.version.outputs.version }}
-      commit: ${{ steps.version.outputs.commit }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -42,19 +40,17 @@ jobs:
             echo "::error::'$VERSION' isn't a version such as 0.47.0."
             exit 1
           fi
-          if commit=$(git rev-parse --verify --quiet "refs/tags/v$version^{commit}"); then
-            echo "::notice::The tag v$version exists, so this publishes $commit."
-          else
-            commit=$GITHUB_SHA
+          if [ "$GITHUB_EVENT_NAME" != push ] && git rev-parse --verify --quiet "refs/tags/v$version"; then
+            echo "::error::The tag v$version exists already. If its release failed, run the failed jobs of that run again."
+            exit 1
           fi
-          notes=$(git show "$commit:CHANGELOG.md" | awk -v heading="## [$version]" 'index($0, "## [") == 1 { found = index($0, heading) == 1 } found')
+          notes=$(awk -v heading="## [$version]" 'index($0, "## [") == 1 { found = index($0, heading) == 1 } found' CHANGELOG.md)
           if [ -z "$notes" ]; then
             echo "::error::CHANGELOG.md has no section for $version."
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "commit=$commit" >> "$GITHUB_OUTPUT"
-          printf 'Version %s from commit %s\n\n%s\n' "$version" "$commit" "$notes" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Version %s from commit %s\n\n%s\n' "$version" "$GITHUB_SHA" "$notes" >> "$GITHUB_STEP_SUMMARY"
 
       # Without a required reviewer, the job "publish" wouldn't wait for anyone. A pushed tag is an approval by itself.
       - name: Check that publishing needs an approval
@@ -79,7 +75,6 @@ jobs:
     needs: prepare
     uses: ./.github/workflows/checks.yml
     with:
-      ref: ${{ needs.prepare.outputs.commit }}
       version: ${{ needs.prepare.outputs.version }}
 
   publish:
@@ -94,7 +89,6 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.prepare.outputs.version }}
-      COMMIT: ${{ needs.prepare.outputs.commit }}
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -119,8 +113,8 @@ jobs:
         run: |
           tag=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs%2Ftags%2Fv$VERSION" --jq .sha 2> /dev/null) || tag=
           if [ -z "$tag" ]; then
-            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/v$VERSION" -f "sha=$COMMIT"
-          elif [ "$tag" != "$COMMIT" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/v$VERSION" -f "sha=$GITHUB_SHA"
+          elif [ "$tag" != "$GITHUB_SHA" ]; then
             echo "::error::The tag v$VERSION is on another commit, $tag."
             exit 1
           fi
@@ -147,11 +141,9 @@ jobs:
 
   # Part of this run, because a tag from a workflow doesn't start other workflows.
   docs:
-    needs: [prepare, publish]
+    needs: publish
     permissions:
       contents: read
       pages: write
       id-token: write
     uses: ./.github/workflows/docs.yml
-    with:
-      ref: ${{ needs.prepare.outputs.commit }}
