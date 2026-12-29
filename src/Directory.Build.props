@@ -17,7 +17,7 @@
 
     <!-- `dotnet pack` fails on a breaking change since this release. An intended one goes in the project's
          CompatibilitySuppressions.xml: dotnet pack -p:ApiCompatGenerateSuppressionFile=true (ADR-0003) -->
-    <PackageValidationBaselineVersion>0.44.0</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>0.45.0</PackageValidationBaselineVersion>
     <ApiCompatEnableRuleAttributesMustMatch>true</ApiCompatEnableRuleAttributesMustMatch>
     <ApiCompatEnableRuleCannotChangeParameterName>true</ApiCompatEnableRuleCannotChangeParameterName>
 
