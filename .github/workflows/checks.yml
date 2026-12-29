@@ -13,28 +13,25 @@ permissions:
 
 jobs:
   test:
-    name: test (${{ matrix.name }})
+    name: test (${{ matrix.system }}, .NET ${{ matrix.dotnet }})
     strategy:
       fail-fast: false
       matrix:
+        # Each system has its own paths, open files and time zones, and its own way to tell the time of a thread.
+        system: [Linux, Windows, Mac]
+        # The packages target .NET 10, and .NET 11 projects use the same files. So these are the same tests, on the newer runtime.
+        dotnet: [10, 11]
+        # GitHub often has no free Mac, and a missing one stops the release. So only one job needs a Mac.
+        exclude:
+          - system: Mac
+            dotnet: 11
         include:
-          - name: Linux
+          - system: Linux
             os: ubuntu-latest
-            dotnet: '10.0.x'
-          # Each system has its own paths, open files and time zones, and its own way to tell the time of a thread.
-          - name: Windows
+          - system: Windows
             os: windows-latest
-            dotnet: '10.0.x'
-          - name: Mac
+          - system: Mac
             os: macos-latest
-            dotnet: '10.0.x'
-          # The packages target .NET 10, and .NET 11 projects use the same files. So these are the same tests, on the newer runtime.
-          - name: .NET 11
-            os: ubuntu-latest
-            dotnet: |
-              10.0.x
-              11.0.x
-            newest-runtime: true
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -42,7 +39,9 @@ jobs:
 
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: ${{ matrix.dotnet }}
+          dotnet-version: |
+            10.0.x
+            ${{ matrix.dotnet }}.0.x
 
       - name: Build
         run: dotnet build src/Conjecture.slnx -c Release
@@ -56,7 +55,8 @@ jobs:
           if ($culture -ne 'nb-NO') { throw "The culture is $culture, not nb-NO." }
 
       - name: Use .NET 11
-        if: matrix.newest-runtime
+        if: matrix.dotnet == 11
+        shell: bash
         run: |
           dotnet --list-runtimes | grep "Microsoft.NETCore.App 11"
           echo "DOTNET_ROLL_FORWARD=LatestMajor" >> "$GITHUB_ENV"
