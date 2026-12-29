@@ -20,6 +20,7 @@
     <PackageReference Include="MessagePack" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
     <PackageReference Include="MSTest.TestFramework" ExcludeAssets="build;buildTransitive" /> <!-- No implicit using -->
     <PackageReference Include="NCrontab" />
     <PackageReference Include="OpenTelemetry" />

@@ -8,6 +8,8 @@ using System.Text;
 
 using Conjecture.Internal;
 
+using Microsoft.Extensions.Logging;
+
 namespace Conjecture;
 
 /// <summary>Runs properties without a test attribute, for example in a script or inside another test.</summary>
@@ -638,6 +640,7 @@ public static class Property
             limit,
             options,
             seed: null,
+            SettingsFor(run, null).Logger,
             cancellationToken);
     }
 
@@ -861,7 +864,7 @@ public static class Property
         RunWatch<TItem[]> watch = new(Prepare);
         GrowthMeter<TItem[]> meter = new(watch.Prepare, GrowthReport.HighestPower(limit)) { Split = GrowthCheck<TItem>.Split };
         GrowthCheck<TItem> check = new(items, meter, seed, settings.FindConstants());
-        return RunSizes(meter, watch, () => check.FindTooFast(cancellationToken), DescribeHang, limit, options, seed, cancellationToken);
+        return RunSizes(meter, watch, () => check.FindTooFast(cancellationToken), DescribeHang, limit, options, seed, settings.Logger, cancellationToken);
 
         Action Prepare(int size, TItem[] input)
         {
@@ -887,6 +890,7 @@ public static class Property
         Growth limit,
         GrowthOptions options,
         ulong? seed,
+        ILogger logger,
         CancellationToken cancellationToken)
     {
         if (CurrentExample.Data.Value is { } example)
@@ -913,6 +917,12 @@ public static class Property
             {
                 throw new PropertyFailedException(
                     result is not null ? GrowthReport.Format(result, limit, seed) : GrowthReport.Format(depth!, seed), null);
+            }
+
+            // Inside another property, it runs for each example.
+            if (CurrentExample.Data.Value is null && logger.IsEnabled(LogLevel.Information))
+            {
+                Log.Tested(logger, GrowthReport.FormatPassed(meter.Tried.Max(static input => input.Size), limit, seed));
             }
         }
         catch (RunFailedException e)

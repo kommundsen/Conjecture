@@ -261,6 +261,7 @@ Both work without code of your own, but they don't know the rules of your app. T
 
 ## See also
 
+- [How to test an MCP server for security gaps](test-mcp-server-security.md)
 - [How to test authorization policies](test-authorization-policies.md)
 - [How to test the order of middleware](test-middleware-order.md)
 - [How to test damaged files](test-damaged-files.md), for uploads

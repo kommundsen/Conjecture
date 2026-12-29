@@ -81,7 +81,7 @@ public class OrderServiceTests
 ```
 
 - **`faults.Wrap`** makes an object whose calls can fail. Check the fake itself afterwards, not the wrapped object.
-- **`faults.Run`** runs the code under test. It returns `false` if the code threw after the fault. Calls fail only inside of it, so the test can use wrapped objects before and after it.
+- **`faults.Run`** runs the code under test. It returns `false` if the code threw after the fault. Calls fail only inside of it, so the test can use wrapped objects before and after it. Await it. If it throws and the test still passes, `ForAllFaults` fails and says so.
 - **`faults.CancellationToken`** is cancelled right before a call in some runs, and right after it in others. If the test doesn't use it, nothing is cancelled.
 
 Make every object inside the function, because it runs many times. Don't change the generated values there.
@@ -98,6 +98,18 @@ Calls:
 ```
 
 The service passes the cancelled token to `Remove`, so the first order stays in the store. Clean-up needs `CancellationToken.None`.
+
+## When the code should throw
+
+`faults.Run` hides only an exception that comes after a fault. If the code should throw without one too, catch that inside of `faults.Run`:
+
+```csharp
+await Property.ForAllFaults(async faults =>
+{
+    OrderService service = new(faults.Wrap<IStore>(new FakeStore()));
+    await faults.Run(async () => await Assert.ThrowsAsync<OperationCanceledException>(() => service.Save([1], new CancellationToken(canceled: true))));
+});
+```
 
 ## Say what must be true
 

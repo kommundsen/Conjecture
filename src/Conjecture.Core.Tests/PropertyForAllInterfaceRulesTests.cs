@@ -70,6 +70,23 @@ public class PropertyForAllInterfaceRulesTests
         Assert.Contains("InterfaceRules.Parsing", await FailsAsync(Numbers.Select(static id => new OtherUtf8Parse(id)), seed));
     }
 
+    [Theory]
+    [MemberData(nameof(Seeds))]
+    public async Task MistakesInRareTexts_AreFoundWithAnySeed(ulong seed)
+    {
+        Assert.Contains("IndexOutOfRangeException", await FailsAsync(Numbers.Select(static id => new ThrowsOnEmpty(id)), seed));
+        Assert.Contains("InterfaceRules.Parsing", await FailsAsync(Numbers.Select(static id => new TrimsInTryParse(id)), seed));
+    }
+
+    [Fact]
+    public async Task EqualityWithATolerance_IsFound()
+    {
+        var ex = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAllInterfaceRules(
+            Strategy.Integers<int>(-100_000, 100_000).Select(static id => new Near(id)), settings: new() { Seed = 1, MaxExamples = 3000 }));
+
+        Assert.Contains("Broken rule: ", ex.Message);
+    }
+
     [Fact]
     public async Task MemberThrows_KeepsTheException()
     {
@@ -509,6 +526,71 @@ public class PropertyForAllInterfaceRulesTests
         public override string ToString()
         {
             return Id.ToString(CultureInfo.InvariantCulture);
+        }
+    }
+
+    private readonly record struct ThrowsOnEmpty(int Id) : IParsable<ThrowsOnEmpty>
+    {
+        public static ThrowsOnEmpty Parse(string s, IFormatProvider? provider)
+        {
+            return new(int.Parse(s, NumberStyles.AllowLeadingSign, provider));
+        }
+
+        public static bool TryParse(string? s, IFormatProvider? provider, out ThrowsOnEmpty result)
+        {
+            result = default;
+            if (s is null || (s[0] != '-' && !char.IsAsciiDigit(s[0])) || !int.TryParse(s, NumberStyles.AllowLeadingSign, provider, out var id))
+            {
+                return false;
+            }
+
+            result = new(id);
+            return true;
+        }
+
+        public override string ToString()
+        {
+            return Id.ToString(CultureInfo.InvariantCulture);
+        }
+    }
+
+    private readonly record struct TrimsInTryParse(int Id) : IParsable<TrimsInTryParse>
+    {
+        public static TrimsInTryParse Parse(string s, IFormatProvider? provider)
+        {
+            return new(int.Parse(s, NumberStyles.AllowLeadingSign, provider));
+        }
+
+        public static bool TryParse(string? s, IFormatProvider? provider, out TrimsInTryParse result)
+        {
+            var isNumber = int.TryParse(s?.Trim(), NumberStyles.AllowLeadingSign, provider, out var id);
+            result = new(id);
+            return isNumber;
+        }
+
+        public override string ToString()
+        {
+            return Id.ToString(CultureInfo.InvariantCulture);
+        }
+    }
+
+    private readonly struct Near(int id) : IEquatable<Near>
+    {
+        private readonly int id = id;
+
+        public bool Equals(Near other)
+        {
+            return Math.Abs(id - other.id) <= 1;
+        }
+
+        public override bool Equals(object? obj)
+        {
+            return obj is Near other && Equals(other);
+        }
+
+        public override int GetHashCode()
+        {
+            return id;
         }
     }
 

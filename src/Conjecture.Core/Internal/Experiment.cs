@@ -47,7 +47,10 @@ internal readonly record struct DrawnArgument(
 /// </summary>
 /// <param name="redrawn">The <see cref="DrawnArgument.Path"/> of what to change, with the node after it in the failing example.</param>
 /// <param name="position">The number to use, or <see langword="null"/> for a random value.</param>
-internal sealed class Experiment(IReadOnlyDictionary<string, int> redrawn, BigInteger? position)
+/// <param name="simplestAfter">
+/// The first number to draw, such as the size of a list, when all later ones become as simple as they can be. <see langword="null"/> for random ones.
+/// </param>
+internal sealed class Experiment(IReadOnlyDictionary<string, int> redrawn, BigInteger? position, ulong? simplestAfter = null)
 {
     private readonly List<DrawnArgument> arguments = [];
     private readonly HashSet<string> done = [];
@@ -55,6 +58,8 @@ internal sealed class Experiment(IReadOnlyDictionary<string, int> redrawn, BigIn
     private int argumentStart;
     private List<DrawnArgument>? parts;
     private bool isPositionUsed;
+    private readonly bool drawsSimplest = simplestAfter is not null;
+    private ulong? first = simplestAfter;
     private (object Value, NumberPosition Position, int Start, int End)? lastNumber;
     private (object Value, IReadOnlyList<DrawnArgument> Parts, int Start, int End)? lastObject;
 
@@ -62,6 +67,19 @@ internal sealed class Experiment(IReadOnlyDictionary<string, int> redrawn, BigIn
 
     /// <summary>Whether the current argument is drawn again, so that the recorded nodes don't apply.</summary>
     internal bool IsRedrawing { get; private set; }
+
+    /// <summary>Returns the number to draw, or <see langword="null"/> for a random one.</summary>
+    internal ulong? Choose(ulong min, ulong max)
+    {
+        if (!drawsSimplest)
+        {
+            return null;
+        }
+
+        var value = Math.Clamp(first ?? min, min, max);
+        first = null;
+        return value;
+    }
 
     internal void StartArgument(int node)
     {

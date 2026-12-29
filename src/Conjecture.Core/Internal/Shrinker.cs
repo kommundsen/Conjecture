@@ -22,8 +22,8 @@ internal static class Shrinker
         [new DeleteElementsPass(), new SplitWideCharactersPass(), new ZeroBlocksPass(), new SimplerCharactersPass(), new ReplaceWideCharactersPass()],
         [new FloatSimplificationPass(), new CloseValuesPass(), new IntegerReductionPass(), new EqualValuesPass(), new BlockSwappingPass()],
         [
-            new IntervalDeletionPass(), new DeleteBlocksPass(), new PeriodLengthPass(), new RedistributionPass(), new LexMinimizePass(),
-            new StringAwarePass(), new NumericAwareShrinkPass(), new DeleteCommandPairsPass(),
+            new IntervalDeletionPass(), new DeleteBlocksPass(), new LowerCountPass(), new PeriodLengthPass(), new RedistributionPass(),
+            new LexMinimizePass(), new StringAwarePass(), new NumericAwareShrinkPass(), new DeleteCommandPairsPass(),
         ],
     ];
 

@@ -63,15 +63,12 @@ public sealed class ForConfigurationTests
         ForConfiguration<SampleRecord> cfg = new();
         var s1 = Strategy.Constant(1);
         var s2 = Strategy.Constant("a");
-        var s3 = Strategy.Constant(2);
 
         var r1 = cfg.Override(static (SampleRecord r) => r.Id, s1);
         var r2 = r1.Override(static (SampleRecord r) => r.Name, s2);
-        var r3 = r2.Override(static (SampleRecord r) => r.Id, s3);
 
         Assert.Same(cfg, r1);
         Assert.Same(cfg, r2);
-        Assert.Same(cfg, r3);
     }
 
     [Fact]
@@ -102,15 +99,48 @@ public sealed class ForConfigurationTests
     }
 
     [Fact]
-    public void Override_InvalidMemberExpression_ThrowsArgumentException()
+    public void Override_SelectorIsNoProperty_ThrowsConjectureException()
     {
         ForConfiguration<SampleRecord> cfg = new();
-        var strategy = Strategy.Constant(0);
 
-        // Expression that doesn't refer to a direct member — e.g. a constant expression
-        Expression<Func<SampleRecord, int>> badExpr = static _ => 42;
+        var ex = Assert.Throws<ConjectureException>(() => cfg.Override(static _ => 42, Strategy.Constant(0)));
 
-        Assert.Throws<ArgumentException>(() => cfg.Override(badExpr, strategy));
+        Assert.Equal("Override for SampleRecord needs one property of the type, such as x => x.Name, and not _ => 42.", ex.Message);
+    }
+
+    [Fact]
+    public void Override_NestedProperty_SaysHowToOverrideIt()
+    {
+        ForConfiguration<Customer> cfg = new();
+
+        var ex = Assert.Throws<ConjectureException>(() => cfg.Override(static x => x.Address.City, Strategy.Constant("Oslo")));
+
+        Assert.EndsWith("Override Address instead, with Strategy.For<Address>(c => c.Override(x => x.City, ...)).", ex.Message);
+    }
+
+    [Fact]
+    public void Override_SamePropertyTwice_Throws()
+    {
+        ForConfiguration<SampleRecord> cfg = new();
+        cfg.Override(static x => x.Id, Strategy.Constant(1));
+
+        var ex = Assert.Throws<ConjectureException>(() => cfg.Override(static x => x.Id, Strategy.Constant(2)));
+
+        Assert.Equal("SampleRecord.Id is overridden twice. Keep one of them.", ex.Message);
+    }
+
+    [Fact]
+    public void For_OverrideOfTypeThatIsNeverGenerated_SaysWhatToDoInstead()
+    {
+        var uris = new ForConfiguration<Uri>().Override(static x => x.Host, Strategy.Constant("a"));
+        var shapes = new ForConfiguration<IShape>().Override(static x => x.Size, Strategy.Constant(1));
+
+        var uri = Assert.Throws<ConjectureException>(() => StrategyRegistry.ResolveWithOverrides(uris));
+        var shape = Assert.Throws<ConjectureException>(() => StrategyRegistry.ResolveWithOverrides(shapes));
+
+        Assert.Contains("Strategy.For<Uri>().Select(...)", uri.Message);
+        Assert.Contains("It is an interface, so override the properties of the types that implement it", shape.Message);
+        Assert.DoesNotContain("GenerateStrategy", uri.Message + shape.Message);
     }
 
     // ── Gen.For<T>(Action<ForConfiguration<T>>) overload ────────────────────
@@ -232,4 +262,13 @@ public sealed class ForConfigurationTests
     internal sealed record SampleRecord(int Id, string Name);
     private sealed record ThreePropertyRecord(int Alpha, string Beta, bool Gamma);
     private sealed class UnregisteredType;
+    private sealed record Address(string City);
+    private sealed record Customer(Address Address);
+
+    internal interface IShape
+    {
+        int Size { get; }
+    }
+
+    internal sealed record Circle(int Size) : IShape;
 }

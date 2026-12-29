@@ -76,6 +76,90 @@ public class PropertyForAllFaultsTests
             runs);
     }
 
+    public static TheoryData<string, Func<Faults, Task>> ForgottenAwaits => new()
+    {
+        {
+            "assigned later",
+            static faults =>
+            {
+                Task<bool> run;
+                run = faults.Run(Fail);
+                return Task.CompletedTask;
+            }
+        },
+        {
+            "list",
+            static faults =>
+            {
+                List<Task> runs = [faults.Run(Fail)];
+                return Task.CompletedTask;
+            }
+        },
+        {
+            "only the status",
+            static faults =>
+            {
+                var run = faults.Run(Fail);
+                Assert.True(run.IsCompleted);
+                return Task.CompletedTask;
+            }
+        },
+        {
+            "discarded WhenAll",
+            static faults =>
+            {
+                _ = Task.WhenAll(faults.Run(Fail), Task.CompletedTask);
+                return Task.CompletedTask;
+            }
+        },
+        {
+            "ValueTask",
+            static faults =>
+            {
+                _ = Task.WhenAll(faults.Run(static () => ValueTask.FromException(new FormatException("lost"))));
+                return Task.CompletedTask;
+            }
+        },
+    };
+
+    private static Task Fail()
+    {
+        throw new FormatException("lost");
+    }
+
+    [Theory]
+    [MemberData(nameof(ForgottenAwaits))]
+    public async Task ForAllFaults_FailureOfRunIsLost_Throws(string name, Func<Faults, Task> test)
+    {
+        _ = name;
+
+        var ex = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAllFaults(test));
+
+        Assert.StartsWith("faults.Run threw FormatException, but the test passed. Await faults.Run", ex.Message);
+        Assert.EndsWith("System.FormatException: lost", ex.Message);
+        Assert.IsType<FormatException>(ex.InnerException);
+    }
+
+    [Fact]
+    public async Task ForAllFaults_AwaitedRunFails_ThrowsItsException()
+    {
+        await Assert.ThrowsAsync<FormatException>(() => Property.ForAllFaults(static faults => faults.Run(Fail)));
+    }
+
+    [Fact]
+    public async Task ForAllFaults_ExpectedExceptionIsCaughtInsideOfRun_Passes()
+    {
+        await Property.ForAllFaults(static async faults =>
+        {
+            var store = faults.Wrap<IStore>(new Store());
+            await faults.Run(async () =>
+            {
+                await store.Add(1);
+                await Assert.ThrowsAsync<FormatException>(Fail);
+            });
+        });
+    }
+
     [Fact]
     public async Task ForAllFaults_HalfIsSaved_ShowsTheCallThatFailed()
     {

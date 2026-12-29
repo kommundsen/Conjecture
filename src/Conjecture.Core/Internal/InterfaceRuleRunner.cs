@@ -97,7 +97,11 @@ internal sealed class InterfaceRuleRunner<T>(Strategy<T> strategy, IReadOnlyList
         var index = (int)data.NextInteger(0, (ulong)nodes.Count - 1);
         var node = nodes[index];
         List<IRNode> changed = [.. nodes];
-        changed[index] = node.WithValue(data.NextInteger(node.Min, node.Max));
+
+        // Values that are close to each other find an Equals with a tolerance. Numbers count 0, -1, 1, -2, 2, ... so 2 is the next one.
+        var distance = data.NextInteger(0, 4);
+        var value = distance > 0 && distance <= node.Max - node.Value ? node.Value + distance : data.NextInteger(node.Min, node.Max);
+        changed[index] = node.WithValue(value);
         return changed;
     }
 
@@ -117,6 +121,18 @@ internal sealed class InterfaceRuleRunner<T>(Strategy<T> strategy, IReadOnlyList
     private static string MakeText(ConjectureData data, T value)
     {
         var text = InterfaceRule.TextOf(value);
+
+        // These are rare among random texts, and a parser often gets them wrong.
+        switch (data.NextInteger(0, 9))
+        {
+            case 1:
+                return "";
+            case 2:
+                return $" {text}";
+            case 3:
+                return $"{text} ";
+        }
+
         var start = (int)data.NextInteger(0, (ulong)text.Length);
         var removed = data.NextInteger(0, 3) switch
         {

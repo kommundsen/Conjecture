@@ -358,6 +358,22 @@ public class FailureExplainerTests
         Assert.Contains("value = 1001  // fails from 1001 up", await FailureOfAll(Strategy.Integers<int>(), x => x <= 1000));
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task ItemNeedsTwoItems_HasNoRemarkAboutTheOuterList(ulong seed)
+    {
+        Assert.DoesNotContain("empty", await FailureOf(static (List<List<int>> lists) => !lists.Any(static list => list.Count >= 2), seed: seed));
+        Assert.DoesNotContain("empty", await FailureOf(static (List<string> texts) => !texts.Any(static text => text.Length >= 2), seed: seed));
+    }
+
+    [Fact]
+    public async Task AnyItemFails_SaysUnlessEmpty()
+    {
+        Assert.Contains("// fails unless empty", await FailureOf(static (List<List<int>> lists) => lists.Count == 0));
+    }
+
     [Fact]
     public async Task Off_HasNoRemark()
     {

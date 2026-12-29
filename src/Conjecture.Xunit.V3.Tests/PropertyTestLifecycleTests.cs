@@ -500,6 +500,16 @@ public sealed class PropertyTestLifecycleTests
     }
 
     [Fact]
+    public async Task ForAllSizes_Passes_WritesSizesAndSeedToTheOutput()
+    {
+        await Property.ForAllSizes(Strategy.Integers<int>(), static numbers => numbers.ToHashSet(), options: new() { Seed = 42 });
+
+        var output = global::Xunit.TestContext.Current.TestOutputHelper!.Output;
+        Assert.Matches(@"Tested sizes from \d+ to [\d,]+\. The time didn't grow faster than Growth\.Linear\.", output);
+        Assert.Contains("new GrowthOptions { Seed = 0x2A }", output);
+    }
+
+    [Fact]
     public async Task SeveralFailures_SaysWhatTheStackTraceIsFrom()
     {
         var messages = await Run<Context>(nameof(Context.HasTwoBugs));

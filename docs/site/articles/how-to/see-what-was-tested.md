@@ -42,7 +42,7 @@ Test Explorer and Rider show the output with the test. On the command line, `dot
 
 You use Microsoft.Testing.Platform if `global.json` has `"test": { "runner": "Microsoft.Testing.Platform" }`.
 
-`Property.ForAll` and `Property.ForAllEqual` in a `[Fact]`, `[Test]` or `[TestMethod]` write the summary to the output of that test too, unless you [set another logger](configure-logging.md#supply-a-custom-logger). To leave it out, pass `new ConjectureSettings { Logger = NullLogger.Instance }`, from `Microsoft.Extensions.Logging.Abstractions`. Inside another property they write nothing, because they run once for each example.
+`Property.ForAll` and `Property.ForAllEqual` in a `[Fact]`, `[Test]` or `[TestMethod]` write the summary to the output of that test too, unless you [set another logger](configure-logging.md#supply-a-custom-logger). To leave it out, pass `new ConjectureSettings { Logger = NullLogger.Instance }`, from `Microsoft.Extensions.Logging.Abstractions`. Inside another property they write nothing, because they run once for each example. `Property.ForAllSizes` writes the sizes that it tried, and the seed.
 
 The summary also says what happened to the [bugs that the test skips](find-several-bugs.md#see-when-a-known-bug-is-fixed).
 

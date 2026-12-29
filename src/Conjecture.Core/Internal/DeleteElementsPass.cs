@@ -51,7 +51,8 @@ internal sealed class DeleteElementsPass : IShrinkPass
 
                 var candidate = Without(state.Nodes, targets, end - count, count);
                 if (!await state.TryUpdate(together ? candidate : WithMovedLinks(candidate, targets[0], end - count, count))
-                    && !await state.TryUpdate(candidate))
+                    && !await state.TryUpdate(candidate)
+                    && !await state.TryUpdate(Without(state.Nodes, targets, end - count, count, lowersNumberBefore: false)))
                 {
                     end -= isLarge ? count : 1;
                     failures++;
@@ -90,7 +91,7 @@ internal sealed class DeleteElementsPass : IShrinkPass
         return [.. found];
     }
 
-    private static List<IRNode> Without(IReadOnlyList<IRNode> nodes, CollectionSpan[] collections, int start, int count)
+    private static List<IRNode> Without(IReadOnlyList<IRNode> nodes, CollectionSpan[] collections, int start, int count, bool lowersNumberBefore = true)
     {
         List<IRNode> candidate = [.. nodes];
         foreach (var collection in collections.Reverse())
@@ -98,9 +99,10 @@ internal sealed class DeleteElementsPass : IShrinkPass
             var from = collection.Starts[start];
             candidate.RemoveRange(from, collection.Starts[start + count] - from);
 
-            // When a number that was drawn before decides the size, that is the one to lower.
+            // When a number that was drawn before decides the size, that is the one to lower. But another list can decide it too, and
+            // then the number before is only the last element of a list.
             var size = candidate[collection.SizeNode];
-            var isFixed = size.Min == size.Max && collection.SizeNode > 0 && candidate[collection.SizeNode - 1].Kind == IRNodeKind.Integer;
+            var isFixed = lowersNumberBefore && size.Min == size.Max && collection.SizeNode > 0 && candidate[collection.SizeNode - 1].Kind == IRNodeKind.Integer;
             var sizeNode = isFixed ? collection.SizeNode - 1 : collection.SizeNode;
             size = candidate[sizeNode];
             candidate[sizeNode] = size.WithValue(Math.Max(size.Min, size.Value - Math.Min(size.Value, (ulong)count)));
