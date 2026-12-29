@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+---
+
+## [0.45.0] — 2026-12-29
+
 ### Breaking changes
 
 - `Property.ForAllFaults` fails when `faults.Run` threw and the test passed anyway. This finds every forgotten `await`, also the ones that CON112 can't see. A test that expects an exception without a fault must [catch it inside of `faults.Run`](https://ommundsen.dev/Conjecture/articles/how-to/test-clean-up-after-failures.html#when-the-code-should-throw)
