@@ -192,7 +192,13 @@ internal sealed class StringStrategy : Strategy<string>
         }
 
         data.EndCollection(starts, chars.Length / (int)size);
-        return new(chars);
+        return new(data.SwapsCase ? [.. chars.Select(SwapCase)] : chars);
+    }
+
+    private char SwapCase(char character)
+    {
+        var swapped = OtherCase(character);
+        return IsAllowed(swapped) ? swapped : character;
     }
 
     private sealed record Parts(StringStrategy Strategy);
@@ -249,8 +255,12 @@ internal sealed class StringStrategy : Strategy<string>
             return number;
         }
 
-        var character = (char)toCharacter(number);
-        return toNumber(char.IsUpper(character) ? char.ToLowerInvariant(character) : char.ToUpperInvariant(character)) ?? number;
+        return toNumber(OtherCase((char)toCharacter(number))) ?? number;
+    }
+
+    private static char OtherCase(char character)
+    {
+        return char.IsUpper(character) ? char.ToLowerInvariant(character) : char.ToUpperInvariant(character);
     }
 
     /// <summary>Characters are numbers in compiled code, so this takes every number that can be one.</summary>

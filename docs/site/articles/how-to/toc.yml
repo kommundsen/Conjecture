@@ -17,6 +17,8 @@ items:
     href: test-chains-of-calls.md
   - name: Compare old and new code
     href: compare-old-and-new-code.md
+  - name: Check Equals, CompareTo and Parse
+    href: check-interface-rules.md
   - name: Find race conditions
     href: find-race-conditions.md
   - name: Test clean-up after failures

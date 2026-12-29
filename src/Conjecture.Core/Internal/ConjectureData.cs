@@ -85,6 +85,9 @@ internal sealed class ConjectureData
     /// <summary>Whether the values are only made to show them, so that it is worth the time to note what they look like on the way.</summary>
     internal bool IsForMessage { get; private init; }
 
+    /// <summary>Whether strings get their letters in the other case than the recorded one.</summary>
+    internal bool SwapsCase { get; private init; }
+
     /// <summary>The change to try, when a failing example runs again to explain it.</summary>
     internal Experiment? Experiment { get; }
 
@@ -117,6 +120,9 @@ internal sealed class ConjectureData
     }
 
     internal static ConjectureData ForRecord(IReadOnlyList<IRNode> nodes) => new(nodes);
+
+    /// <summary>A replay in which strings have their letters in the other case.</summary>
+    internal static ConjectureData ForOtherCase(IReadOnlyList<IRNode> nodes) => new(nodes) { SwapsCase = true };
 
     /// <summary>A replay that makes the values for a failure message.</summary>
     internal static ConjectureData ForMessage(IReadOnlyList<IRNode> nodes) => new(nodes) { IsForMessage = true };

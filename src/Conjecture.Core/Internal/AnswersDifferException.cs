@@ -4,7 +4,7 @@
 namespace Conjecture.Internal;
 
 /// <summary>Two implementations gave different answers. The inner exception is what one of them threw, if it did.</summary>
-internal sealed class AnswersDifferException(string message, Exception? innerException) : Exception(message, innerException)
+internal class AnswersDifferException(string message, Exception? innerException) : Exception(message, innerException)
 {
     /// <summary>
     /// Returns what the code under test threw, or <see langword="null"/> if it only gave a wrong answer. That is

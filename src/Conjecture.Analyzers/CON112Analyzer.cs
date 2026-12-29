@@ -49,7 +49,7 @@ internal sealed class CON112Analyzer : DiagnosticAnalyzer
     {
         return method.ContainingType.Name switch
         {
-            "Property" when method.Name is "ForAll" or "ForAllEqual" or "ForAllParallel" or "ForAllSizes" or "ForAllFaults" => $"Property.{method.Name}",
+            "Property" when method.Name is "ForAll" or "ForAllEqual" or "ForAllParallel" or "ForAllSizes" or "ForAllFaults" or "ForAllInterfaceRules" => $"Property.{method.Name}",
 
             // The overload without a task has nothing to wait for.
             "Faults" when method.Name == "Run" && method.ReturnType.Name == "Task" => "faults.Run",

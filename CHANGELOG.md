@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Added
 
 - When an input ends the test process, such as with a stack overflow, the next run [shows that input](https://ommundsen.dev/Conjecture/articles/how-to/find-crashes-and-hangs.html) right before it tries it again. When someone stopped a test that never ended, the next run fails with the input after 30 seconds. `SaveExamples = false` turns this off
+- `Property.ForAllInterfaceRules(strategy)` checks that a type follows the rules of the .NET interfaces that it implements: `IEquatable<T>`, `IComparable<T>`, `IParsable<T>`, `ISpanFormattable`, their span and UTF-8 versions, and the operators. It finds equal values with different hash codes, a `CompareTo` that overflows, or a `TryParse` that throws. `except` leaves out a rule that a type breaks on purpose. [Check Equals, CompareTo and Parse](https://ommundsen.dev/Conjecture/articles/how-to/check-interface-rules.html)
 
 ### Changed
 
