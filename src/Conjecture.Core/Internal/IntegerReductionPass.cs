@@ -14,16 +14,20 @@ internal sealed class IntegerReductionPass : IShrinkPass
     public async ValueTask<bool> TryReduce(ShrinkState state)
     {
         var progress = false;
+        StuckNodes stuck = new();
         for (var i = 0; i < state.Nodes.Count; i++)
         {
-            if (!state.Nodes[i].IsIntegerLike)
+            var node = state.Nodes[i];
+            if (!node.IsIntegerLike || stuck.IsStuck(state, node))
             {
                 continue;
             }
 
             // Numbers count 0, -1, 1, -2, 2, ... so steps of 2 keep the sign.
-            progress |= await ShrinkHelper.Lower(state, [i], 2);
-            progress |= await ShrinkHelper.Lower(state, [i], 1);
+            var isLowered = await ShrinkHelper.Lower(state, [i], 2);
+            isLowered |= await ShrinkHelper.Lower(state, [i], 1);
+            stuck.Note(node, isLowered);
+            progress |= isLowered;
         }
 
         return progress;
