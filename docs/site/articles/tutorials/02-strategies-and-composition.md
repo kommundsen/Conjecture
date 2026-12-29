@@ -101,7 +101,7 @@ Strategy<int?> maybeInt = Strategy.Integers<int>().OrNull();
 Strategy<int> ages = Strategy.Integers<int>(0, 150).WithLabel("age");
 ```
 
-The failure message of `Property.ForAll` then says `age = 18` instead of `value = 18`. In a `[PropertyTest]`, it uses the names of the parameters.
+The failure message of `Property.ForAll` then says `age = 18` instead of `value = 18`. In a `[PropertyTest]`, the message uses the names of the parameters.
 
 ## Query syntax
 

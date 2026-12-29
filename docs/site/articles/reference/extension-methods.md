@@ -47,4 +47,4 @@ Strategy<string> keywords =
     Strategy.Constant("null");
 ```
 
-Each one is equally likely, as with `Strategy.OneOf`.
+With more than two, they aren't equally likely. In `a | b | c`, half of the values come from `c`. To pick each one equally often, use `Strategy.OneOf(a, b, c)`.

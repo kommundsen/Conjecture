@@ -69,7 +69,7 @@ public class Shapes : IStrategyProvider<Shape>
 
 ## With `[GenerateStrategy]`
 
-A hierarchy in the test project can have `[GenerateStrategy]` on the base type and on each type to include. All of them must be `partial`. A type without the attribute isn't generated, and gives a **CON205** warning:
+A hierarchy in the test project can have `[GenerateStrategy]` on the base type and on each type to include. All of them must be `partial`. A type without the attribute isn't generated, and gives a CON205 warning:
 
 ```csharp
 [GenerateStrategy]

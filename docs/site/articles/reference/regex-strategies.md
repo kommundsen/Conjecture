@@ -26,7 +26,7 @@ Strategy<string> Strategy.NotMatching(string pattern, RegexStrategyOptions? opti
 Strategy<string> Strategy.NotMatching(Regex regex,   RegexStrategyOptions? options = null)
 ```
 
-Generates strings that do **not** match the pattern. Many of them almost match: Conjecture changes a part of the pattern, such as a set of characters or a number of repeats, and leaves out the strings that match anyway.
+Generates strings that don't match the pattern. Many of them almost match, because Conjecture starts with a string that matches and adds, removes or replaces one character. If the string still matches after many tries, it uses a random one.
 
 ## Known formats
 
@@ -136,7 +136,7 @@ Generates strings that make a regex slow. Use it to find out if a pattern has [c
 
 ### How it works
 
-Conjecture looks for repeats inside repeats, such as `(a+)+` and `(a|aa)*`, and repeats those parts many times. It adds a `\0` at the end, so that the match fails and the regex has to try every other way to match.
+Conjecture looks for a repeat or a choice (`|`) inside a repeat, such as `(a+)+` and `(a|aa)*`, and repeats those parts many times. It adds a `\0` at the end, so that the match fails and the regex has to try every other way to match.
 
 It measures how long each match takes and moves toward slower strings with [targeted testing](../explanation/targeted-testing.md). Shrinking then removes characters while the text is still too slow.
 
@@ -146,8 +146,8 @@ The strategy's `Label` says what it found:
 
 | Label | Meaning |
 |---|---|
-| `"redos:hunter"` | The pattern has repeats inside repeats, and the strings aim at them. |
-| `"redos:no-nested-quantifiers"` | It has none. The strategy is the same as `Strategy.Matching`. |
+| `"redos:hunter"` | The pattern has a repeat or a choice inside a repeat, and the strings aim at it. |
+| `"redos:no-nested-quantifiers"` | The pattern has neither. The strategy is the same as `Strategy.Matching`. |
 | `"redos:non-backtracking"` | The regex has `RegexOptions.NonBacktracking`, which never backtracks. The strategy is the same as `Strategy.Matching`. |
 
 ### Example

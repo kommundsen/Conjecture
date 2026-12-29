@@ -196,11 +196,11 @@ app.Use(async (context, next) =>
 
 CORS doesn't replace it. It keeps a website from reading the answer, but the tool may have run by then.
 
-## Know the limits
+## Limits
 
-- **It doesn't test the model.** Whether a text can talk it into a harmful call is another question. These tests check that such a call can't do more than the user may.
-- **Tools that call other services** need fakes for those, or the test calls the real ones hundreds of times.
-- **A server that uses stdio** has one user and no headers. There, only the crashes and the list of tools matter.
+- It doesn't test the model. Whether a text can talk it into a harmful call is another question. These tests check that such a call can't do more than the user may.
+- Tools that call other services need fakes for those, or the test calls the real ones hundreds of times.
+- A server that uses stdio has one user and no headers. There, only the crashes and the list of tools matter.
 
 ## See also
 

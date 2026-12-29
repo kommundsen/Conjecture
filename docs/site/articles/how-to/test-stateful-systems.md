@@ -1,6 +1,6 @@
 # How to test stateful systems
 
-A stack, a cache or a shopping cart can work for each call alone, and fail for some calls in a row. Describe it as a state machine, and Conjecture tries random commands and checks a rule after each one.
+A stack, a cache or a shopping cart can work for each call alone, and fail for some calls in a row. Describe it as a state machine, and Conjecture tries random commands and checks a rule, the `Invariant`, after each one.
 
 ## Write the state machine
 
@@ -90,7 +90,7 @@ public void Stack_InvariantHoldsForAllCommandSequences(
 }
 ```
 
-`run` has already been checked when the test gets it, so the body can be empty.
+A run has at most `maxSteps` commands. It has already been checked when the test gets it, so the body can be empty.
 
 ## Restrict commands based on state
 

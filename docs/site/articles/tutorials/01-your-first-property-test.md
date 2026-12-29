@@ -16,11 +16,11 @@ public static class StringUtils
 }
 ```
 
-A normal test checks a few texts. A property test says what must be true for all of them.
+A normal test checks a few strings. A property test says what must be true for all of them.
 
 ## Write the property
 
-Reversing a text twice should give the same text:
+Reversing a string twice should give the same string:
 
 # [xUnit v3](#tab/xunit-v3)
 
@@ -73,7 +73,7 @@ public class StringUtilsTests
 
 ***
 
-Conjecture calls the method with 100 texts. The test fails if one of the calls returns `false` or throws. MSTest doesn't run methods that return `bool`, so use an assertion there.
+Conjecture calls the method with 100 strings. The test fails if one of the calls returns `false` or throws. MSTest doesn't run methods that return `bool`, so use an assertion there.
 
 ## Run it
 
@@ -151,13 +151,13 @@ public bool Capitalize_starts_with_uppercase(string input)
 
 With MSTest, return `void` and write `Assert.IsTrue(...)`.
 
-The test fails for each text that doesn't start with a letter, such as `"1abc"`. Conjecture shrinks the text to a single space:
+The test fails for each string that doesn't start with a letter, such as `"1abc"`. Conjecture shrinks the string to a single space:
 
 ```text
 input = " "
 ```
 
-So either the method or the property has to say what happens to such texts.
+So either the method or the property has to say what happens to such strings.
 
 ## Skip some input
 

@@ -12,7 +12,7 @@
 
 Property-based testing for .NET. You write a rule that your code should follow, and Conjecture tries to break it with generated input. When it finds a failure, it shrinks the input to a small example.
 
-It works with xUnit v3, NUnit and MSTest, and is based on Python's [Hypothesis](https://github.com/HypothesisWorks/hypothesis).
+It works with xUnit v3, NUnit and MSTest. The engine is derived from Python's [Hypothesis](https://github.com/HypothesisWorks/hypothesis), by [David R. MacIver](https://www.drmaciver.com/), [Zac Hatfield-Dodds](https://zhd.dev/) and [others](https://github.com/HypothesisWorks/hypothesis/blob/master/AUTHORS.rst).
 
 - [Documentation](https://ommundsen.dev/Conjecture/)
 - [Playground](https://ommundsen.dev/Conjecture/playground/): try it in your browser
@@ -20,7 +20,7 @@ It works with xUnit v3, NUnit and MSTest, and is based on Python's [Hypothesis](
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome. You need the .NET 10 SDK:
+Report bugs and ideas as [issues](https://github.com/kommundsen/Conjecture/issues). Pull requests are welcome too. You need the .NET 10 SDK:
 
 ```bash
 dotnet build src/

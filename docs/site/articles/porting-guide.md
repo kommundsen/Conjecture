@@ -1,12 +1,12 @@
 # Porting Guide: Hypothesis to Conjecture
 
-What you know from Python's Hypothesis, and how to write it in Conjecture. Shrinking works the same way.
+This page shows how to write in Conjecture what you know from Python's Hypothesis. Shrinking works the same way.
 
 ## Main differences
 
-- **You rarely choose a strategy.** Conjecture picks one from the type of the parameter, also for your own types.
-- **LINQ instead of `map`, `filter` and `flatmap`.** You can also write `from ... in ... select ...`.
-- **No profiles.** Use `[assembly: ConjectureSettings(...)]` for all tests, and `[PropertyTest(...)]` for one.
+- You rarely choose a strategy. Conjecture picks one from the type of the parameter, also for your own types.
+- Use LINQ instead of `map`, `filter` and `flatmap`. You can also write `from ... in ... select ...`.
+- There are no profiles. Use `[assembly: ConjectureSettings(...)]` for all tests, and `[PropertyTest(...)]` for one.
 
 ## Core concepts
 
@@ -91,7 +91,7 @@ var personStrategy = Strategy.Compose<Person>(ctx =>
 
 | Hypothesis | Conjecture | When to use |
 |---|---|---|
-| `@given(st.integers())` | Automatic from type | From the type of the parameter |
+| `@given(st.integers())` | No attribute needed | The default |
 | `@given(custom_strategy)` | `[From<MyProvider>]` | Custom `IStrategyProvider<T>` |
 | — | `[FromMethod("MethodName")]` | Static factory on test class returns `Strategy<T>` |
 

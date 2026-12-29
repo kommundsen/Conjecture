@@ -53,9 +53,9 @@ public class FastNumbersTests
 }
 ```
 
-- **`CallChains<TStart, TResult>`** says what a chain starts with and what its last call returns.
-- **`Add`** takes a lambda that makes the call, and a strategy for each generated argument. Write the types of the lambda's parameters. For more than two arguments, use a strategy that makes a tuple.
-- **`Run`** makes the calls. Until then, nothing is called.
+- `CallChains<TStart, TResult>` says what a chain starts with and what its last call returns.
+- `Add` takes a lambda that makes the call, and a strategy for each generated argument. Write the types of the lambda's parameters. For more than two arguments, use a strategy that makes a tuple.
+- `Run` makes the calls. Until then, nothing is called.
 
 The failure shows the shortest chain that fails, as C#:
 
@@ -97,10 +97,10 @@ private static void AddForAnyType<T>(CallChainConfiguration calls)
 }
 ```
 
-- **With `object?` as the result,** a chain can end with any call.
-- **A generic method** adds the same calls for several types.
-- **A chain has up to 10 calls,** unless you set `maxCalls`.
-- **A call that no chain can have** throws an `ArgumentException`. That happens when no other call returns its type, or when it can't lead to `TResult`.
+- With `object?` as the result, a chain can end with any call.
+- A generic method adds the same calls for several types.
+- A chain has up to 10 calls, unless you set `maxCalls`.
+- A call that no chain can have throws an `ArgumentException`. That happens when no other call returns its type, or when it can't lead to `TResult`.
 
 A database may return rows in any order. When a query doesn't sort, compare the sorted results:
 
@@ -172,12 +172,12 @@ If you pass a variable or a method instead of a lambda, the failure shows its na
 calls.Add((INumbers n, int count) => Helpers.Drop(n, count), Strategy.Integers(0, 6), "n => n.Drop(count)");
 ```
 
-## Know the limits
+## Limits
 
-- **A bug that needs many specific calls is rare.** Raise `MaxExamples` to 1,000 or more, or add fewer calls to each test. `Property.Label` [counts](see-what-was-tested.md#count-a-kind-of-example) how often a call comes up.
-- **Which calls are possible depends on their types, and not on values.** When a call is only allowed in some states, such as `Withdraw` with enough money, use a [state machine](test-stateful-systems.md).
-- **Both implementations need a type in common** for the first parameter, such as an interface.
-- **Two runs share the generated arguments.** If a call changes a list that it gets, the second run gets the changed one. `Property.ForAllEqual` makes a new chain for each implementation.
+- A bug that needs many specific calls is rare. Raise `MaxExamples` to 1,000 or more, or add fewer calls to each test. `Property.Label` [counts](see-what-was-tested.md#count-a-kind-of-example) how often a call comes up.
+- Which calls are possible depends on their types, and not on values. When a call is only allowed in some states, such as `Withdraw` with enough money, use a [state machine](test-stateful-systems.md).
+- Both implementations need a type in common for the first parameter, such as an interface.
+- Two runs share the generated arguments. If a call changes a list that it gets, the second run gets the changed one. `Property.ForAllEqual` makes a new chain for each implementation.
 
 ## See also
 

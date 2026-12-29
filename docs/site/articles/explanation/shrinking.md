@@ -94,7 +94,7 @@ order = Order { Id = 1, Day = 2026-01-01, Quantity = 101 }  // Quantity: fails f
 
 This also works for objects inside others, as in `Buyer.Age: fails from 18 up`. A part gets a remark only if a property, field or tuple item has the value exactly as the strategy gave it, and no other part depends on it.
 
-**A remark is a hint, not a proof.** Conjecture tries some values, not all of them, and keeps the other arguments as they are.
+A remark can be wrong, because Conjecture only tries some values. It keeps the other arguments as they are in the example.
 
 This takes about 25 to 200 more runs of a failing test, and at most 2 seconds. To turn it off:
 

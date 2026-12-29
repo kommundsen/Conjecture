@@ -25,7 +25,7 @@ public class DigitsTests
 }
 ```
 
-The first run ends with `Stack overflow.` and a stack trace. **Run the tests again.** Conjecture tries the same input first, and shows it right before the crash:
+The first run ends with `Stack overflow.` and a stack trace. Run the tests again. Conjecture tries the same input first, and shows it right before the crash:
 
 ```text
 Conjecture: an earlier test process ended during an example of DigitsTests.Count_IsAtLeastOne. It runs again now. If the process ends again, this is the input:
@@ -34,7 +34,7 @@ Reproduce with: [PropertyTest(Seed = 0x2FFF47A783B15495)]
 Stack overflow.
 ```
 
-If several tests ran at the same time, there can be more than one such message. The last one is right.
+If several tests ran at the same time, there can be more than one such message. The last one has the input that ended the process.
 
 Once the bug is fixed, the input is tried a last time and forgotten. To keep it, add it as an [`[Example]`](../reference/attributes.md).
 
@@ -96,7 +96,7 @@ Reproduce with: [PropertyTest(Seed = 0x3143CE81F752D929)]
 
 A busy computer can slow down any test, so Conjecture tries a slow example again. The test only fails when it is too slow both times, or never ends.
 
-Without a deadline, stop the run, and start it again. Conjecture tries the input that was running, and fails the test when that takes longer than 30 seconds.
+Without a deadline, let the test hang for at least 30 seconds. Then stop the run, and start it again. Conjecture tries the input that was running, and fails the test when that takes longer than 30 seconds. If you stop the run earlier, the input isn't tried again, unless the process was killed.
 
 .NET can't stop a loop. It goes on in the background until the test process ends, and keeps a processor busy. So fix this failure before others in the same run.
 
@@ -108,15 +108,15 @@ A build server often starts with an empty folder, and then the second run can't 
 dotnet test || dotnet test
 ```
 
-## Know the limits
+## Limits
 
-- **The input isn't shrunk,** because each try would crash the process. Limit the values of the strategy to get a smaller one.
-- **The input is in the output folder,** in `.conjecture/running/`. `crash.txt` there is for you, and the other files are for Conjecture. All of it is gone when you delete that folder, and a run in another configuration, such as `Release`, doesn't see it.
-- **After a change of the parameters or strategies,** the input can become another one, or not fit at all.
-- **It needs `SaveExamples`,** which is on by default.
-- **With a deadline, a synchronous test runs on a thread of its own.** Code that uses `[ThreadStatic]` fields can notice. A test on an STA thread of Windows stays there, so a deadline can't stop its loops.
-- **Nothing is remembered while a debugger is attached,** because stopping it kills the process. The deadline also can't stop a loop then.
-- **`Property.ForAllSizes` on its own remembers nothing.** It finds [deep input](test-for-slowness.md#find-crashes-from-nested-input) and [calls that never end](test-for-slowness.md#find-calls-that-never-end) by itself, but a method that never stops calling itself still ends the process.
+- The input isn't shrunk, because each try would crash the process. Limit the values of the strategy to get a smaller one.
+- The input is in the output folder, in `.conjecture/running/`. `crash.txt` there is for you, and the other files are for Conjecture. All of it is gone when you delete that folder, and a run in another configuration, such as `Release`, doesn't see it.
+- After a change of the parameters or strategies, the input can become another one, or not fit at all.
+- It needs `SaveExamples`, which is on by default.
+- With a deadline, a synchronous test runs on a thread of its own. Code that uses `[ThreadStatic]` fields can notice. A test on an STA thread of Windows stays there, so a deadline can't stop its loops.
+- Nothing is remembered while a debugger is attached, because stopping it kills the process. The deadline also can't stop a loop then.
+- `Property.ForAllSizes` on its own remembers nothing. It finds [deep input](test-for-slowness.md#find-crashes-from-nested-input) and [calls that never end](test-for-slowness.md#find-calls-that-never-end) by itself, but a method that never stops calling itself still ends the process.
 
 ## See also
 

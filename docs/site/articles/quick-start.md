@@ -24,7 +24,7 @@ dotnet add package NUnit
 dotnet add package Conjecture.NUnit
 ```
 
-The third line updates NUnit, because the template may have a version that is too old.
+The third line updates NUnit, because the template may have an older version than Conjecture needs.
 
 # [MSTest](#tab/mstest)
 
@@ -35,7 +35,7 @@ dotnet add package MSTest
 dotnet add package Conjecture.MSTest
 ```
 
-The third line updates MSTest, because the template may have a version that is too old.
+The third line updates MSTest, because the template may have an older version than Conjecture needs.
 
 ***
 

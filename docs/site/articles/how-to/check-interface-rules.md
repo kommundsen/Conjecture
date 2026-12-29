@@ -138,13 +138,13 @@ Everyone can write `default(OrderId)`, even if the constructor doesn't allow suc
 await Property.ForAllInterfaceRules(Strategy.OneOf(Strategy.For<OrderId>(), Strategy.Constant(default(OrderId))));
 ```
 
-## Know the limits
+## Limits
 
-- **Values with NaN aren't compared.** NaN isn't equal to itself with `==`, but it is with `Equals`, also in .NET.
-- **Text is written and read with the invariant culture.**
-- **The text must be the same after parsing, not the value.** `DateTime` leaves out fractions of a second, for example.
-- **The [assembly settings](../reference/settings.md) come from the project of the type**, not from the test project. Pass `settings` to change something.
-- **Run these tests without trimming and Native AOT.** They can remove the methods that this looks for.
+- Values with NaN aren't compared. NaN isn't equal to itself with `==`, but it is with `Equals`, also in .NET.
+- Text is written and read with the invariant culture.
+- The text must be the same after parsing, not the value. `DateTime` leaves out fractions of a second, for example.
+- The [assembly settings](../reference/settings.md) come from the project of the type, not from the test project. Pass `settings` to change something.
+- Run these tests without trimming and Native AOT. They can remove the methods that this looks for.
 
 ## See also
 

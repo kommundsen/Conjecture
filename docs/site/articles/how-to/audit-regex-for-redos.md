@@ -55,7 +55,7 @@ The strategy ends each text with `\0`, so that the pattern almost matches and th
 - Or rewrite the pattern so that there is only one way to match a text, such as `^\w+(\s\w+)*\s?$`.
 - Set a timeout in your code in any case, if the text comes from outside.
 
-Run the test again after the fix. When the pattern has no repetition inside another one, or the regex uses `NonBacktracking`, the strategy gives ordinary matching texts, and its `Label` says why: `redos:no-nested-quantifiers` or `redos:non-backtracking`.
+Run the test again after the fix. When the pattern has no repetition or choice inside a repetition, or the regex uses `NonBacktracking`, the strategy gives ordinary matching texts, and its `Label` says why: `redos:no-nested-quantifiers` or `redos:non-backtracking`.
 
 ## See also
 

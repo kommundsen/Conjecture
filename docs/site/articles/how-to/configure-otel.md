@@ -42,7 +42,7 @@ public sealed class Telemetry : IDisposable
 
 # [NUnit](#tab/nunit)
 
-Use the `[OneTimeSetUp]` and `[OneTimeTearDown]` methods of a `[SetUpFixture]` class without a namespace, and dispose both in the second one:
+Create both providers in the `[OneTimeSetUp]` method of a `[SetUpFixture]` class without a namespace, and dispose them in `[OneTimeTearDown]`:
 
 ```csharp
 tracing = Sdk.CreateTracerProviderBuilder().AddSource("Conjecture.Core").AddOtlpExporter().Build();
@@ -51,7 +51,7 @@ metrics = Sdk.CreateMeterProviderBuilder().AddMeter("Conjecture.Core").AddOtlpEx
 
 # [MSTest](#tab/mstest)
 
-Use `[AssemblyInitialize]` and `[AssemblyCleanup]`, and dispose both in the second one:
+Create both providers in the `[AssemblyInitialize]` method, and dispose them in `[AssemblyCleanup]`:
 
 ```csharp
 tracing = Sdk.CreateTracerProviderBuilder().AddSource("Conjecture.Core").AddOtlpExporter().Build();

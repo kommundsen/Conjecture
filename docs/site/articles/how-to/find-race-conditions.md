@@ -58,8 +58,8 @@ public class StockTests
 }
 ```
 
-- **`create`** makes a new object each time. An object that is `IDisposable` or `IAsyncDisposable` is disposed after each run.
-- **`run`** returns the answer of the command, or `null` if it has none. Include commands that read, because they show damage that the others don't.
+- `create` makes a new object each time. An object that is `IDisposable` or `IAsyncDisposable` is disposed after each run.
+- `run` returns the answer of the command, or `null` if it has none. Include commands that read, because they show damage that the others don't.
 
 An exception is an answer too, so a command may throw. The test only fails if no order throws the same type of exception at that place.
 
@@ -105,13 +105,13 @@ await Property.ForAllParallel(
 
 `create` runs before each parallel run and before each order, so reset the service there. A slow service gets one parallel run per example. Set `MaxExamples` to what the time allows.
 
-## Know the limits
+## Limits
 
-- **A pass doesn't prove that there is no race.** It only says that none showed up in this run.
-- **A busy machine finds fewer races.** If a race matters, run its test on its own, without other tests in parallel.
-- **Bugs that also happen on one thread stay hidden.** Find those with a [state machine](test-stateful-systems.md).
-- **Commands must not wait for each other.** For a channel, test `TryRead` and not `ReadAsync`. If nothing finishes for 10 seconds, or for `Deadline` when it is set, the test fails and lists the commands that still ran.
-- **Answers must be repeatable.** Leave out random values and times. Answers are compared with `Equals`, and collections by their elements.
+- A pass doesn't prove that there is no race. It only says that none showed up in this run.
+- A busy machine finds fewer races. If a race matters, run its test on its own, without other tests in parallel.
+- Bugs that also happen on one thread stay hidden. Find those with a [state machine](test-stateful-systems.md).
+- Commands must not wait for each other. For a channel, test `TryRead` and not `ReadAsync`. If nothing finishes for 10 seconds, or for `Deadline` when it is set, the test fails and lists the commands that still ran.
+- Answers must be repeatable. Leave out random values and times. Answers are compared with `Equals`, and collections by their elements.
 
 To replay one exact interleaving of async code, use [Coyote](https://microsoft.github.io/coyote/).
 

@@ -41,8 +41,8 @@ public class NumbersTests
 }
 ```
 
-- **`Growth.Linear`** is the default: twice as many items may take about twice as long. Sorting passes too.
-- **`Growth.Quadratic`** allows four times as long.
+- `Growth.Linear` is the default: twice as many items may take about twice as long. Sorting passes too.
+- `Growth.Quadratic` allows four times as long.
 
 Conjecture tries random, sorted, reversed and equal items. It also looks for small inputs that are slow, and repeats a part of them. A test takes about 10 seconds, and longer on a busy machine.
 
@@ -239,23 +239,23 @@ When you know which shape can be slow, or when there are no items to make it fro
 await Property.ForAllSizes(size => MakeDeepTree(size), tree => tree.ToText());
 ```
 
-- **The size is the number of parts,** such as the nodes of a tree, and not its depth.
-- **Only this kind of input is tested.** For another one, such as a balanced tree, write another test.
+- The size is the number of parts, such as the nodes of a tree, and not its depth.
+- Only this kind of input is tested. For another one, such as a balanced tree, write another test.
 
-## Know the limits
+## Limits
 
-- **A pass doesn't prove that no input is slow.** A rare one can be missed.
-- **Making the input should be fast too.** Its time doesn't count, but if it is slow, only small sizes are tried.
-- **Only work on the test's own thread counts.** Waiting, `async` code, databases and `Parallel` can't be tested.
-- **Nested input is only found on 64-bit Windows, Linux and macOS,** and only when a few items that repeat make it. For text such as `{"a":{"a":`, use a strategy with pieces like `{"a":`.
-- **Test one method at a time for nested input.** When a method in the test stops with `EnsureSufficientExecutionStack()`, the whole test counts as safe, also when another method in it isn't.
-- **A method that never stops calling itself still ends the process,** also for a small input.
-- **A method that uses more than about 48 KB of the stack for each call can fail although it stops in time.** Set `AllowDeepCalls` for it.
-- **Read a LINQ query to its end.** `numbers => numbers.Where(IsValid)` does no work. Add `.ToList()`.
-- **Code that is always slow passes.** The test only looks at how the time grows.
-- **An input that you make from a size must have the same kind of items at every size.** Otherwise a fast method can fail.
-- **The method must not throw.** If it does for some items, catch the exception in the test, or use a strategy that only gives valid ones.
-- **In a browser, a method that never ends blocks the test,** because it runs on the only thread.
+- A pass doesn't prove that no input is slow. A rare one can be missed.
+- Making the input should be fast too. Its time doesn't count, but if it is slow, only small sizes are tried.
+- Only work on the test's own thread counts. Waiting, `async` code, databases and `Parallel` can't be tested.
+- Nested input is only found on 64-bit Windows, Linux and macOS, and only when a few items that repeat make it. For text such as `{"a":{"a":`, use a strategy with pieces like `{"a":`.
+- Test one method at a time for nested input. When a method in the test stops with `EnsureSufficientExecutionStack()`, the whole test counts as safe, also when another method in it isn't.
+- A method that never stops calling itself still ends the process, also for a small input.
+- A method that uses more than about 48 KB of the stack for each call can fail although it stops in time. Set `AllowDeepCalls` for it.
+- Read a LINQ query to its end. `numbers => numbers.Where(IsValid)` does no work. Add `.ToList()`.
+- Code that is always slow passes. The test only looks at how the time grows.
+- An input that you make from a size must have the same kind of items at every size. Otherwise a fast method can fail.
+- The method must not throw. If it does for some items, catch the exception in the test, or use a strategy that only gives valid ones.
+- In a browser, a method that never ends blocks the test, because it runs on the only thread.
 
 A busy machine makes the test slower, but should not make it fail, because only the processor time of the test counts. A browser can't measure that, so there it can fail.
 

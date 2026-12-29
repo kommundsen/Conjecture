@@ -1,6 +1,6 @@
 # Tutorial 7: Data Generation Outside Tests
 
-Strategies also work without a test, for example to fill a database. You need a .NET 10 project with this package:
+Strategies also work without a test, for example to fill a database. You need a project for .NET 10 or later with this package:
 
 ```bash
 dotnet add package Conjecture.Core
@@ -56,7 +56,7 @@ foreach (Person person in stream)
 IReadOnlyList<Person> people = personStrategy.WithSeed(0xABCD1234).Sample(100);
 ```
 
-The seed can be any number. It gives the same values [with the same version of Conjecture](../reference/versions.md#seeds).
+The seed can be any `ulong`. It gives the same values [with the same version of Conjecture](../reference/versions.md#seeds).
 
 ## Write to a file
 

@@ -80,9 +80,9 @@ public class OrderServiceTests
 }
 ```
 
-- **`faults.Wrap`** makes an object whose calls can fail. Check the fake itself afterwards, not the wrapped object.
-- **`faults.Run`** runs the code under test. It returns `false` if the code threw after the fault. Calls fail only inside of it, so the test can use wrapped objects before and after it. Await it.
-- **`faults.CancellationToken`** is cancelled right before a call in some runs, and right after it in others. If the test doesn't use it, nothing is cancelled.
+- `faults.Wrap` makes an object whose calls can fail. Check the fake itself afterwards, not the wrapped object.
+- `faults.Run` runs the code under test. It returns `false` if the code threw after the fault. Calls fail only inside of it, so the test can use wrapped objects before and after it. Always await it.
+- `faults.CancellationToken` is cancelled right before a call in some runs, and right after it in others. If the test doesn't use it, nothing is cancelled.
 
 Make every object inside the function, because it runs many times. Don't change the generated values there.
 
@@ -126,7 +126,7 @@ A few problems need no check. The test fails when:
 
 - a connection, transaction or stream that a wrapped object returned isn't disposed after a fault, but is disposed without one
 - the code throws a `NullReferenceException`, `IndexOutOfRangeException` or `InvalidCastException` after a fault
-- a run doesn't end within about 10 seconds, for example because a lock was never released
+- a run doesn't end, for example because a lock was never released. It gets 10 seconds, plus ten times as long as the run without a fault
 - no call could fail in any example, for example because `faults.Wrap` is missing
 
 ## Choose what goes wrong
@@ -209,13 +209,13 @@ Property.KnownBug("#125: undo is cancelled too", exception => exception.Message.
 
 Call it in the property, before `Property.ForAllFaults`. The function gets the message as shown above, and then the exception inside it. In a test without generated values, `Property.KnownBug` does nothing.
 
-## Know the limits
+## Limits
 
-- **One fault in each run.** The clean-up itself doesn't fail on top of it.
-- **Properties, `Close` and `Dispose` never fail,** because hardly any code can handle that.
-- **Cancelling happens at calls,** and not in the middle of waiting for one.
-- **Returned objects are wrapped too,** if the return type is an interface or `Stream`. Code that casts one to its class gets an `InvalidCastException`. Collections, queries and most types in `System` stay as they are, and so do interfaces that can't be wrapped.
-- **Many calls take many runs.** With 10 calls and cancellation, each example runs about 33 times. For a real database, lower `MaxExamples`. Above 100 calls, some of the later ones are skipped.
+- Each run has one fault. The clean-up itself doesn't fail on top of it.
+- Properties, `Close` and `Dispose` never fail, because hardly any code can handle that.
+- Cancelling happens at calls, and not in the middle of waiting for one.
+- Returned objects are wrapped too, if the return type is an interface or `Stream`. Code that casts one to its class gets an `InvalidCastException`. Collections, queries and most types in `System` stay as they are, and so do interfaces that can't be wrapped.
+- Many calls take many runs. With 10 calls and cancellation, each example runs about 33 times. For a real database, lower `MaxExamples`. Above 100 calls, some of the later ones are skipped.
 
 ## See also
 

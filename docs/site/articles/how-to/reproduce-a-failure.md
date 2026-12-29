@@ -13,7 +13,7 @@ Before shrinking:
 value = 1785221475
 ```
 
-The remark after `//` says [which other values fail](../explanation/shrinking.md#which-other-values-fail). A message that says `Saved by an earlier run` has no seed. When it shows [several failures](find-several-bugs.md), one run with the seed repeats them all.
+The remark after `//` says [which other values fail](../explanation/shrinking.md#which-other-values-fail). When a message shows [several failures](find-several-bugs.md), they have the same seed, and one run with it repeats them all. A message that says `Saved by an earlier run` has no seed.
 
 ## Pin the seed
 

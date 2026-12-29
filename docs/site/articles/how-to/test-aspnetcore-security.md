@@ -244,18 +244,18 @@ public class ShopRuleTests(ShopApp app) : IClassFixture<ShopApp>
 
 The first one sends the requests at the same time, because a check such as "is it paid already?" often works for one request after the other, but not for two at once. It can miss a gap, because the timing is different in each run. To test a class for this without a server, see [How to find race conditions](find-race-conditions.md).
 
-## Know the limits
+## Limits
 
-- **Only what is in the list is tested.** A new endpoint needs a new line.
-- **It tests your code, not the setup of the server.** It doesn't look at certificates, headers, old packages or secrets in the code.
-- **It rarely finds paths to files outside of a folder.** That needs the right number of `../` and a file that exists. Test such code with its own strategy.
-- **Slow input needs another test.** See [How to audit a regex](audit-regex-for-redos.md) and [How to test code for slowness](test-for-slowness.md).
-- **It doesn't replace a review** or a security test by a person.
+- Only what is in the list is tested. A new endpoint needs a new line.
+- It tests your code, not the setup of the server. It doesn't look at certificates, headers, old packages or secrets in the code.
+- It rarely finds paths to files outside of a folder. That needs the right number of `../` and a file that exists. Test such code with its own strategy.
+- Slow input needs another test. See [How to audit a regex](audit-regex-for-redos.md) and [How to test code for slowness](test-for-slowness.md).
+- It doesn't replace a review or a security test by a person.
 
 ## Other tools
 
-- **[Schemathesis](https://schemathesis.readthedocs.io/)** reads the OpenAPI description of an API and tests all of its endpoints without a list. It checks for server errors, answers that don't match the description, and endpoints that ignore the login. With two users, it also checks whether one can read an object of the other.
-- **[ZAP](https://www.zaproxy.org/docs/docker/api-scan)** scans a running app from outside for many known attacks, also from an OpenAPI description.
+- [Schemathesis](https://schemathesis.readthedocs.io/) reads the OpenAPI description of an API and tests all of its endpoints without a list. It checks for server errors, answers that don't match the description, and endpoints that ignore the login. With two users, it also checks whether one can read an object of the other.
+- [ZAP](https://www.zaproxy.org/docs/docker/api-scan) scans a running app from outside for many known attacks, also from an OpenAPI description.
 
 Both work without code of your own, but they don't know the rules of your app. They need a running server, and the tests on this page run with your other tests.
 

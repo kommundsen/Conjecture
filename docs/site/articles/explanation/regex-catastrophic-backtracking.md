@@ -1,6 +1,6 @@
 # Why nested quantifiers cause catastrophic backtracking
 
-Some regular expressions take seconds, or even years, for a short text. If the text comes from a user, they can stop your server with it. This is called ReDoS (regular expression denial of service).
+Some regular expressions take seconds, or even years, for a short text. If the text comes from a user, that user can stop your server. This is called ReDoS (regular expression denial of service).
 
 ## What happens
 
@@ -19,14 +19,14 @@ A choice can do the same. In `(a|aa)+$`, two `a`s are either one `aa` or two `a`
 
 ## How Conjecture finds it
 
-It's hard to find such a text by hand. `Strategy.ReDoSStrings`:
+It's hard to find such a string by hand. `Strategy.ReDoSStrings`:
 
-1. Looks for repetitions inside other ones in the pattern.
-2. Makes texts with many repetitions of those parts.
-3. Ends each text with `\0`, so that it almost matches.
-4. Measures the time, and steers toward slower texts.
+1. Looks for a repeat or a choice (`|`) inside a repeat.
+2. Makes strings that repeat those parts many times.
+3. Ends each string with `\0`, so that it almost matches.
+4. Measures the time, and steers toward slower strings.
 
-A failure shrinks to about the shortest text that is still too slow.
+A failure shrinks to about the shortest string that is still too slow.
 
 ## How to fix it
 
