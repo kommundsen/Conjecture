@@ -45,7 +45,7 @@ Open a pull request with the results. It's for the user to merge.
 3. The run repeats all checks with the final version. GitHub cancels `test (Mac)` when it has no free Mac. Then run the failed jobs again.
 4. When `publish` waits, send the user the link to the run and ask them to approve it: **Review deployments**, `production`, **Approve and deploy**. After 30 days without an answer the run fails.
 
-After the approval, the run creates the tag, publishes the packages and the GitHub release, and deploys the docs. If it fails after it created the tag, run the failed jobs again. If the workflow itself needs a fix, merge that and start the release with the same version: it then publishes the existing tag.
+After the approval, the run creates the tag, publishes the packages and the GitHub release, and deploys the docs. If it fails after it created the tag, run the failed jobs again. If the workflow itself needs a fix and nothing is on nuget.org yet, merge the fix, ask the user to delete the tag on GitHub, and start again. If a package is already on nuget.org, release the next patch version.
 
 A tag that someone pushes also starts `release.yml`, for when the way above doesn't work. Never push one without the user's explicit yes to that version.
 

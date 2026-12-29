@@ -4,9 +4,6 @@ name: Checks
 on:
   workflow_call:
     inputs:
-      ref:
-        description: Commit or tag to check, instead of the one that started the run
-        type: string
       version:
         description: Version of the packages, such as 0.47.0, instead of the next preview
         type: string
@@ -42,8 +39,6 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -75,7 +70,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the preview version needs the tags
-          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -144,8 +138,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-dotnet@v6
         with:
