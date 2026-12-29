@@ -26,3 +26,5 @@ Conjecture.PropertyTestAttribute.DurationSeconds.get -> int
 Conjecture.PropertyTestAttribute.DurationSeconds.set -> void
 Conjecture.PropertyTestAttribute.ReportMultipleBugs.get -> bool
 Conjecture.PropertyTestAttribute.ReportMultipleBugs.set -> void
+Conjecture.PropertyTestAttribute.MemoryLimitMegabytes.get -> int
+Conjecture.PropertyTestAttribute.MemoryLimitMegabytes.set -> void
