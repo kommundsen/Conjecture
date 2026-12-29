@@ -21,12 +21,11 @@ public class TimeStrategyTests
     public void TimeZones_GeneratesOnlySystemZones()
     {
         var strategy = Strategy.TimeZones();
-        var systemZones = TimeZoneInfo.GetSystemTimeZones();
-        System.Collections.Generic.HashSet<string> systemIds = [.. systemZones.Select(static z => z.Id)];
 
         var samples = strategy.WithSeed(1UL).Sample(20);
 
-        Assert.All(samples, z => Assert.Contains(z.Id, systemIds));
+        // Windows lists its zones by other names, but finds them by these too.
+        Assert.All(samples, static zone => Assert.True(TimeZoneInfo.TryFindSystemTimeZoneById(zone.Id, out _), zone.Id));
     }
 
     [Fact]

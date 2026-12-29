@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Fixed
+
+- The messages about a deadlock in `Property.ForAllParallel`, and about an example that didn't finish in an earlier run, wrote `0,5 seconds` on a computer with a decimal comma. They now write `0.5 seconds`, like the other messages
+
 ---
 
 ## [0.46.0] — 2026-12-29

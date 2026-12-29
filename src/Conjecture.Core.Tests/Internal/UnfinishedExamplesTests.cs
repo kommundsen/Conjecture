@@ -2,6 +2,7 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Diagnostics;
+using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
@@ -16,6 +17,7 @@ public sealed class UnfinishedExamplesTests : IDisposable
     private const string CrashVariable = "CONJECTURE_TEST_CRASH";
 
     private readonly string folder = Path.Combine(Path.GetTempPath(), $"conjecture-{Guid.NewGuid():N}");
+    private readonly List<UnfinishedExamples> used = [];
     private volatile bool isOver;
 
     private string ReportPath => Path.Combine(folder, UnfinishedExamples.ReportName);
@@ -25,6 +27,9 @@ public sealed class UnfinishedExamplesTests : IDisposable
     public void Dispose()
     {
         isOver = true;
+
+        // Windows can't delete files that are open.
+        used.ForEach(static examples => examples.Stop());
         if (Directory.Exists(folder))
         {
             Directory.Delete(folder, recursive: true);
@@ -239,6 +244,8 @@ public sealed class UnfinishedExamplesTests : IDisposable
     [Fact]
     public async Task ForAll_TheInputNeverEnds_FailsWithIt()
     {
+        // Messages are the same in every culture, also in one with a decimal comma.
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("nb-NO");
         Action<int> test = _ => Loop();
         LeaveUnfinished(static data =>
         {
@@ -469,8 +476,9 @@ public sealed class UnfinishedExamplesTests : IDisposable
         }
     }
 
-    private static ConjectureSettings SettingsWith(UnfinishedExamples unfinished)
+    private ConjectureSettings SettingsWith(UnfinishedExamples unfinished)
     {
+        used.Add(unfinished);
         return new() { Unfinished = unfinished, UseCodeConstants = false, Logger = NullLogger.Instance };
     }
 

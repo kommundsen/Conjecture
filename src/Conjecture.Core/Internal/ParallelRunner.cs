@@ -2,6 +2,7 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 
 namespace Conjecture.Internal;
@@ -334,7 +335,7 @@ internal sealed class ParallelRunner<TSystem, TCommand>(
     private string FormatHang(Example example)
     {
         StringBuilder message = new();
-        message.AppendLine($"Nothing finished for {hangLimit.TotalSeconds:0.###} seconds while these commands ran {example.Phase}:");
+        message.AppendLine(CultureInfo.InvariantCulture, $"Nothing finished for {hangLimit.TotalSeconds:0.###} seconds while these commands ran {example.Phase}:");
         AppendSteps(message, example, static step => Format(step.Command) + (step.IsRunning ? " ← still running" : ""));
         message.Append("It can be a deadlock, or a command that waits for another one. Set a longer Deadline if the commands are slow.");
         return message.ToString();
