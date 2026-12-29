@@ -25,6 +25,10 @@ internal sealed class ExampleTally(TimeSpan extraTime)
 
     private const int MostLabels = 20;
     private const int MostArguments = 20;
+
+    /// <summary>How many parts of one argument are shown, such as the properties of a record.</summary>
+    private const int MostParts = 5;
+
     private const int MostKnownBugs = 20;
 
     // A wrong answer is less likely than one in 10^9.
@@ -129,14 +133,20 @@ internal sealed class ExampleTally(TimeSpan extraTime)
         text.Append(CultureInfo.InvariantCulture, $"Tested {Amount.Of(ExampleCount, "example")}");
         text.Append(rejected > 0 ? string.Create(CultureInfo.InvariantCulture, $", and rejected {rejected} more.") : ".");
         var described = arguments.Values.Select(static argument => (argument.Name, Kinds: argument.Describe())).Where(static a => a.Kinds is not null).ToList();
-        foreach ((var name, var kinds) in described.Take(MostArguments))
+        var describedCount = described.Count;
+        var shown = described.GroupBy(static a => a.Name.Split('.')[0])
+            .SelectMany(static argument => argument.OrderBy(static part => part.Name.Count(static c => c == '.')).Take(MostParts))
+            .Select(static part => part.Name)
+            .ToHashSet();
+        described = [.. described.Where(a => shown.Contains(a.Name)).Take(MostArguments)];
+        foreach ((var name, var kinds) in described)
         {
             text.AppendLine().Append(CultureInfo.InvariantCulture, $"  {name}: {kinds}");
         }
 
-        if (described.Count > MostArguments)
+        if (describedCount > described.Count)
         {
-            text.AppendLine().Append(CultureInfo.InvariantCulture, $"  and {described.Count - MostArguments} more values");
+            text.AppendLine().Append(CultureInfo.InvariantCulture, $"  and {describedCount - described.Count} more values");
         }
 
         foreach ((var name, (var count, _)) in labels.Take(MostLabels))

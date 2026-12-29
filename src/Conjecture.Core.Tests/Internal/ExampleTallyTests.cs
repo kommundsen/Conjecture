@@ -78,6 +78,29 @@ public class ExampleTallyTests
     }
 
     [Fact]
+    public void Describe_ManyParts_ShowsTheFirstOnesOfEachArgument()
+    {
+        ExampleTally tally = new(TimeSpan.Zero);
+        var data = ConjectureData.ForGeneration(new SplittableRandom(1), notesArguments: true);
+        data.EndArgument("first", (new Address("Oslo", 1), 2, 3, 4, 5, 6));
+        data.EndArgument("second", 1);
+        tally.Add(data);
+
+        Assert.Equal(
+            [
+                "Tested 1 example.",
+                "  first.Item2: 1 to 1000 100%",
+                "  first.Item3: 1 to 1000 100%",
+                "  first.Item4: 1 to 1000 100%",
+                "  first.Item5: 1 to 1000 100%",
+                "  first.Item6: 1 to 1000 100%",
+                "  second: 1 to 1000 100%",
+                "  and 2 more values",
+            ],
+            tally.Describe(0).Split(Environment.NewLine));
+    }
+
+    [Fact]
     public void Describe_Property_RunsNoCode()
     {
         Assert.Equal(["Tested 1 example.", "  value.Weight: 1 to 1000 100%"], Describe(new Calculated(1)));

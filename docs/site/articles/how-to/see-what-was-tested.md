@@ -30,7 +30,7 @@ Tested 100 examples.
     order.Quantity: 1 to 1000
   ```
 
-  That goes three levels deep, such as `order.Buyer.Address.City`, and the summary has at most 20 lines for the values. Calculated properties are left out, because reading them would run your code.
+  That goes three levels deep, such as `order.Buyer.Address.City`, with at most 5 lines for each parameter and 20 for all of them. The parts closest to the parameter come first, and `and 3 more values` says how many are left out. Calculated properties are left out, because reading them would run your code.
 - Other types that Conjecture can't sort into kinds, such as `Guid`, are left out.
 - When a list or string may get more than 100,000 items or characters above its minimum, the summary says where the sizes stopped, because larger ones are never made.
 - Examples that `Property.Assume` rejected are only counted. Those of the targeting phase are left out.
@@ -42,7 +42,7 @@ Test Explorer and Rider show the output with the test. On the command line, `dot
 
 You use Microsoft.Testing.Platform if `global.json` has `"test": { "runner": "Microsoft.Testing.Platform" }`.
 
-`Property.ForAll` and `Property.ForAllEqual` in a `[Fact]`, `[Test]` or `[TestMethod]` write the summary to the output of that test too, unless you [set another logger](configure-logging.md#supply-a-custom-logger). Inside another property they write nothing, because they run once for each example.
+`Property.ForAll` and `Property.ForAllEqual` in a `[Fact]`, `[Test]` or `[TestMethod]` write the summary to the output of that test too, unless you [set another logger](configure-logging.md#supply-a-custom-logger). To leave it out, pass `new ConjectureSettings { Logger = NullLogger.Instance }`, from `Microsoft.Extensions.Logging.Abstractions`. Inside another property they write nothing, because they run once for each example.
 
 The summary also says what happened to the [bugs that the test skips](find-several-bugs.md#see-when-a-known-bug-is-fixed).
 
