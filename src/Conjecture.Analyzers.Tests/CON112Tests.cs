@@ -15,6 +15,7 @@ public sealed class CON112Tests
     [InlineData("void M() { System.Action a = () => {|CON112:Property.ForAll(Strategy.Booleans(), x => x)|}; }")]
     [InlineData("void M() { {|CON112:Property.ForAllParallel(() => 1, Strategy.Booleans(), (x, y) => y)|}; }")]
     [InlineData("void M() { {|CON112:Property.ForAllEqual(Strategy.Booleans(), x => x, x => x)|}; }")]
+    [InlineData("void M() { {|CON112:Property.ForAllInterfaceRules(Strategy.Booleans())|}; }")]
     [InlineData("void M() { {|CON112:Property.ForAllSizes(Strategy.Booleans(), x => { })|}; }")]
     [InlineData("void M() { {|CON112:Property.ForAllFaults(faults => { })|}; }")]
     public async Task TaskIsDropped_EmitsCon112(string method)

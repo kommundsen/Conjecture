@@ -7,7 +7,7 @@ namespace Conjecture.Internal;
 
 /// <summary>
 /// Tells two failures apart: the type of the exception, and of the exceptions inside it, and the place in the
-/// user's code that each one came from.
+/// user's code that each one came from. A broken rule of <c>Property.ForAllInterfaceRules</c> has no place, so the rule itself counts.
 /// </summary>
 internal sealed class FailureOrigin
 {
@@ -55,6 +55,11 @@ internal sealed class FailureOrigin
 
     private static Place PlaceOf(Exception ex)
     {
+        if (ex is RuleBrokenException broken)
+        {
+            return new(ex, broken.Rule, 0, 0);
+        }
+
         var frames = new StackTrace(ex).GetFrames();
         for (var i = 0; i < frames.Length; i++)
         {
@@ -93,7 +98,7 @@ internal sealed class FailureOrigin
     }
 
     /// <param name="Failure">The exception.</param>
-    /// <param name="Method">The method in the user's code that it came from, or an empty string.</param>
+    /// <param name="Method">The method in the user's code that it came from, or an empty string. The rule, for a broken one.</param>
     /// <param name="Offset">Where in the compiled method.</param>
     /// <param name="FrameIndex">Which frame of the stack trace has the method.</param>
     private sealed record Place(Exception Failure, string Method, int Offset, int FrameIndex)

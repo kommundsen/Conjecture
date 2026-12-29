@@ -595,6 +595,15 @@ Task Property.ForAllEqual<T, TResult>(Strategy<T> strategy, Func<T, TResult> exp
 
 Both functions can also return `Task<TResult>` or `ValueTask<TResult>`. See [How to compare old and new code](../how-to/compare-old-and-new-code.md).
 
+To check that `Equals`, `CompareTo`, `Parse` and similar methods of a type follow the rules of their interfaces, use `Property.ForAllInterfaceRules`:
+
+```csharp
+Task Property.ForAllInterfaceRules<T>(Strategy<T> strategy, InterfaceRules except = InterfaceRules.None,
+    ConjectureSettings? settings = null, CancellationToken cancellationToken = default) where T : notnull
+```
+
+See [How to check Equals, CompareTo and Parse](../how-to/check-interface-rules.md).
+
 For races between threads, `Property.ForAllParallel` runs commands at the same time. See [How to find race conditions](../how-to/find-race-conditions.md).
 
 For code that must clean up when something goes wrong, `Property.ForAllFaults` lets each call fail in turn. See [How to test clean-up after failures](../how-to/test-clean-up-after-failures.md).

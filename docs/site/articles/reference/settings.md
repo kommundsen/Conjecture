@@ -61,7 +61,7 @@ using Conjecture;
 [assembly: ConjectureSettings(MaxExamples = 500, SaveExamples = false)]
 ```
 
-A value on `[PropertyTest]` always wins, even when it equals the default. `Property.ForAll`, `Property.ForAllEqual` and `Property.ForAllParallel` use the assembly settings too, unless you pass a `ConjectureSettings`. `Property.ForAllSizes` has [options of its own](#options-of-propertyforallsizes). `Property.ForAllFaults` takes no settings, because nothing in it is random.
+A value on `[PropertyTest]` always wins, even when it equals the default. `Property.ForAll`, `Property.ForAllEqual` and `Property.ForAllParallel` use the assembly settings too, unless you pass a `ConjectureSettings`. `Property.ForAllInterfaceRules` uses those of the assembly that has the type. `Property.ForAllSizes` has [options of its own](#options-of-propertyforallsizes). `Property.ForAllFaults` takes no settings, because nothing in it is random.
 
 ## Options of `Property.ForAllSizes`
 

@@ -1,0 +1,110 @@
+// Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
+// See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
+
+using System.Text;
+
+namespace Conjecture.Internal;
+
+/// <summary>Makes the values for the rules of interfaces, and checks the rules with them.</summary>
+/// <param name="strategy">Makes one value.</param>
+/// <param name="rules">What to check.</param>
+/// <param name="readsText">Whether the rules parse text.</param>
+internal sealed class InterfaceRuleRunner<T>(Strategy<T> strategy, IReadOnlyList<Action<RuleExample<T>>> rules, bool readsText)
+    where T : notnull
+{
+    private static readonly Strategy<string> Inserts = Strategy.Strings(0, 8);
+    private static readonly string[] Names = ["a", "b", "c"];
+
+    internal Task Run(ConjectureData data)
+    {
+        data.StartArgument();
+        var values = MakeValues(data);
+        data.EndArgument(strategy.Label ?? "value", values[0]);
+        RuleExample<T> example = new(values[0], values[1], values[2], readsText ? MakeText(data, values[0]) : "");
+        foreach (var rule in rules)
+        {
+            rule(example);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    internal List<(string Name, object Value)> Replay(IReadOnlyList<IRNode> nodes, int valueCount)
+    {
+        T[]? values = null;
+        return FailedValue.Replay(nodes, Enumerable.Range(0, valueCount).Select(i =>
+            (Names[i], (Func<ConjectureData, object?>)(data => (values ??= MakeValues(data))[i]))));
+    }
+
+    internal string FormatFailure(TestRunResult result)
+    {
+        var broken = result.Failure as RuleBrokenException;
+        StringBuilder message = new(CounterexampleFormatter.Format(
+            Replay(result.Counterexample!, broken?.ValueCount ?? Names.Length),
+            result.Seed,
+            result.ExampleCount,
+            result.ShrinkCount,
+            result.TargetingScores,
+            hasAttribute: false));
+        CounterexampleFormatter.AppendShrinkingStopped(message, result);
+        return broken is null ? message.ToString() : message.AppendLine().Append(broken.Message).ToString();
+    }
+
+    private T[] MakeValues(ConjectureData data)
+    {
+        var start = data.NodeCount;
+        var a = strategy.Generate(data);
+        var nodes = data.IRNodes.Skip(start).ToList();
+        return [a, MakeRelated(data, nodes), MakeRelated(data, nodes)];
+    }
+
+    /// <summary>
+    /// Two random values are almost never equal, so some are made from the choices of the first one again. Values that differ
+    /// in one choice find a member that forgets a property.
+    /// </summary>
+    private T MakeRelated(ConjectureData data, List<IRNode> nodes)
+    {
+        return data.NextInteger(0, 4) switch
+        {
+            0 => strategy.Generate(ConjectureData.ForRecord(nodes)),
+            1 => MakeAgain(nodes, ConjectureData.ForOtherCase(nodes)),
+            2 when nodes.Count > 0 => MakeAgain(nodes, ConjectureData.ForRecord(ChangeOne(data, nodes))),
+            _ => strategy.Generate(data),
+        };
+    }
+
+    private static List<IRNode> ChangeOne(ConjectureData data, List<IRNode> nodes)
+    {
+        var index = (int)data.NextInteger(0, (ulong)nodes.Count - 1);
+        var node = nodes[index];
+        List<IRNode> changed = [.. nodes];
+        changed[index] = node.WithValue(data.NextInteger(node.Min, node.Max));
+        return changed;
+    }
+
+    private T MakeAgain(List<IRNode> nodes, ConjectureData changed)
+    {
+        try
+        {
+            return strategy.Generate(changed);
+        }
+        catch (Exception)
+        {
+            // A filter or constructor can refuse the change, as for a currency, and a longer string needs more choices.
+            return strategy.Generate(ConjectureData.ForRecord(nodes));
+        }
+    }
+
+    private static string MakeText(ConjectureData data, T value)
+    {
+        var text = InterfaceRule.TextOf(value);
+        var start = (int)data.NextInteger(0, (ulong)text.Length);
+        var removed = data.NextInteger(0, 3) switch
+        {
+            0 or 1 => 0,
+            2 => (int)data.NextInteger(0, (ulong)(text.Length - start)),
+            _ => text.Length - start,
+        };
+        return $"{text[..start]}{Inserts.Generate(data)}{text[(start + removed)..]}";
+    }
+}

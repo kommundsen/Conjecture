@@ -39,6 +39,7 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 - **Command** — one drawn operation on a system under test, in a state machine or in `Property.ForAllParallel`. _Avoid:_ action, operation, step, event.
 - **Answer** — what a command returned or threw in `Property.ForAllParallel`, or an **Implementation** in `Property.ForAllEqual`. _Avoid:_ response, output, result.
 - **Implementation** — one of the two functions that `Property.ForAllEqual` compares: `expected`, which is right, and `actual`. _Avoid:_ oracle, reference, candidate, version.
+- **Interface rule** — something that must be true for every type with a .NET interface, such as equal hash codes for equal values, in `Property.ForAllInterfaceRules`. _Avoid:_ law, contract, axiom.
 - **Lane** — the commands that one of the two threads runs, in their order. _Avoid:_ track, worker, fiber.
 - **Race condition** — commands ran in parallel, and no one-at-a-time order of them gives the same answers. _Avoid:_ linearizability violation, data race.
 - **Fault** — one call that throws, or a cancellation right before or after one, that `Property.ForAllFaults` puts into a run. _Avoid:_ chaos, injection, error, mutation.
