@@ -47,7 +47,7 @@ Strategy<Order> highValueOrders = Strategy.For<Order>(cfg => cfg
 
 Overrides compose: the rest of the properties (`Id`, `Customer`) continue to use their generated defaults.
 
-An override that can't have an effect throws an `ArgumentException`, for example for a property that is calculated from others.
+An override that can't have an effect stops the test with a `ConjectureException`, for example for a property that is calculated from others.
 
 ## Limits as attributes
 

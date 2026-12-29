@@ -134,11 +134,11 @@ public sealed class ForConfigurationTests
     // ── StrategyRegistry.ResolveWithOverrides ─────────────────────────────────
 
     [Fact]
-    public void ResolveWithOverrides_UnregisteredType_ThrowsInvalidOperationException()
+    public void ResolveWithOverrides_UnregisteredType_ThrowsConjectureException()
     {
         ForConfiguration<UnregisteredType> cfg = new();
 
-        Assert.Throws<InvalidOperationException>(
+        Assert.Throws<ConjectureException>(
             () => StrategyRegistry.ResolveWithOverrides(cfg));
     }
 
