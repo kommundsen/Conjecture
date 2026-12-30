@@ -2,6 +2,7 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
 using Conjecture.Internal;
@@ -209,9 +210,65 @@ public sealed class DamagedFileStrategyTests
         var failure = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(
             Strategy.DamagedFiles(valid),
             file => Assert.False(IsJson(file) && Encoding.UTF8.GetString(file) is var text && !text.Contains(part) && text.Length > valid.Length - 20),
-            Settings with { Seed = 1 }));
+            Settings with { Seed = 2 }));
 
         Assert.Contains($"value = valid file of {valid.Length} bytes: {expected}\n", failure.Message.ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
+    public async Task DamagedFiles_OfJson_ShowsOnlyTheChangeThatIsNeeded()
+    {
+        var valid = Encoding.UTF8.GetBytes(Order);
+        List<string> notNeeded = [];
+
+        for (var seed = 1UL; seed <= 50; seed++)
+        {
+            var failure = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(
+                Strategy.DamagedFiles(valid),
+                static file => Assert.False(IsJson(file) && JsonNode.Parse(file) is JsonObject order && order["lines"] is JsonArray lines
+                    && lines.Count == 2 && lines[1] is JsonObject line && !line.ContainsKey("quantity")),
+                Settings with { Seed = seed, MaxExamples = 5000, ReportMultipleBugs = false, ExplainFailures = false }));
+            if (failure.Message.Split('\n')[1] is var value && value.Contains(", then ", StringComparison.Ordinal))
+            {
+                notNeeded.Add(value);
+            }
+        }
+
+        // Seldom, no single step gets rid of a change.
+        Assert.InRange(notNeeded.Count, 0, 1);
+    }
+
+    [Fact]
+    public async Task DamagedFiles_AfterRemovedBytes_ShowsOnlyTheChangeThatIsNeeded()
+    {
+        List<string> notNeeded = [];
+
+        for (var seed = 1UL; seed <= 50; seed++)
+        {
+            var failure = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(
+                Strategy.DamagedFiles(Valid),
+                static file => Assert.False(file.AsSpan().IndexOf(Valid.AsSpan(60, 3)) is >= 0 and var at && at + 3 < file.Length && file[at + 3] != 63),
+                Settings with { Seed = seed, MaxExamples = 5000, ReportMultipleBugs = false, ExplainFailures = false }));
+            if (failure.Message.Split('\n')[1] is var value && value.Contains(", then ", StringComparison.Ordinal))
+            {
+                notNeeded.Add(value);
+            }
+        }
+
+        Assert.InRange(notNeeded.Count, 0, 1);
+    }
+
+    [Fact]
+    public void DamagedPlaces_KeepTheirNumbers()
+    {
+        // 0 to 9, without 2 to 4, and then 0 and 1 again after 1.
+        DamagedPlaces places = new(10);
+        places.Add(new(2, 3, 0));
+        places.Add(new(2, 0, 2));
+
+        Assert.Equal(12, places.Count);
+        Assert.Equal([0, 1, 1, 1, 1, 4, 5, 6, 7, 8, 2, 3], Enumerable.Range(0, 12).Select(places.Find));
+        Assert.Equal([2, 3, 4], Enumerable.Range(0, 12).Where(places.IsGone));
     }
 
     [Fact]

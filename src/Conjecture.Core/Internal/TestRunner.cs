@@ -452,10 +452,20 @@ internal static class TestRunner
 
             if (replay.TimedOut || second > deadline)
             {
+                // Without this, everyone looks for the reason in the code under test.
+                var strategies = slow.TimeForArguments > first / 2
+                    ? $" The first time, making the input took {Milliseconds(slow.TimeForArguments)} of that, so a strategy is slow."
+                    : "";
                 throw DeadlineExceeded(
                     deadline!.Value,
-                    $"It took {Milliseconds(first)}, and {(replay.TimedOut ? "too long again" : Milliseconds(second))} when it was tried again.",
+                    $"It took {Milliseconds(first)}, and {(replay.TimedOut ? "too long again" : Milliseconds(second))} when it was tried again.{strategies}",
                     describe?.Invoke([.. slow.IRNodes], seed));
+            }
+
+            if (tally.ExampleCount == 0)
+            {
+                // Nearly every first example is slower, because .NET compiles the code for it.
+                return;
             }
 
             Log.SlowExample(

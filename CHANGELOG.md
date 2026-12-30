@@ -12,8 +12,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 - The docs say how C# 15 [closed hierarchies](https://ommundsen.dev/Conjecture/articles/reference/generate-for.html#closed-hierarchies) work. They need no attribute
 
+### Changed
+
+- The first example of a test gives no warning when it misses its `Deadline` and is fast enough the second time. It is often slower, because .NET compiles the code for it
+- [How to test an MCP server for security gaps](https://ommundsen.dev/Conjecture/articles/how-to/test-mcp-server-security.html) also checks arguments after a `?` in an address, queries sent with POST, and errors that repeat a very long argument. Its fake service works with servers that cache answers or repeat failed calls
+
 ### Fixed
 
+- When `Strategy.DamagedFiles` made several changes, the smallest example could keep one that isn't needed. Leaving it out moved the next change to another place in the file. A seed gives other files with several changes than before
+- When an example is too slow because of its strategy, the message says how long the strategy took. It only showed the input, so you looked for the reason in your own code
+- Shrinking sometimes stopped one step early, such as at 1 where 0 fails too
 - CON310 and CON311 said that no type inherits from an abstract class or implements an interface, when the types are there but the test project can't see them. The message now says so
 
 ---

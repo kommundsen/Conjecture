@@ -53,6 +53,28 @@ public class RelatedNumbersTests
             }));
     }
 
+    [Fact]
+    public async Task ShelfWithSomePlacesFilled()
+    {
+        // Seed 1 ended with the second place filled, because a pass threw away the smaller example that it had found.
+        await Reaches(
+            static text => text == "[2: 0]",
+            Strategy.Compose(static ctx =>
+            {
+                List<string> shelves = [];
+                var fails = false;
+                foreach (var size in ctx.Generate(Strategy.Lists(Strategy.Integers(1, 5), 1, 4)))
+                {
+                    var places = ctx.Generate(Strategy.Permutations([.. Enumerable.Range(0, size)]));
+                    var filled = ctx.Generate(Strategy.OneOf(Strategy.Constant(size), Strategy.Integers(0, size)));
+                    shelves.Add($"[{size}: {string.Join(" ", places.Take(filled))}]");
+                    fails |= filled > 0 && filled < size;
+                }
+
+                return new Draw(string.Join(" ", shelves), fails);
+            }));
+    }
+
     private static async Task Reaches(Func<string, bool> isSmallest, Strategy<Draw> strategy)
     {
         for (ulong seed = 1; seed <= 25; seed++)

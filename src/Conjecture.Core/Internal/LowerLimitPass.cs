@@ -44,7 +44,12 @@ internal sealed class LowerLimitPass : IShrinkPass
 
         // The run moves values into the new limits.
         var lowered = await state.FindUsedNodes(ShrinkHelper.Replace(nodes, index, number.WithValue(number.Value - 1)), PassName);
-        if (lowered is null || lowered.Count != nodes.Count)
+        if (lowered is null)
+        {
+            return !ReferenceEquals(state.Nodes, nodes);
+        }
+
+        if (lowered.Count != nodes.Count)
         {
             return false;
         }

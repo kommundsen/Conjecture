@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Text.RegularExpressions;
+
 using Conjecture;
 using Conjecture.Internal;
 using Conjecture.Tests;
@@ -93,6 +95,37 @@ public class HealthCheckTests
         Assert.Equal(6, values.Count);
         Assert.Equal(values[1], values[2]);
         Assert.Contains(logger.Messages, static message => message.Contains("longer than the deadline of 300 ms, but only", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Run_FirstExampleOverTheDeadlineOnce_PassesWithoutAWarning()
+    {
+        RecordingLogger logger = new();
+        ConjectureSettings settings = new() { MaxExamples = 5, Deadline = TimeSpan.FromMilliseconds(300), Logger = logger };
+        var count = 0;
+
+        var result = await TestRunner.Run(settings, _ => Thread.Sleep(++count == 1 ? 500 : 0));
+
+        Assert.True(result.Passed);
+        Assert.Equal(6, count);
+        Assert.DoesNotContain(logger.Messages, static message => message.Contains("longer than the deadline", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(200, 0, true)]
+    [InlineData(0, 200, false)]
+    public async Task ForAll_ExampleOverTheDeadline_SaysWhenTheStrategyIsSlow(int strategyTime, int testTime, bool blamesStrategy)
+    {
+        var slow = Strategy.Compose(context =>
+        {
+            Thread.Sleep(strategyTime);
+            return context.Generate(Strategy.Integers<int>());
+        });
+
+        var ex = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAll(
+            slow, _ => Thread.Sleep(testTime), new ConjectureSettings { Deadline = TimeSpan.FromMilliseconds(20), SaveExamples = false }));
+
+        Assert.Equal(blamesStrategy, Regex.IsMatch(ex.Message, @"The first time, making the input took \d+ ms of that, so a strategy is slow\."));
     }
 
     [Fact]

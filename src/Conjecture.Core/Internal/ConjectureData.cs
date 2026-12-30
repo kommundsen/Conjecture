@@ -4,6 +4,7 @@
 // Derived from the Python Hypothesis library.
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 
@@ -41,6 +42,7 @@ internal sealed class ConjectureData
     private ExampleNote? note;
     private int notedNodes;
     private volatile bool isMakingArgument;
+    private long argumentStarted;
     private readonly List<string> commands = [];
 
     internal Status Status { get; private set; } = Status.Valid;
@@ -66,6 +68,9 @@ internal sealed class ConjectureData
 
     /// <summary>Whether a strategy makes an argument of the test right now. An example that missed its deadline can still do so.</summary>
     internal bool IsMakingArgument => isMakingArgument;
+
+    /// <summary>How long the strategies took to make the arguments of the test. Leaves out a state machine, which runs the code under test.</summary>
+    internal TimeSpan TimeForArguments { get; private set; }
 
     /// <summary>The commands of the state machine that is made right now. The last one may still run.</summary>
     internal IReadOnlyList<string> Commands
@@ -509,6 +514,7 @@ internal sealed class ConjectureData
     internal void StartArgument()
     {
         isMakingArgument = true;
+        argumentStarted = Stopwatch.GetTimestamp();
         Experiment?.StartArgument(nodes.Count);
     }
 
@@ -517,6 +523,7 @@ internal sealed class ConjectureData
         isMakingArgument = false;
         lock (commands)
         {
+            TimeForArguments += commands.Count == 0 ? Stopwatch.GetElapsedTime(argumentStarted) : TimeSpan.Zero;
             commands.Clear();
         }
 

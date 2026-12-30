@@ -55,7 +55,12 @@ internal sealed class LowerCountPass : IShrinkPass
         {
             var lowered = ShrinkHelper.Replace(nodes, index, number.WithValue(number.Value - by));
             var used = await state.FindUsedNodes(lowered, PassName);
-            if (used is null || used.Count >= nodes.Count)
+            if (used is null)
+            {
+                return !ReferenceEquals(state.Nodes, nodes);
+            }
+
+            if (used.Count >= nodes.Count)
             {
                 // Most numbers decide nothing, and this costs one call for each of them.
                 return false;
