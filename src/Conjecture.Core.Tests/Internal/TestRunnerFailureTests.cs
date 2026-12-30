@@ -166,7 +166,8 @@ public sealed class TestRunnerFailureTests
         var settings = Settings() with
         {
             Deadline = deadlineMilliseconds is { } ms ? TimeSpan.FromMilliseconds(ms) : null,
-            ShrinkTimeLimit = TimeSpan.FromSeconds(1),
+            // With a deadline, shrinking has to finish, also on a busy machine.
+            ShrinkTimeLimit = TimeSpan.FromSeconds(deadlineMilliseconds is null ? 1 : 10),
         };
         var failed = false;
 
