@@ -457,7 +457,7 @@ internal static class TestRunner
             {
                 throw DeadlineExceeded(
                     deadline!.Value,
-                    $"It took {Milliseconds(first)}, and {(replay.TimedOut ? "too long again" : Milliseconds(second))} when it was tried again.{DescribeSlowStrategy(slow, first, "The first time, ")}",
+                    $"It took {Milliseconds(first)}, and {(replay.TimedOut ? "too long again" : Milliseconds(second))} when it was tried again.{DescribeSlowStrategy(slow, first, deadline)}",
                     describe?.Invoke([.. slow.IRNodes], seed));
             }
 
@@ -571,12 +571,20 @@ internal static class TestRunner
     /// Says how long the strategies and the test took, unless the strategies were quick. Otherwise everyone looks for the reason in the code
     /// under test.
     /// </summary>
-    private static string DescribeSlowStrategy(ConjectureData data, TimeSpan total, string when = "")
+    /// <param name="data">The slow example.</param>
+    /// <param name="total">How long it ran.</param>
+    /// <param name="finishedLate">The deadline if the example finished, or <see langword="null"/> if the test still runs.</param>
+    private static string DescribeSlowStrategy(ConjectureData data, TimeSpan total, TimeSpan? finishedLate = null)
     {
         var input = data.TimeForArguments;
-        return input < total / 10
-            ? ""
-            : $" {when}{(when == "" ? "Making" : "making")} the input took {Milliseconds(input)}, and the test {Milliseconds(total > input ? total - input : TimeSpan.Zero)}.";
+        if (input < total / 10)
+        {
+            return "";
+        }
+
+        var rest = total > input ? total - input : TimeSpan.Zero;
+        var start = finishedLate is null ? "Making" : "The first time, making";
+        return $" {start} the input took {Milliseconds(input)}, and the test {Milliseconds(rest)}{(rest <= finishedLate ? ", so a strategy is slow" : "")}.";
     }
 
     private static string Milliseconds(TimeSpan time)

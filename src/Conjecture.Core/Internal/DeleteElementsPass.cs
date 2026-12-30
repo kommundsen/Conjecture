@@ -52,7 +52,8 @@ internal sealed class DeleteElementsPass : IShrinkPass
                 var candidate = Without(state.Nodes, targets, end - count, count);
                 if (!await state.TryUpdate(together ? candidate : WithMovedLinks(candidate, targets[0], end - count, count))
                     && !await state.TryUpdate(candidate)
-                    && !await state.TryUpdate(Without(state.Nodes, targets, end - count, count, lowersNumberBefore: false)))
+                    && !await state.TryUpdate(Without(state.Nodes, targets, end - count, count, lowersNumberBefore: false))
+                    && (together || !await state.TryUpdate(Without(WithFirstValuesAlone(state.Nodes, targets[0]), targets, end - count, count))))
                 {
                     end -= isLarge ? count : 1;
                     failures++;
@@ -106,6 +107,25 @@ internal sealed class DeleteElementsPass : IShrinkPass
             var sizeNode = isFixed ? collection.SizeNode - 1 : collection.SizeNode;
             size = candidate[sizeNode];
             candidate[sizeNode] = size.WithValue(Math.Max(size.Min, size.Value - Math.Min(size.Value, (ulong)count)));
+        }
+
+        return candidate;
+    }
+
+    /// <summary>
+    /// An element can depend on the others in a way that only its strategy knows. Then no single change gets rid of the others.
+    /// </summary>
+    private static IReadOnlyList<IRNode> WithFirstValuesAlone(IReadOnlyList<IRNode> nodes, CollectionSpan collection)
+    {
+        if (collection.FirstValuesAlone is not { } values)
+        {
+            return nodes;
+        }
+
+        IRNode[] candidate = [.. nodes];
+        for (var i = 0; i < values.Length; i++)
+        {
+            candidate[collection.Starts[i]] = candidate[collection.Starts[i]].WithValue(values[i]);
         }
 
         return candidate;

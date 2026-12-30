@@ -113,11 +113,11 @@ public class HealthCheckTests
     }
 
     [Theory]
-    [InlineData(200, 0, true)]
-    [InlineData(200, 200, true)]
-    [InlineData(100, 300, true)]
-    [InlineData(0, 200, false)]
-    public async Task ForAll_ExampleOverTheDeadline_SaysHowLongASlowStrategyTook(int strategyTime, int testTime, bool showsBoth)
+    [InlineData(400, 0, true, true)]
+    [InlineData(400, 200, true, false)]
+    [InlineData(100, 300, true, false)]
+    [InlineData(0, 200, false, false)]
+    public async Task ForAll_ExampleOverTheDeadline_SaysHowLongASlowStrategyTook(int strategyTime, int testTime, bool showsBoth, bool saysThatAStrategyIsSlow)
     {
         var slow = Strategy.Compose(context =>
         {
@@ -126,10 +126,11 @@ public class HealthCheckTests
         });
 
         var ex = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAll(
-            slow, _ => Thread.Sleep(testTime), new ConjectureSettings { Deadline = TimeSpan.FromMilliseconds(20), SaveExamples = false }));
+            slow, _ => Thread.Sleep(testTime), new ConjectureSettings { Deadline = TimeSpan.FromMilliseconds(100), SaveExamples = false }));
 
-        var times = Regex.Match(ex.Message, @" The first time, making the input took (\d+) ms, and the test (\d+) ms\.");
+        var times = Regex.Match(ex.Message, @" The first time, making the input took (\d+) ms, and the test (\d+) ms(, so a strategy is slow)?\.");
         Assert.Equal(showsBoth, times.Success);
+        Assert.Equal(saysThatAStrategyIsSlow, times.Groups[3].Success);
         if (showsBoth)
         {
             Assert.True(int.Parse(times.Groups[1].Value, CultureInfo.InvariantCulture) >= strategyTime - 20, ex.Message);

@@ -251,7 +251,13 @@ public sealed class DamagedFileStrategyTests
     [InlineData("""
         "idx":
         """)]
-    public async Task DamagedFiles_OfJson_WithAnotherChangeOfTheSameValue_ShowsOnlyTheOneThatIsNeeded(string failing)
+    [InlineData("""
+        ^\{"id":17,"lines":\[\{"price":"x"\}
+        """)]
+    [InlineData("""
+        ^\{"id":17,"lines":\[[^,]+,\{"price":"x"\}
+        """)]
+    public async Task DamagedFiles_OfJson_WithARelatedChange_ShowsOnlyTheOneThatIsNeeded(string failing)
     {
         var valid = Encoding.UTF8.GetBytes("""{"id":17,"lines":[{"price":3},{"price":4}]}""");
         List<string> notNeeded = [];

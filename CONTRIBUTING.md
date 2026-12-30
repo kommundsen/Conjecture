@@ -61,6 +61,8 @@ Put the token in the environment variable `GITHUB_PACKAGES_TOKEN`, and add this 
 
 This takes the Conjecture packages only from the previews. Remove the file, or the source, to go back to the releases.
 
+If your network only allows some hosts, allow `nuget.pkg.github.com` and `nugetregistryv2prod.blob.core.windows.net`. GitHub sends the packages from the second one.
+
 ## License
 
 By submitting a contribution you agree that your changes will be licensed under the [Mozilla Public License 2.0](LICENSE.txt) (source code) and [MIT](LICENSE-MIT.txt) (NuGet packages), consistent with the rest of the project.

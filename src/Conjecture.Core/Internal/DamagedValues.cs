@@ -11,6 +11,9 @@ internal sealed class DamagedValues
     private readonly List<JsonDamage.Value> valid;
     private readonly List<(FileEdit Edit, List<int> AddedStarts)> edits = [];
 
+    // The start is null when the value is gone. Then the index stays the last one that it had.
+    private readonly List<(int Index, int? Start)> chosen = [];
+
     /// <param name="valid">What is in the valid file.</param>
     internal DamagedValues(List<JsonDamage.Value> valid)
     {
@@ -35,6 +38,28 @@ internal sealed class DamagedValues
         var to = edit.At + edit.Added;
         edits.Add((edit, [.. values.Where(value => value.Start >= from && value.Start < to).Select(static value => value.Start)]));
         Current = values;
+        for (var i = 0; i < chosen.Count; i++)
+        {
+            var start = chosen[i].Start is { } at ? edit.Move(at) : null;
+            chosen[i] = (start is null ? chosen[i].Index : IndexOf(start.Value), start);
+        }
+    }
+
+    /// <summary>The index of the value with the number <paramref name="place"/>, which is about to change.</summary>
+    internal int Choose(int place)
+    {
+        var index = Find(place);
+        chosen.Add((index, Current[index].Start));
+        return index;
+    }
+
+    /// <summary>
+    /// Where the changed values are now, in the order of the changes. When the test needs a change at the first item of a list, and the
+    /// one before that item was removed, the smallest example changes the first item of the valid file.
+    /// </summary>
+    internal ulong[] FindChosen()
+    {
+        return [.. chosen.Select(static value => (ulong)value.Index)];
     }
 
     /// <summary>Whether the value with the number <paramref name="place"/> is gone.</summary>

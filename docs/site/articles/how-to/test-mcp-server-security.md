@@ -98,10 +98,13 @@ public static class Mcp
         Assert.DoesNotContain($"An error occurred invoking '{call.Tool}'.", texts);
         if (answer.IsError == true)
         {
+            // A message may repeat a short argument, which can look like a path itself.
+            var own = arguments.Values.OfType<string>().Where(argument => argument != "");
             Assert.All(texts, text =>
             {
-                Assert.DoesNotMatch(@"\n\s+at |Exception\b|[A-Z]:\\|/(home|usr|var|app)/", text);
                 Assert.InRange(text.Length, 1, 1000);
+                var rest = own.Aggregate(text, (message, argument) => message.Replace(argument, ""));
+                Assert.DoesNotMatch(@"\n\s+at |Exception\b|[A-Z]:\\|/(home|usr|var|app)/", rest);
             });
         }
 
@@ -217,7 +220,7 @@ Two details matter if your server caches answers or repeats failed calls:
 - `NoStore` tells a cache not to keep the answer. Otherwise the server doesn't make the same call again, and the test has nothing to look at.
 - The fake fails with status 403, which nobody repeats. After a 503, the [standard retries of .NET](https://learn.microsoft.com/en-us/dotnet/core/resilience/http-resilience) wait about 10 seconds in each example.
 
-The tool `track_parcel` calls `https://parcels.example/parcels/` with the number of the parcel. Whatever the number is, the address must have it as one escaped part. In half of the examples the service fails, which finds errors that say too much:
+The tool `track_parcel` calls `https://parcels.example/parcels/` with the number of the parcel. Whatever the number is, the address must have it as one escaped part. The numbers don't end with a space, because .NET 11 leaves out such a space in some addresses. In half of the examples the service fails, which finds errors that say too much:
 
 ```csharp
 public class ParcelTests(ShopServer server) : IClassFixture<ShopServer>
@@ -227,7 +230,7 @@ public class ParcelTests(ShopServer server) : IClassFixture<ShopServer>
     {
         await using var client = await server.Connect("ann");
 
-        await Property.ForAll(Strategy.Tuples(ToolCalls.Texts, Strategy.Booleans()), async input =>
+        await Property.ForAll(Strategy.Tuples(ToolCalls.Texts.Select(text => text.TrimEnd(' ')), Strategy.Booleans()), async input =>
         {
             (var number, server.OthersFail) = input;
             server.Calls.Clear();
@@ -247,7 +250,7 @@ public class ParcelTests(ShopServer server) : IClassFixture<ShopServer>
 
 Without escaping, the test fails with `?`, because that ends the path. `Uri.EscapeDataString` isn't enough for `.` and `..`, which mean another folder. Refuse those, and an empty number.
 
-The tool `search_parcels` calls `https://parcels.example/parcels?q=` with a text. There, read the address as the other service does. It must have `q` with the whole text, and nothing else. `QueryHelpers` is in `Microsoft.AspNetCore.WebUtilities`:
+The tool `search_parcels` calls `https://parcels.example/parcels?q=` with a text. There, read the address as the other service does. It must have `q` with the whole text, and nothing else. The texts don't end with a space here either. `QueryHelpers` is in `Microsoft.AspNetCore.WebUtilities`:
 
 ```csharp
 public class ParcelSearchTests(ShopServer server) : IClassFixture<ShopServer>
@@ -257,7 +260,7 @@ public class ParcelSearchTests(ShopServer server) : IClassFixture<ShopServer>
     {
         await using var client = await server.Connect("ann");
 
-        await Property.ForAll(ToolCalls.Texts, async text =>
+        await Property.ForAll(ToolCalls.Texts.Select(text => text.TrimEnd(' ')), async text =>
         {
             server.Calls.Clear();
 

@@ -96,7 +96,7 @@ Reproduce with: [PropertyTest(Seed = 0x3143CE81F752D929)]
 
 A busy computer can hold up any test for seconds. So Conjecture waits longer for an example that misses its deadline: as long again, and at least 5 seconds. The first example of a test gets at least 30 seconds, because .NET also has to load and compile the code for it. If the example ends in that time, it is tried once more, and the test only fails when it is too slow again. If it is fast enough then, you get a warning. The first example gets none.
 
-The message says so when a strategy was still making the input. If the strategy took more than a tenth of the time, the message shows how long it took and how long the test took, so you know where to look.
+The message says so when a strategy was still making the input. If the strategy took more than a tenth of the time, the message shows how long it took and how long the test took, so you know where to look. When the test alone would have met the deadline, it also says that a strategy is slow.
 
 Without a deadline, let the test hang for at least 30 seconds. Then stop the run, and start it again. Conjecture tries the input that was running, and fails the test when that takes longer than 30 seconds. If you stop the run earlier, the input isn't tried again, unless the process was killed.
 
