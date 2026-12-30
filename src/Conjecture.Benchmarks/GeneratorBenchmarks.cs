@@ -1,14 +1,12 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System.IO;
 using System.Text;
 
 using BenchmarkDotNet.Attributes;
 
-using Conjecture;
-using Conjecture.Internal;
 using Conjecture.Generators;
+using Conjecture.Internal;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -140,6 +138,8 @@ internal sealed class PairStrategyProvider : IStrategyProvider<(int, int)>
     private static readonly Strategy<int> S0 = Strategy.Integers<int>();
     private static readonly Strategy<int> S1 = Strategy.Integers<int>();
 
-    public Strategy<(int, int)> Create() =>
-        Strategy.Compose<(int, int)>(ctx => (ctx.Generate(S0), ctx.Generate(S1)));
+    public Strategy<(int, int)> Create()
+    {
+        return Strategy.Compose<(int, int)>(ctx => (ctx.Generate(S0), ctx.Generate(S1)));
+    }
 }

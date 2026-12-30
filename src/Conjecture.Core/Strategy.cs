@@ -26,5 +26,8 @@ public abstract class Strategy<T> : IGeneratableStrategy
 
     internal abstract T Generate(ConjectureData data);
 
-    object? IGeneratableStrategy.GenerateBoxed(ConjectureData data) => Generate(data);
+    object? IGeneratableStrategy.GenerateBoxed(ConjectureData data)
+    {
+        return Generate(data);
+    }
 }

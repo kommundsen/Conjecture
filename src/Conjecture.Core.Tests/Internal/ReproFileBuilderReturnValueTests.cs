@@ -3,8 +3,6 @@
 
 using Conjecture.Internal;
 
-using Xunit;
-
 #pragma warning disable IDE0060 // Properties must have a parameter.
 
 namespace Conjecture.Core.Tests.Internal;

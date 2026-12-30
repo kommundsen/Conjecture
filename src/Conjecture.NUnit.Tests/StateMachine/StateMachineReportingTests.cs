@@ -1,26 +1,50 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture;
-using Conjecture.Internal;
-
 using NUnit.Framework;
 
 namespace Conjecture.NUnit.Tests.StateMachine;
 
 internal sealed class AlwaysFailReportingMachine : IStateMachine<int, string>
 {
-    public int InitialState() => 0;
-    public IEnumerable<Strategy<string>> Commands(int state) => [Strategy.Constant("cmd")];
-    public int RunCommand(int state, string command) => state + 1;
-    public void Invariant(int state) => throw new InvalidOperationException("always fails");
+    public int InitialState()
+    {
+        return 0;
+    }
+
+    public IEnumerable<Strategy<string>> Commands(int state)
+    {
+        return [Strategy.Constant("cmd")];
+    }
+
+    public int RunCommand(int state, string command)
+    {
+        return state + 1;
+    }
+
+    public void Invariant(int state)
+    {
+        throw new InvalidOperationException("always fails");
+    }
 }
 
 internal sealed class FailsAtThreeReportingMachine : IStateMachine<int, string>
 {
-    public int InitialState() => 0;
-    public IEnumerable<Strategy<string>> Commands(int state) => [Strategy.Constant("step")];
-    public int RunCommand(int state, string _) => state + 1;
+    public int InitialState()
+    {
+        return 0;
+    }
+
+    public IEnumerable<Strategy<string>> Commands(int state)
+    {
+        return [Strategy.Constant("step")];
+    }
+
+    public int RunCommand(int state, string _)
+    {
+        return state + 1;
+    }
+
     public void Invariant(int state)
     {
         if (state >= 3)

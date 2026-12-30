@@ -1,8 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture;
-
 namespace Conjecture.Core.Tests.Formatting;
 
 public class FormatterRegistryTests : IDisposable
@@ -54,6 +52,9 @@ public class FormatterRegistryTests : IDisposable
 
     private sealed class StubFormatter<T> : IValueFormatter<T>
     {
-        public string Format(T value) => value?.ToString() ?? "null";
+        public string Format(T value)
+        {
+            return value?.ToString() ?? "null";
+        }
     }
 }

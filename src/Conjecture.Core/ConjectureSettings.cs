@@ -105,8 +105,10 @@ public sealed record ConjectureSettings
         }
     } = 0.5;
 
-    private static int ValidateNonNegative(int value, string paramName) =>
-        value >= 0 ? value : throw new ArgumentOutOfRangeException(paramName, value, "Must be non-negative.");
+    private static int ValidateNonNegative(int value, string paramName)
+    {
+        return value >= 0 ? value : throw new ArgumentOutOfRangeException(paramName, value, "Must be non-negative.");
+    }
 
     /// <summary>Folder for the example database. A relative path starts at the project folder of the tests. By default, <see langword="null"/>, each example is next to the source file of its test.</summary>
     public string? ExamplesPath { get; init; }

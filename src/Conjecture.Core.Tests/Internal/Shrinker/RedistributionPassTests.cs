@@ -10,9 +10,14 @@ public class RedistributionPassTests
     private static ShrinkState MakeState(
         IReadOnlyList<IRNode> nodes,
         Func<IReadOnlyList<IRNode>, Status> isInteresting)
-        => new(nodes, n => new ValueTask<Status>(isInteresting(n)));
+    {
+        return new(nodes, n => new ValueTask<Status>(isInteresting(n)));
+    }
 
-    private static IRNode Int(ulong v, ulong max = 10) => IRNode.ForInteger(v, 0, max);
+    private static IRNode Int(ulong v, ulong max = 10)
+    {
+        return IRNode.ForInteger(v, 0, max);
+    }
 
     [Fact]
     public async Task TryReduce_ReducesLeftValue_WhenShiftPreservesInteresting()

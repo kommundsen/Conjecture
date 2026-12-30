@@ -10,13 +10,19 @@ public class NumericAwareShrinkPassTests
     private static ShrinkState MakeState(
         IReadOnlyList<IRNode> nodes,
         Func<IReadOnlyList<IRNode>, Status> isInteresting)
-        => new(nodes, n => new ValueTask<Status>(isInteresting(n)));
+    {
+        return new(nodes, n => new ValueTask<Status>(isInteresting(n)));
+    }
 
-    private static IRNode Len(ulong value, ulong max = 64) =>
-        IRNode.ForStringLength(value, 0, max);
+    private static IRNode Len(ulong value, ulong max = 64)
+    {
+        return IRNode.ForStringLength(value, 0, max);
+    }
 
-    private static IRNode Ch(char c) =>
-        IRNode.ForStringChar((ulong)c, 32, 127);
+    private static IRNode Ch(char c)
+    {
+        return IRNode.ForStringChar((ulong)c, 32, 127);
+    }
 
     private static IReadOnlyList<IRNode> StringToNodes(string s)
     {

@@ -3,7 +3,6 @@
 
 using System.Reflection;
 
-using Conjecture;
 using Conjecture.Internal;
 
 using Xunit;
@@ -41,10 +40,12 @@ public class SourceGeneratorXunitV3E2ETests
     private static void V3SourceEventMethod(V3SourceEvent e) { }
 #pragma warning restore IDE0060
 
-    private static ParameterInfo[] Params(string methodName) =>
-        typeof(SourceGeneratorXunitV3E2ETests)
+    private static ParameterInfo[] Params(string methodName)
+    {
+        return typeof(SourceGeneratorXunitV3E2ETests)
             .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
+    }
 
     // ── [GenerateStrategy] record + [PropertyTest] runs/passes ─────────────────────────────
 
@@ -60,7 +61,7 @@ public class SourceGeneratorXunitV3E2ETests
     {
         // Use V3SourceCoord (byte fields, range [0,255]) so RedistributionPass stays
         // O(max 255 iterations) rather than O(2 billion) for full int range.
-        Strategy<V3SourceCoord> strategy = new V3SourceCoordStrategyProvider().Create();
+        var strategy = new V3SourceCoordStrategyProvider().Create();
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL, SaveExamples = false };
 
         var result = await TestRunner.Run(settings, data =>

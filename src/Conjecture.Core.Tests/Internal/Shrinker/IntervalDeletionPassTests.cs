@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Internal.Shrinker;
@@ -11,9 +10,14 @@ public class IntervalDeletionPassTests
     private static ShrinkState MakeState(
         IReadOnlyList<IRNode> nodes,
         Func<IReadOnlyList<IRNode>, Status> isInteresting)
-        => new(nodes, n => new ValueTask<Status>(isInteresting(n)));
+    {
+        return new(nodes, n => new ValueTask<Status>(isInteresting(n)));
+    }
 
-    private static IRNode Int(ulong v) => IRNode.ForInteger(v, 0, 10);
+    private static IRNode Int(ulong v)
+    {
+        return IRNode.ForInteger(v, 0, 10);
+    }
 
     [Fact]
     public async Task TryReduce_DeletesContiguousRunOfTwoNodes_InOneStep()

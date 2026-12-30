@@ -218,23 +218,47 @@ public class RejectedValueTests
 
     private sealed class Counter : IStateMachine<int, int>
     {
-        public int InitialState() => 0;
+        public int InitialState()
+        {
+            return 0;
+        }
 
-        public IEnumerable<Strategy<int>> Commands(int state) => [Strategy.Compose(static c => c.Generate(Sometimes))];
+        public IEnumerable<Strategy<int>> Commands(int state)
+        {
+            return [Strategy.Compose(static c => c.Generate(Sometimes))];
+        }
 
-        public int RunCommand(int state, int command) => state + command;
+        public int RunCommand(int state, int command)
+        {
+            return state + command;
+        }
 
-        public void Invariant(int state) => Assert.True(state >= 0);
+        public void Invariant(int state)
+        {
+            Assert.True(state >= 0);
+        }
     }
 
     private sealed class CounterAsync : IStateMachineAsync<int, int>
     {
-        public ValueTask<int> InitialState(CancellationToken cancellationToken) => new(0);
+        public ValueTask<int> InitialState(CancellationToken cancellationToken)
+        {
+            return new(0);
+        }
 
-        public IEnumerable<Strategy<int>> Commands(int state) => [Strategy.Compose(static c => c.Generate(Sometimes))];
+        public IEnumerable<Strategy<int>> Commands(int state)
+        {
+            return [Strategy.Compose(static c => c.Generate(Sometimes))];
+        }
 
-        public ValueTask<int> RunCommand(int state, int command, CancellationToken cancellationToken) => new(state + command);
+        public ValueTask<int> RunCommand(int state, int command, CancellationToken cancellationToken)
+        {
+            return new(state + command);
+        }
 
-        public ValueTask Invariant(int state, CancellationToken cancellationToken) => default;
+        public ValueTask Invariant(int state, CancellationToken cancellationToken)
+        {
+            return default;
+        }
     }
 }

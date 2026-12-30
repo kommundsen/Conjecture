@@ -4,7 +4,6 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
-using Conjecture;
 using Conjecture.Internal;
 
 using Microsoft.Extensions.Logging.Abstractions;
@@ -206,12 +205,9 @@ public sealed class TestRunnerFailureTests
         ShrinkState state = new([IRNode.ForInteger(900, 0, 1000)], candidate =>
         {
             // Stands in for a bug in a pass. The first call only runs the original.
-            if (++calls == 5)
-            {
-                throw new ArgumentException("bug");
-            }
-
-            return ValueTask.FromResult(candidate[0].Value > 5 ? Status.Interesting : Status.Valid);
+            return ++calls == 5
+                ? throw new ArgumentException("bug")
+                : ValueTask.FromResult(candidate[0].Value > 5 ? Status.Interesting : Status.Valid);
         });
 
         Assert.True(await Conjecture.Internal.Shrinker.ShrinkAsync(state, NullLogger.Instance));

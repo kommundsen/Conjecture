@@ -3,10 +3,7 @@
 
 using System.Reflection;
 
-using Conjecture;
 using Conjecture.Internal;
-
-using Xunit;
 
 namespace Conjecture.Core.Tests;
 
@@ -23,10 +20,12 @@ public class PropertyTestAttributeFailureMessageTests
     private static void TwoInts(int x, int y) { }
 #pragma warning restore IDE0060
 
-    private static ParameterInfo[] Params(string methodName) =>
-        typeof(PropertyTestAttributeFailureMessageTests)
+    private static ParameterInfo[] Params(string methodName)
+    {
+        return typeof(PropertyTestAttributeFailureMessageTests)
             .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
+    }
 
     [Fact]
     public async Task Run_WithSeed_ResultCarriesThatSeed()

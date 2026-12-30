@@ -3,7 +3,6 @@
 
 using System.Reflection;
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests;
@@ -19,16 +18,20 @@ public class StrategyProviderDiscoveryTests
     [GenerateStrategy]
     public sealed class PersonStrategyProvider : IStrategyProvider<Person>
     {
-        public Strategy<Person> Create() =>
-            Strategy.Strings().Zip(Strategy.Integers<int>(0, 120), (name, age) => new Person(name, age));
+        public Strategy<Person> Create()
+        {
+            return Strategy.Strings().Zip(Strategy.Integers<int>(0, 120), (name, age) => new Person(name, age));
+        }
     }
 
     // ─── Sentinel provider (no [GenerateStrategy]) used in precedence test ───────────
 
     public sealed class SentinelPersonStrategyProvider : IStrategyProvider<Person>
     {
-        public Strategy<Person> Create() =>
-            Strategy.Integers<int>().Select(_ => new Person("SENTINEL", -999));
+        public Strategy<Person> Create()
+        {
+            return Strategy.Integers<int>().Select(_ => new Person("SENTINEL", -999));
+        }
     }
 
     // ─── Helper stubs ─────────────────────────────────────────────────────────
@@ -39,13 +42,17 @@ public class StrategyProviderDiscoveryTests
     private static void IntParam(int n) { }
 #pragma warning restore IDE0060
 
-    private static ConjectureData MakeData(ulong seed = 42UL) =>
-        ConjectureData.ForGeneration(new SplittableRandom(seed));
+    private static ConjectureData MakeData(ulong seed = 42UL)
+    {
+        return ConjectureData.ForGeneration(new SplittableRandom(seed));
+    }
 
-    private static ParameterInfo[] ParamsOf(string methodName) =>
-        typeof(StrategyProviderDiscoveryTests)
+    private static ParameterInfo[] ParamsOf(string methodName)
+    {
+        return typeof(StrategyProviderDiscoveryTests)
             .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
+    }
 
     // ─── Auto-discovery ───────────────────────────────────────────────────────
 

@@ -99,12 +99,7 @@ public class PropertyForAllParallelTests
             Strategy.Integers<int>(-3, 3),
             static (items, value) =>
             {
-                if (value > 0)
-                {
-                    return items.TryAdd(value);
-                }
-
-                return value == 0 ? items.ToArray() : items.TryTake(out var taken) ? taken : null;
+                return value > 0 ? items.TryAdd(value) : value == 0 ? items.ToArray() : items.TryTake(out var taken) ? taken : null;
             },
             settings: Settings());
 

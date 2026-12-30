@@ -3,7 +3,6 @@
 
 using BenchmarkDotNet.Attributes;
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Benchmarks;
@@ -72,16 +71,28 @@ public class Phase1GenerationBenchmarks
 public class FormatterRegistryBenchmarks
 {
     [Benchmark]
-    public string? GetInt() => FormatterRegistry.Get<int>()?.Format(42);
+    public string? GetInt()
+    {
+        return FormatterRegistry.Get<int>()?.Format(42);
+    }
 
     [Benchmark]
-    public string? GetDouble() => FormatterRegistry.Get<double>()?.Format(3.14);
+    public string? GetDouble()
+    {
+        return FormatterRegistry.Get<double>()?.Format(3.14);
+    }
 
     [Benchmark]
-    public string? GetString() => FormatterRegistry.Get<string>()?.Format("hello");
+    public string? GetString()
+    {
+        return FormatterRegistry.Get<string>()?.Format("hello");
+    }
 
     [Benchmark]
-    public IValueFormatter<long>? GetUnregistered() => FormatterRegistry.Get<long>();
+    public IValueFormatter<long>? GetUnregistered()
+    {
+        return FormatterRegistry.Get<long>();
+    }
 }
 
 /// <summary>

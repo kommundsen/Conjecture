@@ -10,9 +10,14 @@ public class BlockSwappingPassTests
     private static ShrinkState MakeState(
         IReadOnlyList<IRNode> nodes,
         Func<IReadOnlyList<IRNode>, Status> isInteresting)
-        => new(nodes, n => new ValueTask<Status>(isInteresting(n)));
+    {
+        return new(nodes, n => new ValueTask<Status>(isInteresting(n)));
+    }
 
-    private static IRNode Int(ulong v) => IRNode.ForInteger(v, 0, 10);
+    private static IRNode Int(ulong v)
+    {
+        return IRNode.ForInteger(v, 0, 10);
+    }
 
     [Fact]
     public async Task TryReduce_SwapsAdjacentIntegerNodes_WhenSwapIsInteresting()

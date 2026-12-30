@@ -7,8 +7,10 @@ namespace Conjecture.Core.Tests.Internal;
 
 public class ConjectureDataTargetTests
 {
-    private static ConjectureData Make(ulong seed = 42UL) =>
-        ConjectureData.ForGeneration(new SplittableRandom(seed));
+    private static ConjectureData Make(ulong seed = 42UL)
+    {
+        return ConjectureData.ForGeneration(new SplittableRandom(seed));
+    }
 
     [Fact]
     public void Observations_EmptyByDefault()

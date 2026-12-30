@@ -47,5 +47,8 @@ internal sealed class SplittableRandom : IRandom
         }
     }
 
-    public IRandom Split() => new SplittableRandom(NextUInt64());
+    public IRandom Split()
+    {
+        return new SplittableRandom(NextUInt64());
+    }
 }

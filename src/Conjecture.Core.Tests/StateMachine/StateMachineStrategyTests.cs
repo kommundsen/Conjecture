@@ -1,9 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System.Collections.Generic;
-
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.StateMachine;
@@ -16,9 +13,15 @@ public class StateMachineStrategyTests
     {
         public int Commands { get; private set; }
 
-        public int InitialState() => 0;
+        public int InitialState()
+        {
+            return 0;
+        }
 
-        IEnumerable<Strategy<string>> IStateMachine<int, string>.Commands(int state) => [Strategy.Constant("inc")];
+        IEnumerable<Strategy<string>> IStateMachine<int, string>.Commands(int state)
+        {
+            return [Strategy.Constant("inc")];
+        }
 
         public int RunCommand(int state, string command)
         {
@@ -37,24 +40,53 @@ public class StateMachineStrategyTests
 
     private sealed class EmptyCommandMachine : IStateMachine<int, string>
     {
-        public int InitialState() => 0;
-        public IEnumerable<Strategy<string>> Commands(int state) => [];
-        public int RunCommand(int state, string command) => state;
+        public int InitialState()
+        {
+            return 0;
+        }
+
+        public IEnumerable<Strategy<string>> Commands(int state)
+        {
+            return [];
+        }
+
+        public int RunCommand(int state, string command)
+        {
+            return state;
+        }
+
         public void Invariant(int state) { }
     }
 
     private sealed class AlwaysFailMachine : IStateMachine<int, string>
     {
-        public int InitialState() => 0;
-        public IEnumerable<Strategy<string>> Commands(int state) => [Strategy.Constant("cmd")];
-        public int RunCommand(int state, string command) => state + 1;
-        public void Invariant(int state) => throw new InvalidOperationException("always fails");
+        public int InitialState()
+        {
+            return 0;
+        }
+
+        public IEnumerable<Strategy<string>> Commands(int state)
+        {
+            return [Strategy.Constant("cmd")];
+        }
+
+        public int RunCommand(int state, string command)
+        {
+            return state + 1;
+        }
+
+        public void Invariant(int state)
+        {
+            throw new InvalidOperationException("always fails");
+        }
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
-    private static ConjectureData MakeData(ulong seed = 42UL) =>
-        ConjectureData.ForGeneration(new SplittableRandom(seed));
+    private static ConjectureData MakeData(ulong seed = 42UL)
+    {
+        return ConjectureData.ForGeneration(new SplittableRandom(seed));
+    }
 
     // ─── Tests ────────────────────────────────────────────────────────────────
 

@@ -35,12 +35,7 @@ internal sealed class IntegerStrategy<T> : Strategy<T> where T : IBinaryInteger<
 
     internal override T Generate(ConjectureData data)
     {
-        if (range == 0)
-        {
-            return min;
-        }
-
-        return data.Experiment is { } experiment ? experiment.DrawNumber(data, Line, min, max, Draw) : Draw(data);
+        return range == 0 ? min : data.Experiment is { } experiment ? experiment.DrawNumber(data, Line, min, max, Draw) : Draw(data);
     }
 
     private T Draw(ConjectureData data)
@@ -71,7 +66,7 @@ internal sealed class IntegerStrategy<T> : Strategy<T> where T : IBinaryInteger<
         foreach ((var constant, var depth) in constants.Integers)
         {
             // A large unsigned number is negative in compiled code.
-            Int128 number = constant < 0 && !T.IsNegative(T.Zero - T.One) ? (Int128)(ZeroFirst<T>.ToUnsigned(T.CreateTruncating(constant)) & ulong.MaxValue) : constant;
+            var number = constant < 0 && !T.IsNegative(T.Zero - T.One) ? (Int128)(ZeroFirst<T>.ToUnsigned(T.CreateTruncating(constant)) & ulong.MaxValue) : constant;
             for (var near = number - 1; near <= number + 1; near++)
             {
                 if (near >= Int128.CreateSaturating(min) && near <= Int128.CreateSaturating(max))

@@ -19,12 +19,9 @@ internal sealed class DecimalRangeStrategy(decimal min, decimal max) : Strategy<
 
     internal override decimal Generate(ConjectureData data)
     {
-        if (min == max)
-        {
-            return min;
-        }
-
-        return data.Experiment is { } experiment ? experiment.DrawNumber(data, NumberLine.Decimals, min, max, Draw) : Draw(data);
+        return min == max
+            ? min
+            : data.Experiment is { } experiment ? experiment.DrawNumber(data, NumberLine.Decimals, min, max, Draw) : Draw(data);
     }
 
     private decimal Draw(ConjectureData data)
@@ -64,17 +61,14 @@ internal sealed class DecimalRangeStrategy(decimal min, decimal max) : Strategy<
         var scale = (int)data.IRNodes[index].Value;
         var count = data.IRNodes[index + 1];
         var steps = StepsTo(end, scale);
-        if (count.Kind != IRNodeKind.Integer || count.Min != 0 || count.Max != steps)
-        {
-            return null;
-        }
-
-        return (scale, data.EdgeCaseRandom!.Below(4) switch
-        {
-            0 when count.Value > 0 => count.Value - 1,
-            1 when count.Value < steps => count.Value + 1,
-            _ => count.Value,
-        });
+        return count.Kind != IRNodeKind.Integer || count.Min != 0 || count.Max != steps
+            ? null
+            : (scale, data.EdgeCaseRandom!.Below(4) switch
+            {
+                0 when count.Value > 0 => count.Value - 1,
+                1 when count.Value < steps => count.Value + 1,
+                _ => count.Value,
+            });
     }
 
     private ulong StepsTo(decimal end, int scale)

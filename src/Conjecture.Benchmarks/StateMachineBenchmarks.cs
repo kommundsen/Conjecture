@@ -3,7 +3,6 @@
 
 using BenchmarkDotNet.Attributes;
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Benchmarks;
@@ -16,9 +15,21 @@ internal sealed class CounterMachineNoFail : IStateMachine<int, CounterCommand>
     private static readonly Strategy<CounterCommand>[] AllCommands =
         [Strategy.Constant(CounterCommand.Increment)];
 
-    public int InitialState() => 0;
-    public IEnumerable<Strategy<CounterCommand>> Commands(int state) => AllCommands;
-    public int RunCommand(int state, CounterCommand cmd) => state + 1;
+    public int InitialState()
+    {
+        return 0;
+    }
+
+    public IEnumerable<Strategy<CounterCommand>> Commands(int state)
+    {
+        return AllCommands;
+    }
+
+    public int RunCommand(int state, CounterCommand cmd)
+    {
+        return state + 1;
+    }
+
     public void Invariant(int state) { }
 }
 
@@ -28,9 +39,21 @@ internal sealed class CounterMachineFailsAt3 : IStateMachine<int, CounterCommand
     private static readonly Strategy<CounterCommand>[] AllCommands =
         [Strategy.Constant(CounterCommand.Increment)];
 
-    public int InitialState() => 0;
-    public IEnumerable<Strategy<CounterCommand>> Commands(int state) => AllCommands;
-    public int RunCommand(int state, CounterCommand cmd) => state + 1;
+    public int InitialState()
+    {
+        return 0;
+    }
+
+    public IEnumerable<Strategy<CounterCommand>> Commands(int state)
+    {
+        return AllCommands;
+    }
+
+    public int RunCommand(int state, CounterCommand cmd)
+    {
+        return state + 1;
+    }
+
     public void Invariant(int state)
     {
         if (state > 3)
@@ -46,9 +69,21 @@ internal sealed class CounterMachineFailsAt20 : IStateMachine<int, CounterComman
     private static readonly Strategy<CounterCommand>[] AllCommands =
         [Strategy.Constant(CounterCommand.Increment)];
 
-    public int InitialState() => 0;
-    public IEnumerable<Strategy<CounterCommand>> Commands(int state) => AllCommands;
-    public int RunCommand(int state, CounterCommand cmd) => state + 1;
+    public int InitialState()
+    {
+        return 0;
+    }
+
+    public IEnumerable<Strategy<CounterCommand>> Commands(int state)
+    {
+        return AllCommands;
+    }
+
+    public int RunCommand(int state, CounterCommand cmd)
+    {
+        return state + 1;
+    }
+
     public void Invariant(int state)
     {
         if (state > 20)
@@ -108,11 +143,15 @@ public class StateMachineBenchmarks
 
     /// <summary>Full find+shrink for a machine failing at step 3 of 10.</summary>
     [Benchmark]
-    public async Task StateMachineShrinking_Short() =>
+    public async Task StateMachineShrinking_Short()
+    {
         await TestRunner.Run(shrinkSettings, data => failingShortStrategy.Generate(data));
+    }
 
     /// <summary>Full find+shrink for a machine failing at step 20 of 50.</summary>
     [Benchmark]
-    public async Task StateMachineShrinking_Long() =>
+    public async Task StateMachineShrinking_Long()
+    {
         await TestRunner.Run(shrinkSettings, data => failingLongStrategy.Generate(data));
+    }
 }

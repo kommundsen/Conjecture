@@ -1,20 +1,23 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Strategies;
 
 public class RecursiveStrategyTests
 {
-    private static ConjectureData MakeData(ulong seed = 42UL) =>
-        ConjectureData.ForGeneration(new SplittableRandom(seed));
+    private static ConjectureData MakeData(ulong seed = 42UL)
+    {
+        return ConjectureData.ForGeneration(new SplittableRandom(seed));
+    }
 
-    private static RecursiveStrategy<int> IntRecursive(int maxDepth) =>
-        new(Strategy.Constant(0),
+    private static RecursiveStrategy<int> IntRecursive(int maxDepth)
+    {
+        return new(Strategy.Constant(0),
             self => Strategy.OneOf(Strategy.Constant(0), self.Select(n => n + 1)),
             maxDepth);
+    }
 
     [Fact]
     public void RecursiveStrategy_WithMaxDepth3_GeneratesValuesIn0To3()
@@ -107,12 +110,15 @@ public class RecursiveStrategyTests
         }
     }
 
-    private static int ExprDepth(Expr expr) => expr switch
+    private static int ExprDepth(Expr expr)
     {
-        Num => 0,
-        Add add => 1 + Math.Max(ExprDepth(add.Left), ExprDepth(add.Right)),
-        _ => throw new InvalidOperationException($"Unknown Expr type: {expr.GetType().Name}")
-    };
+        return expr switch
+        {
+            Num => 0,
+            Add add => 1 + Math.Max(ExprDepth(add.Left), ExprDepth(add.Right)),
+            _ => throw new InvalidOperationException($"Unknown Expr type: {expr.GetType().Name}")
+        };
+    }
 
     [Fact]
     public void RecursiveStrategy_AtMaxDepth10_GeneratesValuesIn0To10()

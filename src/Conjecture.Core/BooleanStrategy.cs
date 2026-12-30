@@ -10,5 +10,8 @@ namespace Conjecture;
 
 internal sealed class BooleanStrategy : Strategy<bool>
 {
-    internal override bool Generate(ConjectureData data) => data.NextBoolean();
+    internal override bool Generate(ConjectureData data)
+    {
+        return data.NextBoolean();
+    }
 }

@@ -11,7 +11,10 @@ internal sealed class TimeOnlyStrategy : TickRangeStrategy<TimeOnly>
     {
     }
 
-    protected override TimeOnly FromTicks(long ticks) => new(ticks);
+    protected override TimeOnly FromTicks(long ticks)
+    {
+        return new(ticks);
+    }
 
     protected override long ToTicks(TimeOnly value)
     {

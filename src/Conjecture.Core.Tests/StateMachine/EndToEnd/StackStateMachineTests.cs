@@ -1,9 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System.Collections.Generic;
-
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.StateMachine.EndToEnd;
@@ -16,8 +13,10 @@ public class StackStateMachineTests
 {
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
-    private static int CountCommandStarts(IReadOnlyList<IRNode> nodes) =>
-        nodes.Count(n => n.Kind == IRNodeKind.CommandStart);
+    private static int CountCommandStarts(IReadOnlyList<IRNode> nodes)
+    {
+        return nodes.Count(n => n.Kind == IRNodeKind.CommandStart);
+    }
 
     // ─── State ────────────────────────────────────────────────────────────────
 
@@ -29,12 +28,18 @@ public class StackStateMachineTests
     {
         public sealed class Push(int value) : StackCommand
         {
-            public int Value { get; } = value; public override string ToString() => $"Push({Value})";
+            public int Value { get; } = value; public override string ToString()
+            {
+                return $"Push({Value})";
+            }
         }
 
         public sealed class Pop : StackCommand
         {
-            public override string ToString() => "Pop()";
+            public override string ToString()
+            {
+                return "Pop()";
+            }
         }
     }
 
@@ -45,7 +50,10 @@ public class StackStateMachineTests
     // true minimal failing sequence and the shrinker cannot escape to a stale-index failure.
     private sealed class BuggyStackMachine : IStateMachine<StackState, StackCommand>
     {
-        public StackState InitialState() => new(new Stack<int>(), ModelCount: 0);
+        public StackState InitialState()
+        {
+            return new(new Stack<int>(), ModelCount: 0);
+        }
 
         public IEnumerable<Strategy<StackCommand>> Commands(StackState state)
         {
@@ -83,7 +91,10 @@ public class StackStateMachineTests
 
     private sealed class CorrectStackMachine : IStateMachine<StackState, StackCommand>
     {
-        public StackState InitialState() => new(new Stack<int>(), ModelCount: 0);
+        public StackState InitialState()
+        {
+            return new(new Stack<int>(), ModelCount: 0);
+        }
 
         public IEnumerable<Strategy<StackCommand>> Commands(StackState state)
         {
@@ -122,7 +133,10 @@ public class StackStateMachineTests
     // state-aware command selection. No bug — used for the availability test only.
     private sealed class StateAwareStackMachine : IStateMachine<StackState, StackCommand>
     {
-        public StackState InitialState() => new(new Stack<int>(), ModelCount: 0);
+        public StackState InitialState()
+        {
+            return new(new Stack<int>(), ModelCount: 0);
+        }
 
         public IEnumerable<Strategy<StackCommand>> Commands(StackState state)
         {

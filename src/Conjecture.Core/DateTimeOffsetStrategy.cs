@@ -11,7 +11,10 @@ internal sealed class DateTimeOffsetStrategy : TickRangeStrategy<DateTimeOffset>
     {
     }
 
-    protected override DateTimeOffset FromTicks(long ticks) => new(ticks, TimeSpan.Zero);
+    protected override DateTimeOffset FromTicks(long ticks)
+    {
+        return new(ticks, TimeSpan.Zero);
+    }
 
     protected override long ToTicks(DateTimeOffset value)
     {

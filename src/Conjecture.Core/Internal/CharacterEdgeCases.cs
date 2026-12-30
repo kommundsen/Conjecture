@@ -59,11 +59,8 @@ internal static class CharacterEdgeCases
         }
 
         var choice = random.Below(16);
-        if (choice < 3 && special.Length > 0)
-        {
-            return special[random.Below(special.Length)];
-        }
-
-        return choice < 7 && last - first > 0xFF ? first + PrngAdapter.NextUInt64(random, 0x7F) : null;
+        return choice < 3 && special.Length > 0
+            ? special[random.Below(special.Length)]
+            : choice < 7 && last - first > 0xFF ? first + PrngAdapter.NextUInt64(random, 0x7F) : null;
     }
 }

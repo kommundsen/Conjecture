@@ -1,16 +1,14 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture;
-using Conjecture.Internal;
-
-using Microsoft.VisualStudio.TestTools.UnitTesting;
-
 namespace Conjecture.MSTest.Tests;
 
 file sealed class PositiveInts : IStrategyProvider<int>
 {
-    public Strategy<int> Create() => Strategy.Integers(1, int.MaxValue);
+    public Strategy<int> Create()
+    {
+        return Strategy.Integers(1, int.MaxValue);
+    }
 }
 
 /// <summary>

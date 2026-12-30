@@ -37,12 +37,9 @@ internal sealed class BigIntegerStrategy : Strategy<BigInteger>
 
     internal override BigInteger Generate(ConjectureData data)
     {
-        if (range.IsZero)
-        {
-            return min;
-        }
-
-        return data.Experiment is { } experiment ? experiment.DrawNumber(data, NumberLine.BigIntegers, min, max, Draw) : Draw(data);
+        return range.IsZero
+            ? min
+            : data.Experiment is { } experiment ? experiment.DrawNumber(data, NumberLine.BigIntegers, min, max, Draw) : Draw(data);
     }
 
     private BigInteger Draw(ConjectureData data)

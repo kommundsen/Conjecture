@@ -5,7 +5,6 @@ using System.Collections;
 using System.Collections.Immutable;
 using System.Reflection;
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Internal;
@@ -14,12 +13,18 @@ public class SharedParameterStrategyResolverTests
 {
     private sealed class PositiveIntsProvider : IStrategyProvider<int>
     {
-        public Strategy<int> Create() => Strategy.Integers<int>(1, int.MaxValue);
+        public Strategy<int> Create()
+        {
+            return Strategy.Integers<int>(1, int.MaxValue);
+        }
     }
 
     private sealed class StringProvider : IStrategyProvider<string>
     {
-        public Strategy<string> Create() => Strategy.Strings();
+        public Strategy<string> Create()
+        {
+            return Strategy.Strings();
+        }
     }
 
     private sealed class BrokenProvider : IStrategyProvider<int>
@@ -30,17 +35,27 @@ public class SharedParameterStrategyResolverTests
         }
     }
 
-    private static ConjectureData MakeData(ulong seed = 42UL) =>
-        ConjectureData.ForGeneration(new SplittableRandom(seed));
+    private static ConjectureData MakeData(ulong seed = 42UL)
+    {
+        return ConjectureData.ForGeneration(new SplittableRandom(seed));
+    }
 
     // ─── Factory methods used as [FromMethod] targets ───────────────────────
 
-    public static Strategy<int> EvenInts() =>
-        Strategy.Integers<int>(0, 25).Select(n => n * 2);
+    public static Strategy<int> EvenInts()
+    {
+        return Strategy.Integers<int>(0, 25).Select(n => n * 2);
+    }
 
-    public Strategy<int> NonStaticFactory() => Strategy.Integers<int>();
+    public Strategy<int> NonStaticFactory()
+    {
+        return Strategy.Integers<int>();
+    }
 
-    public static string WrongReturnTypeFactory() => "not a strategy";
+    public static string WrongReturnTypeFactory()
+    {
+        return "not a strategy";
+    }
 
     // ─── Helper stubs for ParameterInfo extraction ───────────────────────────
 
@@ -93,7 +108,10 @@ public class SharedParameterStrategyResolverTests
     private static void WithWrongReturnType([FromMethod(nameof(WrongReturnTypeFactory))] int n) { }
     private sealed class NullProvider : IStrategyProvider<string>
     {
-        public Strategy<string> Create() => Strategy.Constant<string>(null!);
+        public Strategy<string> Create()
+        {
+            return Strategy.Constant<string>(null!);
+        }
     }
 
     public sealed class Registered;
@@ -101,10 +119,16 @@ public class SharedParameterStrategyResolverTests
     [GenerateStrategy]
     public sealed class RegisteredStrategyProvider : IStrategyProvider<Registered>
     {
-        public Strategy<Registered> Create() => Strategy.Constant<Registered>(null!);
+        public Strategy<Registered> Create()
+        {
+            return Strategy.Constant<Registered>(null!);
+        }
     }
 
-    public static Strategy<string> NullStrings() => Strategy.Constant<string>(null!);
+    public static Strategy<string> NullStrings()
+    {
+        return Strategy.Constant<string>(null!);
+    }
 
     private static void NullFromAttribute([From<NullProvider>] string s) { }
     private static void NullFromMethod([FromMethod(nameof(NullStrings))] string s) { }
@@ -122,10 +146,12 @@ public class SharedParameterStrategyResolverTests
         Assert.Null(Assert.Single(args));
     }
 
-    private static ParameterInfo[] ParamsOf(string methodName) =>
-        typeof(SharedParameterStrategyResolverTests)
+    private static ParameterInfo[] ParamsOf(string methodName)
+    {
+        return typeof(SharedParameterStrategyResolverTests)
             .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
+    }
 
     // ─── Type-inference fallback ──────────────────────────────────────────────
 

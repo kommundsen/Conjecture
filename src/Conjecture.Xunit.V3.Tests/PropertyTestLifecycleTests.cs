@@ -199,7 +199,10 @@ public sealed class PropertyTestLifecycleTests
     internal sealed class Context
     {
         [PropertyTest(Seed = 1, SaveExamples = false)]
-        public bool IsExplained(int x) => x < 0;
+        public bool IsExplained(int x)
+        {
+            return x < 0;
+        }
 
         [PropertyTest(Seed = 1, SaveExamples = false)]
         public void HasTwoBugs(int x)
@@ -231,13 +234,22 @@ public sealed class PropertyTestLifecycleTests
         }
 
         [PropertyTest(Seed = 1, SaveExamples = false, ExplainFailures = false)]
-        public bool IsNotExplained(int x) => x < 0;
+        public bool IsNotExplained(int x)
+        {
+            return x < 0;
+        }
 
         [PropertyTest(Seed = 1, SaveExamples = false)]
-        public bool TriesConstants(int x) => Pages.For(x) > 0;
+        public bool TriesConstants(int x)
+        {
+            return Pages.For(x) > 0;
+        }
 
         [PropertyTest(Seed = 1, SaveExamples = false, UseCodeConstants = false)]
-        public bool TriesNoConstants(int x) => Pages.For(x) > 0;
+        public bool TriesNoConstants(int x)
+        {
+            return Pages.For(x) > 0;
+        }
 
         [PropertyTest(Seed = 1)]
         [Example(1)]

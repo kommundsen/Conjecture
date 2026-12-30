@@ -1,11 +1,7 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System.Linq;
-
 using BenchmarkDotNet.Attributes;
-
-using Conjecture;
 
 using DotNetRegex = System.Text.RegularExpressions.Regex;
 
@@ -24,16 +20,22 @@ public class ReDoSBenchmarks
 
     [Benchmark]
     public string? NestedQuantifier_FindPathologicalInput()
-        => Strategy.ReDoSStrings(NestedQuantifier, MaxMatchMs).WithSeed(42UL).Sample(1)
-               .FirstOrDefault();
+    {
+        return Strategy.ReDoSStrings(NestedQuantifier, MaxMatchMs).WithSeed(42UL).Sample(1)
+                   .FirstOrDefault();
+    }
 
     [Benchmark]
     public string? AlternationLoop_FindPathologicalInput()
-        => Strategy.ReDoSStrings(AlternationLoop, MaxMatchMs).WithSeed(42UL).Sample(1)
-               .FirstOrDefault();
+    {
+        return Strategy.ReDoSStrings(AlternationLoop, MaxMatchMs).WithSeed(42UL).Sample(1)
+                   .FirstOrDefault();
+    }
 
     [Benchmark]
     public string? NestedAlternation_FindPathologicalInput()
-        => Strategy.ReDoSStrings(NestedAlternation, MaxMatchMs).WithSeed(42UL).Sample(1)
-               .FirstOrDefault();
+    {
+        return Strategy.ReDoSStrings(NestedAlternation, MaxMatchMs).WithSeed(42UL).Sample(1)
+                   .FirstOrDefault();
+    }
 }

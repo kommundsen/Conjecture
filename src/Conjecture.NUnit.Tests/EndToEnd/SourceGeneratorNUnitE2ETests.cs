@@ -3,7 +3,6 @@
 
 using System.Reflection;
 
-using Conjecture;
 using Conjecture.Internal;
 
 using NUnit.Framework;
@@ -42,10 +41,12 @@ public class SourceGeneratorNUnitE2ETests
     private static void NuSourceEventMethod(NuSourceEvent e) { }
 #pragma warning restore IDE0060
 
-    private static ParameterInfo[] Params(string methodName) =>
-        typeof(SourceGeneratorNUnitE2ETests)
+    private static ParameterInfo[] Params(string methodName)
+    {
+        return typeof(SourceGeneratorNUnitE2ETests)
             .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
+    }
 
     // ── [GenerateStrategy] record + [PropertyTest] runs/passes ─────────────────────────────
 
@@ -61,7 +62,7 @@ public class SourceGeneratorNUnitE2ETests
     {
         // Use NuSourceCoord (byte fields, range [0,255]) so RedistributionPass stays
         // O(max 255 iterations) rather than O(2 billion) for full int range.
-        Strategy<NuSourceCoord> strategy = new NuSourceCoordStrategyProvider().Create();
+        var strategy = new NuSourceCoordStrategyProvider().Create();
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL, SaveExamples = false };
 
         var result = await TestRunner.Run(settings, data =>

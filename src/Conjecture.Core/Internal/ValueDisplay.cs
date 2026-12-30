@@ -53,12 +53,9 @@ internal static class ValueDisplay
 
     private static string Format(object value, Type type, Path path)
     {
-        if (FormatterRegistry.GetUntyped(type) is { } formatter)
-        {
-            return Try(() => formatter(value), "The formatter", () => FormatWithoutFormatter(value, type, path));
-        }
-
-        return FormatWithoutFormatter(value, type, path);
+        return FormatterRegistry.GetUntyped(type) is { } formatter
+            ? Try(() => formatter(value), "The formatter", () => FormatWithoutFormatter(value, type, path))
+            : FormatWithoutFormatter(value, type, path);
     }
 
     /// <summary>Code of the user can fail for the value that the message is about, so another way to show the value stands in for it.</summary>
@@ -76,39 +73,17 @@ internal static class ValueDisplay
 
     private static string FormatWithoutFormatter(object value, Type type, Path path)
     {
-        if (value is ITuple tuple)
+        return value switch
         {
-            return path.IsFull
-                ? "(…)"
-                : $"({string.Join(", ", Enumerable.Range(0, tuple.Length).Select(i => Format(tuple[i], path.Into(value))))})";
-        }
-
-        if (value is char c)
-        {
-            return $"'{TextEscaper.Escape(c.ToString(), '\'')}'";
-        }
-
-        if (CollectionTypes.ArrayOf(value) is { } array)
-        {
-            return Format(array, path);
-        }
-
-        if (CollectionTypes.PartsOf(value) is var (key, item))
-        {
-            return path.IsFull ? "[…]" : $"[{Format(key, path.Into(value))}, {Format(item, path.Into(value))}]";
-        }
-
-        if ((JsonText.Of(value) ?? FormatNumberOrTime(value)) is { } text)
-        {
-            return text;
-        }
-
-        if (OwnToString.GetOrAdd(type, HasOwnToString))
-        {
-            return Try(value.ToString, nameof(ToString), () => FormatContents(value, type, path, showHidden: true));
-        }
-
-        return FormatContents(value, type, path, showHidden: false);
+            ITuple when path.IsFull => "(…)",
+            ITuple tuple => $"({string.Join(", ", Enumerable.Range(0, tuple.Length).Select(i => Format(tuple[i], path.Into(value))))})",
+            char c => $"'{TextEscaper.Escape(c.ToString(), '\'')}'",
+            _ when CollectionTypes.ArrayOf(value) is { } array => Format(array, path),
+            _ when CollectionTypes.PartsOf(value) is var (key, item) => path.IsFull ? "[…]" : $"[{Format(key, path.Into(value))}, {Format(item, path.Into(value))}]",
+            _ when (JsonText.Of(value) ?? FormatNumberOrTime(value)) is { } text => text,
+            _ when OwnToString.GetOrAdd(type, HasOwnToString) => Try(value.ToString, nameof(ToString), () => FormatContents(value, type, path, showHidden: true)),
+            _ => FormatContents(value, type, path, showHidden: false),
+        };
     }
 
     private static string FormatContents(object value, Type type, Path path, bool showHidden)

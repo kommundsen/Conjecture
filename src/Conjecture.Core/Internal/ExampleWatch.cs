@@ -223,12 +223,9 @@ internal sealed class ExampleWatch : IDisposable
 
     private static string Describe(UnfinishedExample example, Func<IReadOnlyList<IRNode>, ulong?, string>? describe)
     {
-        if (example.Commands.Count == 0 && describe is not null)
-        {
-            return describe(example.Nodes, example.Seed);
-        }
-
-        return CounterexampleFormatter.FormatCommands(example.Commands, example.Seed, hasAttribute: false);
+        return example.Commands.Count == 0 && describe is not null
+            ? describe(example.Nodes, example.Seed)
+            : CounterexampleFormatter.FormatCommands(example.Commands, example.Seed, hasAttribute: false);
     }
 
     /// <summary>Writes past <see cref="Console.Error"/>, because MSTest keeps that until the test ends.</summary>

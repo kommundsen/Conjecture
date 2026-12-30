@@ -3,10 +3,7 @@
 
 using System.Reflection;
 
-using Conjecture;
 using Conjecture.Internal;
-
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Conjecture.MSTest.Tests.EndToEnd;
 
@@ -42,10 +39,12 @@ public class SourceGeneratorMSTestE2ETests
     private static void MsSourceEventMethod(MsSourceEvent e) { }
 #pragma warning restore IDE0060
 
-    private static ParameterInfo[] Params(string methodName) =>
-        typeof(SourceGeneratorMSTestE2ETests)
+    private static ParameterInfo[] Params(string methodName)
+    {
+        return typeof(SourceGeneratorMSTestE2ETests)
             .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
+    }
 
     // ── [GenerateStrategy] record + [PropertyTest] runs/passes ─────────────────────────────
 
@@ -61,7 +60,7 @@ public class SourceGeneratorMSTestE2ETests
     {
         // Use MsSourceCoord (byte fields, range [0,255]) so RedistributionPass stays
         // O(max 255 iterations) rather than O(2 billion) for full int range.
-        Strategy<MsSourceCoord> strategy = new MsSourceCoordStrategyProvider().Create();
+        var strategy = new MsSourceCoordStrategyProvider().Create();
         ConjectureSettings settings = new() { MaxExamples = 100, Seed = 1UL, SaveExamples = false };
 
         var result = await TestRunner.Run(settings, data =>

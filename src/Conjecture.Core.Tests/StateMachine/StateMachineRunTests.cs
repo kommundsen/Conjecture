@@ -1,19 +1,17 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System.Collections.Generic;
-
-using Conjecture;
-
 namespace Conjecture.Core.Tests.StateMachine;
 
 public class StateMachineRunTests
 {
-    private static List<ExecutedStep<int>> TwoSteps() =>
-    [
+    private static List<ExecutedStep<int>> TwoSteps()
+    {
+        return [
         new ExecutedStep<int>(10, "increment"),
         new ExecutedStep<int>(20, "increment"),
     ];
+    }
 
     [Fact]
     public void Steps_ReturnsStepsInOrder()

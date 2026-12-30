@@ -3,16 +3,16 @@
 
 using System.Globalization;
 
-using Conjecture;
-
 namespace Conjecture.Core.Tests.Strategies;
 
 file sealed class DateTimeWithNonGregorianCultureProvider : IStrategyProvider<(DateTime, CultureInfo)>
 {
     internal static DateTime LastDateWithNextMonth => new(9999, 11, 30);
 
-    public Strategy<(DateTime, CultureInfo)> Create() =>
-        Strategy.Tuples(Strategy.DateTimes(DateTime.MinValue, LastDateWithNextMonth), Strategy.CulturesNonGregorian());
+    public Strategy<(DateTime, CultureInfo)> Create()
+    {
+        return Strategy.Tuples(Strategy.DateTimes(DateTime.MinValue, LastDateWithNextMonth), Strategy.CulturesNonGregorian());
+    }
 }
 
 public class CultureCalendarStrategyTests
@@ -144,36 +144,80 @@ public class CultureCalendarStrategyTests
     {
         public override int[] Eras => [];
 
-        public override DateTime AddMonths(DateTime time, int months) => time;
+        public override DateTime AddMonths(DateTime time, int months)
+        {
+            return time;
+        }
 
-        public override DateTime AddYears(DateTime time, int years) => time;
+        public override DateTime AddYears(DateTime time, int years)
+        {
+            return time;
+        }
 
-        public override int GetDayOfMonth(DateTime time) => time.Day;
+        public override int GetDayOfMonth(DateTime time)
+        {
+            return time.Day;
+        }
 
-        public override DayOfWeek GetDayOfWeek(DateTime time) => time.DayOfWeek;
+        public override DayOfWeek GetDayOfWeek(DateTime time)
+        {
+            return time.DayOfWeek;
+        }
 
-        public override int GetDayOfYear(DateTime time) => time.DayOfYear;
+        public override int GetDayOfYear(DateTime time)
+        {
+            return time.DayOfYear;
+        }
 
-        public override int GetDaysInMonth(int year, int month, int era) => DateTime.DaysInMonth(year, month);
+        public override int GetDaysInMonth(int year, int month, int era)
+        {
+            return DateTime.DaysInMonth(year, month);
+        }
 
-        public override int GetDaysInYear(int year, int era) => DateTime.IsLeapYear(year) ? 366 : 365;
+        public override int GetDaysInYear(int year, int era)
+        {
+            return DateTime.IsLeapYear(year) ? 366 : 365;
+        }
 
-        public override int GetEra(DateTime time) => 1;
+        public override int GetEra(DateTime time)
+        {
+            return 1;
+        }
 
-        public override int GetMonth(DateTime time) => time.Month;
+        public override int GetMonth(DateTime time)
+        {
+            return time.Month;
+        }
 
-        public override int GetMonthsInYear(int year, int era) => 12;
+        public override int GetMonthsInYear(int year, int era)
+        {
+            return 12;
+        }
 
-        public override int GetYear(DateTime time) => time.Year;
+        public override int GetYear(DateTime time)
+        {
+            return time.Year;
+        }
 
-        public override bool IsLeapDay(int year, int month, int day, int era) => false;
+        public override bool IsLeapDay(int year, int month, int day, int era)
+        {
+            return false;
+        }
 
-        public override bool IsLeapMonth(int year, int month, int era) => false;
+        public override bool IsLeapMonth(int year, int month, int era)
+        {
+            return false;
+        }
 
-        public override bool IsLeapYear(int year, int era) => false;
+        public override bool IsLeapYear(int year, int era)
+        {
+            return false;
+        }
 
         public override DateTime ToDateTime(
             int year, int month, int day, int hour, int minute, int second, int millisecond, int era)
-            => new(year, month, day, hour, minute, second, millisecond);
+        {
+            return new(year, month, day, hour, minute, second, millisecond);
+        }
     }
 }

@@ -3,7 +3,6 @@
 
 using System.Reflection;
 
-using Conjecture;
 using Conjecture.Internal;
 
 using Xunit;
@@ -24,10 +23,12 @@ public class StringPropertyE2ETests
     private static void StringMethod(string s) { }
 #pragma warning restore IDE0060
 
-    private static ParameterInfo[] Params(string methodName) =>
-        typeof(StringPropertyE2ETests)
+    private static ParameterInfo[] Params(string methodName)
+    {
+        return typeof(StringPropertyE2ETests)
             .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
+    }
 
     // --- [PropertyTest] with string param runs MaxExamples without exception ---
 

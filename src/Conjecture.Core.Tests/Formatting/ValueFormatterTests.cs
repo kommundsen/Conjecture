@@ -1,20 +1,24 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture;
-
 namespace Conjecture.Core.Tests.Formatting;
 
 public class ValueFormatterTests
 {
     private sealed class IntLiteralFormatter : IValueFormatter<int>
     {
-        public string Format(int value) => value.ToString();
+        public string Format(int value)
+        {
+            return value.ToString();
+        }
     }
 
     private sealed class TaggedFormatter : IValueFormatter<int>
     {
-        public string Format(int value) => $"<{value}>";
+        public string Format(int value)
+        {
+            return $"<{value}>";
+        }
     }
 
     [Fact]

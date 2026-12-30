@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Internal;
@@ -86,11 +85,17 @@ public class EnhancedCounterexampleFormatterTests
 
     private sealed class FormattedValueFormatter : IValueFormatter<FormattedValue>
     {
-        public string Format(FormattedValue value) => $"FORMATTED({value.N})";
+        public string Format(FormattedValue value)
+        {
+            return $"FORMATTED({value.N})";
+        }
     }
 
     private sealed class UnformattedValue(string s)
     {
-        public override string ToString() => s;
+        public override string ToString()
+        {
+            return s;
+        }
     }
 }

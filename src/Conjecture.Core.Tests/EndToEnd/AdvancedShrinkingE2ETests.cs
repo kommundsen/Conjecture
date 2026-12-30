@@ -3,7 +3,6 @@
 
 using System.Runtime.CompilerServices;
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.EndToEnd;

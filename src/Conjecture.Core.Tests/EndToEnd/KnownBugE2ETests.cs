@@ -3,8 +3,6 @@
 
 using Conjecture.Internal;
 
-using Microsoft.Extensions.Logging;
-
 namespace Conjecture.Core.Tests.EndToEnd;
 
 /// <summary>What <see cref="Property.KnownBug(string, bool)"/> skips and says.</summary>
@@ -154,12 +152,9 @@ public sealed class KnownBugE2ETests : IDisposable
             faults.Point("second");
             second = true;
         });
-        if (!done && value >= 5 && !first)
-        {
-            throw new InvalidOperationException("first bug");
-        }
-
-        return !done && first && !second ? throw new FormatException("second bug") : Task.CompletedTask;
+        return !done && value >= 5 && !first
+            ? throw new InvalidOperationException("first bug")
+            : !done && first && !second ? throw new FormatException("second bug") : Task.CompletedTask;
     }
 
     [Fact]

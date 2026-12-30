@@ -12,5 +12,8 @@ internal sealed class LabeledStrategy<T>(Strategy<T> inner, string label) : Stra
 {
     internal override (T Min, T Max)? Limits => inner.Limits;
 
-    internal override T Generate(ConjectureData data) => inner.Generate(data);
+    internal override T Generate(ConjectureData data)
+    {
+        return inner.Generate(data);
+    }
 }

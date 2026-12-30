@@ -163,9 +163,11 @@ public class StateMachineFailureMessageTests
         return Strategy.StateMachineRuns(new FileMachine(Check.Invariant));
     }
 
+#pragma warning disable IDE0060
     private static void Target(int before, [FromMethod(nameof(InvariantFails))] StateMachineRun<Files> run, int after)
     {
     }
+#pragma warning restore IDE0060
 
     private static async Task<string> FailAsync(Func<Task> property)
     {

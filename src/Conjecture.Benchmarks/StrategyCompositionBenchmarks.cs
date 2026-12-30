@@ -3,7 +3,6 @@
 
 using BenchmarkDotNet.Attributes;
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Benchmarks;
@@ -11,7 +10,7 @@ namespace Conjecture.Benchmarks;
 /// <summary>
 /// Allocation micro-benchmarks for strategy composition wrappers
 /// (<see cref="StrategyExtensions.Select"/>, <see cref="StrategyExtensions.Where"/>,
-/// <see cref="StrategyExtensions.SelectMany"/>, <see cref="Strategy.Recursive"/>).
+/// <c>StrategyExtensions.SelectMany</c>, <see cref="Strategy.Recursive"/>).
 /// Establishes the per-wrapper allocation floor so regressions are visible.
 /// </summary>
 [MemoryDiagnoser]

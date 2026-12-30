@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.EndToEnd;
@@ -100,7 +99,10 @@ public class ReportingQualityE2ETests
         Assert.Contains(nameof(UserFail), result.FailureStackTrace ?? "");
     }
 
-    private static void UserFail() => throw new Exception("user-level failure");
+    private static void UserFail()
+    {
+        throw new Exception("user-level failure");
+    }
 
     // ── Seed is valid for reproduction ────────────────────────────────────
 

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Internal;
@@ -65,6 +64,9 @@ public class EnhancedReportingTests
 
     private sealed class TaggedIntFormatter : IValueFormatter<TaggedInt>
     {
-        public string Format(TaggedInt value) => $"TAGGED({value.N})";
+        public string Format(TaggedInt value)
+        {
+            return $"TAGGED({value.N})";
+        }
     }
 }

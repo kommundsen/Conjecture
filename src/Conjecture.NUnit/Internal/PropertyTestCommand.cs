@@ -3,17 +3,11 @@
 
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
-
-using Conjecture;
-using Conjecture.Internal;
 
 using NUnit.Framework;
 using NUnit.Framework.Interfaces;
 using NUnit.Framework.Internal;
 using NUnit.Framework.Internal.Commands;
-
-using ILogger = Microsoft.Extensions.Logging.ILogger;
 
 namespace Conjecture.Internal;
 

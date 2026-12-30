@@ -6,7 +6,6 @@ using System.Collections.Immutable;
 using Conjecture.Generators;
 
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Conjecture.Analyzers;

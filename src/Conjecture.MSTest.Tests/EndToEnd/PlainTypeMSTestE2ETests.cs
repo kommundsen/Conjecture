@@ -3,8 +3,6 @@
 
 using Conjecture;
 
-using Microsoft.VisualStudio.TestTools.UnitTesting;
-
 [assembly: GenerateStrategy<Conjecture.MSTest.Tests.EndToEnd.PlainShape>]
 
 namespace Conjecture.MSTest.Tests.EndToEnd;

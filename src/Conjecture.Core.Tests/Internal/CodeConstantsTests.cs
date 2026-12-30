@@ -2,7 +2,6 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Numerics;
-using System.Text;
 
 using Conjecture.Internal;
 
@@ -98,8 +97,7 @@ public class CodeConstantsTests
     {
         var constants = ConstantsOf(() =>
         {
-            Func<int, bool> inner = x => x == 123_458;
-            return Describe(123_457) == "" || inner(Unrelated);
+            return Describe(123_457) == "" || Array.Exists([Unrelated], static x => x == 123_458);
         });
 
         Assert.DoesNotContain(123_457, constants.Integers.Keys);

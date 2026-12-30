@@ -10,13 +10,19 @@ public class StringAwarePassTests
     private static ShrinkState MakeState(
         IReadOnlyList<IRNode> nodes,
         Func<IReadOnlyList<IRNode>, Status> isInteresting)
-        => new(nodes, n => new ValueTask<Status>(isInteresting(n)));
+    {
+        return new(nodes, n => new ValueTask<Status>(isInteresting(n)));
+    }
 
-    private static IRNode Len(ulong value, ulong max = 10) =>
-        IRNode.ForStringLength(value, 0, max);
+    private static IRNode Len(ulong value, ulong max = 10)
+    {
+        return IRNode.ForStringLength(value, 0, max);
+    }
 
-    private static IRNode Ch(ulong codepoint) =>
-        IRNode.ForStringChar(codepoint, 32, 127);
+    private static IRNode Ch(ulong codepoint)
+    {
+        return IRNode.ForStringChar(codepoint, 32, 127);
+    }
 
     // ── Atomic length reduction + char deletion ───────────────────────────────
 

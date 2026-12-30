@@ -1,9 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System.Collections.Generic;
-
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.StateMachine.EndToEnd;
@@ -16,8 +13,10 @@ public class QueueStateMachineTests
 {
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
-    private static int CountCommandStarts(IReadOnlyList<IRNode> nodes) =>
-        nodes.Count(n => n.Kind == IRNodeKind.CommandStart);
+    private static int CountCommandStarts(IReadOnlyList<IRNode> nodes)
+    {
+        return nodes.Count(n => n.Kind == IRNodeKind.CommandStart);
+    }
 
     // ─── State ────────────────────────────────────────────────────────────────
 
@@ -31,17 +30,26 @@ public class QueueStateMachineTests
     {
         public sealed class Enqueue(int value) : QueueCommand
         {
-            public int Value { get; } = value; public override string ToString() => $"Enqueue({Value})";
+            public int Value { get; } = value; public override string ToString()
+            {
+                return $"Enqueue({Value})";
+            }
         }
 
         public sealed class Dequeue : QueueCommand
         {
-            public override string ToString() => "Dequeue()";
+            public override string ToString()
+            {
+                return "Dequeue()";
+            }
         }
 
         public sealed class Peek : QueueCommand
         {
-            public override string ToString() => "Peek()";
+            public override string ToString()
+            {
+                return "Peek()";
+            }
         }
     }
 
@@ -56,7 +64,10 @@ public class QueueStateMachineTests
     // cannot trigger the invariant.
     private sealed class BuggyQueueMachine : IStateMachine<QueueState, QueueCommand>
     {
-        public QueueState InitialState() => new(new Queue<int>(), null);
+        public QueueState InitialState()
+        {
+            return new(new Queue<int>(), null);
+        }
 
         public IEnumerable<Strategy<QueueCommand>> Commands(QueueState state)
         {
@@ -111,7 +122,10 @@ public class QueueStateMachineTests
 
     private sealed class CorrectQueueMachine : IStateMachine<QueueState, QueueCommand>
     {
-        public QueueState InitialState() => new(new Queue<int>(), null);
+        public QueueState InitialState()
+        {
+            return new(new Queue<int>(), null);
+        }
 
         public IEnumerable<Strategy<QueueCommand>> Commands(QueueState state)
         {
@@ -161,7 +175,10 @@ public class QueueStateMachineTests
     // test failure. A passing result confirms state-dependent availability works.
     private sealed class StateAwareQueueMachine : IStateMachine<QueueState, QueueCommand>
     {
-        public QueueState InitialState() => new(new Queue<int>(), null);
+        public QueueState InitialState()
+        {
+            return new(new Queue<int>(), null);
+        }
 
         public IEnumerable<Strategy<QueueCommand>> Commands(QueueState state)
         {

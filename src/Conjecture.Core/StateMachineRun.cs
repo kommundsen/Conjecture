@@ -4,8 +4,6 @@
 // Derived from the Python Hypothesis library.
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
-using System.Collections.Generic;
-
 namespace Conjecture;
 
 /// <summary>
@@ -14,12 +12,10 @@ namespace Conjecture;
 /// <typeparam name="TState">The type representing the system's state.</typeparam>
 public sealed class StateMachineRun<TState>
 {
-    private readonly TState initialState;
-
     internal StateMachineRun(IReadOnlyList<ExecutedStep<TState>> steps, TState initialState)
     {
         Steps = steps;
-        this.initialState = initialState;
+        FinalState = initialState;
     }
 
     /// <summary>Gets the sequence of executed steps in the order they were applied.</summary>
@@ -31,5 +27,5 @@ public sealed class StateMachineRun<TState>
     /// <summary>
     /// Gets the state after the last executed step, or the initial state when no steps were executed.
     /// </summary>
-    public TState FinalState => Steps.Count > 0 ? Steps[^1].State : initialState;
+    public TState FinalState => Steps.Count > 0 ? Steps[^1].State : field;
 }

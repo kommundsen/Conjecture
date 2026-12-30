@@ -22,13 +22,19 @@ public class FloatSimplificationPassTests
     private static ShrinkState MakeState(
         IReadOnlyList<IRNode> nodes,
         Func<IReadOnlyList<IRNode>, Status> isInteresting)
-        => new(nodes, n => new ValueTask<Status>(isInteresting(n)));
+    {
+        return new(nodes, n => new ValueTask<Status>(isInteresting(n)));
+    }
 
-    private static IRNode Float64(ulong bits) =>
-        IRNode.ForFloat64(bits, 0UL, ulong.MaxValue);
+    private static IRNode Float64(ulong bits)
+    {
+        return IRNode.ForFloat64(bits, 0UL, ulong.MaxValue);
+    }
 
-    private static IRNode Float32(ulong bits) =>
-        IRNode.ForFloat32(bits, 0UL, uint.MaxValue);
+    private static IRNode Float32(ulong bits)
+    {
+        return IRNode.ForFloat32(bits, 0UL, uint.MaxValue);
+    }
 
     // ── NaN ──────────────────────────────────────────────────────────────────
 

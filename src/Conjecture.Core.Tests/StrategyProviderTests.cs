@@ -1,24 +1,31 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests;
 
 public class StrategyProviderTests
 {
-    private static ConjectureData MakeData(ulong seed = 42UL) =>
-        ConjectureData.ForGeneration(new SplittableRandom(seed));
+    private static ConjectureData MakeData(ulong seed = 42UL)
+    {
+        return ConjectureData.ForGeneration(new SplittableRandom(seed));
+    }
 
     private sealed class PositiveIntsProvider : IStrategyProvider<int>
     {
-        public Strategy<int> Create() => Strategy.Integers<int>(1, int.MaxValue);
+        public Strategy<int> Create()
+        {
+            return Strategy.Integers<int>(1, int.MaxValue);
+        }
     }
 
     private sealed class EvenIntsProvider : IStrategyProvider<int>
     {
-        public Strategy<int> Create() => Strategy.Integers<int>(0, 50).Where(n => n % 2 == 0);
+        public Strategy<int> Create()
+        {
+            return Strategy.Integers<int>(0, 50).Where(n => n % 2 == 0);
+        }
     }
 
     [Fact]

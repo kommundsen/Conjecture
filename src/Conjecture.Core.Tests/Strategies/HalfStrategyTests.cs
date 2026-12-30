@@ -1,19 +1,18 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Strategies;
 
 public class HalfStrategyTests
 {
-    private static ConjectureData MakeData(ulong seed = 42UL) =>
-        ConjectureData.ForGeneration(new SplittableRandom(seed));
+    private static ConjectureData MakeData(ulong seed = 42UL)
+    {
+        return ConjectureData.ForGeneration(new SplittableRandom(seed));
+    }
 
     // ─── Full-range Halves() ─────────────────────────────────────────────────
 
@@ -143,10 +142,12 @@ public class HalfStrategyTests
     private static void HalfParamMethod(Half h) { }
 #pragma warning restore IDE0060
 
-    private static ParameterInfo[] ParamsOf(string methodName) =>
-        typeof(HalfStrategyTests)
+    private static ParameterInfo[] ParamsOf(string methodName)
+    {
+        return typeof(HalfStrategyTests)
             .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
+    }
 
     [Fact]
     public void Resolve_HalfParam_ReturnsHalf()

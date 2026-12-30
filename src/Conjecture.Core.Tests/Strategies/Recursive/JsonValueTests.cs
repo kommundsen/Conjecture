@@ -3,7 +3,6 @@
 
 using System.Text.Json;
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Strategies.Recursive;

@@ -1,9 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System.Collections.Generic;
-
-using Conjecture;
 using Conjecture.Internal;
 
 using Xunit;
@@ -20,8 +17,10 @@ public class StateMachineSelfTests
 {
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
-    private static int CountCommandStarts(IReadOnlyList<IRNode> nodes) =>
-        nodes.Count(n => n.Kind == IRNodeKind.CommandStart);
+    private static int CountCommandStarts(IReadOnlyList<IRNode> nodes)
+    {
+        return nodes.Count(n => n.Kind == IRNodeKind.CommandStart);
+    }
 
     // ─── Commands ─────────────────────────────────────────────────────────────
 
@@ -29,12 +28,18 @@ public class StateMachineSelfTests
     {
         public sealed class Inc : CounterCommand
         {
-            public override string ToString() => "Inc()";
+            public override string ToString()
+            {
+                return "Inc()";
+            }
         }
 
         public sealed class Nop : CounterCommand
         {
-            public override string ToString() => "Nop()";
+            public override string ToString()
+            {
+                return "Nop()";
+            }
         }
     }
 
@@ -45,7 +50,10 @@ public class StateMachineSelfTests
     // command alphabet to work through.  Minimal failing sequence: [Inc, Inc, Inc].
     private sealed class BuggyCounterMachine : IStateMachine<int, CounterCommand>
     {
-        public int InitialState() => 0;
+        public int InitialState()
+        {
+            return 0;
+        }
 
         public IEnumerable<Strategy<CounterCommand>> Commands(int state)
         {
@@ -53,8 +61,10 @@ public class StateMachineSelfTests
             yield return Strategy.Constant((CounterCommand)new CounterCommand.Nop());
         }
 
-        public int RunCommand(int state, CounterCommand cmd) =>
-            cmd is CounterCommand.Inc ? state + 1 : state;
+        public int RunCommand(int state, CounterCommand cmd)
+        {
+            return cmd is CounterCommand.Inc ? state + 1 : state;
+        }
 
         public void Invariant(int state)
         {
@@ -69,12 +79,14 @@ public class StateMachineSelfTests
 
     // Strategy.Compose first generates a random step budget in [5, 20], then generates a
     // machine run within that budget, so test inputs vary in length.
-    private static Strategy<StateMachineRun<int>> MachineStrategy() =>
-        Strategy.Compose(ctx =>
+    private static Strategy<StateMachineRun<int>> MachineStrategy()
+    {
+        return Strategy.Compose(ctx =>
         {
             var maxSteps = ctx.Generate(Strategy.Integers(5, 20));
             return ctx.Generate(Strategy.StateMachineRuns(new BuggyCounterMachine(), maxSteps));
         });
+    }
 
     // ─── Tests ────────────────────────────────────────────────────────────────
 

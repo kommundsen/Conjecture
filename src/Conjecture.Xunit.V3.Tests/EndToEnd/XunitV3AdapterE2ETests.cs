@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture;
 using Conjecture.Internal;
 
 using Xunit;
@@ -10,7 +9,10 @@ namespace Conjecture.Xunit.V3.Tests.EndToEnd;
 
 file sealed class BoundedPositiveInts : IStrategyProvider<int>
 {
-    public Strategy<int> Create() => Strategy.Integers<int>(1, 100);
+    public Strategy<int> Create()
+    {
+        return Strategy.Integers<int>(1, 100);
+    }
 }
 
 /// <summary>
@@ -36,8 +38,10 @@ public sealed class XunitV3AdapterE2ETests : IDisposable
 
     // ── Helpers for resolver-based tests ────────────────────────────────────────
 
-    private static Strategy<int> EvenPositiveInts() =>
-        Strategy.Integers<int>(1, 50).Where(n => n % 2 == 0);
+    private static Strategy<int> EvenPositiveInts()
+    {
+        return Strategy.Integers<int>(1, 50).Where(n => n % 2 == 0);
+    }
 
     // ── Basic [PropertyTest] ─────────────────────────────────────────────────────────
 

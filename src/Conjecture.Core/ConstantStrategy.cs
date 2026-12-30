@@ -10,5 +10,8 @@ namespace Conjecture;
 
 internal sealed class ConstantStrategy<T>(T value) : Strategy<T>
 {
-    internal override T Generate(ConjectureData data) => value;
+    internal override T Generate(ConjectureData data)
+    {
+        return value;
+    }
 }
