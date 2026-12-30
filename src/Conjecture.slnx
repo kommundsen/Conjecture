@@ -15,5 +15,4 @@
   <Project Path="Conjecture.MSTest/Conjecture.MSTest.csproj" />
   <Project Path="Conjecture.MSTest.Tests/Conjecture.MSTest.Tests.csproj" />
   <Project Path="Conjecture.DocsTests/Conjecture.DocsTests.csproj" />
-  <Project Path="Conjecture.SelfTests/Conjecture.SelfTests.csproj" />
 </Solution>

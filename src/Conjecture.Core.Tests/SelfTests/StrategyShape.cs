@@ -3,7 +3,7 @@
 
 using Conjecture.Internal;
 
-namespace Conjecture.SelfTests;
+namespace Conjecture.Core.Tests.SelfTests;
 
 /// <summary>Describes a strategy, so that a property can generate the strategy itself. Its text says what it was made of.</summary>
 public sealed record StrategyShape(StrategyKind Kind, int A, int B, StrategyShape[] Parts)

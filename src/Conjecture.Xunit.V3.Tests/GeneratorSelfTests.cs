@@ -5,7 +5,7 @@ using Conjecture.Internal;
 
 using Xunit;
 
-namespace Conjecture.SelfTests;
+namespace Conjecture.Xunit.V3.Tests;
 
 [GenerateStrategy]
 public partial record SelfPoint(int X, int Y);

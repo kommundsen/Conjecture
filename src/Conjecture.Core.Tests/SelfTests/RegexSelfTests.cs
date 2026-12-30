@@ -5,9 +5,7 @@ using System.Text.RegularExpressions;
 
 using Conjecture.Internal;
 
-using Xunit;
-
-namespace Conjecture.SelfTests;
+namespace Conjecture.Core.Tests.SelfTests;
 
 /// <summary>Compares the texts for patterns that Conjecture made up with the regular expressions of .NET.</summary>
 public class RegexSelfTests

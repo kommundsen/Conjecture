@@ -3,11 +3,9 @@
 
 using Conjecture.Internal;
 
-using Xunit;
-
 using ShrinkEngine = Conjecture.Internal.Shrinker;
 
-namespace Conjecture.SelfTests;
+namespace Conjecture.Core.Tests.SelfTests;
 
 /// <summary>
 /// Self-tests verifying shrinker invariants when the test subject is a stateful

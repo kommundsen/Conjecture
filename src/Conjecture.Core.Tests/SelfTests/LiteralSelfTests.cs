@@ -11,9 +11,7 @@ using Conjecture.Internal;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-using Xunit;
-
-namespace Conjecture.SelfTests;
+namespace Conjecture.Core.Tests.SelfTests;
 
 /// <summary>Compiles the C# that Conjecture writes for its examples, and compares the values.</summary>
 public class LiteralSelfTests

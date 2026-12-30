@@ -3,9 +3,7 @@
 
 using Conjecture.Internal;
 
-using Xunit;
-
-namespace Conjecture.SelfTests;
+namespace Conjecture.Core.Tests.SelfTests;
 
 public class RecursiveStrategySelfTests
 {
