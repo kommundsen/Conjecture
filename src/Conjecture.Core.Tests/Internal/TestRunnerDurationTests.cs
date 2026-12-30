@@ -83,13 +83,47 @@ public class TestRunnerDurationTests
         }
 
         ConjectureSettings settings = new() { Seed = seed };
-        var result = await TestRunner.Run(settings with { Duration = TimeSpan.FromSeconds(60) }, Rare);
+        var ran = 0;
+        var ranUntilFailure = 0;
+        var result = await TestRunner.Run(settings with { Duration = TimeSpan.FromSeconds(60) }, data =>
+        {
+            ran++;
+            try
+            {
+                Rare(data);
+            }
+            catch (InvalidOperationException) when (ranUntilFailure == 0)
+            {
+                ranUntilFailure = ran;
+                throw;
+            }
+        });
         var again = await TestRunner.Run(settings with { Seed = result.Seed }, Rare);
 
         Assert.False(result.Passed);
         Assert.False(again.Passed);
-        Assert.Equal(result.ExampleCount, again.ExampleCount);
+        Assert.Equal(ranUntilFailure, result.ExampleCount);
+        Assert.InRange(again.ExampleCount, 1, 100);
         Assert.Equal(result.OriginalCounterexample, again.OriginalCounterexample);
+    }
+
+    [Theory]
+    [InlineData(330)]
+    [InlineData(390)]
+    public async Task Duration_WithATarget_CountsAllExamplesUntilTheFailure(int failing)
+    {
+        var ran = 0;
+
+        var result = await TestRunner.Run(new() { Seed = 1, Duration = TimeSpan.FromSeconds(60) }, data =>
+        {
+            data.RecordObservation("size", data.NextInteger(0, ulong.MaxValue));
+            if (++ran == failing)
+            {
+                throw new InvalidOperationException("late");
+            }
+        });
+
+        Assert.Equal(failing, result.ExampleCount);
     }
 
     [Fact]

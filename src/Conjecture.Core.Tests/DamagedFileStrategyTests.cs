@@ -238,6 +238,39 @@ public sealed class DamagedFileStrategyTests
         Assert.InRange(notNeeded.Count, 0, 1);
     }
 
+    [Theory]
+    [InlineData("""
+        "price":true
+        """)]
+    [InlineData("""
+        "lines":\[[^,]+,[^,]+,[^,]+\]
+        """)]
+    [InlineData("""
+        "price":"x"
+        """)]
+    [InlineData("""
+        "idx":
+        """)]
+    public async Task DamagedFiles_OfJson_WithAnotherChangeOfTheSameValue_ShowsOnlyTheOneThatIsNeeded(string failing)
+    {
+        var valid = Encoding.UTF8.GetBytes("""{"id":17,"lines":[{"price":3},{"price":4}]}""");
+        List<string> notNeeded = [];
+
+        for (var seed = 1UL; seed <= 100; seed++)
+        {
+            var failure = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(
+                Strategy.DamagedFiles(valid),
+                file => Assert.False(IsJson(file) && Regex.IsMatch(Encoding.UTF8.GetString(file), failing)),
+                Settings with { Seed = seed, MaxExamples = 5000, ReportMultipleBugs = false, ExplainFailures = false }));
+            if (failure.Message.Split('\n')[1] is var value && value.Contains(", then ", StringComparison.Ordinal))
+            {
+                notNeeded.Add(value);
+            }
+        }
+
+        Assert.Empty(notNeeded);
+    }
+
     [Fact]
     public async Task DamagedFiles_AfterRemovedBytes_ShowsOnlyTheChangeThatIsNeeded()
     {

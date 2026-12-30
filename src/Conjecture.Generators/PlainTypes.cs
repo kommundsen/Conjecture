@@ -170,12 +170,22 @@ internal sealed class PlainTypes(Compilation compilation, Func<INamedTypeSymbol,
         }
     }
 
-    /// <summary>What to do so that this project can see the subtypes of <paramref name="type"/>, as the end of a sentence that starts with "Make".</summary>
-    internal string HowToShow(INamedTypeSymbol type)
+    /// <summary>
+    /// What to do so that this project can see <paramref name="hidden"/>, which are subtypes of <paramref name="type"/>, as the end of a
+    /// sentence that starts with "Make".
+    /// </summary>
+    internal string HowToShow(INamedTypeSymbol type, IEnumerable<INamedTypeSymbol> hidden)
     {
-        return SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly)
-            ? "internal or public"
-            : "public, or add [InternalsVisibleTo] for this project";
+        return SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly) ? "internal or public"
+            : hidden.All(IsVisibleToFriends) ? "public, or add [InternalsVisibleTo] for this project"
+            : $"public, or write a provider for '{Name(type)}' with [DefaultStrategy]";
+    }
+
+    private static bool IsVisibleToFriends(INamedTypeSymbol type)
+    {
+        return !type.IsFileLocal
+            && type.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal
+            && (type.ContainingType is not { } outer || IsVisibleToFriends(outer));
     }
 
     /// <summary>The types that a value of <paramref name="type"/> is made of. For a type that isn't a collection, tuple or union, that is the type itself.</summary>
@@ -321,7 +331,7 @@ internal sealed class PlainTypes(Compilation compilation, Func<INamedTypeSymbol,
                 : all.Count > 0 ? Unusable((isInterface
                     ? "is an interface, and this project can't see the types that implement it. "
                     : "is abstract, and this project can't see the types that inherit from it. ")
-                    + $"Make them {HowToShow(type)}")
+                    + $"Make them {HowToShow(type, all)}")
                 : Unusable(isInterface
                     ? "is an interface, and no type in its project implements it"
                     : "is abstract, and no type in its project inherits from it");

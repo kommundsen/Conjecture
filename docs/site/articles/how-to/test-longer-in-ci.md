@@ -39,7 +39,7 @@ Some tests don't run longer:
 
 ## Repeat a failure
 
-You don't need the long run again. The message has the values and a seed as usual, and with that seed the normal, short run finds the failure:
+You don't need the long run again. The message has the values and a seed as usual, and with that seed the normal, short run finds the failure. The number of examples in the message is for the whole time, so the short run needs fewer:
 
 ```csharp
 [PropertyTest(Seed = 0x1F2E3D4C5B6A7988)]

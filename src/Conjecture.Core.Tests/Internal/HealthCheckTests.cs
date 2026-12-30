@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 using Conjecture;
@@ -113,8 +114,10 @@ public class HealthCheckTests
 
     [Theory]
     [InlineData(200, 0, true)]
+    [InlineData(200, 200, true)]
+    [InlineData(100, 300, true)]
     [InlineData(0, 200, false)]
-    public async Task ForAll_ExampleOverTheDeadline_SaysWhenTheStrategyIsSlow(int strategyTime, int testTime, bool blamesStrategy)
+    public async Task ForAll_ExampleOverTheDeadline_SaysHowLongASlowStrategyTook(int strategyTime, int testTime, bool showsBoth)
     {
         var slow = Strategy.Compose(context =>
         {
@@ -125,7 +128,52 @@ public class HealthCheckTests
         var ex = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAll(
             slow, _ => Thread.Sleep(testTime), new ConjectureSettings { Deadline = TimeSpan.FromMilliseconds(20), SaveExamples = false }));
 
-        Assert.Equal(blamesStrategy, Regex.IsMatch(ex.Message, @"The first time, making the input took \d+ ms of that, so a strategy is slow\."));
+        var times = Regex.Match(ex.Message, @" The first time, making the input took (\d+) ms, and the test (\d+) ms\.");
+        Assert.Equal(showsBoth, times.Success);
+        if (showsBoth)
+        {
+            Assert.True(int.Parse(times.Groups[1].Value, CultureInfo.InvariantCulture) >= strategyTime - 20, ex.Message);
+            Assert.True(int.Parse(times.Groups[2].Value, CultureInfo.InvariantCulture) >= testTime - 20, ex.Message);
+        }
+    }
+
+    [Fact]
+    public async Task ForAll_TestStillRunsAfterASlowStrategy_ShowsBothTimes()
+    {
+        var slow = Strategy.Compose(static context =>
+        {
+            Thread.Sleep(200);
+            return context.Generate(Strategy.Integers<int>());
+        });
+        ConjectureSettings settings = new()
+        {
+            Deadline = TimeSpan.FromMilliseconds(100),
+            LeastExtraTimeForFirst = TimeSpan.FromMilliseconds(500),
+            SaveExamples = false,
+        };
+
+        var ex = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAll(slow, static _ => Task.Delay(10_000), settings));
+
+        Assert.Matches(@"It still ran after 600 ms\. Making the input took 2\d\d ms, and the test [34]\d\d ms\.", ex.Message);
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    public async Task Run_ExampleIsHeldUp_OnlyTheFirstOneGetsMoreTime(int heldUp, bool passes)
+    {
+        ConjectureSettings settings = new()
+        {
+            MaxExamples = 5,
+            Deadline = TimeSpan.FromMilliseconds(300),
+            LeastExtraTime = TimeSpan.FromMilliseconds(300),
+        };
+        var count = 0;
+
+        var error = await Record.ExceptionAsync(() => TestRunner.Run(settings, _ => Thread.Sleep(++count == heldUp ? 2000 : 0)));
+
+        Assert.Equal(passes, error is null);
+        Assert.True(passes || error!.Message.Contains("It still ran after 600 ms.", StringComparison.Ordinal), error?.Message);
     }
 
     [Fact]

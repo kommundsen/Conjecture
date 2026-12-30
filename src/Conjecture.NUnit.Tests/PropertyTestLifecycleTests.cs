@@ -156,6 +156,7 @@ public class PropertyTestLifecycleTests
     [Explicit]
     public class WithSetUp
     {
+        private bool hasRun;
         private int examples;
 
         [SetUp]
@@ -208,7 +209,13 @@ public class PropertyTestLifecycleTests
         [PropertyTest(Seed = 1, SaveExamples = false, DeadlineMilliseconds = 100)]
         public async Task Hangs(int x)
         {
-            await Task.Delay(TimeSpan.FromSeconds(30));
+            // The first example would get 30 seconds.
+            if (hasRun)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(30));
+            }
+
+            hasRun = true;
         }
 
         [PropertyTest(MaxExamples = 20, Seed = 1)]
