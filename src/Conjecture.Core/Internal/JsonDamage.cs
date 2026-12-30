@@ -37,10 +37,13 @@ internal static class JsonDamage
         Rename,
     }
 
-    /// <summary>Whether <paramref name="file"/> is a JSON object or array. A text with only a number is valid JSON too, but nobody means that.</summary>
-    internal static bool IsJson(ReadOnlySpan<byte> file)
+    /// <summary>
+    /// The values in <paramref name="file"/>, or <see langword="null"/> if it isn't a JSON object or array. A text with only a number is
+    /// valid JSON too, but nobody means that.
+    /// </summary>
+    internal static List<Value>? FindInObjectOrArray(ReadOnlySpan<byte> file)
     {
-        return Find(file) is [{ Type: JsonTokenType.StartArray or JsonTokenType.StartObject }, ..];
+        return Find(file) is [{ Type: JsonTokenType.StartArray or JsonTokenType.StartObject }, ..] values ? values : null;
     }
 
     /// <summary>The values in <paramref name="file"/>, or <see langword="null"/> if it isn't valid JSON.</summary>
@@ -95,30 +98,19 @@ internal static class JsonDamage
         var value = values[index];
         var raw = Encoding.UTF8.GetString(file[value.Start..value.End]);
         var path = PathTo(file, values, index);
+        var otherTypes = OtherTypes(value.Type, raw);
         var otherValues = OtherValues(value.Type, raw);
-        List<Change> changes = value.Parent < 0 ? [] : [Change.Remove];
-        if (value.Type != JsonTokenType.Null)
-        {
-            changes.Add(Change.SetNull);
-        }
 
-        changes.Add(Change.SetOtherType);
-        if (otherValues.Length > 0)
-        {
-            changes.Add(Change.SetOtherValue);
-        }
-
-        if (value.Parent >= 0)
-        {
-            changes.Add(Change.Repeat);
-        }
-
-        if (value.HasName)
-        {
-            changes.Add(Change.Rename);
-        }
-
-        switch (changes[(int)data.NextInteger(0, (ulong)changes.Count - 1)])
+        // In the order of Change.
+        switch ((Change)DrawOne(data,
+        [
+            value.Parent >= 0,
+            value.Type != JsonTokenType.Null,
+            true,
+            Array.Exists(otherValues, text => text != raw),
+            value.Parent >= 0,
+            value.HasName,
+        ]))
         {
             case Change.Remove:
                 var (from, to) = WithComma(values, index);
@@ -133,7 +125,7 @@ internal static class JsonDamage
             case Change.SetNull:
                 return Set("null");
             case Change.SetOtherType:
-                return Set(DrawText(data, OtherTypes(value.Type, raw), raw));
+                return Set(DrawText(data, otherTypes, raw));
             default:
                 return Set(DrawText(data, otherValues, raw));
         }
@@ -151,22 +143,52 @@ internal static class JsonDamage
         return choice == HalfEmojiNameRarity - 1 && current != HalfEmoji ? HalfEmoji : names[choice % (ulong)names.Length];
     }
 
-    private static string DrawText(ConjectureData data, string[] texts, string current)
+    private static string DrawText(ConjectureData data, string?[] texts, string current)
     {
-        var others = Array.FindAll(texts, text => text != current);
-        return others[data.NextInteger(0, (ulong)others.Length - 1)];
+        return texts[DrawOne(data, Array.ConvertAll(texts, text => text is not null && text != current))]!;
     }
 
-    private static string[] OtherTypes(JsonTokenType type, string raw)
+    /// <summary>
+    /// Draws the index of an element that is <see langword="true"/>. An index means the same whatever the others are, so when the shrinker
+    /// leaves out a change, the later ones to the same value stay as they are.
+    /// </summary>
+    private static int DrawOne(ConjectureData data, ReadOnlySpan<bool> fits)
     {
-        return type switch
+        var last = (ulong)fits.Length - 1;
+        if (data.Random is { } random)
         {
-            JsonTokenType.String => ["0", "true", "[]", "{}", $"[{raw}]"],
-            JsonTokenType.Number => ["\"x\"", $"\"{raw}\"", "true", "[]", "{}"],
-            JsonTokenType.StartArray => ["0", "\"x\"", "true", "{}"],
-            JsonTokenType.StartObject => ["0", "\"x\"", "true", "[]", $"[{raw}]"],
-            _ => ["0", "\"x\"", "[]", "{}"],
-        };
+            var left = random.Below(fits.Count(true));
+            var chosen = 0;
+            while (!fits[chosen] || left-- > 0)
+            {
+                chosen++;
+            }
+
+            return (int)data.NextInteger(0, last, (ulong)chosen);
+        }
+
+        var index = (int)data.NextInteger(0, last);
+        var before = fits[..(index + 1)].LastIndexOf(true);
+        return before >= 0 ? before : fits.IndexOf(true);
+    }
+
+    // The same place is the same text for each type, or null if it has that type already.
+    private static string?[] OtherTypes(JsonTokenType type, string raw)
+    {
+        var isText = type is JsonTokenType.String;
+        var isNumber = type is JsonTokenType.Number;
+        var isArray = type is JsonTokenType.StartArray;
+        var isObject = type is JsonTokenType.StartObject;
+        return
+        [
+            isNumber ? null : "0",
+            isText ? null : "\"x\"",
+            isNumber ? $"\"{raw}\"" : null,
+            isText || isNumber || isArray || isObject ? "true" : null,
+            isArray ? null : "[]",
+            isObject ? null : "{}",
+            isText || isObject ? $"[{raw}]" : null,
+        ];
     }
 
     private static string[] OtherValues(JsonTokenType type, string raw)
@@ -178,7 +200,7 @@ internal static class JsonDamage
             JsonTokenType.True => ["false"],
             JsonTokenType.False => ["true"],
             JsonTokenType.StartArray => ["[]", "[null]"],
-            JsonTokenType.StartObject when raw != "{}" => ["{}"],
+            JsonTokenType.StartObject => ["{}"],
             _ => [],
         };
     }

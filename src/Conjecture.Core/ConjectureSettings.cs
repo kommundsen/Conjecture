@@ -170,12 +170,18 @@ public sealed record ConjectureSettings
     internal TimeSpan LeastExtraTime { get; init; } = TimeSpan.FromSeconds(5);
 
     /// <summary>
+    /// The same as <see cref="LeastExtraTime"/> for the first example of a test, for which .NET also has to load and compile the code.
+    /// </summary>
+    internal TimeSpan LeastExtraTimeForFirst { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
     /// How long to wait for an example that missed <paramref name="deadline"/>, on top of it. If it still runs then, it is one that never
     /// ends.
     /// </summary>
-    internal TimeSpan ExtraTimeFor(TimeSpan deadline)
+    internal TimeSpan ExtraTimeFor(TimeSpan deadline, bool isFirst)
     {
-        return deadline > LeastExtraTime ? deadline : LeastExtraTime;
+        var least = isFirst ? LeastExtraTimeForFirst : LeastExtraTime;
+        return deadline > least ? deadline : least;
     }
 
     /// <summary>Where the examples are that ran when a test process ended.</summary>

@@ -259,9 +259,10 @@ public void Every_status_has_a_text(JobStatus status)
 }
 ```
 
-The compiler allows direct subclasses only in the project of the closed class, which is where Conjecture looks. Two things can still be missing from the test:
+The compiler allows direct subclasses only in the project of the closed class, which is where Conjecture looks. Three things can still be missing from the test:
 
-- An `internal` subclass, if the test project can't see it. The warning [CON315](#con315-closed-type-with-missing-subclasses) names it.
+- An `internal` or `private` subclass, if the test project can't see it. The warning [CON315](#con315-closed-type-with-missing-subclasses) names it.
+- An `internal` class that inherits from a subclass that the test project can see, such as `internal record TimedOut : Failed`. There is no warning, because the test gets values of `Failed`.
 - A class in another project that inherits from a subclass, such as `RetryableFailed : Failed`.
 
 ## `Strategy.For<T>()` call-site diagnostics
@@ -379,6 +380,8 @@ Make the subclass public, or let the test project see it:
   <InternalsVisibleTo Include="MyApp.Tests" />
 </ItemGroup>
 ```
+
+That doesn't help for a `private` subclass inside another class. Make it public, or write a provider as below that makes its values in another way, such as with a method of your code.
 
 If the test shouldn't get that subclass, write an `IStrategyProvider<Payment>` with [`[DefaultStrategy]`](attributes.md#defaultstrategy). The warning is only for closed classes, because an ordinary abstract class doesn't promise a complete list.
 

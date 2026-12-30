@@ -323,7 +323,7 @@ public sealed class UnfinishedExamplesTests : IDisposable
     [Fact]
     public async Task ForAll_LoopThatNeverEnds_StopsAtTheDeadline()
     {
-        var settings = SettingsWith(new(folder)) with { Deadline = TimeSpan.FromMilliseconds(200), LeastExtraTime = TimeSpan.FromSeconds(1), Seed = 1 };
+        var settings = SettingsWith(new(folder)) with { Deadline = TimeSpan.FromMilliseconds(200), LeastExtraTimeForFirst = TimeSpan.FromSeconds(1), Seed = 1 };
 
         var failure = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAll(Strategy.Integers(5, 5), _ => Loop(), settings));
 
@@ -334,7 +334,7 @@ public sealed class UnfinishedExamplesTests : IDisposable
     [Fact]
     public async Task ForAll_StrategyNeverEnds_SaysThatTheInputWasBeingMade()
     {
-        var settings = SettingsWith(new(folder)) with { Deadline = TimeSpan.FromMilliseconds(200), LeastExtraTime = TimeSpan.FromMilliseconds(300), Seed = 1 };
+        var settings = SettingsWith(new(folder)) with { Deadline = TimeSpan.FromMilliseconds(200), LeastExtraTimeForFirst = TimeSpan.FromMilliseconds(300), Seed = 1 };
         var strategy = Strategy.Compose(ctx =>
         {
             var number = ctx.Generate(Strategy.Integers<int>());
@@ -355,7 +355,7 @@ public sealed class UnfinishedExamplesTests : IDisposable
     [Fact]
     public async Task ForAll_CommandNeverEnds_ShowsTheCommands()
     {
-        var settings = SettingsWith(new(folder)) with { Deadline = TimeSpan.FromMilliseconds(200), LeastExtraTime = TimeSpan.FromMilliseconds(300), Seed = 1 };
+        var settings = SettingsWith(new(folder)) with { Deadline = TimeSpan.FromMilliseconds(200), LeastExtraTimeForFirst = TimeSpan.FromMilliseconds(300), Seed = 1 };
 
         var failure = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAll(Strategy.StateMachineRuns(new EndlessMachine(Loop)), static _ => { }, settings));
 

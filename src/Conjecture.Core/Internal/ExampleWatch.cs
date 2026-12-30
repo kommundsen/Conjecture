@@ -79,7 +79,7 @@ internal sealed class ExampleWatch : IDisposable
 
             try
             {
-                if (await RunAgain(example, describe, isInside))
+                if (await RunAgain(example, describe, isInside, isFirst: ended.Count == 0))
                 {
                     ended.Add(example.Nodes);
                 }
@@ -129,7 +129,7 @@ internal sealed class ExampleWatch : IDisposable
         }
     }
 
-    private async Task<bool> RunAgain(UnfinishedExample example, Func<IReadOnlyList<IRNode>, ulong?, string>? describe, bool isInside)
+    private async Task<bool> RunAgain(UnfinishedExample example, Func<IReadOnlyList<IRNode>, ulong?, string>? describe, bool isInside, bool isFirst)
     {
         var name = NameOf(member!);
         if (!example.HasValues)
@@ -168,7 +168,7 @@ internal sealed class ExampleWatch : IDisposable
             data.StartNote(ownNote, id);
         }
 
-        var limit = settings.Deadline is { } deadline ? deadline + settings.ExtraTimeFor(deadline) : settings.HangTimeLimit;
+        var limit = settings.Deadline is { } deadline ? deadline + settings.ExtraTimeFor(deadline, isFirst) : settings.HangTimeLimit;
         var started = Stopwatch.GetTimestamp();
         var run = ownThread.Run(() =>
         {

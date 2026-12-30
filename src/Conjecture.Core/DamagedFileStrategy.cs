@@ -53,11 +53,12 @@ internal sealed class DamagedFileStrategy(Strategy<byte[]> validFiles, int maxCh
         }
 
         List<byte> file = [.. valid];
-        var isJson = JsonDamage.IsJson(valid) && data.NextInteger(0, BytesRarity - 1) != BytesRarity - 1;
+        var jsonPlaces = JsonDamage.FindInObjectOrArray(valid) is { } values && data.NextInteger(0, BytesRarity - 1) != BytesRarity - 1
+            ? new DamagedValues(values)
+            : null;
         var countNode = data.NodeCount;
         List<DamageNotes.Damage> changes = [];
         DamagedPlaces places = new(valid.Length);
-        DamagedValues values = new();
         FileEdit? lastEdit = null;
         var count = (int)data.NextInteger(1, (ulong)maxChanges);
         var starts = data.StartCollection(count);
@@ -71,14 +72,14 @@ internal sealed class DamagedFileStrategy(Strategy<byte[]> validFiles, int maxCh
                 break;
             }
 
-            changes.Add(isJson ? ApplyToJson(data, file, values, ref lastEdit) : Apply(data, file, places));
+            changes.Add(jsonPlaces is null ? Apply(data, file, places) : ApplyToJson(data, file, jsonPlaces, ref lastEdit));
             data.EndElement(starts, i);
         }
 
         data.EndCollection(starts, count);
 
         // Such as a byte that was set to the value that it had. A test may need a file that differs from the valid one.
-        if (file.Count == valid.Length && valid.AsSpan().SequenceEqual(file.ToArray()))
+        if (file.Count == valid.Length && valid.AsSpan().SequenceEqual(CollectionsMarshal.AsSpan(file)))
         {
             changes = [SetBytes(file, 0, [(byte)(file[0] ^ 1)])];
         }
@@ -93,9 +94,12 @@ internal sealed class DamagedFileStrategy(Strategy<byte[]> validFiles, int maxCh
     private static DamageNotes.Damage ApplyToJson(ConjectureData data, List<byte> file, DamagedValues places, ref FileEdit? lastEdit)
     {
         var bytes = CollectionsMarshal.AsSpan(file);
-        var values = JsonDamage.Find(bytes)!;
-        places.Update(lastEdit, values);
-        var change = JsonDamage.Draw(data, bytes, values, places.Find(DrawPlace(data, places.Count, places.IsGone), values));
+        if (lastEdit is { } edit)
+        {
+            places.Add(edit, JsonDamage.Find(bytes)!);
+        }
+
+        var change = JsonDamage.Draw(data, bytes, places.Current, places.Find(DrawPlace(data, places.Count, places.IsGone)));
         var text = Encoding.UTF8.GetBytes(change.Text);
         file.RemoveRange(change.From, change.To - change.From);
         file.InsertRange(change.From, text);

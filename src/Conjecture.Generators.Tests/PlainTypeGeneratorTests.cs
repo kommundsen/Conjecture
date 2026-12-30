@@ -175,6 +175,25 @@ public sealed class PlainTypeGeneratorTests
         Assert.Equal(expected, string.Join(", ", found.SelectMany(static closed => closed.Hidden).Select(static hidden => hidden.Name)));
     }
 
+    [Theory]
+    [InlineData("internal record One : Target;", "public, or add [InternalsVisibleTo] for this project")]
+    [InlineData("public class Outer { internal record One : Target; }", "public, or add [InternalsVisibleTo] for this project")]
+    [InlineData("public class Outer { private record One : Target; }", "public, or write a provider for 'Target' with [DefaultStrategy]")]
+    [InlineData("internal class Outer { protected record One : Target; }", "public, or write a provider for 'Target' with [DefaultStrategy]")]
+    [InlineData("class Outer { private class Inner { public record One : Target; } }", "public, or write a provider for 'Target' with [DefaultStrategy]")]
+    [InlineData("file record One : Target;", "public, or write a provider for 'Target' with [DefaultStrategy]")]
+    [InlineData("internal record One : Target; class Outer { private record Two : Target; }", "public, or write a provider for 'Target' with [DefaultStrategy]")]
+    public void SubtypesOutOfSight_AdviceWorksForAllOfThem(string subtypes, string expected)
+    {
+        var (compilation, _) = CreateTestCompilation($"public abstract record Target; public record Seen : Target; {subtypes}", "class Tests { Target value = null!; }", isFriend: false);
+        PlainTypes types = new(compilation, static _ => true);
+        var used = ((IFieldSymbol)compilation.GetTypeByMetadataName("Tests")!.GetMembers("value").Single()).Type;
+
+        var found = Assert.Single(types.FindIncompleteClosedTypes(used, new(SymbolEqualityComparer.Default)));
+
+        Assert.Equal(expected, types.HowToShow(found.Symbol, found.Hidden));
+    }
+
     [Fact]
     public void ClosedType_WithDefaultStrategy_IsComplete()
     {

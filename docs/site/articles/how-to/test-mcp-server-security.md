@@ -48,10 +48,12 @@ public sealed class ShopServer : WebApplicationFactory<Program>
 
 ## List the tools and their arguments
 
-Write a line for each tool. The argument `id` gets the number of an order of the other user later. Texts are random, very long, or put together from pieces that cause trouble in SQL, a path or an address:
+Write a line for each tool. `Placeholder.OrderOfAnn` stands for the number of an order of the other user, which is only known later. Texts are random, very long, or put together from pieces that cause trouble in SQL, a path or an address:
 
 ```csharp
 public record ToolCall(string Tool, Dictionary<string, object?> Arguments);
+
+public enum Placeholder { OrderOfAnn }
 
 public static class ToolCalls
 {
@@ -63,8 +65,8 @@ public static class ToolCalls
     public static Dictionary<string, Strategy<Dictionary<string, object?>>> Arguments { get; } = new()
     {
         ["list_orders"] = Strategy.Constant(new Dictionary<string, object?>()),
-        ["get_order"] = Strategy.Constant(new Dictionary<string, object?> { ["id"] = "of Ann" }),
-        ["delete_order"] = Strategy.Constant(new Dictionary<string, object?> { ["id"] = "of Ann" }),
+        ["get_order"] = Strategy.Constant(new Dictionary<string, object?> { ["id"] = Placeholder.OrderOfAnn }),
+        ["delete_order"] = Strategy.Constant(new Dictionary<string, object?> { ["id"] = Placeholder.OrderOfAnn }),
         ["search_orders"] = Strategy.Tuples(Texts, Strategy.Integers(1, 100))
             .Select(input => new Dictionary<string, object?> { ["text"] = input.Item1, ["max"] = input.Item2 }),
         ["add_order"] = Texts.Select(text => new Dictionary<string, object?> { ["text"] = text }),
@@ -89,7 +91,7 @@ public static class Mcp
 {
     public static async Task<string> Send(McpClient client, ToolCall call, int id)
     {
-        var arguments = call.Arguments.ToDictionary(argument => argument.Key, argument => argument.Key == "id" ? id : argument.Value);
+        var arguments = call.Arguments.ToDictionary(argument => argument.Key, argument => argument.Value is Placeholder.OrderOfAnn ? id : argument.Value);
         var answer = await client.CallToolAsync(call.Tool, arguments);
 
         var texts = answer.Content.OfType<TextContentBlock>().Select(content => content.Text);
@@ -159,7 +161,7 @@ public class ToolSecurityTests(ShopServer server) : IClassFixture<ShopServer>
 If `get_order` forgets to look at the owner, the test fails with the one call that shows it:
 
 ```text
-value = [ToolCall { Tool = "get_order", Arguments = {"id": "of Ann"} }]
+value = [ToolCall { Tool = "get_order", Arguments = {"id": OrderOfAnn} }]
 ```
 
 The second test fails when someone adds a tool and forgets the list.
@@ -273,6 +275,11 @@ public class ParcelSearchTests(ShopServer server) : IClassFixture<ShopServer>
 }
 ```
 
+Some servers need a small change of this test:
+
+- If the address has more parameters than the text, compare their names, such as `Assert.Equal(["limit", "q"], QueryHelpers.ParseQuery(address.Query).Keys.Order())`, and then the value of `q`.
+- If the server trims the text, compare with `text.Trim()`.
+
 The tool `find_shops` puts the city into a query for a database, here in SPARQL:
 
 ```text
@@ -313,7 +320,7 @@ public class ShopQueryTests(ShopServer server) : IClassFixture<ShopServer>
 
 The test looks at the address and the body, so it also works for a query that is sent with POST.
 
-In some tools, an empty text means that there is no filter. Then the query is another one, so leave the empty text out with `ToolCalls.Texts.Where(city => city != "")`.
+In some tools, an empty text means that there is no filter. Then the query is another one, so leave the empty text out with `ToolCalls.Texts.Where(city => city != "")`. Other tools make one condition for each word. There, leave out every text with a space, with `ToolCalls.Texts.Where(city => city != "" && !city.Any(char.IsWhiteSpace))`.
 
 The pattern is for texts in SPARQL. SQL writes them as `'Oslo'`, and a quote inside as `''`, so use `'([^']|'')*'` there. Parameters are better than escaping where the database has them.
 
@@ -330,15 +337,16 @@ public class AnyCallTests(ShopServer server) : IClassFixture<ShopServer>
         await using var client = await McpClient.CreateAsync(new HttpClientTransport(
             new() { Endpoint = new Uri("http://localhost/mcp") }, server.CreateClient(), ownsHttpClient: true));
 
-        await Property.ForAll(
-            ToolCalls.Any,
-            call => Mcp.Send(client, call, id: 1),
-            new ConjectureSettings { MaxExamples = 1000, Deadline = TimeSpan.FromSeconds(5) });
+        await Property.ForAll(Strategy.Tuples(ToolCalls.Any, Strategy.Booleans()), async input =>
+        {
+            (var call, server.OthersFail) = input;
+            await Mcp.Send(client, call, id: 0);
+        }, new ConjectureSettings { MaxExamples = 1000, Deadline = TimeSpan.FromSeconds(5) });
     }
 }
 ```
 
-The deadline finds arguments that keep the server busy.
+In half of the examples the other services fail. That finds errors that say too much, for all tools at once. The deadline finds arguments that keep the server busy.
 
 ## Test the login, Origin and Host
 

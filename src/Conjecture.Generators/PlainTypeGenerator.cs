@@ -140,7 +140,7 @@ public sealed class PlainTypeGenerator : IIncrementalGenerator
             foreach (var closed in types.FindIncompleteClosedTypes(type, visited))
             {
                 var hidden = string.Join(", ", closed.Hidden.Select(static subtype => $"'{Name(subtype)}'"));
-                diagnostics.Add(Diagnostic.Create(DiagnosticDescriptors.Con315, location, Name(closed.Symbol), hidden, types.HowToShow(closed.Symbol)));
+                diagnostics.Add(Diagnostic.Create(DiagnosticDescriptors.Con315, location, Name(closed.Symbol), hidden, types.HowToShow(closed.Symbol, closed.Hidden)));
             }
         }
 

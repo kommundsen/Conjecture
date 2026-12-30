@@ -186,6 +186,7 @@ internal static class TestRunner
             : settings.MaxExamples;
         var maxAttempts = settings.MaxExamples * 200;
         var tally = rounds.Tally;
+        var earlier = rounds.PassedCount;
         var showsTested = settings.Logger.IsEnabled(LogLevel.Information);
         var deadline = settings.Deadline;
         Stopwatch exampleSw = new();
@@ -219,7 +220,7 @@ internal static class TestRunner
                 var data = ConjectureData.ForGeneration(rng.Split(), constants, showsTested);
                 data.Seed = seed;
                 CurrentExample.Data.Value = data;
-                var extraTime = failures.Count == 0 && deadline is { } allowed ? settings.ExtraTimeFor(allowed) : TimeSpan.Zero;
+                var extraTime = failures.Count == 0 && deadline is { } allowed ? settings.ExtraTimeFor(allowed, isFirst: tally.ExampleCount == 0) : TimeSpan.Zero;
                 data.ExtraTime = extraTime;
                 exampleSw.Restart();
                 try
@@ -302,7 +303,7 @@ internal static class TestRunner
                         firstFailedAt = generationSw.Elapsed;
                     }
 
-                    await failures.Add(new(data.IRNodes, failure, valid));
+                    await failures.Add(new(data.IRNodes, failure, earlier + valid));
 
                     // Without drawn values, each example is the same. One that measures the time takes seconds.
                     if (!settings.ReportMultipleBugs || data.IRNodes.Count == 0 || data.MeasuresTime)
@@ -381,6 +382,7 @@ internal static class TestRunner
                         if (await turn.MoveNextAsync())
                         {
                             budgetRemaining--;
+                            rounds.Targeted++;
                             turns.Enqueue(turn);
                         }
                     }
@@ -400,7 +402,8 @@ internal static class TestRunner
 
                     if (failingNodes is not null)
                     {
-                        await failures.Add(new(failingNodes, failure!, valid + 1));
+                        // The one that failed is counted already.
+                        await failures.Add(new(failingNodes, failure!, rounds.PassedCount));
                         return await ReportFailuresAsync();
                     }
 
@@ -426,7 +429,7 @@ internal static class TestRunner
             var howLong = $"It still ran after {Milliseconds(limit + extraTime)}";
             if (!running.IsMakingArgument)
             {
-                return DeadlineExceeded(limit, $"{howLong}.", describe?.Invoke([.. running.IRNodes], seed));
+                return DeadlineExceeded(limit, $"{howLong}.{DescribeSlowStrategy(running, limit + extraTime)}", describe?.Invoke([.. running.IRNodes], seed));
             }
 
             // Making the value again for the message could hang too.
@@ -452,13 +455,9 @@ internal static class TestRunner
 
             if (replay.TimedOut || second > deadline)
             {
-                // Without this, everyone looks for the reason in the code under test.
-                var strategies = slow.TimeForArguments > first / 2
-                    ? $" The first time, making the input took {Milliseconds(slow.TimeForArguments)} of that, so a strategy is slow."
-                    : "";
                 throw DeadlineExceeded(
                     deadline!.Value,
-                    $"It took {Milliseconds(first)}, and {(replay.TimedOut ? "too long again" : Milliseconds(second))} when it was tried again.{strategies}",
+                    $"It took {Milliseconds(first)}, and {(replay.TimedOut ? "too long again" : Milliseconds(second))} when it was tried again.{DescribeSlowStrategy(slow, first, "The first time, ")}",
                     describe?.Invoke([.. slow.IRNodes], seed));
             }
 
@@ -566,6 +565,18 @@ internal static class TestRunner
         {
             Log.LabelUncertain(logger, uncertain);
         }
+    }
+
+    /// <summary>
+    /// Says how long the strategies and the test took, unless the strategies were quick. Otherwise everyone looks for the reason in the code
+    /// under test.
+    /// </summary>
+    private static string DescribeSlowStrategy(ConjectureData data, TimeSpan total, string when = "")
+    {
+        var input = data.TimeForArguments;
+        return input < total / 10
+            ? ""
+            : $" {when}{(when == "" ? "Making" : "making")} the input took {Milliseconds(input)}, and the test {Milliseconds(total > input ? total - input : TimeSpan.Zero)}.";
     }
 
     private static string Milliseconds(TimeSpan time)
