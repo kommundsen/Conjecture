@@ -46,20 +46,16 @@ public static class StrategyRegistry
         Add(Strategy.Runes);
         Add(Strategy.Integers<Int128>);
         Add(Strategy.Integers<UInt128>);
+        Add(static () => Strategy.IPAddresses());
+        Add(static () => Strategy.IPEndPoints());
+        Add(static () => Strategy.Uris());
+        Add(Strategy.EmailAddresses);
         return dict;
 
         void Add<T>(Func<Strategy<T>> create)
         {
             dict[typeof(T)] = () => new BuiltInProvider<T>(create);
         }
-    }
-
-    static StrategyRegistry()
-    {
-        IPAddressStrategyRegistration.Register();
-        IPEndPointStrategyRegistration.Register();
-        UriStrategyRegistration.Register();
-        MailAddressStrategyRegistration.Register();
     }
 
     private sealed class BuiltInProvider<T>(Func<Strategy<T>> create) : IStrategyProvider<T>
