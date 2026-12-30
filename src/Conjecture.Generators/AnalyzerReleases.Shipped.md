@@ -34,3 +34,11 @@ CON313 | Usage | Warning | Mutually recursive [GenerateStrategy] types without [
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 CON314 | Usage | Error | [DefaultStrategy] on a class that can't be a default
+
+## Release 0.47.0
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+CON315 | Usage | Warning | A closed type with subtypes that the project can't see
