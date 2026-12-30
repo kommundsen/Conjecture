@@ -3,10 +3,7 @@
 
 using System.Reflection;
 
-using Conjecture;
 using Conjecture.Internal;
-
-using Xunit;
 
 namespace Conjecture.Core.Tests.Internal;
 
@@ -14,7 +11,10 @@ public class FromAttributeResolverTests
 {
     private sealed class PositiveIntsProvider : IStrategyProvider<int>
     {
-        public Strategy<int> Create() => Strategy.Integers<int>(1, int.MaxValue);
+        public Strategy<int> Create()
+        {
+            return Strategy.Integers<int>(1, int.MaxValue);
+        }
     }
 
 #pragma warning disable IDE0060
@@ -57,9 +57,11 @@ public class FromAttributeResolverTests
             .GetParameters();
     }
 
+#pragma warning disable IDE0060
     private static void FromPositiveIntsMethod([FromMethod(nameof(PositiveInts))] int n) { }
     private static void FromEvenInts([From<EvenIntsProvider>] int n) { }
     private static void FromEvenIntsMethod([FromMethod(nameof(EvenInts))] int n) { }
+#pragma warning restore IDE0060
 
     private static Strategy<int> PositiveInts()
     {

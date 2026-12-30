@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.EndToEnd;
@@ -12,7 +11,10 @@ public sealed class AsyncPropertyE2ETests
 
     private sealed class PositiveIntsProvider : IStrategyProvider<int>
     {
-        public Strategy<int> Create() => Strategy.Integers<int>(1, 50);
+        public Strategy<int> Create()
+        {
+            return Strategy.Integers<int>(1, 50);
+        }
     }
 
     // ── Async [PropertyTest] returning Task passes ────────────────────────────────

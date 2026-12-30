@@ -11,7 +11,10 @@ internal sealed class TimeSpanStrategy : TickRangeStrategy<TimeSpan>
     {
     }
 
-    protected override TimeSpan FromTicks(long ticks) => TimeSpan.FromTicks(ticks);
+    protected override TimeSpan FromTicks(long ticks)
+    {
+        return TimeSpan.FromTicks(ticks);
+    }
 
     protected override long ToTicks(TimeSpan value)
     {

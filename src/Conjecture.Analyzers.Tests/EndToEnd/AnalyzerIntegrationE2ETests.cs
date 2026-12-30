@@ -2,10 +2,6 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Collections.Immutable;
-using System.IO;
-using System.Linq;
-
-using Conjecture.Analyzers;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -156,13 +152,15 @@ public sealed class AnalyzerIntegrationE2ETests
 
     // --- Helpers ---
 
-    private static ImmutableArray<DiagnosticAnalyzer> AllAnalyzers() =>
-    [
+    private static ImmutableArray<DiagnosticAnalyzer> AllAnalyzers()
+    {
+        return [
         new CON101Analyzer(),
         new CON102Analyzer(),
         new CON103Analyzer(),
         new CON104Analyzer(),
     ];
+    }
 
     private static ImmutableArray<MetadataReference> GetReferences()
     {
@@ -178,14 +176,16 @@ public sealed class AnalyzerIntegrationE2ETests
         ];
     }
 
-    private static CSharpCompilation CreateCompilation(string source) =>
-        CSharpCompilation.Create(
+    private static CSharpCompilation CreateCompilation(string source)
+    {
+        return CSharpCompilation.Create(
             assemblyName: "TestAssembly",
             syntaxTrees: [CSharpSyntaxTree.ParseText(source)],
             references: GetReferences(),
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
+    }
 
     private static async Task<ImmutableArray<Diagnostic>> GetDiagnosticsAsync(
         string source, ImmutableArray<DiagnosticAnalyzer> analyzers)

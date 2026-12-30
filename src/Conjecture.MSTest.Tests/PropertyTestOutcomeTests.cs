@@ -3,10 +3,7 @@
 
 using System.Reflection;
 
-using Conjecture;
 using Conjecture.Internal;
-
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 #pragma warning disable IDE0060 // Properties must have a parameter.
 

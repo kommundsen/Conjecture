@@ -3,15 +3,16 @@
 
 using System.Globalization;
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Strategies;
 
 public class CultureStrategyTests
 {
-    private static ConjectureData MakeData(ulong seed = 42UL) =>
-        ConjectureData.ForGeneration(new SplittableRandom(seed));
+    private static ConjectureData MakeData(ulong seed = 42UL)
+    {
+        return ConjectureData.ForGeneration(new SplittableRandom(seed));
+    }
 
     [Fact]
     public void Cultures_GeneratesNonNullValues()

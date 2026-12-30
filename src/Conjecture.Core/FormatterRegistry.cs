@@ -44,11 +44,15 @@ public static class FormatterRegistry
     }
 
     /// <summary>Returns the registered formatter for <typeparamref name="T"/>, or <see langword="null"/> if none is registered.</summary>
-    public static IValueFormatter<T>? Get<T>() =>
-        Holder<T>.Instance;
+    public static IValueFormatter<T>? Get<T>()
+    {
+        return Holder<T>.Instance;
+    }
 
-    internal static Func<object, string>? GetUntyped(Type type) =>
-        UntypedFormatters.TryGetValue(type, out var f) ? f : null;
+    internal static Func<object, string>? GetUntyped(Type type)
+    {
+        return UntypedFormatters.TryGetValue(type, out var f) ? f : null;
+    }
 
     private static class Holder<T>
     {

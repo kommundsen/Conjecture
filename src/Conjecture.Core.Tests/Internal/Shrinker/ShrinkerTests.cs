@@ -9,11 +9,14 @@ public class ShrinkerTests
 {
     // Helper: build a node list with a single integer node of the given value.
     private static IReadOnlyList<IRNode> SingleIntegerNodes(ulong value, ulong min = 0, ulong max = ulong.MaxValue)
-        => [IRNode.ForInteger(value, min, max)];
+    {
+        return [IRNode.ForInteger(value, min, max)];
+    }
 
     // Predicate that is "interesting" when the integer value is >= threshold.
-    private static Func<IReadOnlyList<IRNode>, Status> InterestingWhenAtLeast(ulong threshold) =>
-        nodes =>
+    private static Func<IReadOnlyList<IRNode>, Status> InterestingWhenAtLeast(ulong threshold)
+    {
+        return nodes =>
         {
             var data = ConjectureData.ForRecord(nodes);
             try
@@ -26,6 +29,7 @@ public class ShrinkerTests
                 return Status.Overrun;
             }
         };
+    }
 
     [Fact]
     public async Task Shrink_AlreadyMinimalBuffer_ReturnsUnchanged()

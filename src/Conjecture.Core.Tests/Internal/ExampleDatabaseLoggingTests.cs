@@ -13,8 +13,15 @@ public sealed class ExampleDatabaseLoggingTests : IDisposable
     {
         public List<(LogLevel Level, EventId EventId)> Entries { get; } = [];
 
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-        public bool IsEnabled(LogLevel logLevel) => true;
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull
+        {
+            return null;
+        }
+
+        public bool IsEnabled(LogLevel logLevel)
+        {
+            return true;
+        }
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state,
             Exception? exception, Func<TState, Exception?, string> formatter)
@@ -31,7 +38,10 @@ public sealed class ExampleDatabaseLoggingTests : IDisposable
         Directory.CreateDirectory(tempDir);
     }
 
-    private string DbPath() => tempDir;
+    private string DbPath()
+    {
+        return tempDir;
+    }
 
     [Fact]
     public void Load_WithStoredExamples_LogsDatabaseReplaying()

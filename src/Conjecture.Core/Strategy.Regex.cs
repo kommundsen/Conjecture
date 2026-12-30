@@ -59,7 +59,9 @@ public static partial class Strategy
 
     /// <summary>Returns a strategy that generates strings that may take very long to match against <paramref name="pattern"/>.</summary>
     public static Strategy<string> ReDoSStrings(string pattern, int maxMatchMilliseconds = 5)
-        => ReDoSStrings(GetOrAddRegex(pattern), maxMatchMilliseconds);
+    {
+        return ReDoSStrings(GetOrAddRegex(pattern), maxMatchMilliseconds);
+    }
 
     /// <summary>Returns a strategy that generates strings that may take very long to match against <paramref name="regex"/>.</summary>
     public static Strategy<string> ReDoSStrings(Regex regex, int maxMatchMilliseconds = 5)

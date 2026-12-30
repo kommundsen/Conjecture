@@ -100,9 +100,12 @@ public sealed class PropertyForAllTests
     [Fact]
     public async Task ForAll_TaskOfFalseTypedAsTask_Fails()
     {
-        Func<int, Task> assertion = value => Task.FromResult(value <= 5);
+        static Task Assertion(int value)
+        {
+            return Task.FromResult(value <= 5);
+        }
 
-        await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(Numbers, assertion, Settings()));
+        await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(Numbers, Assertion, Settings()));
     }
 
     [Fact]

@@ -305,10 +305,10 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
                 // Measured again, because one slow moment must not end the search, and must not hide a jump in time.
                 for (var i = Math.Max(0, points.Count - 3); i < points.Count; i++)
                 {
-                    var known = points[i];
-                    (time, preparation) = LowestTimes([(known.Size, shape.Create(known.Size))], 1);
-                    time = Math.Min(time, known.Nanoseconds);
-                    points[i] = (known.Size, time);
+                    var (knownSize, nanoseconds) = points[i];
+                    (time, preparation) = LowestTimes([(knownSize, shape.Create(knownSize))], 1);
+                    time = Math.Min(time, nanoseconds);
+                    points[i] = (knownSize, time);
                 }
             }
 
@@ -379,14 +379,14 @@ internal sealed class GrowthMeter<TInput>(Func<int, TInput, Action> prepare, dou
     /// <summary>Goes up in steps that make a run take at most about eight times as long, because a run can't be stopped.</summary>
     private static int NextStep(List<(int Size, double Nanoseconds)> points)
     {
-        var last = points[^1];
-        if (last.Size < 40 || points.Count < 2)
+        var (size, nanoseconds) = points[^1];
+        if (size < 40 || points.Count < 2)
         {
             return 2;
         }
 
-        var rate = Math.Log(last.Nanoseconds / points[^2].Nanoseconds) / (last.Size - points[^2].Size);
-        return rate <= 0 ? last.Size : (int)Math.Clamp(Math.Log(8) / rate, 1, last.Size);
+        var rate = Math.Log(nanoseconds / points[^2].Nanoseconds) / (size - points[^2].Size);
+        return rate <= 0 ? size : (int)Math.Clamp(Math.Log(8) / rate, 1, size);
     }
 
     /// <summary>

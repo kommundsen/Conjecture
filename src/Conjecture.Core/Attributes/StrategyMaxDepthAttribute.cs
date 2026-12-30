@@ -1,8 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System;
-
 namespace Conjecture;
 
 /// <summary>Caps the recursive generation depth for a self-referential or mutually recursive type to <paramref name="maxDepth"/>.</summary>

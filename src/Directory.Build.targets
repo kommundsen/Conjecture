@@ -1,4 +1,9 @@
 <Project>
+  <!-- The build only finds unused usings (IDE0005) in projects with a documentation file. Without a package, nobody needs comments in it. -->
+  <PropertyGroup Condition="'$(IsPackable)' == 'false'">
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
   <!-- A run without a filter must run tests in every test project. With a filter, most
        projects match nothing, and that is fine. -->
   <PropertyGroup Condition="'$(VSTestTestCaseFilter)' == ''">
@@ -17,7 +22,7 @@
   <Target Name="_ReadReleaseNotes" BeforeTargets="GenerateNuspec" DependsOnTargets="MinVer" Condition="'$(IsPackable)' != 'false'">
     <PropertyGroup>
       <_Changelog>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../CHANGELOG.md'))</_Changelog>
-      <_ReleaseSection>$([System.Text.RegularExpressions.Regex]::Match($(_Changelog), `(?s)\n## \[$([System.Text.RegularExpressions.Regex]::Escape($(PackageVersion)))\][^\n]*\n(.*?)(\n---|\n## |$)`).Groups[1].Value.Trim())</_ReleaseSection>
+      <_ReleaseSection>$([System.Text.RegularExpressions.Regex]::Match($(_Changelog), `(?s)(?&lt;=\n## \[$([System.Text.RegularExpressions.Regex]::Escape($(PackageVersion)))\][^\n]*\n).*?(?=\n---|\n## |$)`).Value.Trim())</_ReleaseSection>
       <PackageReleaseNotes>All versions: https://ommundsen.dev/Conjecture/articles/changelog.html</PackageReleaseNotes>
       <PackageReleaseNotes Condition="'$(_ReleaseSection)' != ''">$(_ReleaseSection)
 

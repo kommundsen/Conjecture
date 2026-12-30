@@ -23,7 +23,7 @@ dotnet test src/                                                      # full sui
 
 ## Code Style
 
-`.editorconfig` holds the style rules. Read it before writing code. The build misses many of them, and `dotnet format` misses this one:
+`.editorconfig` holds the style rules. Read it before writing code. The build reports most of them as errors, unused usings too. It misses this one:
 
 - Use expression bodies for properties that only return a value.
 

@@ -2,7 +2,6 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Text.RegularExpressions;
-using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Internal;
 

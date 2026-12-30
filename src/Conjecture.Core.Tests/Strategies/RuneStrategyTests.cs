@@ -1,20 +1,19 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using System.Text;
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Strategies;
 
 public class RuneStrategyTests
 {
-    private static ConjectureData MakeData(ulong seed = 42UL) =>
-        ConjectureData.ForGeneration(new SplittableRandom(seed));
+    private static ConjectureData MakeData(ulong seed = 42UL)
+    {
+        return ConjectureData.ForGeneration(new SplittableRandom(seed));
+    }
 
     // ─── Surrogate gap exclusion ─────────────────────────────────────────────
 
@@ -157,10 +156,12 @@ public class RuneStrategyTests
     private static void RuneParamMethod(Rune r) { }
 #pragma warning restore IDE0060
 
-    private static ParameterInfo[] ParamsOf(string methodName) =>
-        typeof(RuneStrategyTests)
+    private static ParameterInfo[] ParamsOf(string methodName)
+    {
+        return typeof(RuneStrategyTests)
             .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
+    }
 
     [Fact]
     public void Resolve_RuneParam_ReturnsRune()

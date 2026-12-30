@@ -4,8 +4,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
-using Conjecture;
-
 namespace Conjecture.Core.Tests;
 
 public class TrimAnnotationTests

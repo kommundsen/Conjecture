@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.StateMachine;
@@ -9,9 +8,21 @@ namespace Conjecture.Core.Tests.StateMachine;
 // Invariant fails when state reaches 3 — minimal failing sequence is exactly 3 steps.
 internal sealed class FailsAtThreeMachine : IStateMachine<int, string>
 {
-    public int InitialState() => 0;
-    public IEnumerable<Strategy<string>> Commands(int state) => [Strategy.Constant("step")];
-    public int RunCommand(int state, string _) => state + 1;
+    public int InitialState()
+    {
+        return 0;
+    }
+
+    public IEnumerable<Strategy<string>> Commands(int state)
+    {
+        return [Strategy.Constant("step")];
+    }
+
+    public int RunCommand(int state, string _)
+    {
+        return state + 1;
+    }
+
     public void Invariant(int state)
     {
         if (state >= 3)
@@ -23,8 +34,10 @@ internal sealed class FailsAtThreeMachine : IStateMachine<int, string>
 
 public class ShrinkIntegrationTests
 {
-    private static int CountCommandStarts(IReadOnlyList<IRNode> nodes) =>
-        nodes.Count(n => n.Kind == IRNodeKind.CommandStart);
+    private static int CountCommandStarts(IReadOnlyList<IRNode> nodes)
+    {
+        return nodes.Count(n => n.Kind == IRNodeKind.CommandStart);
+    }
 
     [Fact]
     public async Task Shrink_StateMachineThatFailsAtThreeSteps_ShrinksToExactlyThreeSteps()

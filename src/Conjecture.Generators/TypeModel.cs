@@ -3,8 +3,6 @@
 
 using System.Collections.Immutable;
 
-using Microsoft.CodeAnalysis;
-
 namespace Conjecture.Generators;
 
 internal enum ConstructionMode { Constructor, ObjectInitializer, PartialConstructor }

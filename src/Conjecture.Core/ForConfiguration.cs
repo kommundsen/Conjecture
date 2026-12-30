@@ -1,8 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq.Expressions;
 
@@ -29,17 +27,11 @@ public sealed class ForConfiguration<T>
         ArgumentNullException.ThrowIfNull(selector);
         ArgumentNullException.ThrowIfNull(strategy);
 
-        if (selector.Body is not MemberExpression { Expression: ParameterExpression } property)
-        {
-            throw new ConjectureException($"Override for {Internal.TypeName.Of(typeof(T))} needs one property of the type, such as x => x.Name, and not {selector.Parameters[0].Name} => {TextOf(selector.Body)}.{HintFor(selector.Body)}");
-        }
-
-        if (!overrides.TryAdd(property.Member.Name, strategy as Strategy<TProperty> ?? strategy.Select(static value => (TProperty)value)))
-        {
-            throw new ConjectureException($"{Internal.TypeName.Of(typeof(T))}.{property.Member.Name} is overridden twice. Keep one of them.");
-        }
-
-        return this;
+        return selector.Body is not MemberExpression { Expression: ParameterExpression } property
+            ? throw new ConjectureException($"Override for {Internal.TypeName.Of(typeof(T))} needs one property of the type, such as x => x.Name, and not {selector.Parameters[0].Name} => {TextOf(selector.Body)}.{HintFor(selector.Body)}")
+            : overrides.TryAdd(property.Member.Name, strategy as Strategy<TProperty> ?? strategy.Select(static value => (TProperty)value))
+            ? this
+            : throw new ConjectureException($"{Internal.TypeName.Of(typeof(T))}.{property.Member.Name} is overridden twice. Keep one of them.");
     }
 
     /// <summary>How to override a property of a property.</summary>

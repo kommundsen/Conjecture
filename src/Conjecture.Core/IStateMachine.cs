@@ -4,8 +4,6 @@
 // Derived from the Python Hypothesis library.
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
-using System.Collections.Generic;
-
 namespace Conjecture;
 
 /// <summary>

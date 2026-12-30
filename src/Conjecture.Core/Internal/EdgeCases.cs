@@ -88,10 +88,10 @@ internal static class EdgeCases
     internal static long? EndOf(IRandom random, DrawnNumber start, DrawnNumber other)
     {
         var isLater = other.Kind == start.Kind && other.Value > start.Value;
-        long? length = (start.Kind, other.Kind) switch
+        var length = (start.Kind, other.Kind) switch
         {
             // Two integers can be a start and an end, or a start and a length.
-            (DrawnKind.Count, DrawnKind.Count) when !isLater || random.Below(2) == 0 => other.Value,
+            (DrawnKind.Count, DrawnKind.Count) when !isLater || random.Below(2) == 0 => (long?)other.Value,
             (DrawnKind.Day, DrawnKind.Count) or (DrawnKind.Moment, DrawnKind.Duration) or (DrawnKind.Duration, DrawnKind.Duration) => other.Value,
             (DrawnKind.Moment or DrawnKind.Duration, DrawnKind.Count) => Multiply(other.Value, CountedUnits[random.Below(CountedUnits.Length)]),
             _ => null,
@@ -107,7 +107,7 @@ internal static class EdgeCases
         }
 
         // Other bugs need a value inside of the period, or a gap or an overlap of one day.
-        Int128 distance = random.Below(8) switch
+        var distance = random.Below(8) switch
         {
             < 2 => Int128.Clamp((Int128)SmallNumber(random, (ulong)length.Value), 1, length.Value),
             2 when start.Kind is DrawnKind.Count or DrawnKind.Day => length.Value + (random.Below(2) == 0 ? 1 : -1),

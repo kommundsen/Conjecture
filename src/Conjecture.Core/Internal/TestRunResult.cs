@@ -42,18 +42,29 @@ internal sealed class TestRunResult
         ShrinkingError = shrinkingError;
     }
 
-    internal static TestRunResult Pass(ulong seed, int exampleCount, IReadOnlyDictionary<string, double>? targetingScores = null) =>
-        new(true, null, null, seed, exampleCount, 0, null, false, targetingScores);
-    internal static TestRunResult Fail(IReadOnlyList<IRNode> counterexample, IReadOnlyList<IRNode> originalCounterexample, ulong? seed, int exampleCount, int shrinkCount, Exception? failure = null, bool shrinkingStopped = false, Explanation? explanation = null, Exception? shrinkingError = null) =>
-        new(false, counterexample, originalCounterexample, seed, exampleCount, shrinkCount, failure, shrinkingStopped, explanation: explanation, shrinkingError: shrinkingError);
-    internal static TestRunResult WithExtraExamples(TestRunResult result, int extraCount) =>
-        new(result.Passed, result.Counterexample, result.OriginalCounterexample, result.Seed, result.ExampleCount + extraCount, result.ShrinkCount, result.Failure, result.ShrinkingStopped, result.TargetingScores, result.Explanation, result.ShrinkingError)
+    internal static TestRunResult Pass(ulong seed, int exampleCount, IReadOnlyDictionary<string, double>? targetingScores = null)
+    {
+        return new(true, null, null, seed, exampleCount, 0, null, false, targetingScores);
+    }
+
+    internal static TestRunResult Fail(IReadOnlyList<IRNode> counterexample, IReadOnlyList<IRNode> originalCounterexample, ulong? seed, int exampleCount, int shrinkCount, Exception? failure = null, bool shrinkingStopped = false, Explanation? explanation = null, Exception? shrinkingError = null)
+    {
+        return new(false, counterexample, originalCounterexample, seed, exampleCount, shrinkCount, failure, shrinkingStopped, explanation: explanation, shrinkingError: shrinkingError);
+    }
+
+    internal static TestRunResult WithExtraExamples(TestRunResult result, int extraCount)
+    {
+        return new(result.Passed, result.Counterexample, result.OriginalCounterexample, result.Seed, result.ExampleCount + extraCount, result.ShrinkCount, result.Failure, result.ShrinkingStopped, result.TargetingScores, result.Explanation, result.ShrinkingError)
         {
             OtherFailures = [.. result.OtherFailures.Select(other => WithExtraExamples(other, extraCount))],
         };
-    internal static TestRunResult WithOtherFailures(TestRunResult result, IEnumerable<TestRunResult> others) =>
-        new(result.Passed, result.Counterexample, result.OriginalCounterexample, result.Seed, result.ExampleCount, result.ShrinkCount, result.Failure, result.ShrinkingStopped, result.TargetingScores, result.Explanation, result.ShrinkingError)
+    }
+
+    internal static TestRunResult WithOtherFailures(TestRunResult result, IEnumerable<TestRunResult> others)
+    {
+        return new(result.Passed, result.Counterexample, result.OriginalCounterexample, result.Seed, result.ExampleCount, result.ShrinkCount, result.Failure, result.ShrinkingStopped, result.TargetingScores, result.Explanation, result.ShrinkingError)
         {
             OtherFailures = [.. others],
         };
+    }
 }

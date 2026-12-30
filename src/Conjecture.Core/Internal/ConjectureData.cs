@@ -145,19 +145,31 @@ internal sealed class ConjectureData
         return new(rng, constants, notesArguments);
     }
 
-    internal static ConjectureData ForRecord(IReadOnlyList<IRNode> nodes) => new(nodes);
+    internal static ConjectureData ForRecord(IReadOnlyList<IRNode> nodes)
+    {
+        return new(nodes);
+    }
 
     /// <summary>A replay in which strings have their letters in the other case.</summary>
-    internal static ConjectureData ForOtherCase(IReadOnlyList<IRNode> nodes) => new(nodes) { SwapsCase = true };
+    internal static ConjectureData ForOtherCase(IReadOnlyList<IRNode> nodes)
+    {
+        return new(nodes) { SwapsCase = true };
+    }
 
     /// <summary>A replay that makes the values for a failure message.</summary>
-    internal static ConjectureData ForMessage(IReadOnlyList<IRNode> nodes) => new(nodes) { IsForMessage = true };
+    internal static ConjectureData ForMessage(IReadOnlyList<IRNode> nodes)
+    {
+        return new(nodes) { IsForMessage = true };
+    }
 
     /// <summary>
     /// A replay for the shrinker. A value that no longer fits is moved into the limits instead of ending the example,
     /// and <see cref="Collections"/> tells where the collections are.
     /// </summary>
-    internal static ConjectureData ForShrinking(IReadOnlyList<IRNode> nodes) => new(nodes, isShrinking: true);
+    internal static ConjectureData ForShrinking(IReadOnlyList<IRNode> nodes)
+    {
+        return new(nodes, isShrinking: true);
+    }
 
     /// <summary>A replay in which <paramref name="experiment"/> draws some arguments again, with <paramref name="rng"/>.</summary>
     internal static ConjectureData ForExperiment(IReadOnlyList<IRNode> nodes, Experiment experiment, IRandom rng, CodeConstants? constants = null)
@@ -307,10 +319,25 @@ internal sealed class ConjectureData
         return value;
     }
 
-    internal ulong NextFloat64(ulong min, ulong max, ulong? chosen = null) => NextTyped(min, max, IRNodeKind.Float64, chosen);
-    internal ulong NextFloat32(ulong min, ulong max, ulong? chosen = null) => NextTyped(min, max, IRNodeKind.Float32, chosen);
-    internal ulong NextStringLength(ulong min, ulong max, ulong? chosen = null) => NextTyped(min, max, IRNodeKind.StringLength, chosen);
-    internal ulong NextStringChar(ulong min, ulong max, ulong? chosen = null) => NextTyped(min, max, IRNodeKind.StringChar, chosen);
+    internal ulong NextFloat64(ulong min, ulong max, ulong? chosen = null)
+    {
+        return NextTyped(min, max, IRNodeKind.Float64, chosen);
+    }
+
+    internal ulong NextFloat32(ulong min, ulong max, ulong? chosen = null)
+    {
+        return NextTyped(min, max, IRNodeKind.Float32, chosen);
+    }
+
+    internal ulong NextStringLength(ulong min, ulong max, ulong? chosen = null)
+    {
+        return NextTyped(min, max, IRNodeKind.StringLength, chosen);
+    }
+
+    internal ulong NextStringChar(ulong min, ulong max, ulong? chosen = null)
+    {
+        return NextTyped(min, max, IRNodeKind.StringChar, chosen);
+    }
 
     private ulong NextTyped(ulong min, ulong max, IRNodeKind kind, ulong? chosen)
     {
@@ -598,7 +625,10 @@ internal sealed class ConjectureData
         notedNodes = Math.Min(notedNodes, node);
     }
 
-    internal void MarkInvalid() => Status = Status.Invalid;
+    internal void MarkInvalid()
+    {
+        Status = Status.Invalid;
+    }
 
     /// <summary>Ends the example, because a strategy found no value. <paramref name="reason"/> says why.</summary>
     /// <returns>The exception to throw. If code of the user catches it, the next draw throws it again.</returns>
@@ -618,7 +648,10 @@ internal sealed class ConjectureData
         }
     }
 
-    internal void MarkInteresting() => Status = Status.Interesting;
+    internal void MarkInteresting()
+    {
+        Status = Status.Interesting;
+    }
 
     internal void Freeze()
     {

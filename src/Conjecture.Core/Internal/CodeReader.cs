@@ -251,12 +251,9 @@ internal sealed class CodeReader
 
     private bool IsPartOfTest(MethodBase target, Type type)
     {
-        if (test is Type machine)
-        {
-            return type == machine || (type.DeclaringType is { } outer && IsPartOfTest(target, outer));
-        }
-
-        return Outermost(type) == testClass && target.Name.StartsWith($"<{testName}>", StringComparison.Ordinal);
+        return test is Type machine
+            ? type == machine || (type.DeclaringType is { } outer && IsPartOfTest(target, outer))
+            : Outermost(type) == testClass && target.Name.StartsWith($"<{testName}>", StringComparison.Ordinal);
     }
 
     private void FollowInitializer(Type type)

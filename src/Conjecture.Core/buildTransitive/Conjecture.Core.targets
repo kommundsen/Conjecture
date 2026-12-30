@@ -3,7 +3,7 @@
   <!-- Shows saved examples under the source file of their test: StackTests.Push.conjecture.txt under StackTests.cs (ADR-0068). -->
   <ItemGroup>
     <None Update="**\*.conjecture.txt">
-      <DependentUpon>$([System.String]::Copy('%(Filename)').Split('.')[0])$(DefaultLanguageSourceExtension)</DependentUpon>
+      <DependentUpon>$([System.Text.RegularExpressions.Regex]::Replace('%(Filename)', '\..*', ''))$(DefaultLanguageSourceExtension)</DependentUpon>
     </None>
   </ItemGroup>
 

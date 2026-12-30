@@ -3,7 +3,6 @@
 
 using System.Numerics;
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Strategies;

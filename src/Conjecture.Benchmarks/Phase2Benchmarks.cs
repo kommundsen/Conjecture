@@ -5,7 +5,6 @@ using System.Runtime.CompilerServices;
 
 using BenchmarkDotNet.Attributes;
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Benchmarks;

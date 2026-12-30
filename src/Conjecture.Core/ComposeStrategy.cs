@@ -13,7 +13,10 @@ internal sealed class GenerationContext(ConjectureData data) : IGenerationContex
     /// <summary>Whether an assumption failed, also when the factory caught that exception.</summary>
     internal bool IsRejected { get; private set; }
 
-    public T Generate<T>(Strategy<T> strategy) => data.DrawPart(strategy);
+    public T Generate<T>(Strategy<T> strategy)
+    {
+        return data.DrawPart(strategy);
+    }
 
     // Does NOT call MarkInvalid — ComposeStrategy owns the retry budget.
     public void Assume(bool condition)

@@ -250,12 +250,7 @@ internal sealed class StringStrategy : Strategy<string>
 
     private ulong SwapCase(ulong number)
     {
-        if (number > lastNarrow)
-        {
-            return number;
-        }
-
-        return toNumber(OtherCase((char)toCharacter(number))) ?? number;
+        return number > lastNarrow ? number : toNumber(OtherCase((char)toCharacter(number))) ?? number;
     }
 
     private static char OtherCase(char character)

@@ -7,10 +7,15 @@ namespace Conjecture.Core.Tests.Internal;
 
 public class StackTraceTrimmerTests
 {
-    private static string Frame(string qualifiedMethod) => $"   at {qualifiedMethod}";
+    private static string Frame(string qualifiedMethod)
+    {
+        return $"   at {qualifiedMethod}";
+    }
 
-    private static string Trace(params string[] frames) =>
-        string.Join(Environment.NewLine, frames.Select(Frame));
+    private static string Trace(params string[] frames)
+    {
+        return string.Join(Environment.NewLine, frames.Select(Frame));
+    }
 
     [Fact]
     public void Trim_RemovesConjectureCoreInternalFrames()

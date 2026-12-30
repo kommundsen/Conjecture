@@ -120,6 +120,7 @@ public class ExampleLocatorTests
         Assert.Equal(Directory.GetCurrentDirectory(), ExampleLocator.FindProjectFolder(""));
     }
 
+#pragma warning disable IDE0060
     private class Base
     {
         public void Inherited()
@@ -138,6 +139,7 @@ public class ExampleLocatorTests
         {
         }
     }
+#pragma warning restore IDE0060
 
     private sealed class Derived : Base;
 

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture;
 using Conjecture.Internal;
 
 using Xunit;
@@ -37,7 +36,7 @@ public class GeneratorSelfTests
     [PropertyTest]
     public async Task GeneratedStrategy_Select_TransformsValues()
     {
-        Strategy<int> xStrategy = new SelfPointStrategyProvider().Create().Select(p => p.X);
+        var xStrategy = new SelfPointStrategyProvider().Create().Select(p => p.X);
         ConjectureSettings settings = new() { Seed = 2UL, MaxExamples = 20, SaveExamples = false };
 
         var result = await TestRunner.Run(settings, data => _ = xStrategy.Generate(data));
@@ -48,7 +47,7 @@ public class GeneratorSelfTests
     [PropertyTest]
     public async Task GeneratedStrategy_Where_FiltersValues()
     {
-        Strategy<SelfPoint> positivePoints = new SelfPointStrategyProvider().Create()
+        var positivePoints = new SelfPointStrategyProvider().Create()
             .Where(p => p.X > 0 && p.Y > 0);
         ConjectureSettings settings = new() { Seed = 3UL, MaxExamples = 20, SaveExamples = false };
 
@@ -75,8 +74,8 @@ public class GeneratorSelfTests
     [PropertyTest]
     public async Task GeneratedStrategy_SelectMany_ComposesCorrectly()
     {
-        Strategy<SelfLabel> labelStrategy = new SelfLabelStrategyProvider().Create();
-        Strategy<(SelfPoint Point, SelfLabel Label)> paired =
+        var labelStrategy = new SelfLabelStrategyProvider().Create();
+        var paired =
             new SelfPointStrategyProvider().Create()
                 .SelectMany(p => labelStrategy.Select(l => (Point: p, Label: l)));
 

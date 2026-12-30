@@ -10,9 +10,14 @@ public class IntegerReductionPassTests
     private static ShrinkState MakeState(
         IReadOnlyList<IRNode> nodes,
         Func<IReadOnlyList<IRNode>, Status> isInteresting)
-        => new(nodes, n => new ValueTask<Status>(isInteresting(n)));
+    {
+        return new(nodes, n => new ValueTask<Status>(isInteresting(n)));
+    }
 
-    private static Status AlwaysInteresting(IReadOnlyList<IRNode> _) => Status.Interesting;
+    private static Status AlwaysInteresting(IReadOnlyList<IRNode> _)
+    {
+        return Status.Interesting;
+    }
 
     [Fact]
     public async Task TryReduce_LargeInteger_BinarySearchesToSmallestInterestingValue()

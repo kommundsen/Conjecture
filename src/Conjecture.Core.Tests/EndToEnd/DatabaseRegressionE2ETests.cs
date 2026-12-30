@@ -3,7 +3,6 @@
 
 using System.Reflection;
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.EndToEnd;

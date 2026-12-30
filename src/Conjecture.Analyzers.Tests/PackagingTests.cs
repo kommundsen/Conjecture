@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System.IO;
 using System.Reflection;
 using System.Xml.Linq;
 
@@ -13,11 +12,15 @@ public sealed class PackagingTests
     private static readonly string SrcDir = Path.GetFullPath(
         Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "..", "..", "..", ".."));
 
-    private static string AnalyzersCsproj() =>
-        Path.Combine(SrcDir, "Conjecture.Analyzers", "Conjecture.Analyzers.csproj");
+    private static string AnalyzersCsproj()
+    {
+        return Path.Combine(SrcDir, "Conjecture.Analyzers", "Conjecture.Analyzers.csproj");
+    }
 
-    private static string AdapterCsproj(string projectName) =>
-        Path.Combine(SrcDir, projectName, $"{projectName}.csproj");
+    private static string AdapterCsproj(string projectName)
+    {
+        return Path.Combine(SrcDir, projectName, $"{projectName}.csproj");
+    }
 
     private static XDocument LoadCsproj(string path)
     {

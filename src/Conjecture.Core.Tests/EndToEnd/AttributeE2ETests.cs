@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.EndToEnd;
@@ -12,18 +11,26 @@ public sealed class AttributeE2ETests
 
     private sealed class PositiveIntsProvider : IStrategyProvider<int>
     {
-        public Strategy<int> Create() => Strategy.Integers<int>(1, int.MaxValue);
+        public Strategy<int> Create()
+        {
+            return Strategy.Integers<int>(1, int.MaxValue);
+        }
     }
 
     private sealed class PositiveBoundedProvider : IStrategyProvider<int>
     {
-        public Strategy<int> Create() => Strategy.Integers<int>(1, 100);
+        public Strategy<int> Create()
+        {
+            return Strategy.Integers<int>(1, 100);
+        }
     }
 
     // ── Factory method (mirrors [FromMethod(nameof(EvenInts))]) ──────────────
 
-    private static Strategy<int> EvenInts() =>
-        Strategy.Integers<int>(0, 50).Where(n => n % 2 == 0);
+    private static Strategy<int> EvenInts()
+    {
+        return Strategy.Integers<int>(0, 50).Where(n => n % 2 == 0);
+    }
 
     // ── [Example] before generated: explicit count merges with TestRunner count ─
 

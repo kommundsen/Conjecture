@@ -38,15 +38,12 @@ internal static class SharedParameterStrategyResolver
         try
         {
             RegisterStrategies(parameter.Member);
-            if (!Limited.ContainsKey(parameter) && Choosers(parameter) is [var first, var second, ..])
-            {
-                throw new InvalidOperationException($"[{first}] and [{second}] both choose its values. Use one of them.");
-            }
-
-            return FromProvider(parameter)
-                ?? FromMethod(parameter)
-                ?? Limited.GetOrAdd(parameter, FromLimits)
-                ?? TypeStrategies.For(parameter.ParameterType);
+            return !Limited.ContainsKey(parameter) && Choosers(parameter) is [var first, var second, ..]
+                ? throw new InvalidOperationException($"[{first}] and [{second}] both choose its values. Use one of them.")
+                : FromProvider(parameter)
+                    ?? FromMethod(parameter)
+                    ?? Limited.GetOrAdd(parameter, FromLimits)
+                    ?? TypeStrategies.For(parameter.ParameterType);
         }
         catch (Exception ex) when (ex is not (ConjectureException or UnsatisfiedAssumptionException))
         {
@@ -137,26 +134,20 @@ internal static class SharedParameterStrategyResolver
     private static IGeneratableStrategy? FromLimits(ParameterInfo parameter)
     {
         var type = parameter.ParameterType;
-        if (parameter.GetCustomAttribute<StrategyRangeAttribute>() is { } range)
+        return parameter switch
         {
-            return FromRange(type, range.Min, range.Max) ?? throw WrongType("StrategyRange", "a number, date or time");
-        }
-
-        if (parameter.GetCustomAttribute<StrategyRegexAttribute>() is { } regex)
-        {
-            return type == typeof(string) ? Strategy.Matching(regex.Pattern, new() { UnicodeCoverage = regex.UnicodeCoverage }) : throw WrongType("StrategyRegex", "a string");
-        }
-
-        if (parameter.GetCustomAttribute<StrategyStringLengthAttribute>() is { } length)
-        {
-            return type == typeof(string)
+            _ when parameter.GetCustomAttribute<StrategyRangeAttribute>() is { } range =>
+                FromRange(type, range.Min, range.Max) ?? throw WrongType("StrategyRange", "a number, date or time"),
+            _ when parameter.GetCustomAttribute<StrategyRegexAttribute>() is { } regex => type == typeof(string)
+                ? Strategy.Matching(regex.Pattern, new() { UnicodeCoverage = regex.UnicodeCoverage })
+                : throw WrongType("StrategyRegex", "a string"),
+            _ when parameter.GetCustomAttribute<StrategyStringLengthAttribute>() is { } length => type == typeof(string)
                 ? Strategy.Strings(length.MinLength, length.MaxLength)
-                : throw WrongType("StrategyStringLength", "a string");
-        }
-
-        return parameter.GetCustomAttribute<StrategySizeAttribute>() is { } size
-            ? TypeStrategies.OfSize(type, size.MinSize, size.MaxSize) ?? throw WrongType("StrategySize", "an array, list, set or dictionary")
-            : null;
+                : throw WrongType("StrategyStringLength", "a string"),
+            _ when parameter.GetCustomAttribute<StrategySizeAttribute>() is { } size =>
+                TypeStrategies.OfSize(type, size.MinSize, size.MaxSize) ?? throw WrongType("StrategySize", "an array, list, set or dictionary"),
+            _ => null,
+        };
 
         InvalidOperationException WrongType(string attribute, string expected)
         {

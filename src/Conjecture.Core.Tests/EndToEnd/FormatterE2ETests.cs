@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.EndToEnd;
@@ -184,16 +183,25 @@ public class FormatterE2ETests
 
     private sealed class CustomPointFormatter : IValueFormatter<CustomPoint>
     {
-        public string Format(CustomPoint value) => $"Point({value.X}, {value.Y})";
+        public string Format(CustomPoint value)
+        {
+            return $"Point({value.X}, {value.Y})";
+        }
     }
 
     private sealed class NamedThing(string name)
     {
-        public override string ToString() => name;
+        public override string ToString()
+        {
+            return name;
+        }
     }
 
     private sealed class NamedThingFormatter : IValueFormatter<NamedThing>
     {
-        public string Format(NamedThing value) => $"[NamedThing: {value}]";
+        public string Format(NamedThing value)
+        {
+            return $"[NamedThing: {value}]";
+        }
     }
 }

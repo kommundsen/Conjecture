@@ -4,8 +4,6 @@
 // Derived from the Python Hypothesis library.
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
-using System.Collections.Generic;
-
 using Conjecture.Internal;
 
 namespace Conjecture;
@@ -18,7 +16,10 @@ internal sealed class StateMachineStrategy<TState, TCommand>(IStateMachine<TStat
         FormatterRegistry.Register<StateMachineRun<TState>>(new StateMachineFormatter<TState>());
     }
 
-    public Strategy<StateMachineRun<TState>> Create() => this;
+    public Strategy<StateMachineRun<TState>> Create()
+    {
+        return this;
+    }
 
     internal override StateMachineRun<TState> Generate(ConjectureData data)
     {

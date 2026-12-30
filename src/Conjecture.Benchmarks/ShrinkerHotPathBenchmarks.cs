@@ -3,7 +3,6 @@
 
 using BenchmarkDotNet.Attributes;
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Benchmarks;
@@ -68,8 +67,10 @@ public class ShrinkerHotPathBenchmarks
 
     /// <summary>Command sequence failing at step 3 of 10, exercising DeleteElementsPass.</summary>
     [Benchmark]
-    public async Task ShrinkStateMachine_CommandSequence() =>
+    public async Task ShrinkStateMachine_CommandSequence()
+    {
         await TestRunner.Run(settings, data => commandSequenceStrategy.Generate(data));
+    }
 
     /// <summary>Same shape as <see cref="ShrinkSmallInt"/> but with a CPU-bound property body (Amdahl check).</summary>
     [Benchmark]

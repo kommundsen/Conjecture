@@ -6,11 +6,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 
-using Conjecture;
-using Conjecture.Internal;
-
-using Microsoft.Extensions.Logging;
-
 using Xunit.Sdk;
 using Xunit.v3;
 

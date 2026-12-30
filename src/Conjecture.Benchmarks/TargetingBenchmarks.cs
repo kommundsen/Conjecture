@@ -10,7 +10,7 @@ namespace Conjecture.Benchmarks;
 
 /// <summary>
 /// End-to-end throughput benchmarks for the targeting pipeline (generation + hill climbing).
-/// Each benchmark runs a full <see cref="TestRunner.Run"/> with a fixed seed and 100 examples,
+/// Each benchmark runs a full <c>TestRunner.Run</c> with a fixed seed and 100 examples,
 /// split evenly between the generation and targeting phases.
 /// </summary>
 [MemoryDiagnoser]
@@ -62,7 +62,7 @@ public class TargetingBenchmarks
 }
 
 /// <summary>
-/// Benchmarks for <see cref="HillClimber.Climb"/> in isolation.
+/// Benchmarks for <c>HillClimber.Climb</c> in isolation.
 /// The evaluate function is a pure arithmetic score so only climber overhead is measured.
 /// </summary>
 [MemoryDiagnoser]

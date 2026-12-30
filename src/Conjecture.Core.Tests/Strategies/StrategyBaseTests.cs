@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Core.Tests.Strategies;
@@ -10,7 +9,10 @@ public class StrategyBaseTests
 {
     private sealed class ConstantStrategy<T>(T value) : Strategy<T>
     {
-        internal override T Generate(ConjectureData data) => value;
+        internal override T Generate(ConjectureData data)
+        {
+            return value;
+        }
     }
 
     private sealed class TrackingStrategy : Strategy<int>
@@ -19,8 +21,10 @@ public class StrategyBaseTests
         internal override int Generate(ConjectureData data) { WasCalled = true; return 0; }
     }
 
-    private static ConjectureData MakeData() =>
-        ConjectureData.ForGeneration(new SplittableRandom(1UL));
+    private static ConjectureData MakeData()
+    {
+        return ConjectureData.ForGeneration(new SplittableRandom(1UL));
+    }
 
     [Fact]
     public void Strategy_IsAbstract()

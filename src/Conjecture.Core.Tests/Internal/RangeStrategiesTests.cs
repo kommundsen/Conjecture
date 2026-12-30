@@ -4,8 +4,6 @@
 using System.Globalization;
 using System.Numerics;
 
-using Conjecture.Internal;
-
 namespace Conjecture.Core.Tests.Internal;
 
 public sealed class RangeStrategiesTests

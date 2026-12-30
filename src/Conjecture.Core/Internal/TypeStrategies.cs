@@ -140,33 +140,18 @@ internal static class TypeStrategies
 
     private static IGeneratableStrategy? FindBuiltIn(Type type)
     {
-        if (Simple.TryGetValue(type, out var create))
+        return type switch
         {
-            return create();
-        }
-
-        if (type.IsEnum)
-        {
-            return Call(nameof(Enums), [type]);
-        }
-
-        if (OfSize(type, 0, DefaultMaxSize) is { } collection)
-        {
-            return collection;
-        }
-
-        if (Nullable.GetUnderlyingType(type) is { } underlying)
-        {
-            return Call(nameof(Nullables), [underlying]);
-        }
-
-        return UnionCases(type) is { Length: > 0 } cases
-            ? CreateUnion(type, cases)
-            : IsBinaryInteger(type)
-            ? Call(nameof(Integers), [type])
-            : CollectionTypes.IsPair(type) ? Call(nameof(Pairs), type.GetGenericArguments())
-            : type.IsConstructedGenericType && IsValueTuple(type.GetGenericTypeDefinition()) ? Call(nameof(Tuples), [type])
-            : null;
+            _ when Simple.TryGetValue(type, out var create) => create(),
+            { IsEnum: true } => Call(nameof(Enums), [type]),
+            _ when OfSize(type, 0, DefaultMaxSize) is { } collection => collection,
+            _ when Nullable.GetUnderlyingType(type) is { } underlying => Call(nameof(Nullables), [underlying]),
+            _ when UnionCases(type) is { Length: > 0 } cases => CreateUnion(type, cases),
+            _ when IsBinaryInteger(type) => Call(nameof(Integers), [type]),
+            _ when CollectionTypes.IsPair(type) => Call(nameof(Pairs), type.GetGenericArguments()),
+            _ when type.IsConstructedGenericType && IsValueTuple(type.GetGenericTypeDefinition()) => Call(nameof(Tuples), [type]),
+            _ => null,
+        };
     }
 
     /// <summary>The strategy for a collection with a limited number of items, or <see langword="null"/> if <paramref name="type"/> isn't a collection.</summary>

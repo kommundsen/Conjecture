@@ -30,11 +30,10 @@ internal sealed class ParallelRunner<TSystem, TCommand>(
     private ParallelThreads? threads;
     private bool isShrinking;
     private bool hungWhileShrinking;
-    private Exception? lastException;
     private bool anyAnswer;
 
     /// <summary>What every command threw, or <see langword="null"/> if one of them gave an answer.</summary>
-    internal Exception? OnlyException => anyAnswer ? null : lastException;
+    internal Exception? OnlyException { get => anyAnswer ? null : field; private set; }
 
     internal async Task Run(ConjectureData data)
     {
@@ -125,7 +124,7 @@ internal sealed class ParallelRunner<TSystem, TCommand>(
         while (true)
         {
             var before = current.Progress;
-            using CancellationTokenSource stopTimer = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            using var stopTimer = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             if (await Task.WhenAny(check, Task.Delay(hangLimit, stopTimer.Token)) == check)
             {
                 await stopTimer.CancelAsync();
@@ -163,15 +162,15 @@ internal sealed class ParallelRunner<TSystem, TCommand>(
                 if (step.Answer is not ParallelAnswer.Thrown { Exception: var ex })
                 {
                     anyAnswer = true;
+                    continue;
                 }
-                else if (ex is UnsatisfiedAssumptionException)
+
+                if (ex is UnsatisfiedAssumptionException)
                 {
                     throw ex;
                 }
-                else
-                {
-                    lastException = ex;
-                }
+
+                OnlyException = ex;
             }
 
             // Some correct types depend on the thread, such as ConcurrentBag. Changing threads is slow, so it comes second.

@@ -14,8 +14,15 @@ public class ShrinkerLoggingTests
     {
         public List<(LogLevel Level, EventId EventId)> Entries { get; } = [];
 
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-        public bool IsEnabled(LogLevel logLevel) => true;
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull
+        {
+            return null;
+        }
+
+        public bool IsEnabled(LogLevel logLevel)
+        {
+            return true;
+        }
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state,
             Exception? exception, Func<TState, Exception?, string> formatter)
@@ -24,8 +31,10 @@ public class ShrinkerLoggingTests
         }
     }
 
-    private static IReadOnlyList<IRNode> OneIntegerNode() =>
-        [IRNode.ForInteger(42UL, 0UL, 100UL)];
+    private static IReadOnlyList<IRNode> OneIntegerNode()
+    {
+        return [IRNode.ForInteger(42UL, 0UL, 100UL)];
+    }
 
     [Fact]
     public async Task ShrinkAsync_LogsShrinkingStarted_AtDebug()

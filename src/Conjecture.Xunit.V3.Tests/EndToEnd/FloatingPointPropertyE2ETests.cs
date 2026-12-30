@@ -3,7 +3,6 @@
 
 using System.Reflection;
 
-using Conjecture;
 using Conjecture.Internal;
 
 using Xunit;
@@ -27,10 +26,12 @@ public class FloatingPointPropertyE2ETests
     private static void DoubleMethod(double d) { }
 #pragma warning restore IDE0060
 
-    private static ParameterInfo[] Params(string methodName) =>
-        typeof(FloatingPointPropertyE2ETests)
+    private static ParameterInfo[] Params(string methodName)
+    {
+        return typeof(FloatingPointPropertyE2ETests)
             .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!
             .GetParameters();
+    }
 
     // --- [PropertyTest] with double param runs MaxExamples without exception ---
 

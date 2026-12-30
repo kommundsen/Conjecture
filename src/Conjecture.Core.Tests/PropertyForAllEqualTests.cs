@@ -104,9 +104,12 @@ public class PropertyForAllEqualTests
     [Fact]
     public async Task ForAllEqual_BothAlwaysThrow_SaysThatNothingWasCompared()
     {
-        Func<int, int> broken = static _ => throw new FormatException("broken");
+        static int Broken(int _)
+        {
+            throw new FormatException("broken");
+        }
 
-        var ex = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAllEqual(Numbers, broken, broken, settings: Settings));
+        var ex = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAllEqual(Numbers, Broken, Broken, settings: Settings));
 
         Assert.Contains("no result was compared", ex.Message);
         Assert.Contains("System.FormatException: broken", ex.Message);
@@ -243,10 +246,13 @@ public class PropertyForAllEqualTests
     public async Task ForAllEqual_NumberInOneImplementation_IsTried(bool isInOldCode)
     {
         Func<int, int> special = Special;
-        Func<int, int> plain = static x => x;
+        static int Plain(int x)
+        {
+            return x;
+        }
 
         var ex = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAllEqual(
-            Strategy.Integers<int>(), isInOldCode ? special : plain, isInOldCode ? plain : special, settings: Settings));
+            Strategy.Integers<int>(), isInOldCode ? special : Plain, isInOldCode ? Plain : special, settings: Settings));
 
         Assert.Contains("value = 48151623", ex.Message);
     }

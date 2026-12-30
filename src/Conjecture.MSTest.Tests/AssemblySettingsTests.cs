@@ -5,8 +5,6 @@ using System.Reflection;
 
 using Conjecture;
 
-using Microsoft.VisualStudio.TestTools.UnitTesting;
-
 [assembly: ConjectureSettings(MaxExamples = 101)]
 
 namespace Conjecture.MSTest.Tests;

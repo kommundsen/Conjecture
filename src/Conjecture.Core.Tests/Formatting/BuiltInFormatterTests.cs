@@ -3,8 +3,6 @@
 
 using System.Globalization;
 
-using Conjecture;
-
 namespace Conjecture.Core.Tests.Formatting;
 
 public class BuiltInFormatterTests

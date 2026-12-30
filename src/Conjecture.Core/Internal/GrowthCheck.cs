@@ -241,9 +241,9 @@ internal sealed class GrowthCheck<T>(Strategy<T> items, GrowthMeter<T[]> meter, 
             // The start and the end stay, because a regex only tries everything when the end doesn't match.
             var length = 1 + random.Below(2);
             var start = random.Below(found.Length - length);
-            T[] first = found[..start];
-            T[] repeated = found[start..(start + length)];
-            T[] last = found[(start + length)..];
+            var first = found[..start];
+            var repeated = found[start..(start + length)];
+            var last = found[(start + length)..];
             yield return Repeated(first, repeated, last);
         }
     }

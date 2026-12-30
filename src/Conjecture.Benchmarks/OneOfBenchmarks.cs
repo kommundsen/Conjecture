@@ -3,8 +3,6 @@
 
 using BenchmarkDotNet.Attributes;
 
-using Conjecture;
-
 namespace Conjecture.Benchmarks;
 
 /// <summary>Compares params-array vs params-span call sites for Strategy.OneOf.</summary>
