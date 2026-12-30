@@ -3,11 +3,9 @@
 
 using Conjecture.Internal;
 
-using Xunit;
-
 using ShrinkEngine = Conjecture.Internal.Shrinker;
 
-namespace Conjecture.SelfTests;
+namespace Conjecture.Core.Tests.SelfTests;
 
 public class ShrinkerInvariantTests
 {

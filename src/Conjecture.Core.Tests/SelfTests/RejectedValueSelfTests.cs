@@ -3,9 +3,7 @@
 
 using Conjecture.Internal;
 
-using Xunit;
-
-namespace Conjecture.SelfTests;
+namespace Conjecture.Core.Tests.SelfTests;
 
 /// <summary>Builds random strategies in which filters give up. No such strategy may fail a test, or give a value that a filter rejected.</summary>
 public class RejectedValueSelfTests

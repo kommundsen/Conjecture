@@ -5,9 +5,7 @@ using System.Text.RegularExpressions;
 
 using Conjecture.Internal;
 
-using Xunit;
-
-namespace Conjecture.SelfTests;
+namespace Conjecture.Core.Tests.SelfTests;
 
 /// <summary>Conjecture formats, compares and writes the values of its users, which can be large.</summary>
 public class SlownessSelfTests

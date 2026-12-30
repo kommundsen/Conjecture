@@ -3,9 +3,7 @@
 
 using System.Numerics;
 
-using Xunit;
-
-namespace Conjecture.SelfTests;
+namespace Conjecture.Core.Tests.SelfTests;
 
 /// <summary>Values stay between any two limits.</summary>
 public class RangeSelfTests

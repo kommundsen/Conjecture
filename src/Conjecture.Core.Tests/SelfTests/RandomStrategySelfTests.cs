@@ -3,9 +3,7 @@
 
 using Conjecture.Internal;
 
-using Xunit;
-
-namespace Conjecture.SelfTests;
+namespace Conjecture.Core.Tests.SelfTests;
 
 /// <summary>Shrinks and saves the failures of strategies that Conjecture made up itself.</summary>
 public class RandomStrategySelfTests

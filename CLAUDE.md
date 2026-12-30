@@ -42,7 +42,6 @@ Solution file: `src/Conjecture.slnx`
 The tests of `src/Conjecture.X/` are in `src/Conjecture.X.Tests/`. The exceptions:
 
 - `src/Conjecture.Analyzers.CodeFixes/`: tested in `src/Conjecture.Analyzers.Tests/`
-- `src/Conjecture.SelfTests/`: tests Conjecture with Conjecture, and has no production project of its own
 - `src/Conjecture.DocsTests/`: compiles the C# samples in `docs/site` and the READMEs, see its README
 
 New test files go in the paired test project, mirroring the production file's relative path.

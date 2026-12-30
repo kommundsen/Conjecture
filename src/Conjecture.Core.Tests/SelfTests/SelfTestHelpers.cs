@@ -3,7 +3,7 @@
 
 using Conjecture.Internal;
 
-namespace Conjecture.SelfTests;
+namespace Conjecture.Core.Tests.SelfTests;
 
 internal static class SelfTestHelpers
 {
