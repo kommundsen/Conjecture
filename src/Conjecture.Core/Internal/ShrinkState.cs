@@ -84,7 +84,7 @@ internal sealed class ShrinkState
 
     /// <summary>
     /// The nodes that a run with <paramref name="candidate"/> uses, which can be fewer. Returns <see langword="null"/> if the same pass
-    /// measured it before.
+    /// measured it before, or if it is still interesting. Then it replaces <see cref="Nodes"/>, as in <see cref="TryUpdate"/>.
     /// </summary>
     /// <param name="candidate">What to run.</param>
     /// <param name="pass">The name of the pass that asks.</param>
@@ -96,7 +96,20 @@ internal sealed class ShrinkState
             throw new ShrinkTimeLimitException();
         }
 
-        return measured.Add((pass, ShrinkHelper.Hash(candidate))) ? (await attempt(candidate)).Nodes : null;
+        if (!measured.Add((pass, ShrinkHelper.Hash(candidate))))
+        {
+            return null;
+        }
+
+        var result = await attempt(candidate);
+        if (result.Status != Status.Interesting)
+        {
+            return result.Nodes;
+        }
+
+        Use(result);
+        ShrinkCount++;
+        return null;
     }
 
     private void Use(ShrinkAttempt result)

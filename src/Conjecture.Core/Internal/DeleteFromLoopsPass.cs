@@ -38,7 +38,8 @@ internal sealed class DeleteFromLoopsPass : IShrinkPass
 
     private async ValueTask<bool> TryDelete(ShrinkState state, int index)
     {
-        var number = state.Nodes[index];
+        var nodes = state.Nodes;
+        var number = nodes[index];
         if (number.Kind != IRNodeKind.Integer || number.Value <= number.Min)
         {
             return false;
@@ -54,9 +55,18 @@ internal sealed class DeleteFromLoopsPass : IShrinkPass
         }
 
         // Most numbers decide nothing, and this costs one call for each of them.
-        if (number.Value > (ulong)starts.Count
-            || await state.FindUsedNodes(ShrinkHelper.Replace(state.Nodes, index, number.WithValue(number.Value - 1)), PassName) is not { } used
-            || used.Count >= state.Nodes.Count)
+        if (number.Value > (ulong)starts.Count)
+        {
+            return false;
+        }
+
+        var used = await state.FindUsedNodes(ShrinkHelper.Replace(nodes, index, number.WithValue(number.Value - 1)), PassName);
+        if (used is null)
+        {
+            return !ReferenceEquals(state.Nodes, nodes);
+        }
+
+        if (used.Count >= nodes.Count)
         {
             return false;
         }

@@ -51,6 +51,18 @@ public class ShrinkStateTests
     }
 
     [Fact]
+    public async Task FindUsedNodes_StillInteresting_KeepsTheSmallerExample()
+    {
+        ShrinkState state = new([Int(5)], static candidate => new ValueTask<Status>(candidate[0].Value >= 4 ? Status.Interesting : Status.Valid));
+
+        Assert.Null(await state.FindUsedNodes([Int(4)], "pass"));
+        Assert.Equal(4UL, Assert.Single(state.Nodes).Value);
+        Assert.Equal(1, state.ShrinkCount);
+        Assert.NotNull(await state.FindUsedNodes([Int(3)], "pass"));
+        Assert.Equal(4UL, Assert.Single(state.Nodes).Value);
+    }
+
+    [Fact]
     public void Hash_DependsOnKindAndValue()
     {
         UInt128[] hashes =

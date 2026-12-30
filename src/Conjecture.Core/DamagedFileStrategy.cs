@@ -21,6 +21,9 @@ internal sealed class DamagedFileStrategy(Strategy<byte[]> validFiles, int maxCh
     // One in this many damaged JSON files gets changes to its bytes.
     private const int BytesRarity = 4;
 
+    // How often to look for a place that an earlier change didn't remove.
+    private const int MostTries = 32;
+
     // Zero, one and the values right around where a size, a count or an offset gets too large for its type.
     private static readonly byte[] ByteEdges = [0, 1, 0x7F, 0x80, 0xFE, 0xFF];
     private static readonly ushort[] ShortEdges = [0, 1, 0x7FFF, 0x8000, 0xFFFE, 0xFFFF];
@@ -53,6 +56,9 @@ internal sealed class DamagedFileStrategy(Strategy<byte[]> validFiles, int maxCh
         var isJson = JsonDamage.IsJson(valid) && data.NextInteger(0, BytesRarity - 1) != BytesRarity - 1;
         var countNode = data.NodeCount;
         List<DamageNotes.Damage> changes = [];
+        DamagedPlaces places = new(valid.Length);
+        DamagedValues values = new();
+        FileEdit? lastEdit = null;
         var count = (int)data.NextInteger(1, (ulong)maxChanges);
         var starts = data.StartCollection(count);
         for (var i = 0; i < count; i++)
@@ -65,7 +71,7 @@ internal sealed class DamagedFileStrategy(Strategy<byte[]> validFiles, int maxCh
                 break;
             }
 
-            changes.Add(isJson ? ApplyToJson(data, file) : Apply(data, file));
+            changes.Add(isJson ? ApplyToJson(data, file, values, ref lastEdit) : Apply(data, file, places));
             data.EndElement(starts, i);
         }
 
@@ -84,20 +90,23 @@ internal sealed class DamagedFileStrategy(Strategy<byte[]> validFiles, int maxCh
         return damaged;
     }
 
-    private static DamageNotes.Damage ApplyToJson(ConjectureData data, List<byte> file)
+    private static DamageNotes.Damage ApplyToJson(ConjectureData data, List<byte> file, DamagedValues places, ref FileEdit? lastEdit)
     {
         var bytes = CollectionsMarshal.AsSpan(file);
         var values = JsonDamage.Find(bytes)!;
-        var change = JsonDamage.Draw(data, bytes, values, DrawPosition(data, values.Count));
+        places.Update(lastEdit, values);
+        var change = JsonDamage.Draw(data, bytes, values, places.Find(DrawPlace(data, places.Count, places.IsGone), values));
+        var text = Encoding.UTF8.GetBytes(change.Text);
         file.RemoveRange(change.From, change.To - change.From);
-        file.InsertRange(change.From, Encoding.UTF8.GetBytes(change.Text));
+        file.InsertRange(change.From, text);
+        lastEdit = new(change.From, change.To - change.From, text.Length);
         return new(change.Kind, change.Description);
     }
 
-    private static DamageNotes.Damage Apply(ConjectureData data, List<byte> file)
+    private static DamageNotes.Damage Apply(ConjectureData data, List<byte> file, DamagedPlaces places)
     {
         var change = (Change)data.NextInteger(0, (ulong)Change.Repeat);
-        var at = DrawPosition(data, file.Count);
+        var at = places.Find(DrawPlace(data, places.Count, places.IsGone));
         switch (change)
         {
             case Change.AddToByte:
@@ -111,12 +120,15 @@ internal sealed class DamagedFileStrategy(Strategy<byte[]> validFiles, int maxCh
             case Change.SetLong:
                 return SetNumber(data, file, at, LongEdges);
             case Change.CutOff:
+                places.Add(new(at, file.Count - at, 0));
                 return Replace(file, at, file.Count - at, [], DamageNotes.DamageKind.CutOff, $"cut off after {Amount.Of(at, "byte")}");
             case Change.Remove:
                 var removed = (int)data.NextInteger(1, (ulong)Math.Min(LongestRemoval, file.Count - at));
+                places.Add(new(at, removed, 0));
                 return Replace(file, at, removed, [], DamageNotes.DamageKind.Removed, $"{Amount.Of(removed, "byte")} removed at {at}");
             case Change.Repeat:
                 var repeated = file.GetRange(at, (int)data.NextInteger(1, (ulong)Math.Min(LongestRepeat, file.Count - at)));
+                places.Add(new(at + repeated.Count, 0, repeated.Count));
                 return Replace(
                     file, at, repeated.Count, [.. repeated, .. repeated], DamageNotes.DamageKind.Repeated, $"{Amount.Of(repeated.Count, "byte")} at {at} repeated");
             default:
@@ -151,16 +163,26 @@ internal sealed class DamagedFileStrategy(Strategy<byte[]> validFiles, int maxCh
     /// Half of the changes are near the start or the end, because a large file has its sizes and offsets there, and random places would
     /// nearly all be in the content.
     /// </summary>
-    private static int DrawPosition(ConjectureData data, int length)
+    private static int DrawPlace(ConjectureData data, int count, Func<int, bool> isGone)
     {
-        ulong? chosen = null;
-        if (data.Random is { } random && random.Below(2) == 0)
+        if (data.Random is not { } random)
         {
-            var near = random.Below(1 << random.Below(BitOperations.Log2((uint)length) + 1));
-            chosen = (ulong)(random.Below(2) == 0 ? near : length - 1 - near);
+            return (int)data.NextInteger(0, (ulong)count - 1);
         }
 
-        return (int)data.NextInteger(0, (ulong)length - 1, chosen);
+        var place = random.Below(count);
+        if (random.Below(2) == 0)
+        {
+            var near = random.Below(1 << random.Below(BitOperations.Log2((uint)count) + 1));
+            place = random.Below(2) == 0 ? near : count - 1 - near;
+        }
+
+        for (var i = 0; i < MostTries && isGone(place); i++)
+        {
+            place = random.Below(count);
+        }
+
+        return (int)data.NextInteger(0, (ulong)count - 1, (ulong)place);
     }
 
     private static DamageNotes.Damage SetNumber<T>(ConjectureData data, List<byte> file, int at, T[] edges) where T : IBinaryInteger<T>

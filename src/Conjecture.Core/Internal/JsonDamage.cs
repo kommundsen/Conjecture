@@ -125,7 +125,7 @@ internal static class JsonDamage
                 return new(from, to, "", DamageNotes.DamageKind.ValueRemoved, $"{path} removed");
             case Change.Repeat:
                 var item = Encoding.UTF8.GetString(file[value.ItemStart..value.End]);
-                return new(value.ItemStart, value.ItemStart, $"{item},", DamageNotes.DamageKind.ValueRepeated, $"{path} repeated");
+                return new(value.End, value.End, $",{item}", DamageNotes.DamageKind.ValueRepeated, $"{path} repeated");
             case Change.Rename:
                 var name = Encoding.UTF8.GetString(file[value.Name..value.NameEnd]);
                 var other = DrawName(data, name);

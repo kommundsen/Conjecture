@@ -10,7 +10,8 @@ This page builds a test that makes random tool calls as a second user. It finds:
 | Users change or delete data of others | The other user reads the same as before |
 | Arguments that crash a tool, also very long ones | The answer is the error of an exception that nobody expected |
 | Errors that tell how the server works | The message has a stack trace, the name of an exception or a path |
-| Arguments that change a call to another service | A fake service keeps the addresses that the server calls |
+| Errors that repeat a very long argument | The message has over 1,000 characters |
+| Arguments that change a call to another service | A fake service keeps the calls that the server makes |
 | A tool that no test calls | The server lists its tools |
 | A server without a login | Status 200 without a user |
 | Websites that call a server on your computer | Status 200 with a wrong `Origin` or `Host` |
@@ -56,7 +57,7 @@ public static class ToolCalls
 {
     public static Strategy<string> Texts { get; } = Strategy.OneOf(
         Strategy.Strings(),
-        Strategy.Lists(Strategy.ElementOf(["'", "\"", "/", "\\", "..", "?", "#", "%2F", " "]), maxSize: 3).Select(string.Concat),
+        Strategy.Lists(Strategy.ElementOf(["'", "\"", "/", "\\", "..", "?", "&", "#", "%2F", " "]), maxSize: 3).Select(string.Concat),
         Strategy.Integers(1, 100_000).Select(length => new string('x', length)));
 
     public static Dictionary<string, Strategy<Dictionary<string, object?>>> Arguments { get; } = new()
@@ -64,9 +65,11 @@ public static class ToolCalls
         ["list_orders"] = Strategy.Constant(new Dictionary<string, object?>()),
         ["get_order"] = Strategy.Constant(new Dictionary<string, object?> { ["id"] = "of Ann" }),
         ["delete_order"] = Strategy.Constant(new Dictionary<string, object?> { ["id"] = "of Ann" }),
-        ["search_orders"] = Texts.Select(text => new Dictionary<string, object?> { ["text"] = text }),
+        ["search_orders"] = Strategy.Tuples(Texts, Strategy.Integers(1, 100))
+            .Select(input => new Dictionary<string, object?> { ["text"] = input.Item1, ["max"] = input.Item2 }),
         ["add_order"] = Texts.Select(text => new Dictionary<string, object?> { ["text"] = text }),
         ["track_parcel"] = Texts.Select(text => new Dictionary<string, object?> { ["number"] = text }),
+        ["search_parcels"] = Texts.Select(text => new Dictionary<string, object?> { ["text"] = text }),
         ["find_shops"] = Texts.Select(text => new Dictionary<string, object?> { ["city"] = text }),
     };
 
@@ -79,7 +82,7 @@ public static class ToolCalls
 
 A tool that fails still answers with status 200, so the status says nothing. The answer has `IsError` and a text instead. When the tool throws an `McpException`, its message comes after `An error occurred invoking 'get_order': `. Any other exception ends the text after the name of the tool, and that is the one to look for.
 
-The message of an `McpException` goes to the model, and from there to anyone. So it must not have a stack trace, the name of an exception or a path:
+The message of an `McpException` goes to the model, and from there to anyone. So it must not have a stack trace, the name of an exception or a path. It must not repeat a very long argument either, because the model has to read all of it:
 
 ```csharp
 public static class Mcp
@@ -93,7 +96,11 @@ public static class Mcp
         Assert.DoesNotContain($"An error occurred invoking '{call.Tool}'.", texts);
         if (answer.IsError == true)
         {
-            Assert.All(texts, text => Assert.DoesNotMatch(@"\n\s+at |Exception\b|[A-Z]:\\|/(home|usr|var|app)/", text));
+            Assert.All(texts, text =>
+            {
+                Assert.DoesNotMatch(@"\n\s+at |Exception\b|[A-Z]:\\|/(home|usr|var|app)/", text);
+                Assert.InRange(text.Length, 1, 1000);
+            });
         }
 
         return JsonSerializer.Serialize(answer, McpJsonUtilities.DefaultOptions);
@@ -163,14 +170,14 @@ If the server also has resources or prompts, call `ReadResourceAsync` and `GetPr
 
 A tool often puts an argument into the address of another service, or into a query. If it forgets to escape the argument, a caller can reach other addresses or change the query. The answer of the tool doesn't show that, so look at what the server sends.
 
-Replace the other services with a fake that keeps the addresses. This works for every `HttpClient` that comes from `IHttpClientFactory`, and no test calls the real services any more:
+Replace the other services with a fake that keeps the calls. This works for every `HttpClient` that comes from `IHttpClientFactory`, and no test calls the real services any more:
 
 ```csharp
 public sealed class ShopServer : WebApplicationFactory<Program>
 {
-    public ConcurrentQueue<Uri> Calls { get; } = new();
+    public ConcurrentQueue<ServiceCall> Calls { get; } = new();
 
-    public bool OthersAreDown { get; set; }
+    public bool OthersFail { get; set; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -184,22 +191,31 @@ public sealed class ShopServer : WebApplicationFactory<Program>
     public async Task<McpClient> Connect(string user) { ... }
 }
 
+public record ServiceCall(Uri Address, string Body);
+
 public sealed class FakeServices(ShopServer server) : HttpMessageHandler
 {
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        server.Calls.Enqueue(request.RequestUri!);
-        return Task.FromResult(new HttpResponseMessage(server.OthersAreDown ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK)
+        var body = request.Content is { } content ? await content.ReadAsStringAsync(cancellationToken) : "";
+        server.Calls.Enqueue(new(request.RequestUri!, body));
+        return new HttpResponseMessage(server.OthersFail ? HttpStatusCode.Forbidden : HttpStatusCode.OK)
         {
             Content = new StringContent("{}"),
-        });
+            Headers = { CacheControl = new() { NoStore = true } },
+        };
     }
 }
 ```
 
 `Connect` stays as it was. Return a real answer of each service instead of `{}` if your tools need one.
 
-The tool `track_parcel` calls `https://parcels.example/parcels/` with the number of the parcel. Whatever the number is, the address must have it as one escaped part. In half of the examples the service is down, which finds errors that say too much:
+Two details matter if your server caches answers or repeats failed calls:
+
+- `NoStore` tells a cache not to keep the answer. Otherwise the server doesn't make the same call again, and the test has nothing to look at.
+- The fake fails with status 403, which nobody repeats. After a 503, the [standard retries of .NET](https://learn.microsoft.com/en-us/dotnet/core/resilience/http-resilience) wait about 10 seconds in each example.
+
+The tool `track_parcel` calls `https://parcels.example/parcels/` with the number of the parcel. Whatever the number is, the address must have it as one escaped part. In half of the examples the service fails, which finds errors that say too much:
 
 ```csharp
 public class ParcelTests(ShopServer server) : IClassFixture<ShopServer>
@@ -211,23 +227,51 @@ public class ParcelTests(ShopServer server) : IClassFixture<ShopServer>
 
         await Property.ForAll(Strategy.Tuples(ToolCalls.Texts, Strategy.Booleans()), async input =>
         {
-            (var number, server.OthersAreDown) = input;
+            (var number, server.OthersFail) = input;
             server.Calls.Clear();
 
             await Mcp.Send(client, new("track_parcel", new() { ["number"] = number }), 0);
 
-            foreach (var call in server.Calls)
+            foreach (var address in server.Calls.Select(call => call.Address))
             {
-                Assert.Equal("parcels.example", call.Host);
-                Assert.Equal("", call.Query + call.Fragment);
-                Assert.Equal(["/", "parcels/", Uri.EscapeDataString(number)], call.Segments);
+                Assert.Equal("parcels.example", address.Host);
+                Assert.Equal("", address.Query + address.Fragment);
+                Assert.Equal(["/", "parcels/", Uri.EscapeDataString(number)], address.Segments);
             }
         }, new ConjectureSettings { MaxExamples = 1000 });
     }
 }
 ```
 
-Without escaping, the test fails with `#`, because the rest of the address is cut off. `Uri.EscapeDataString` isn't enough for `.` and `..`, which mean another folder. Refuse those, and an empty number.
+Without escaping, the test fails with `?`, because that ends the path. `Uri.EscapeDataString` isn't enough for `.` and `..`, which mean another folder. Refuse those, and an empty number.
+
+The tool `search_parcels` calls `https://parcels.example/parcels?q=` with a text. There, read the address as the other service does. It must have `q` with the whole text, and nothing else. `QueryHelpers` is in `Microsoft.AspNetCore.WebUtilities`:
+
+```csharp
+public class ParcelSearchTests(ShopServer server) : IClassFixture<ShopServer>
+{
+    [Fact]
+    public async Task SearchParcels_OnlySendsTheText()
+    {
+        await using var client = await server.Connect("ann");
+
+        await Property.ForAll(ToolCalls.Texts, async text =>
+        {
+            server.Calls.Clear();
+
+            await Mcp.Send(client, new("search_parcels", new() { ["text"] = text }), 0);
+
+            foreach (var address in server.Calls.Select(call => call.Address))
+            {
+                Assert.Equal("/parcels", address.AbsolutePath);
+                Assert.Equal("", address.Fragment);
+                var sent = Assert.Single(QueryHelpers.ParseQuery(address.Query));
+                Assert.Equal(("q", text), (sent.Key, sent.Value.ToString()));
+            }
+        }, new ConjectureSettings { MaxExamples = 1000 });
+    }
+}
+```
 
 The tool `find_shops` puts the city into a query for a database, here in SPARQL:
 
@@ -260,12 +304,16 @@ public class ShopQueryTests(ShopServer server) : IClassFixture<ShopServer>
             server.Calls.Clear();
             await Mcp.Send(client, new("find_shops", new() { ["city"] = city }), 0);
             return server.Calls.TryDequeue(out var call)
-                ? Regex.Replace(Uri.UnescapeDataString(call.Query), @"""(\\.|[^""\\\r\n])*""", "text")
+                ? Regex.Replace(Uri.UnescapeDataString(call.Address.Query + call.Body), @"""(\\.|[^""\\\r\n])*""", "text")
                 : null;
         }
     }
 }
 ```
+
+The test looks at the address and the body, so it also works for a query that is sent with POST.
+
+In some tools, an empty text means that there is no filter. Then the query is another one, so leave the empty text out with `ToolCalls.Texts.Where(city => city != "")`.
 
 The pattern is for texts in SPARQL. SQL writes them as `'Oslo'`, and a quote inside as `''`, so use `'([^']|'')*'` there. Parameters are better than escaping where the database has them.
 
@@ -323,7 +371,7 @@ public class ConnectionTests(ShopServer server) : IClassFixture<ShopServer>
 }
 ```
 
-The first line makes sure that the others aren't refused for another reason.
+The first line makes sure that the others aren't refused for another reason. Status 400 for a wrong `Host` comes from the check of ASP.NET Core. If your server has its own check, it may answer with 403.
 
 The SDK checks neither header for you. For `Host`, set `"AllowedHosts": "localhost"` in `appsettings.json`, or the name of your server. For `Origin`, add this before `app.MapMcp`, with the websites that may use your server:
 
