@@ -14,6 +14,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - When an example is too slow and its strategy took a good part of the time, the message shows the time of both the strategy and the test. It says that a strategy is slow when the test alone would have met the deadline
 - `Strategy.DamagedFiles` makes damaged JSON files faster than in 0.47.0, which had become slower than 0.46.0
 - [How to test an MCP server for security gaps](https://ommundsen.dev/Conjecture/articles/how-to/test-mcp-server-security.html) also finds errors that say too much in a server without users, and works for tools with an `id` that is a text. Two of its tests failed for correct servers on .NET 11, and another one when an error repeated an argument such as `A:\`
+- The log and the trace tag `conjecture.seed` write a seed like the message of a failing test: `0xABC`, not `0x0000000000000ABC`
+- [How to generate recursive structures](https://ommundsen.dev/Conjecture/articles/how-to/generate-recursive-structures.html) shows how to generate code with types and variables, and how to get fewer single leaves
 
 ### Fixed
 

@@ -121,7 +121,7 @@ public sealed class TracingInstrumentationTests
 
         var root = activities.FirstOrDefault(a => a.OperationName == "PropertyTest" && a.Parent is null);
         Assert.NotNull(root);
-        Assert.NotNull(root.GetTagItem("conjecture.seed"));
+        Assert.Equal("0x2A", root.GetTagItem("conjecture.seed"));
     }
 
     [Fact]

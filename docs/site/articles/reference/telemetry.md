@@ -12,7 +12,7 @@ One for each run of a property. The others are inside it.
 
 | Tag | Type | Description |
 |---|---|---|
-| `conjecture.seed` | `string` | The seed that the test sets, such as `"0x00000000DEADBEEF"`, or `"random"` |
+| `conjecture.seed` | `string` | The seed that the test sets, such as `"0xDEADBEEF"`, or `"random"` |
 | `conjecture.max_examples` | `int` | Value of `ConjectureSettings.MaxExamples` |
 | `test.name` | `string` | Test method name. Only with `[PropertyTest]` |
 | `test.class.name` | `string` | Test class name. Only with `[PropertyTest]` |
