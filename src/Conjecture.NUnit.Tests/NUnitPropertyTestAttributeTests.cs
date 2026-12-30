@@ -53,6 +53,14 @@ public class NUnitPropertyTestAttributeTests
     }
 
     [Test]
+    public void PropertyTestAttribute_TimeLimitSeconds_CanBeSet()
+    {
+        PropertyTestAttribute attr = new() { TimeLimitSeconds = 20 };
+        Assert.That(attr.TimeLimitSeconds, Is.EqualTo(20));
+        Assert.That(new PropertyTestAttribute().TimeLimitSeconds, Is.Zero);
+    }
+
+    [Test]
     public void PropertyTestAttribute_DeadlineMs_CanBeSet()
     {
         PropertyTestAttribute attr = new() { DeadlineMilliseconds = 5000 };

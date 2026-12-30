@@ -19,13 +19,15 @@ internal sealed class ExampleWatch : IDisposable
 
     private readonly ConjectureSettings settings;
     private readonly Func<ConjectureData, Task> test;
+    private readonly TimeBudget budget;
     private readonly MemberInfo? member;
     private readonly ExampleNote? note;
     private readonly byte[] id = [];
     private readonly ExampleThread? thread;
 
-    internal ExampleWatch(ConjectureSettings settings, Func<ConjectureData, Task> test)
+    internal ExampleWatch(ConjectureSettings settings, Func<ConjectureData, Task> test, TimeBudget budget)
     {
+        this.budget = budget;
         this.settings = settings;
         this.test = test;
         thread = settings.Deadline is not null && ExampleThread.IsPossible ? new() : null;
@@ -42,6 +44,7 @@ internal sealed class ExampleWatch : IDisposable
 
     internal Task Run(ConjectureData data)
     {
+        data.Budget = budget;
         if (note is not null)
         {
             data.StartNote(note, id);

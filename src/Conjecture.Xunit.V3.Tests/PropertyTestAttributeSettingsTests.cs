@@ -32,6 +32,14 @@ public class PropertyTestAttributeSettingsTests
     }
 
     [Fact]
+    public void TimeLimitSeconds_CanBeSet()
+    {
+        PropertyTestAttribute attr = new() { TimeLimitSeconds = 20 };
+        Assert.Equal(20, attr.TimeLimitSeconds);
+        Assert.Equal(0, new PropertyTestAttribute().TimeLimitSeconds);
+    }
+
+    [Fact]
     public void DeadlineMs_CanBeSet()
     {
         PropertyTestAttribute attr = new() { DeadlineMilliseconds = 500 };

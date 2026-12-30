@@ -40,11 +40,17 @@ internal sealed class ShrinkState
     internal Exception? Error { get; set; }
 
     /// <summary>Runs the example that it starts from, to learn where its collections are.</summary>
+    /// <exception cref="ShrinkTimeLimitException">Thrown when the time for shrinking is up.</exception>
     internal async ValueTask FindCollections()
     {
         if (Nodes.Count == 0)
         {
             return;
+        }
+
+        if (Stopwatch.GetElapsedTime(started) >= timeLimit)
+        {
+            throw new ShrinkTimeLimitException();
         }
 
         var first = await attempt(Nodes);

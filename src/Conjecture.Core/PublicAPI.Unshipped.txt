@@ -1,1 +1,5 @@
 #nullable enable
+Conjecture.ConjectureSettings.TimeLimit.get -> System.TimeSpan?
+Conjecture.ConjectureSettings.TimeLimit.init -> void
+Conjecture.ConjectureSettingsAttribute.TimeLimitSeconds.get -> int
+Conjecture.ConjectureSettingsAttribute.TimeLimitSeconds.set -> void

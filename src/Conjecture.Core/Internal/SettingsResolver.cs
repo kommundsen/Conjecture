@@ -24,7 +24,7 @@ internal static class SettingsResolver
     /// <summary>
     /// Settings for a property without a test attribute: <paramref name="settings"/>, or those of the first assembly with the
     /// attribute, or else the defaults. A property inside another one runs once for each example of that, so only its own
-    /// settings give it a duration or a logger.
+    /// settings give it a duration, a time limit or a logger. It also ends when the time of the other one is up.
     /// </summary>
     internal static ConjectureSettings Resolve(ConjectureSettings? settings, params IEnumerable<Assembly> assemblies)
     {
@@ -34,7 +34,7 @@ internal static class SettingsResolver
             var attribute = assemblies.Select(static assembly => assembly.GetCustomAttribute<ConjectureSettingsAttribute>())
                 .FirstOrDefault(static attribute => attribute is not null);
             settings = attribute?.Apply(new()) ?? new();
-            settings = isInside ? settings with { Duration = null } : settings;
+            settings = isInside ? settings with { Duration = null, TimeLimit = null } : settings;
         }
 
         if (isInside)
@@ -46,12 +46,15 @@ internal static class SettingsResolver
         return WithDuration(settings, Environment.GetEnvironmentVariable(DurationVariable));
     }
 
-    /// <summary>The variable wins, because it's there to change a run without changing the code.</summary>
+    /// <summary>
+    /// The variable wins, because it's there to change a run without changing the code. A time limit would cut that run short, so it doesn't
+    /// count then.
+    /// </summary>
     internal static ConjectureSettings WithDuration(ConjectureSettings settings, string? variable)
     {
         return string.IsNullOrWhiteSpace(variable) ? settings
             : int.TryParse(variable, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) && seconds > 0
-                ? settings with { Duration = TimeSpan.FromSeconds(seconds) }
+                ? settings with { Duration = TimeSpan.FromSeconds(seconds), TimeLimit = null }
                 : throw new ConjectureException($"The environment variable {DurationVariable} is \"{variable}\", but must be a whole number of seconds, 1 or more.");
     }
 

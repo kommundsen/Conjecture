@@ -58,7 +58,7 @@ You don't need to know this to use Conjecture. A pass is one way to make the cho
 
 ## When shrinking stops
 
-Shrinking stops when nothing smaller fails, or after one minute. The message says so if the time ran out. Most bugs take 50 to 200 runs of the test. An example that takes longer than the deadline is skipped.
+Shrinking stops when nothing smaller fails, or after one minute. A [time limit for the test](../reference/settings.md#limit-the-time-of-a-test) can end it sooner. The message says so if the time ran out. Most bugs take 50 to 200 runs of the test. An example that takes longer than the deadline is skipped.
 
 In an example with more than 1,000 values, Conjecture stops trying to lower a value after 30 equal ones had to stay.
 

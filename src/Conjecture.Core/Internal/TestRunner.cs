@@ -5,6 +5,7 @@
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
 using System.Diagnostics;
+using System.Globalization;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 
@@ -65,7 +66,8 @@ internal static class TestRunner
         DbContext? database,
         Func<IReadOnlyList<IRNode>, ulong?, string>? describe)
     {
-        using ExampleWatch watch = new(settings, run);
+        TimeBudget budget = new(settings.TimeLimit, CurrentExample.Data.Value?.Budget);
+        using ExampleWatch watch = new(settings, run, budget);
         Func<ConjectureData, Task> test = watch.Run;
         var dbContext = settings.SaveExamples && settings.Seed is null ? database : null;
         var unfinished = await watch.RunUnfinished(describe);
@@ -76,7 +78,7 @@ internal static class TestRunner
             List<IReadOnlyList<IRNode>> notTried = [];
             foreach (var nodes in unfinished.Concat(saved))
             {
-                if (failures.Count > 0 && !settings.ReportMultipleBugs)
+                if (failures.Count > 0 && (!settings.ReportMultipleBugs || budget.IsUsedUp))
                 {
                     notTried.Add(nodes);
                     continue;
@@ -99,7 +101,7 @@ internal static class TestRunner
             if (failures.Count > 0)
             {
                 Instruments.FailuresTotal.Add(1);
-                return await ReportAsync(failures, test, settings, seed: null, dbContext, notTried);
+                return await ReportAsync(failures, test, settings, budget, seed: null, dbContext, notTried);
             }
 
             if (saved.Count > 0)
@@ -108,11 +110,12 @@ internal static class TestRunner
             }
         }
 
-        return await RunGenerationCore(settings, test, dbContext, describe);
+        return await RunGenerationCore(settings, budget, test, dbContext, describe);
     }
 
     private static async Task<TestRunResult> RunGenerationCore(
         ConjectureSettings settings,
+        TimeBudget budget,
         Func<ConjectureData, Task> test,
         DbContext? dbContext,
         Func<IReadOnlyList<IRNode>, ulong?, string>? describe)
@@ -133,11 +136,11 @@ internal static class TestRunner
 
         try
         {
-            TestRounds rounds = new(settings);
+            TestRounds rounds = new(settings, budget);
             TestRunResult result;
             do
             {
-                result = await RunRound(settings, test, dbContext, describe, rounds);
+                result = await RunRound(settings, budget, test, dbContext, describe, rounds);
             }
             while (result.Passed && rounds.TryContinue());
 
@@ -151,6 +154,11 @@ internal static class TestRunner
                 if (rounds.IsTimed && settings.Logger.IsEnabled(LogLevel.Information))
                 {
                     Log.Tested(settings.Logger, rounds.Tally.Describe(rounds.Rejected));
+                }
+
+                if (rounds.IsCutShort)
+                {
+                    Log.TimeLimitReached(settings.Logger, DescribeCutShort(settings, rounds.PassedCount));
                 }
 
                 CheckTally(rounds.Tally, settings.Logger);
@@ -167,6 +175,7 @@ internal static class TestRunner
 
     private static async Task<TestRunResult> RunRound(
         ConjectureSettings settings,
+        TimeBudget budget,
         Func<ConjectureData, Task> test,
         DbContext? dbContext,
         Func<IReadOnlyList<IRNode>, ulong?, string>? describe,
@@ -194,7 +203,7 @@ internal static class TestRunner
         var measuredEnough = false;
         Dictionary<string, (IReadOnlyList<IRNode> Nodes, double Score)> bestPerLabel = [];
         var failures = CollectFailures(test, settings);
-        var firstFailedAt = TimeSpan.Zero;
+        var otherBugsUntil = TimeSpan.Zero;
 
         var generationActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest.Generation");
 
@@ -210,8 +219,14 @@ internal static class TestRunner
                     break;
                 }
 
-                TimeSpan? timeLeft = failures.Count > 0 ? firstFailedAt + settings.OtherBugsTimeLimit - generationSw.Elapsed : null;
+                TimeSpan? timeLeft = failures.Count > 0 ? otherBugsUntil - generationSw.Elapsed : null;
                 if (rounds.IsTimeUp || failures.IsFull || timeLeft <= TimeSpan.Zero)
+                {
+                    break;
+                }
+
+                // A property inside another one goes on until it has tested something, because the other one can't tell that it didn't.
+                if ((budget.IsInside ? tally.ExampleCount : totalAttempts) > 0 && rounds.StopsForLimit())
                 {
                     break;
                 }
@@ -300,7 +315,8 @@ internal static class TestRunner
                     valid++;
                     if (failures.Count == 0)
                     {
-                        firstFailedAt = generationSw.Elapsed;
+                        // A small example says more than another bug, so shrinking gets at least half of the time that is left.
+                        otherBugsUntil = generationSw.Elapsed + (budget.Left / 2 is { } half && half < settings.OtherBugsTimeLimit ? half : settings.OtherBugsTimeLimit);
                     }
 
                     await failures.Add(new(data.IRNodes, failure, earlier + valid));
@@ -337,7 +353,7 @@ internal static class TestRunner
 
             if (tally.ExampleCount == 0 && unsatisfied > 0)
             {
-                throw TooManyRejections(unsatisfied, valid, lastRejection);
+                throw TooManyRejections(unsatisfied, valid, lastRejection, rounds.IsCutShort ? settings.TimeLimit : null);
             }
 
             if (showsTested && !rounds.IsTimed)
@@ -377,8 +393,9 @@ internal static class TestRunner
                     var climbers = labels.ToDictionary(label => label, label =>
                         new HillClimber(bestPerLabel[label].Nodes, bestPerLabel[label].Score, label, EvalForClimb, perturbRng, logger));
                     Queue<IAsyncEnumerator<bool>> turns = new(climbers.Values.Select(static climber => climber.Climb().GetAsyncEnumerator()));
-                    while (budgetRemaining > 0 && !rounds.IsTimeUp && failingNodes is null && turns.TryDequeue(out var turn))
+                    while (budgetRemaining > 0 && !rounds.IsTimeUp && failingNodes is null && turns.Count > 0 && !rounds.StopsForLimit())
                     {
+                        var turn = turns.Dequeue();
                         if (await turn.MoveNextAsync())
                         {
                             budgetRemaining--;
@@ -483,7 +500,7 @@ internal static class TestRunner
         async Task<TestRunResult> ReportFailuresAsync()
         {
             Instruments.FailuresTotal.Add(1);
-            var result = await ReportAsync(failures, test, settings, seed, dbContext, notTried: []);
+            var result = await ReportAsync(failures, test, settings, budget, seed, dbContext, notTried: []);
             Log.PropertyTestFailure(settings.Logger, result.ExampleCount, $"0x{seed:X}");
             return result;
         }
@@ -508,6 +525,7 @@ internal static class TestRunner
     /// <param name="failures">What was found.</param>
     /// <param name="test">Runs one example.</param>
     /// <param name="settings">How to run the test.</param>
+    /// <param name="budget">How much time is left.</param>
     /// <param name="seed">What the examples came from, or <see langword="null"/> if they were saved.</param>
     /// <param name="dbContext">Where to save the examples, if anywhere.</param>
     /// <param name="notTried">Examples that were saved before and that still have to be.</param>
@@ -515,6 +533,7 @@ internal static class TestRunner
         DifferentFailures failures,
         Func<ConjectureData, Task> test,
         ConjectureSettings settings,
+        TimeBudget budget,
         ulong? seed,
         DbContext? dbContext,
         IEnumerable<IReadOnlyList<IRNode>> notTried)
@@ -526,7 +545,7 @@ internal static class TestRunner
             var found = failures[i];
 
             // They share the time, so that several bugs don't take longer than one.
-            var left = settings.ShrinkTimeLimit - Stopwatch.GetElapsedTime(started);
+            var left = budget.AtMost(settings.ShrinkTimeLimit - Stopwatch.GetElapsedTime(started));
             var share = settings with
             {
                 ShrinkTimeLimit = left > TimeSpan.Zero ? left / (failures.Count - i) : TimeSpan.Zero,
@@ -534,7 +553,7 @@ internal static class TestRunner
             };
 
             using var activity = seed is null ? null : ConjectureObservability.ActivitySource.StartActivity("PropertyTest.Shrinking");
-            var shrunk = await ShrinkAsync(found.Nodes, found.Failure, test, share, (nodes, failure) => failures.Add(new(nodes, failure, found.ExampleCount)));
+            var shrunk = await ShrinkAsync(found.Nodes, found.Failure, test, share, budget, (nodes, failure) => failures.Add(new(nodes, failure, found.ExampleCount)));
             activity?.SetTag("reductions", shrunk.ShrinkCount);
             results.Add(Fail(shrunk, found.Nodes, seed, found.ExampleCount));
         }
@@ -598,9 +617,22 @@ internal static class TestRunner
         return new(example is null ? message : message + Environment.NewLine + example);
     }
 
-    private static ConjectureException TooManyRejections(int rejected, int tested, string lastReason)
+    private static ConjectureException TooManyRejections(int rejected, int tested, string lastReason, TimeSpan? timeLimit = null)
     {
-        return new($"{Amount.Of(rejected, "example")} rejected and {tested} tested. Last reason: {lastReason}");
+        var stopped = timeLimit is { } limit ? $"The time limit of {Seconds(limit)} was up before an example was tested. " : "";
+        return new($"{stopped}{Amount.Of(rejected, "example")} rejected and {tested} tested. Last reason: {lastReason}");
+    }
+
+    private static string DescribeCutShort(ConjectureSettings settings, int tested)
+    {
+        var limit = settings.TimeLimit is { } own ? $"The time limit of {Seconds(own)}" : "The time limit of the property around this one";
+        var asked = settings.Duration is { } duration ? $"Duration is {Seconds(duration)}" : $"MaxExamples is {settings.MaxExamples}";
+        return $"{limit} was up after {Amount.Of(tested, "example")}, so the test stopped early. {asked}.";
+    }
+
+    private static string Seconds(TimeSpan time)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"{time.TotalSeconds:0.###} s");
     }
 
     private static Func<ConjectureData, Task> WrapSync(Action<ConjectureData> test)
@@ -645,6 +677,7 @@ internal static class TestRunner
         Exception failure,
         Func<ConjectureData, Task> test,
         ConjectureSettings settings,
+        TimeBudget budget,
         Func<IReadOnlyList<IRNode>, Exception, Task> addOther)
     {
         var smallestNodes = nodes;
@@ -659,14 +692,14 @@ internal static class TestRunner
 
         ShrinkState state = new(nodes, TryExample, settings.ShrinkTimeLimit);
         var finished = await Shrinker.ShrinkAsync(state, settings.Logger);
-        var explanation = finished && settings.ExplainFailures ? await Explain() : null;
+        var explanation = finished && settings.ExplainFailures && !budget.IsUsedUp ? await Explain() : null;
         return new(state.Nodes, state.ShrinkCount, smallestFailure, Stopped: !finished, explanation, state.Error);
 
         async Task<Explanation?> Explain()
         {
             try
             {
-                return await FailureExplainer.ExplainAsync(state.Nodes, RunExperiment, settings.ExplainTimeLimit, settings.FindConstants());
+                return await FailureExplainer.ExplainAsync(state.Nodes, RunExperiment, budget.AtMost(settings.ExplainTimeLimit), settings.FindConstants());
             }
             catch (Exception ex)
             {
