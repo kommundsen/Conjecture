@@ -120,4 +120,12 @@ internal static class DiagnosticDescriptors
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
+
+    internal static readonly DiagnosticDescriptor Con315 = new(
+        id: "CON315",
+        title: "Closed type with subtypes that are never generated",
+        messageFormat: "The strategy for the closed type '{0}' leaves out subclasses that this project can't see: {1}. Make them {2}.",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
 }

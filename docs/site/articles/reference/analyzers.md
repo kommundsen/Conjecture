@@ -358,7 +358,7 @@ The source generator also reports errors and warnings.
 | CON203 | Error | The type has more than one `partial` constructor |
 | CON204 | Error | The type has both a primary constructor and a `partial` one |
 
-### Calls of `Strategy.For<T>()` (CON310 to CON314)
+### Calls of `Strategy.For<T>()` (CON310 to CON315)
 
 These are about types without `[GenerateStrategy]`, except for CON313. [Strategy.For&lt;T&gt;()](generate-for.md#strategyfort-call-site-diagnostics) says how to fix them.
 
@@ -369,6 +369,7 @@ These are about types without `[GenerateStrategy]`, except for CON313. [Strategy
 | CON312 | Error | The type, or one that it is made of, has no strategy. The message says why |
 | CON313 | Warning | `[GenerateStrategy]` types contain each other, and none has `[StrategyMaxDepth]` |
 | CON314 | Error | `[DefaultStrategy]` can't be used on this class |
+| CON315 | Warning | The test project can't see a subclass of a `closed` class, so it is never generated |
 
 ### Abstract types with `[GenerateStrategy]` (CON205, CON300 to CON302)
 

@@ -47,10 +47,10 @@ public sealed class PlainTypeGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(written.SelectMany(static (result, _) => result.Diagnostics), static (ctx, diagnostic) => ctx.ReportDiagnostic(diagnostic));
     }
 
-    private static ImmutableArray<ITypeSymbol> FindParameterTypes(GeneratorSyntaxContext context)
+    private static ImmutableArray<(ITypeSymbol Type, Location Location)> FindParameterTypes(GeneratorSyntaxContext context)
     {
         return PropertyStrategyRegistryGenerator.TryGetPropertyMethodSymbol(context) is { } method
-            ? [.. method.Parameters.Where(static p => !HasProviderAttribute(p)).Select(static p => p.Type)]
+            ? [.. method.Parameters.Where(static p => !HasProviderAttribute(p)).Select(static p => (p.Type, p.Locations[0]))]
             : [];
     }
 
@@ -72,7 +72,7 @@ public sealed class PlainTypeGenerator : IIncrementalGenerator
     }
 
     private static (string Source, ImmutableArray<Diagnostic> Diagnostics) Write(
-        ImmutableArray<ITypeSymbol> parameters,
+        ImmutableArray<(ITypeSymbol Type, Location Location)> parameters,
         ImmutableArray<(ITypeSymbol? Type, Location Location)> calls,
         Compilation compilation,
         CancellationToken cancellationToken)
@@ -100,14 +100,15 @@ public sealed class PlainTypeGenerator : IIncrementalGenerator
         }
 
         PlainTypeEmitter emitter = new(types, compilation);
+        HashSet<ITypeSymbol> visited = new(SymbolEqualityComparer.Default);
 
         // CON109 reports the parameters.
-        foreach (var type in parameters)
+        foreach (var (type, location) in parameters)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (PlainTypes.IsKnown(type) && types.FindProblem(type) is null)
             {
-                emitter.Add(type);
+                Add(type, location);
             }
         }
 
@@ -123,14 +124,26 @@ public sealed class PlainTypeGenerator : IIncrementalGenerator
             if (types.FindProblem(type) is { } problem)
             {
                 var rule = type.TypeKind == TypeKind.Interface ? DiagnosticDescriptors.Con310 : type.IsAbstract ? DiagnosticDescriptors.Con311 : DiagnosticDescriptors.Con312;
-                diagnostics.Add(Diagnostic.Create(rule, location, type.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat), problem));
+                diagnostics.Add(Diagnostic.Create(rule, location, Name(type), problem));
             }
             else
             {
-                emitter.Add(type);
+                Add(type, location);
             }
         }
 
         return (emitter.Finish(), diagnostics.ToImmutable());
+
+        void Add(ITypeSymbol type, Location location)
+        {
+            emitter.Add(type);
+            foreach (var closed in types.FindIncompleteClosedTypes(type, visited))
+            {
+                var hidden = string.Join(", ", closed.Hidden.Select(static subtype => $"'{Name(subtype)}'"));
+                diagnostics.Add(Diagnostic.Create(DiagnosticDescriptors.Con315, location, Name(closed.Symbol), hidden, types.HowToShow(closed.Symbol)));
+            }
+        }
+
+        static string Name(ITypeSymbol type) => type.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat);
     }
 }

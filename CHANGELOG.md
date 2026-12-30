@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Added
 
 - The docs say how C# 15 [closed hierarchies](https://ommundsen.dev/Conjecture/articles/reference/generate-for.html#closed-hierarchies) work. They need no attribute
+- The warning CON315 names the subclasses of a `closed` class that the test project can't see. A test never gets values of them
 
 ### Fixed
 
