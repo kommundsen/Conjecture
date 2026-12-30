@@ -19,22 +19,30 @@ internal sealed record PlainMember(ISymbol Symbol, ITypeSymbol Type, ISymbol? Pr
 /// <param name="Constructor">The constructor to call, or <see langword="null"/> for an abstract type.</param>
 /// <param name="Members">The parameters of the constructor, and then the properties and fields to set.</param>
 /// <param name="Subtypes">The types to choose from, for an abstract type or an interface.</param>
+/// <param name="Hidden">The types that are missing from <paramref name="Subtypes"/>, because this project can't see them.</param>
 /// <param name="Problem">Why there can't be any values, as the end of a sentence about the type.</param>
 internal sealed record PlainType(
     INamedTypeSymbol Symbol,
     IMethodSymbol? Constructor,
     IReadOnlyList<PlainMember> Members,
     IReadOnlyList<INamedTypeSymbol> Subtypes,
+    IReadOnlyList<INamedTypeSymbol> Hidden,
     string? Problem);
 
 /// <summary>
 /// Says how to make values of types that have no attribute, such as the records of the code under test. The generator and the analyzers
 /// use it, so it is also compiled into <c>Conjecture.Analyzers</c>.
 /// </summary>
-internal sealed class PlainTypes(Compilation compilation)
+internal sealed class PlainTypes(Compilation compilation, Func<INamedTypeSymbol, bool> isClosed)
 {
     /// <summary>More than any type needs, so a value of the type never ends.</summary>
     private const int Endless = int.MaxValue;
+
+    // Roslyn 5.0 has no IsClosed, and newer versions hide the attribute that the compiler adds.
+    private static readonly Func<INamedTypeSymbol, bool> IsClosed =
+        (typeof(INamedTypeSymbol).GetProperty("IsClosed") ?? typeof(ITypeSymbol).GetProperty("IsClosed"))?.GetMethod is { } getter
+            ? (Func<INamedTypeSymbol, bool>)getter.CreateDelegate(typeof(Func<INamedTypeSymbol, bool>))
+            : static _ => false;
 
     private readonly IReadOnlyDictionary<string, string> providers = ProviderRegistry.Build(compilation);
     private readonly Dictionary<ITypeSymbol, PlainType?> plainTypes = new(SymbolEqualityComparer.Default);
@@ -50,6 +58,11 @@ internal sealed class PlainTypes(Compilation compilation)
     private readonly Dictionary<IAssemblySymbol, List<INamedTypeSymbol>> concreteTypes = new(SymbolEqualityComparer.Default);
     private readonly Lazy<(Dictionary<ITypeSymbol, INamedTypeSymbol> Providers, List<(INamedTypeSymbol Provider, string Problem)> Problems)> defaults =
         new(() => DefaultStrategies.Find(compilation));
+
+    internal PlainTypes(Compilation compilation)
+        : this(compilation, IsClosed)
+    {
+    }
 
     /// <summary>The providers with <c>[DefaultStrategy]</c>, by the type that they are for.</summary>
     internal IReadOnlyDictionary<ITypeSymbol, INamedTypeSymbol> Defaults => defaults.Value.Providers;
@@ -125,6 +138,44 @@ internal sealed class PlainTypes(Compilation compilation)
         return withoutProblem.Contains(type.Symbol) || (type.Problem is null
             && FindProblemInside(type, new(SymbolEqualityComparer.Default) { type.Symbol }) is null
             && HeightOf(type.Symbol) != Endless);
+    }
+
+    /// <summary>
+    /// Finds the closed types that a value of <paramref name="type"/> can contain, and that have subtypes this project can't see. It skips
+    /// the types in <paramref name="visited"/>, and adds the others to it.
+    /// </summary>
+    internal IEnumerable<PlainType> FindIncompleteClosedTypes(ITypeSymbol type, HashSet<ITypeSymbol> visited)
+    {
+        Stack<ITypeSymbol> next = new([type]);
+        while (next.Count > 0)
+        {
+            foreach (var part in FindPlainParts(next.Pop()))
+            {
+                if (HasProvider(part) || !visited.Add(part))
+                {
+                    continue;
+                }
+
+                var plain = Find(part)!;
+                if (plain.Hidden.Count > 0 && isClosed(part))
+                {
+                    yield return plain;
+                }
+
+                foreach (var inner in plain.Members.Select(static member => member.Type).Concat(plain.Subtypes))
+                {
+                    next.Push(inner);
+                }
+            }
+        }
+    }
+
+    /// <summary>What to do so that this project can see the subtypes of <paramref name="type"/>, as the end of a sentence that starts with "Make".</summary>
+    internal string HowToShow(INamedTypeSymbol type)
+    {
+        return SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly)
+            ? "internal or public"
+            : "public, or add [InternalsVisibleTo] for this project";
     }
 
     /// <summary>The types that a value of <paramref name="type"/> is made of. For a type that isn't a collection, tuple or union, that is the type itself.</summary>
@@ -266,26 +317,32 @@ internal sealed class PlainTypes(Compilation compilation)
             var all = FindSubtypes(type);
             List<INamedTypeSymbol> subtypes = [.. all.Where(IsVisible)];
             var isInterface = type.TypeKind == TypeKind.Interface;
-            return subtypes.Count > 0 ? new(type, null, [], subtypes, null)
+            return subtypes.Count > 0 ? new(type, null, [], subtypes, FindHidden(all, subtypes), null)
                 : all.Count > 0 ? Unusable((isInterface
                     ? "is an interface, and this project can't see the types that implement it. "
                     : "is abstract, and this project can't see the types that inherit from it. ")
-                    + (SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly)
-                        ? "Make them internal or public"
-                        : "Make them public, or add [InternalsVisibleTo] for this project"))
+                    + $"Make them {HowToShow(type)}")
                 : Unusable(isInterface
                     ? "is an interface, and no type in its project implements it"
                     : "is abstract, and no type in its project inherits from it");
         }
 
         return FindConstructor(type) is { } constructor
-            ? new(type, constructor, FindMembers(type, constructor), [], null)
+            ? new(type, constructor, FindMembers(type, constructor), [], [], null)
             : Unusable("has no public constructor");
 
         PlainType Unusable(string problem)
         {
-            return new(type, null, [], [], problem);
+            return new(type, null, [], [], [], problem);
         }
+    }
+
+    // A type that inherits from a visible one is left out here, because the test gets values of that one.
+    private static IReadOnlyList<INamedTypeSymbol> FindHidden(List<INamedTypeSymbol> all, List<INamedTypeSymbol> visible)
+    {
+        return all.Count == visible.Count ? []
+            : [.. all.Except(visible, SymbolEqualityComparer.Default).Cast<INamedTypeSymbol>()
+                .Where(hidden => !visible.Any(type => FindBase(hidden, type.OriginalDefinition) is not null))];
     }
 
     private static string GetRootNamespace(INamedTypeSymbol type)

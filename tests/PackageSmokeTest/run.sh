@@ -20,4 +20,9 @@ export TargetFramework=$2
 export ConjectureVersion=${version#Conjecture.Core.}
 export RestoreAdditionalProjectSources=$packages
 export RestorePackagesPath=$work.packages
-dotnet run
+dotnet run 2>&1 | tee output.txt
+
+if [[ $2 == net11.0 ]] && ! grep -q "warning CON315: .*'Message.Hidden'" output.txt; then
+    echo "There was no warning CON315 for the closed record Message"
+    exit 1
+fi

@@ -151,6 +151,42 @@ public sealed class PlainTypeGeneratorTests
         Assert.Equal(["A", "B", "C"], values.Select(static value => value!.GetType().Name).Distinct().Order());
     }
 
+    // Roslyn 5.0 can't compile `closed`, so the tests say which types are closed. tests/PackageSmokeTest uses real ones.
+    [Theory]
+    [InlineData("internal record One(int X) : Target;", "Target", "One")]
+    [InlineData("internal record One(int X) : Target;", "List<Target?>", "One")]
+    [InlineData("internal record One(int X) : Target; public record Outer(Inner Inner); public record Inner(Target[] Targets);", "Outer", "One")]
+    [InlineData("public abstract record Middle : Target; internal record One : Middle;", "Target", "One")]
+    [InlineData("internal record One : Target; internal record Two : Target;", "Target", "One, Two")]
+    [InlineData("public class Outer { private record One : Target; }", "Target", "One")]
+    [InlineData("internal record One(int X) : Target;", "Target", "", true)]
+    [InlineData("internal record One : Seen;", "Target", "")]
+    [InlineData("public record One(Target? Next) : Target;", "Target", "")]
+    [InlineData("public abstract record Open; public record One : Open; internal record Two : Open;", "Open", "")]
+    public void ClosedType_WithSubtypesOutOfSight_FindsThem(string subtypes, string type, string expected, bool isFriend = false)
+    {
+        var (compilation, errors) = CreateTestCompilation($"public abstract record Target; public record Seen : Target; {subtypes}", $"class Tests {{ {type} value = null!; }}", isFriend);
+        Assert.Empty(errors);
+        PlainTypes types = new(compilation, static type => type.Name == "Target");
+        var used = ((IFieldSymbol)compilation.GetTypeByMetadataName("Tests")!.GetMembers("value").Single()).Type;
+
+        var found = types.FindIncompleteClosedTypes(used, new(SymbolEqualityComparer.Default));
+
+        Assert.Equal(expected, string.Join(", ", found.SelectMany(static closed => closed.Hidden).Select(static hidden => hidden.Name)));
+    }
+
+    [Fact]
+    public void ClosedType_WithDefaultStrategy_IsComplete()
+    {
+        var (compilation, _) = CreateTestCompilation(
+            "public abstract record Target; public record Seen : Target; internal record One : Target;",
+            "[DefaultStrategy] public class Targets : IStrategyProvider<Target> { public Strategy<Target> Create() => Strategy.For<Target>(); }",
+            isFriend: false);
+        PlainTypes types = new(compilation, static _ => true);
+
+        Assert.Empty(types.FindIncompleteClosedTypes(types.Defaults.Keys.Single(), new(SymbolEqualityComparer.Default)));
+    }
+
     [Fact]
     public void Tree_GoesDeeperThanOneLevel_AndEnds()
     {

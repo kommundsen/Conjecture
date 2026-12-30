@@ -261,7 +261,7 @@ public void Every_status_has_a_text(JobStatus status)
 
 The compiler allows direct subclasses only in the project of the closed class, which is where Conjecture looks. Two things can still be missing from the test:
 
-- An `internal` subclass, if the test project can't see it. Add `[InternalsVisibleTo]`.
+- An `internal` subclass, if the test project can't see it. The warning [CON315](#con315-closed-type-with-missing-subclasses) names it.
 - A class in another project that inherits from a subclass, such as `RetryableFailed : Failed`.
 
 ## `Strategy.For<T>()` call-site diagnostics
@@ -354,6 +354,33 @@ public class SmallNumbers : IStrategyProvider<int>  // CON314
     public Strategy<int> Create() => Strategy.Integers(1, 10);
 }
 ```
+
+### CON315: closed type with missing subclasses
+
+**Severity:** Warning
+
+A test uses a C# 15 [`closed`](#closed-hierarchies) class, alone or inside another type, and the test project can't see one of its subclasses. The test never gets values of that subclass. A `[PropertyTest]` parameter gets this warning too.
+
+<!-- sample: not compiled, closed classes need .NET 11 -->
+```csharp
+// In your production code:
+public closed record Payment;
+public record Card(int Number) : Payment;
+internal record Voucher(int Code) : Payment;
+
+// In your test project:
+Strategy<Payment> payments = Strategy.For<Payment>();  // CON315: leaves out 'Voucher'
+```
+
+Make the subclass public, or let the test project see it:
+
+```xml
+<ItemGroup>
+  <InternalsVisibleTo Include="MyApp.Tests" />
+</ItemGroup>
+```
+
+If the test shouldn't get that subclass, write an `IStrategyProvider<Payment>` with [`[DefaultStrategy]`](attributes.md#defaultstrategy). The warning is only for closed classes, because an ordinary abstract class doesn't promise a complete list.
 
 ## See also
 

@@ -9,6 +9,7 @@ await Property.ForAll(Strategy.For<Order>(), order => order.Lines.All(line => li
 
 #if NET11_0_OR_GREATER
 await Property.ForAll(Strategy.For<Expression>(), expression => Evaluate(expression) || true);
+await Property.ForAll(Strategy.For<Message>(), message => message is Message.Text);  // run.sh expects CON315 here
 
 static bool Evaluate(Expression expression)
 {
@@ -70,4 +71,11 @@ public record Leaf<T>(T Value) : Tree<T>;
 public record Branch<T>(Tree<T> Left, Tree<T> Right) : Tree<T>;
 
 public record Zero : Tree<int>;
+
+public closed record Message
+{
+    public record Text(string Value) : Message;
+
+    private record Hidden : Message;
+}
 #endif
