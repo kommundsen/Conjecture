@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Added
+
+- The docs say how to [delete the saved examples of renamed or removed tests](https://ommundsen.dev/Conjecture/articles/how-to/manage-example-database.html#delete-files-of-renamed-or-removed-tests)
+
 ### Changed
 
 - The first example of a test may run for 30 seconds past its `Deadline` before the test fails, instead of 5. On a slow computer, .NET can need that long to load and compile the code. Later examples keep the 5 seconds
