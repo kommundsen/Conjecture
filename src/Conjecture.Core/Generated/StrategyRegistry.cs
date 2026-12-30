@@ -1,15 +1,12 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
-using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Text;
 
-using Conjecture;
 using Conjecture.Internal;
 
 namespace Conjecture.Generated;
@@ -44,12 +41,17 @@ public static class StrategyRegistry
     private static ConcurrentDictionary<Type, Func<IStrategyProvider>> InitProviders()
     {
         ConcurrentDictionary<Type, Func<IStrategyProvider>> dict = new();
-        dict[typeof(Version)] = static () => new VersionStrategyProvider();
-        dict[typeof(Half)] = static () => new HalfStrategyProvider();
-        dict[typeof(Rune)] = static () => new RuneStrategyProvider();
-        dict[typeof(Int128)] = static () => new Int128StrategyProvider();
-        dict[typeof(UInt128)] = static () => new UInt128StrategyProvider();
+        Add(static () => Strategy.Versions());
+        Add(Strategy.Halves);
+        Add(Strategy.Runes);
+        Add(Strategy.Integers<Int128>);
+        Add(Strategy.Integers<UInt128>);
         return dict;
+
+        void Add<T>(Func<Strategy<T>> create)
+        {
+            dict[typeof(T)] = () => new BuiltInProvider<T>(create);
+        }
     }
 
     static StrategyRegistry()
@@ -60,29 +62,12 @@ public static class StrategyRegistry
         MailAddressStrategyRegistration.Register();
     }
 
-    private sealed class VersionStrategyProvider : IStrategyProvider<Version>
+    private sealed class BuiltInProvider<T>(Func<Strategy<T>> create) : IStrategyProvider<T>
     {
-        public Strategy<Version> Create() => Strategy.Versions();
-    }
-
-    private sealed class HalfStrategyProvider : IStrategyProvider<Half>
-    {
-        public Strategy<Half> Create() => Strategy.Halves();
-    }
-
-    private sealed class RuneStrategyProvider : IStrategyProvider<Rune>
-    {
-        public Strategy<Rune> Create() => Strategy.Runes();
-    }
-
-    private sealed class Int128StrategyProvider : IStrategyProvider<Int128>
-    {
-        public Strategy<Int128> Create() => Strategy.Integers<Int128>();
-    }
-
-    private sealed class UInt128StrategyProvider : IStrategyProvider<UInt128>
-    {
-        public Strategy<UInt128> Create() => Strategy.Integers<UInt128>();
+        public Strategy<T> Create()
+        {
+            return create();
+        }
     }
 
     /// <summary>Registers an override-aware <see cref="IStrategyProvider"/> for <paramref name="type"/>. Called by source-generated module initializers.</summary>
