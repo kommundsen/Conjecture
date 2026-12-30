@@ -265,11 +265,13 @@ public sealed class PlainTypeGeneratorTests
     [Theory]
     [InlineData("internal record Target(int X);", "it isn't public")]
     [InlineData("public class Target { internal Target() { } }", "it has no public constructor")]
-    public void InternalType_WithoutAccess_SaysWhy(string production, string reason)
+    [InlineData("public abstract record Target; internal record One(int X) : Target;", "it is abstract, and this project can't see the types that inherit from it. Make them public", "CON311")]
+    [InlineData("public interface Target; internal record One(int X) : Target;", "it is an interface, and this project can't see the types that implement it. Make them public", "CON310")]
+    public void InternalType_WithoutAccess_SaysWhy(string production, string reason, string id = "CON312")
     {
         var (_, diagnostics) = Compile(production, "class Tests { static object Used() => Strategy.For<Target>(); }", isFriend: false);
 
-        Assert.Contains(reason, Assert.Single(diagnostics, static d => d.Id == "CON312").GetMessage());
+        Assert.Contains(reason, Assert.Single(diagnostics, d => d.Id == id).GetMessage());
     }
 
     [Fact]

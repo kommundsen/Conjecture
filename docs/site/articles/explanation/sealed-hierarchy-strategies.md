@@ -33,9 +33,11 @@ Types in other projects are left out. Otherwise a test could get other types onl
 
 If the base type has `[GenerateStrategy]`, only the types that have it too are included. The others give a CON205 warning.
 
-## C# 15 unions
+## C# 15 unions and closed classes
 
 A `union` lists its cases, so it works too. See [Unions](../reference/generate-for.md#unions).
+
+A `closed` class is abstract, so it works like the classes above. See [Closed hierarchies](../reference/generate-for.md#closed-hierarchies).
 
 ## See also
 

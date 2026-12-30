@@ -8,6 +8,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Added
+
+- The docs say how C# 15 [closed hierarchies](https://ommundsen.dev/Conjecture/articles/reference/generate-for.html#closed-hierarchies) work. They need no attribute
+
+### Fixed
+
+- CON310 and CON311 said that no type inherits from an abstract class or implements an interface, when the types are there but the test project can't see them. The message now says so
+
 ---
 
 ## [0.46.0] — 2026-12-29

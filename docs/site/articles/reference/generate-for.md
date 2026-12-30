@@ -241,6 +241,29 @@ public void Simplifying_keeps_the_value(Expression expression)
 
 Each case is as likely as the others, and a failing example shrinks toward the first one. A union can contain itself, as here. It nests at most 5 deep, so at least one case must not contain the union.
 
+## Closed hierarchies
+
+A C# 15 `closed` class is abstract, so it works like [any abstract class](../how-to/use-sealed-hierarchy-strategies.md) and needs no attribute:
+
+<!-- sample: not compiled, closed classes need .NET 11 -->
+```csharp
+public closed record JobStatus;
+public record Queued : JobStatus;
+public record Running(int PercentComplete) : JobStatus;
+public record Failed(string Error) : JobStatus;
+
+[PropertyTest]
+public void Every_status_has_a_text(JobStatus status)
+{
+    Assert.NotEmpty(Describe(status));
+}
+```
+
+The compiler allows direct subclasses only in the project of the closed class, which is where Conjecture looks. Two things can still be missing from the test:
+
+- An `internal` subclass, if the test project can't see it. Add `[InternalsVisibleTo]`.
+- A class in another project that inherits from a subclass, such as `RetryableFailed : Failed`.
+
 ## `Strategy.For<T>()` call-site diagnostics
 
 CON310, CON311 and CON312 are errors at a call of `Strategy.For<T>()`, or at `[assembly: GenerateStrategy<T>]`. For a `[PropertyTest]` parameter, the same reason is in the warning [CON109](analyzers.md#con109-no-strategy-found-for-propertytest-parameter), because another way to give the parameter a value may follow later.
@@ -251,7 +274,7 @@ The message says which part of the type is the reason. To generate the type anyw
 
 **Severity:** Error
 
-No type in the project of the interface implements it.
+No type in the project of the interface implements it, or the test project can't see those that do.
 
 ```csharp
 public interface IDiscount;
@@ -263,7 +286,7 @@ Strategy<IDiscount> discounts = Strategy.For<IDiscount>();  // CON310
 
 **Severity:** Error
 
-No type in the project of the abstract class inherits from it.
+No type in the project of the abstract class inherits from it, or the test project can't see those that do.
 
 ```csharp
 public abstract class Animal { }
