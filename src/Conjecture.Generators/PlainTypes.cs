@@ -263,9 +263,17 @@ internal sealed class PlainTypes(Compilation compilation)
 
         if (type.IsAbstract)
         {
-            var subtypes = FindSubtypes(type);
+            var all = FindSubtypes(type);
+            List<INamedTypeSymbol> subtypes = [.. all.Where(IsVisible)];
+            var isInterface = type.TypeKind == TypeKind.Interface;
             return subtypes.Count > 0 ? new(type, null, [], subtypes, null)
-                : Unusable(type.TypeKind == TypeKind.Interface
+                : all.Count > 0 ? Unusable((isInterface
+                    ? "is an interface, and this project can't see the types that implement it. "
+                    : "is abstract, and this project can't see the types that inherit from it. ")
+                    + (SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly)
+                        ? "Make them internal or public"
+                        : "Make them public, or add [InternalsVisibleTo] for this project"))
+                : Unusable(isInterface
                     ? "is an interface, and no type in its project implements it"
                     : "is abstract, and no type in its project inherits from it");
         }
@@ -377,6 +385,7 @@ internal sealed class PlainTypes(Compilation compilation)
         return string.Equals(member.Name, parameter.Name, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>The concrete types that inherit from <paramref name="type"/> or implement it, also those that this project can't see.</summary>
     private List<INamedTypeSymbol> FindSubtypes(INamedTypeSymbol type)
     {
         if (!concreteTypes.TryGetValue(type.ContainingAssembly, out var candidates))
@@ -397,11 +406,11 @@ internal sealed class PlainTypes(Compilation compilation)
         return subtypes;
     }
 
-    private IEnumerable<INamedTypeSymbol> FindConcreteTypes(INamespaceOrTypeSymbol container)
+    private static IEnumerable<INamedTypeSymbol> FindConcreteTypes(INamespaceOrTypeSymbol container)
     {
         foreach (var member in container.GetMembers())
         {
-            if (member is INamedTypeSymbol { IsAbstract: false, IsStatic: false, TypeKind: TypeKind.Class or TypeKind.Struct } type && IsVisible(type))
+            if (member is INamedTypeSymbol { IsAbstract: false, IsStatic: false, TypeKind: TypeKind.Class or TypeKind.Struct } type)
             {
                 yield return type;
             }

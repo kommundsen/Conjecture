@@ -18,6 +18,22 @@ static bool Evaluate(Expression expression)
         Or(var left, var right) => Evaluate(left) || Evaluate(right),
     };
 }
+
+HashSet<string> seen = [];
+await Property.ForAll(Strategy.For<Tree<int>>(), tree => seen.Add(tree.GetType().Name) || Count(tree) > 0);
+if (seen.Count != 3)
+{
+    throw new InvalidOperationException($"Not every type of the closed hierarchy was generated, only {string.Join(", ", seen)}");
+}
+
+static int Count(Tree<int> tree)
+{
+    return tree switch
+    {
+        Leaf<int> or Zero => 1,
+        Branch<int>(var left, var right) => Count(left) + Count(right),
+    };
+}
 #endif
 
 Console.WriteLine($"Passed on .NET {Environment.Version}");
@@ -46,4 +62,12 @@ public union Expression(bool, Or);
 
 [GenerateStrategy]
 public partial record Or(Expression Left, Expression Right);
+
+public closed record Tree<T>;
+
+public record Leaf<T>(T Value) : Tree<T>;
+
+public record Branch<T>(Tree<T> Left, Tree<T> Right) : Tree<T>;
+
+public record Zero : Tree<int>;
 #endif
