@@ -50,6 +50,26 @@ public sealed record ConjectureSettings
         }
     }
 
+    /// <summary>
+    /// How long the whole test may take, together with shrinking. When the time is up, a test without a failure passes with the examples it
+    /// has tested, at least one, and writes a warning. A test with a failure reports the smallest example so far. An example that already
+    /// runs isn't stopped: set <see cref="Deadline"/> for that. When <see langword="null"/>, the default, there is no limit. The
+    /// environment variable <c>CONJECTURE_DURATION_SECONDS</c> turns the limit off.
+    /// </summary>
+    public TimeSpan? TimeLimit
+    {
+        get => field;
+        init
+        {
+            if (value <= TimeSpan.Zero)
+            {
+                throw new ArgumentOutOfRangeException(nameof(TimeLimit), value, "Must be greater than 0.");
+            }
+
+            field = value;
+        }
+    }
+
     /// <summary>Optional fixed seed for the PRNG. When <see langword="null"/> a random seed is used.</summary>
     public ulong? Seed { get; init; }
 

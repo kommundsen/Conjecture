@@ -10,6 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Added
 
+- `TimeLimit`, or `TimeLimitSeconds` on the attributes, [limits the time of a whole test](https://ommundsen.dev/Conjecture/articles/reference/settings.html#limit-the-time-of-a-test), shrinking included. A test that runs out of time passes with a warning when no example failed, and otherwise shows the smallest failing example so far
 - The docs say how to [delete the saved examples of renamed or removed tests](https://ommundsen.dev/Conjecture/articles/how-to/manage-example-database.html#delete-files-of-renamed-or-removed-tests)
 
 ### Changed

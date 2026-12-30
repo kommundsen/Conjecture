@@ -34,6 +34,18 @@ public sealed class ConjectureSettingsAttribute : Attribute
         set => overrides.DurationSeconds = value;
     }
 
+    /// <summary>
+    /// How long each test may take in seconds, together with shrinking. When the time is up, a test without a failure passes with the
+    /// examples it has tested, at least one, and writes a warning. An example that already runs isn't stopped: set
+    /// <see cref="DeadlineMilliseconds"/> for that. 0, the default, means no limit. The environment variable
+    /// <c>CONJECTURE_DURATION_SECONDS</c> turns the limit off.
+    /// </summary>
+    public int TimeLimitSeconds
+    {
+        get => overrides.TimeLimitSeconds ?? 0;
+        set => overrides.TimeLimitSeconds = value;
+    }
+
     /// <summary>Fixed seed for every property test. When not set, each run uses a random seed.</summary>
     public ulong Seed
     {

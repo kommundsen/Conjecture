@@ -10,6 +10,8 @@ internal sealed class SettingsOverrides
 
     internal int? DurationSeconds { get; set; }
 
+    internal int? TimeLimitSeconds { get; set; }
+
     internal ulong? Seed { get; set; }
 
     internal bool? SaveExamples { get; set; }
@@ -42,6 +44,7 @@ internal sealed class SettingsOverrides
         {
             MaxExamples = MaxExamples ?? baseline.MaxExamples,
             Duration = DurationSeconds is { } seconds ? ToTime(seconds * 1000L) : baseline.Duration,
+            TimeLimit = TimeLimitSeconds is { } limit ? ToTime(limit * 1000L) : baseline.TimeLimit,
             Seed = Seed ?? baseline.Seed,
             SaveExamples = SaveExamples ?? baseline.SaveExamples,
             ExamplesPath = ExamplesPath ?? baseline.ExamplesPath,

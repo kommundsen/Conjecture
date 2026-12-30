@@ -39,6 +39,7 @@ public class SettingsResolverTests
         {
             MaxExamples = 7,
             DurationSeconds = 60,
+            TimeLimitSeconds = 90,
             Seed = 42,
             SaveExamples = false,
             ExamplesPath = "db/",
@@ -58,6 +59,7 @@ public class SettingsResolverTests
         {
             MaxExamples = 7,
             Duration = TimeSpan.FromMinutes(1),
+            TimeLimit = TimeSpan.FromSeconds(90),
             Seed = 42,
             SaveExamples = false,
             ExamplesPath = "db/",
@@ -116,6 +118,21 @@ public class SettingsResolverTests
     public void Resolve_DurationOfZeroOnTheTest_TurnsOffTheAssemblyLevel()
     {
         Assert.Null(Resolve(new() { DurationSeconds = 60 }, new() { DurationSeconds = 0 }).Duration);
+    }
+
+    [Fact]
+    public void Resolve_TimeLimitOfZeroOnTheTest_TurnsOffTheAssemblyLevel()
+    {
+        Assert.Null(Resolve(new() { TimeLimitSeconds = 60 }, new() { TimeLimitSeconds = 0 }).TimeLimit);
+    }
+
+    [Fact]
+    public void WithDuration_VariableIsSet_TurnsOffTheTimeLimit()
+    {
+        ConjectureSettings settings = new() { TimeLimit = TimeSpan.FromSeconds(5) };
+
+        Assert.Null(SettingsResolver.WithDuration(settings, "60").TimeLimit);
+        Assert.Equal(TimeSpan.FromSeconds(5), SettingsResolver.WithDuration(settings, null).TimeLimit);
     }
 
     [Fact]

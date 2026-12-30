@@ -66,6 +66,9 @@ internal sealed class ConjectureData
     /// <summary>How much longer than the deadline this example may block its thread, to tell a slow example from one that never ends.</summary>
     internal TimeSpan ExtraTime { get; set; }
 
+    /// <summary>The time of the test that this example is from. A property inside the example ends with it.</summary>
+    internal TimeBudget? Budget { get; set; }
+
     /// <summary>Whether a strategy makes an argument of the test right now. An example that missed its deadline can still do so.</summary>
     internal bool IsMakingArgument => isMakingArgument;
 

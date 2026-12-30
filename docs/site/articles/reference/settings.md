@@ -6,7 +6,7 @@ Settings apply to one test or to all tests in an assembly.
 
 The first of these that has a value:
 
-1. The environment variable [`CONJECTURE_DURATION_SECONDS`](#run-longer-without-changing-the-code), which only sets the duration
+1. The environment variable [`CONJECTURE_DURATION_SECONDS`](#run-longer-without-changing-the-code), which sets the duration and turns off the time limit
 2. `[PropertyTest]`, for one test
 3. `[assembly: ConjectureSettings]`, for all tests
 4. The defaults in the table below
@@ -19,6 +19,7 @@ The first of these that has a value:
 |---|---|---|---|
 | `MaxExamples` | `int` | `100` | How many examples to generate for each test. Must be > 0. |
 | `Duration` | `TimeSpan?` | `null` | How long to test. The usual run is repeated with new seeds until the time is up or an example fails. `null` = one run. On the attributes, use `DurationSeconds` (`0` = one run). |
+| `TimeLimit` | `TimeSpan?` | `null` | How long the whole test may take, together with shrinking. See [Limit the time of a test](#limit-the-time-of-a-test). `null` = no limit. On the attributes, use `TimeLimitSeconds` (`0` = no limit). |
 | `Seed` | `ulong?` | `null` | Repeats the same examples. `null` = random. On the attributes, leave it out for a random seed. Another version of Conjecture gives [other examples](versions.md#seeds) for the same seed. |
 | `SaveExamples` | `bool` | `true` | Save failing examples and run them again next time. Also remembers the input that [crashes the test process](../how-to/find-crashes-and-hangs.md). |
 | `ExamplesPath` | `string?` | `null` | Folder for the saved examples. A relative path starts at the project folder. By default, each example is next to the source file of its test. |
@@ -61,12 +62,38 @@ await Property.ForAllSizes(Strategy.Integers<int>(), numbers => Array.Sort(numbe
 
 The overload without a strategy only takes `AllowDeepCalls`. With one of the others it throws an `ArgumentException`, because nothing in it is random.
 
+## Limit the time of a test
+
+When one example takes seconds, a failing test can run for a minute or more, because shrinking runs the test many times. `TimeLimitSeconds` limits all of it:
+
+```csharp
+[PropertyTest(TimeLimitSeconds = 20)]
+public bool Proof_is_accepted(int depth) => ...;
+```
+
+When the time is up:
+
+- If no example failed, the test passes with the examples it has tested, and writes a warning to the test output: `The time limit of 20 s was up after 12 examples, so the test stopped early. MaxExamples is 100.` At least one example is tested. If every example so far was rejected, the test fails.
+- If an example failed, the test fails with the smallest example so far, and the message says that a smaller one may exist. The next run starts from the [saved example](../how-to/manage-example-database.md) and goes on with shrinking.
+
+Other rules:
+
+- An example that already runs isn't stopped, so the test can take that much longer. Set a `Deadline` too for code that may never end.
+- Shrinking stops after one minute, also when the limit is longer.
+- Inputs from `[Example]` and `[ExamplesFromMethod]` come first. They always run, and their time doesn't count.
+- When `Duration` is longer than the limit, the limit wins. `CONJECTURE_DURATION_SECONDS` turns the limit off, so that a long run at night isn't cut short.
+- A `Property.ForAll` inside another property ends with the time of the outer one. The limit in the assembly settings only counts for the outer one.
+- `Property.ForAllSizes` and `Property.ForAllFaults` ignore it. They decide themselves how much they run.
+
+The `Timeout` of the test framework is different. It ends the test without the failing example.
+
 ## Run longer without changing the code
 
 Set the environment variable `CONJECTURE_DURATION_SECONDS` to run every property for that many seconds, for example in a build at night. See [How to test longer in CI](../how-to/test-longer-in-ci.md).
 
 - It wins over all other settings, also over a duration in the code.
 - It must be a whole number, 1 or more. Any other value makes the tests fail, so that a typing error doesn't go unnoticed.
+- It turns off `TimeLimit`. Finding the smallest failing example can then take up to a minute.
 - `MaxExamples` still counts for each run. The time can end in the middle of a run, but at least one example is tested.
 - `Property.ForAllSizes` ignores it, because it decides itself how long it measures.
 - `Property.ForAllFaults` ignores it on its own, because each run would be the same. Inside a `[PropertyTest]` or a `Property.ForAll`, it runs again for each new example.

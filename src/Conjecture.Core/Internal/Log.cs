@@ -78,4 +78,8 @@ internal static partial class Log
     [LoggerMessage(EventId = 18, Level = LogLevel.Warning,
         Message = "{Remark}")]
     internal static partial void SlowExample(ILogger logger, string remark);
+
+    [LoggerMessage(EventId = 19, Level = LogLevel.Warning,
+        Message = "{Remark}")]
+    internal static partial void TimeLimitReached(ILogger logger, string remark);
 }
