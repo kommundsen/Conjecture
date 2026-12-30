@@ -357,11 +357,11 @@ internal sealed class ConjectureData
         starts?[index + 1] = nodes.Count;
     }
 
-    internal void EndCollection(int[]? starts, int count)
+    internal void EndCollection(int[]? starts, int count, ulong[]? firstValuesAlone = null)
     {
         if (starts is not null)
         {
-            collections.Add(new(starts[0] - 1, starts[..(count + 1)]));
+            collections.Add(new(starts[0] - 1, starts[..(count + 1)], firstValuesAlone));
         }
     }
 

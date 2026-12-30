@@ -76,7 +76,12 @@ internal sealed class DamagedFileStrategy(Strategy<byte[]> validFiles, int maxCh
             data.EndElement(starts, i);
         }
 
-        data.EndCollection(starts, count);
+        if (starts is not null && jsonPlaces is not null && lastEdit is { } last)
+        {
+            jsonPlaces.Add(last, JsonDamage.Find(CollectionsMarshal.AsSpan(file))!);
+        }
+
+        data.EndCollection(starts, count, jsonPlaces?.FindChosen());
 
         // Such as a byte that was set to the value that it had. A test may need a file that differs from the valid one.
         if (file.Count == valid.Length && valid.AsSpan().SequenceEqual(CollectionsMarshal.AsSpan(file)))
@@ -99,7 +104,7 @@ internal sealed class DamagedFileStrategy(Strategy<byte[]> validFiles, int maxCh
             places.Add(edit, JsonDamage.Find(bytes)!);
         }
 
-        var change = JsonDamage.Draw(data, bytes, places.Current, places.Find(DrawPlace(data, places.Count, places.IsGone)));
+        var change = JsonDamage.Draw(data, bytes, places.Current, places.Choose(DrawPlace(data, places.Count, places.IsGone)));
         var text = Encoding.UTF8.GetBytes(change.Text);
         file.RemoveRange(change.From, change.To - change.From);
         file.InsertRange(change.From, text);

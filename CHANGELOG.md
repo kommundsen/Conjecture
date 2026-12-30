@@ -11,14 +11,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Changed
 
 - The first example of a test may run for 30 seconds past its `Deadline` before the test fails, instead of 5. On a slow computer, .NET can need that long to load and compile the code. Later examples keep the 5 seconds
-- When an example is too slow and its strategy took a good part of the time, the message shows the time of both the strategy and the test
-- `Strategy.DamagedFiles` makes damaged JSON files about twice as fast as in 0.47.0, which had become slower than 0.46.0
-- [How to test an MCP server for security gaps](https://ommundsen.dev/Conjecture/articles/how-to/test-mcp-server-security.html) also finds errors that say too much in a server without users, and works for tools with an `id` that is a text
+- When an example is too slow and its strategy took a good part of the time, the message shows the time of both the strategy and the test. It says that a strategy is slow when the test alone would have met the deadline
+- `Strategy.DamagedFiles` makes damaged JSON files faster than in 0.47.0, which had become slower than 0.46.0
+- [How to test an MCP server for security gaps](https://ommundsen.dev/Conjecture/articles/how-to/test-mcp-server-security.html) also finds errors that say too much in a server without users, and works for tools with an `id` that is a text. Two of its tests failed for correct servers on .NET 11, and another one when an error repeated an argument such as `A:\`
 
 ### Fixed
 
 - With `Duration` or `CONJECTURE_DURATION_SECONDS`, the message of a failing test counted only the examples of the last round. "Found after 16 examples" could mean 616
-- When `Strategy.DamagedFiles` changed the same JSON value twice, the smallest example often kept a change that isn't needed. A seed gives other JSON files than before
+- When `Strategy.DamagedFiles` changed the same JSON value twice, the smallest example often kept a change that isn't needed. The same goes for a change of the first item in a list after the one before it was removed. A seed gives the same files as in 0.47.0
 - CON310, CON311 and CON315 suggested `[InternalsVisibleTo]` for a private subclass, where it can't help. They now suggest a provider with `[DefaultStrategy]`
 
 ---
