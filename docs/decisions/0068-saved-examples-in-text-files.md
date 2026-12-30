@@ -24,7 +24,7 @@ Save each example in its own text file, next to the source file of its test: `St
 - A failing test adds a file to the project. It can be committed, so that CI and others replay it, or ignored with `*.conjecture.txt`.
 - Two people who find different bugs don't get a merge conflict, unless it is in the same test.
 - Runs for several target frameworks share the files. If a test fails on only one of them, a run on another can delete its example. It must then be found again.
-- When a test is renamed while it fails, its file stays behind.
+- When a test is renamed or removed while it fails, its file stays behind. Conjecture doesn't delete it, because one test run can't know whether the file belongs to a test in another project, or to one that a filter left out. After a run of all tests where all pass and none are skipped, every file that is left can go. The docs have the command.
 - Examples saved by earlier versions are not read.
 
 ## Alternatives Considered
