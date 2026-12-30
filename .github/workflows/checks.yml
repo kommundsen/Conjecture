@@ -18,20 +18,15 @@ jobs:
       fail-fast: false
       matrix:
         # Each system has its own paths, open files and time zones, and its own way to tell the time of a thread.
-        system: [Linux, Windows, Mac]
+        # Not Mac: GitHub often has none free, and a missing one stops the release.
+        system: [Linux, Windows]
         # The packages target .NET 10, and .NET 11 projects use the same files. So these are the same tests, on the newer runtime.
         dotnet: [10, 11]
-        # GitHub often has no free Mac, and a missing one stops the release. So only one job needs a Mac.
-        exclude:
-          - system: Mac
-            dotnet: 11
         include:
           - system: Linux
             os: ubuntu-latest
           - system: Windows
             os: windows-latest
-          - system: Mac
-            os: macos-latest
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:

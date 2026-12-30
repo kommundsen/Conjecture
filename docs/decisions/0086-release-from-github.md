@@ -19,7 +19,7 @@ A release started with a version tag that was pushed from one computer. The proj
 
 ## Consequences
 
-- A release needs a green Mac and Windows run, where the tag only needed Linux.
+- A release needs a green Windows run, where the tag only needed Linux. It also needed a Mac until 2026-12-30, but GitHub often had none free.
 - GitHub Packages asks for a token to install a package, also a public one. That is fine for a few projects, but not for everyone.
 - The approval can't tell a person from a program that uses their GitHub account.
 - MinVer (ADR 0001) still gives the version of a local build. In CI the workflow sets it.
