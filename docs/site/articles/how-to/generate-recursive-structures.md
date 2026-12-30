@@ -37,6 +37,21 @@ Strategy<Expr> exprStrategy = Strategy.Recursive<Expr>(
 
 A failure shrinks to fewer levels and simpler values, often to one or two levels.
 
+Keep `baseCase` among the choices, and put it first. Without it, every branch goes down to the same depth. `1 + 2 * 3` is then never generated, and a failure that needs two levels shrinks to four literals instead of three.
+
+## Get fewer single leaves
+
+In the example above, about 4 of 10 values are a single literal: the depth is 0 in one of six examples, and `OneOf` picks `baseCase` in a third of the others. Weights give larger values. With these, it's about 1 in 4:
+
+```csharp
+Strategy<Expr> largerExprs = Strategy.Recursive<Expr>(
+    baseCase,
+    self => Strategy.OneOf(
+        (1, baseCase),
+        (4, Strategy.Tuples(self, self).Select(t => (Expr)new Add(t.Item1, t.Item2))),
+        (4, Strategy.Tuples(self, self).Select(t => (Expr)new Mul(t.Item1, t.Item2)))));
+```
+
 ## Example: JSON
 
 ```csharp
@@ -67,6 +82,66 @@ private static Strategy<JsonValue> JsonStrategy(int maxDepth) =>
                 .Select(d => (JsonValue)new JObject(d))),
         maxDepth);
 ```
+
+## Example: code with types and variables
+
+Sometimes the choices depend on where a value goes. In a small language, a condition must be a Boolean, and code can only use variables that are declared around it. `Strategy.Recursive` can't pass that on. Write a method that takes it as parameters and calls itself:
+
+```csharp
+using System.Collections.Immutable;
+
+public enum TermType { Number, Boolean }
+
+public abstract record Term;
+public sealed record Number(int Value) : Term;
+public sealed record Truth(bool Value) : Term;
+public sealed record Variable(string Name, TermType Type) : Term;
+public sealed record IsLess(Term Left, Term Right) : Term;
+public sealed record Let(Variable Variable, Term Value, Term Body) : Term;
+
+private static Strategy<Term> Terms(TermType type, ImmutableList<Variable> scope, int depth)
+{
+    List<Strategy<Term>> options =
+    [
+        type == TermType.Number
+            ? Strategy.Integers<int>(0, 100).Select(n => (Term)new Number(n))
+            : Strategy.Booleans().Select(b => (Term)new Truth(b)),
+    ];
+
+    Term[] variables = [.. scope.Where(v => v.Type == type)];
+    if (variables.Length > 0)
+    {
+        options.Add(Strategy.ElementOf(variables));
+    }
+
+    if (depth > 0)
+    {
+        options.Add(Strategy.Compose<Term>(ctx =>
+        {
+            Variable variable = new($"x{scope.Count}", ctx.Generate(Strategy.Enums<TermType>()));
+            Term value = ctx.Generate(Terms(variable.Type, scope, depth - 1));
+            Term body = ctx.Generate(Terms(type, scope.Add(variable), depth - 1));
+            return new Let(variable, value, body);
+        }));
+    }
+
+    if (depth > 0 && type == TermType.Boolean)
+    {
+        options.Add(Strategy.Compose<Term>(ctx => new IsLess(
+            ctx.Generate(Terms(TermType.Number, scope, depth - 1)),
+            ctx.Generate(Terms(TermType.Number, scope, depth - 1)))));
+    }
+
+    return Strategy.OneOf([.. options]);
+}
+
+Strategy<Term> programs = Terms(TermType.Number, [], depth: 4);
+```
+
+Each call lists what fits: a literal, the variables of the right type, and larger terms while there is depth left. Every generated term is then valid, so the test needs no filter.
+
+- Put the simplest option first, because failures shrink towards it.
+- Call the method inside `Strategy.Compose`. It then only runs for the options that are picked. Outside, each call builds the strategies for all levels below it.
 
 ## Limit the depth
 

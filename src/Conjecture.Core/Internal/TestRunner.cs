@@ -118,7 +118,7 @@ internal static class TestRunner
         Func<IReadOnlyList<IRNode>, ulong?, string>? describe)
     {
         var rootActivity = ConjectureObservability.ActivitySource.StartActivity("PropertyTest");
-        var seedTag = settings.Seed.HasValue ? $"0x{settings.Seed.Value:X16}" : "random";
+        var seedTag = settings.Seed.HasValue ? $"0x{settings.Seed.Value:X}" : "random";
         rootActivity?.SetTag("conjecture.seed", seedTag);
         rootActivity?.SetTag("conjecture.max_examples", settings.MaxExamples);
         if (settings.TestName is not null)
@@ -484,7 +484,7 @@ internal static class TestRunner
         {
             Instruments.FailuresTotal.Add(1);
             var result = await ReportAsync(failures, test, settings, seed, dbContext, notTried: []);
-            Log.PropertyTestFailure(settings.Logger, result.ExampleCount, $"0x{seed:X16}");
+            Log.PropertyTestFailure(settings.Logger, result.ExampleCount, $"0x{seed:X}");
             return result;
         }
     }

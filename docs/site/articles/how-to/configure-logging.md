@@ -12,7 +12,7 @@ A test that passes shows [what it tested](see-what-was-tested.md):
 A test that fails shows the seed:
 
 ```text
-[Error] Property test failed after 23 example(s), seed=0x00000000DEADBEEF
+[Error] Property test failed after 23 example(s), seed=0xDEADBEEF
 ```
 
 With [targeted testing](use-targeted-testing.md), it also shows the best number:

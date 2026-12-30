@@ -12,7 +12,7 @@ public class LoggingEndToEndTests
 {
     private sealed class CollectingLogger : ILogger
     {
-        public List<(LogLevel Level, EventId EventId)> Entries { get; } = [];
+        public List<(LogLevel Level, EventId EventId, string Message)> Entries { get; } = [];
 
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull
         {
@@ -27,7 +27,7 @@ public class LoggingEndToEndTests
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state,
             Exception? exception, Func<TState, Exception?, string> formatter)
         {
-            Entries.Add((logLevel, eventId));
+            Entries.Add((logLevel, eventId, formatter(state, exception)));
         }
     }
 
@@ -53,6 +53,17 @@ public class LoggingEndToEndTests
         Assert.Contains(logger.Entries, e => e.Level == LogLevel.Error && e.EventId.Id == 9);
         Assert.Contains(logger.Entries, e => e.Level == LogLevel.Debug && e.EventId.Id == 2);
         Assert.Contains(logger.Entries, e => e.Level == LogLevel.Debug && e.EventId.Id == 3);
+    }
+
+    [Fact]
+    public async Task Run_FailingProperty_LogsSeedAsInFailureMessage()
+    {
+        CollectingLogger logger = new();
+        ConjectureSettings settings = new() { Logger = logger, MaxExamples = 10, Seed = 0xABCUL };
+
+        await TestRunner.Run(settings, _ => throw new InvalidOperationException("always fails"));
+
+        Assert.Contains(logger.Entries, e => e.Message.EndsWith("seed=0xABC", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -334,6 +334,7 @@ public static partial class Strategy
     /// <param name="recursive">
     ///   Factory that receives a <c>self</c> strategy (which recurses at depth − 1) and returns a strategy
     ///   for non-leaf nodes. The engine substitutes <paramref name="baseCase"/> for <c>self</c> at depth 0.
+    ///   Keep <paramref name="baseCase"/> among its choices. Without it, every branch has the same depth.
     /// </param>
     /// <param name="maxDepth">Maximum recursion depth. Generated values have depth in [0, maxDepth]. Must be ≥ 0.</param>
     /// <returns>
