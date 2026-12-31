@@ -80,7 +80,19 @@ public sealed record ConjectureSettings
     /// Optional deadline for each example. One that takes longer is tried again, and fails the test if it is too slow both times or
     /// never ends. When <see langword="null"/> no deadline is enforced.
     /// </summary>
-    public TimeSpan? Deadline { get; init; }
+    public TimeSpan? Deadline
+    {
+        get => field;
+        init
+        {
+            if (value <= TimeSpan.Zero)
+            {
+                throw new ArgumentOutOfRangeException(nameof(Deadline), value, "Must be greater than 0.");
+            }
+
+            field = value;
+        }
+    }
 
     /// <summary>
     /// How much memory an example may allocate in megabytes. Memory that is freed again counts too, and memory outside of .NET doesn't.

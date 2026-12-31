@@ -35,6 +35,8 @@ The first of these that has a value:
 | `ExportReproduction` | `bool` | `false` | Write the failing example to a `.cs` file when a `[PropertyTest]` fails. |
 | `ReproductionPath` | `string` | `".conjecture/repros/"` | Folder for those files. A relative path starts at the project folder. Start the name of the folder with a dot, or the next build compiles the files too. See [Configure the output path](../how-to/export-repros.md#configure-the-output-path). |
 
+A negative `Duration`, `TimeLimit` or `Deadline` makes the test fail, on the attributes too. In code, so does `TimeSpan.Zero`.
+
 ## Settings for all tests
 
 ```csharp
@@ -79,7 +81,7 @@ When the time is up:
 Other rules:
 
 - An example that already runs isn't stopped, so the test can take that much longer. Set a `Deadline` too for code that may never end. The first example of a test gets up to 30 seconds after its deadline, but with a time limit it only gets until the limit, and at least 5 seconds.
-- Shrinking stops after one minute, also when the limit is longer. The message then says `it may take 60 s at most`.
+- Shrinking stops after one minute, also when the limit is longer. The message then says `it has a limit of 60 s`.
 - Inputs from `[Example]` and `[ExamplesFromMethod]` come first. They always run, and their time doesn't count.
 - When `Duration` is longer than the limit, the limit wins. `CONJECTURE_DURATION_SECONDS` turns the limit off, so that a long run at night isn't cut short.
 - A `Property.ForAll` inside another property ends with the time of the outer one. The limit in the assembly settings only counts for the outer one.

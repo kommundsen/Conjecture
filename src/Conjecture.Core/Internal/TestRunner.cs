@@ -559,7 +559,7 @@ internal static class TestRunner
             var left = budget.AtMost(longest);
             var whyStopped = left < longest
                 ? $"Shrinking was stopped because the {NameLimit(settings)} was up."
-                : $"Shrinking was stopped because it may take {Seconds(settings.ShrinkTimeLimit)} at most.";
+                : $"Shrinking was stopped because it has a limit of {Seconds(settings.ShrinkTimeLimit)}.";
             var share = settings with
             {
                 ShrinkTimeLimit = left > TimeSpan.Zero ? left / (failures.Count - i) : TimeSpan.Zero,
