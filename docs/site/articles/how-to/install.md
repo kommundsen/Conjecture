@@ -5,7 +5,7 @@ You need .NET 10 or later, and one package for your test framework:
 | Test framework | Package |
 |---|---|
 | xUnit v3, version 4.x of `xunit.v3` | `Conjecture.Xunit.V3` |
-| NUnit 4, version 4.5.1 or later | `Conjecture.NUnit` |
+| NUnit 4, version 4.5.1 or later, or NUnit 5 | `Conjecture.NUnit` |
 | MSTest 4, version 4.5.3 or later | `Conjecture.MSTest` |
 
 # [xUnit v3](#tab/xunit-v3)

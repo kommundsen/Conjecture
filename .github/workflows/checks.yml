@@ -59,6 +59,11 @@ jobs:
       - name: Test
         run: dotnet test src/Conjecture.slnx -c Release --no-build
 
+      # Conjecture.NUnit is built with NUnit 4 and accepts NUnit 5 too.
+      - name: Test with NUnit 5
+        if: runner.os == 'Linux' && matrix.dotnet == 10
+        run: dotnet test src/Conjecture.NUnit.Tests -c Release -p:NUnitVersion=5.1.0
+
   packages:
     runs-on: ubuntu-latest
     steps:

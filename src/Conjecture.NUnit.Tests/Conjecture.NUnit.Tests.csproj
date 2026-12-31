@@ -8,7 +8,9 @@
   <ItemGroup>
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <!-- CI also runs these tests with NUnitVersion=5.1.0 -->
     <PackageReference Include="NUnit" />
+    <PackageReference Update="NUnit" VersionOverride="$(NUnitVersion)" Condition="'$(NUnitVersion)' != ''" />
     <PackageReference Include="NUnit3TestAdapter" />
   </ItemGroup>
 

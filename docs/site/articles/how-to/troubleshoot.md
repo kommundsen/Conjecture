@@ -28,9 +28,11 @@ If every test project can use Microsoft.Testing.Platform, choose it in `global.j
 
 Otherwise, such as with xUnit v2 in the solution, [use VSTest for the xUnit v3 projects too](add-to-existing-solution.md#change-an-xunit-v3-project-to-vstest).
 
-## The build shows NU1107 or NU1608
+## The build shows NU1107, NU1605 or NU1608
 
-The solution has several versions of Conjecture. `Conjecture.Xunit.V3`, `Conjecture.NUnit` and `Conjecture.MSTest` only work with exactly the same version of `Conjecture.Core`, also when another project brings it. Use one version for all Conjecture packages.
+The solution has several versions of Conjecture. `Conjecture.Xunit.V3`, `Conjecture.NUnit` and `Conjecture.MSTest` only work with exactly the same version of `Conjecture.Core`, also when another project brings a newer one. An older one from another project is fine, because NuGet then takes the newer one for both. Use one version for all Conjecture packages.
+
+With NU1107, NuGet says to add the newer `Conjecture.Core` to the test project. Don't do that: the error only becomes a warning, and the tests can still fail.
 
 ## The build fails with CA1707
 

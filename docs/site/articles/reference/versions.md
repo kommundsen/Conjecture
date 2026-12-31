@@ -8,14 +8,14 @@ From version 1.0, Conjecture follows [Semantic Versioning](https://semver.org/).
 | Minor, such as 1.4 to 1.5 | New features, other examples for your tests, and more checks in features that look for bugs |
 | Major, such as 1.x to 2.0 | Breaking changes |
 
-The [changelog](../changelog.md) lists the changes of each version. The four packages always have the same version number, so update them together. The packages for test frameworks need exactly the same version of `Conjecture.Core`, and [NuGet says so](../how-to/troubleshoot.md#the-build-shows-nu1107-or-nu1608) if a project has another one.
+The [changelog](../changelog.md) lists the changes of each version. The four packages always have the same version number, so update them together. The packages for test frameworks need exactly the same version of `Conjecture.Core`, and [NuGet warns or stops the build](../how-to/troubleshoot.md#the-build-shows-nu1107-nu1605-or-nu1608) if they get another one.
 
 ## What stays the same until 2.0
 
 - Your code compiles and runs. This covers all public types and members of the four packages. Something that will go away is marked `[Obsolete]` in a minor version first, and removed in the next major version.
 - Default settings, such as 100 examples for each test.
 - What a strategy can generate: the limits you give always hold. Without limits, a strategy gets no new kinds of values, such as when strings began to include emoji in 0.37.0.
-- What you need: 1.x works with .NET 10 and .NET 11, and with the major version of your test framework that 1.0 needs. A minor version can need a newer minor version of the test framework.
+- What you need: 1.x works with .NET 10 and .NET 11, and with version 4.x of `xunit.v3`, NUnit 4 and 5, and MSTest 4. A minor version can need a newer minor version of the test framework.
 
 ## What can change in any version
 
