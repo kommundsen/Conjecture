@@ -32,7 +32,7 @@ This project uses TDD. Each feature follows **Red → Green → Refactor**:
 
 ## Try a preview
 
-Every merge to `main` publishes the packages to [GitHub Packages](https://github.com/kommundsen?tab=packages&repo_name=Conjecture), with a version such as `0.47.0-preview.12`. GitHub asks for a token to install them, also when they are public. It must be a [personal access token (classic)](https://github.com/settings/tokens) with the scope `read:packages`.
+Every merge to `main` publishes the packages to [GitHub Packages](https://github.com/kommundsen?tab=packages&repo_name=Conjecture), with a version such as `1.0.0-preview.12`. GitHub asks for a token to install them, also when they are public. It must be a [personal access token (classic)](https://github.com/settings/tokens) with the scope `read:packages`.
 
 Put the token in the environment variable `GITHUB_PACKAGES_TOKEN`, and add this `nuget.config` next to your solution:
 

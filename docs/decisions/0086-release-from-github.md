@@ -10,7 +10,7 @@ A release started with a version tag that was pushed from one computer. The proj
 ## Decision
 
 - **Every merge to `main` publishes a preview to GitHub Packages,** after all checks pass. Other projects try that instead of a release.
-- **A preview counts the commits since the last minor release,** such as `0.47.0-preview.12` after `0.46.0`. A patch release doesn't start a new count. Otherwise two previews could get the same version.
+- **A preview counts the commits since the last minor release,** such as `0.47.0-preview.12` after `0.46.0`. A patch release doesn't start a new count. Otherwise two previews could get the same version. After 0.47.0 comes 1.0.0, so the previews are `1.0.0-preview.N` until then (since 2026-12-31).
 - **A release starts by hand on GitHub** (`release.yml`), with the version as input. It runs all checks on packages with the final version, and then waits for an approval: the environment `production` has a required reviewer. The packages that passed are the ones that are published.
 - **It stops if the environment has no reviewer.** GitHub would publish without waiting then, and nothing else would show it.
 - **The tag comes after the approval and before the packages.** A version on nuget.org can't be taken back, so it must always have its tag.
