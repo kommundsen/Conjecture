@@ -71,6 +71,7 @@ jobs:
           dotnet-version: '10.0.x'
 
       # 0.47.0-preview.12 is 12 commits after 0.46.0. Patch releases don't start a new count, so no two previews get the same version.
+      # The release after 0.47.0 is 1.0.0. Its previews go on with the count from 0.47.0.
       - name: Choose the version
         env:
           VERSION: ${{ inputs.version }}
@@ -78,7 +79,11 @@ jobs:
           if [ -z "$VERSION" ]; then
             described=$(git describe --tags --long --match 'v[0-9]*.[0-9]*.0')
             [[ $described =~ ^v([0-9]+)\.([0-9]+)\.0-([0-9]+)-g ]]
-            VERSION="${BASH_REMATCH[1]}.$((BASH_REMATCH[2] + 1)).0-preview.${BASH_REMATCH[3]}"
+            next="${BASH_REMATCH[1]}.$((BASH_REMATCH[2] + 1)).0"
+            if [ "${BASH_REMATCH[1]}" = 0 ]; then
+              next=1.0.0
+            fi
+            VERSION="$next-preview.${BASH_REMATCH[3]}"
           fi
           echo "Version $VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "MinVerVersionOverride=$VERSION" >> "$GITHUB_ENV"
