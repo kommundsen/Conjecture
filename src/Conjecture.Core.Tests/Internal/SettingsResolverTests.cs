@@ -127,11 +127,12 @@ public class SettingsResolverTests
     }
 
     [Fact]
-    public void Resolve_NegativeTimeOnAnAttribute_Throws()
+    public void Resolve_NegativeLimitOnAnAttribute_Throws()
     {
         AssertRejected("DurationSeconds", new() { DurationSeconds = -1 }, new() { DurationSeconds = -1 });
         AssertRejected("TimeLimitSeconds", new() { TimeLimitSeconds = -1 }, new() { TimeLimitSeconds = -1 });
         AssertRejected("DeadlineMilliseconds", new() { DeadlineMilliseconds = -1 }, new() { DeadlineMilliseconds = -1 });
+        AssertRejected("MemoryLimitMegabytes", new() { MemoryLimitMegabytes = -1 }, new() { MemoryLimitMegabytes = -1 });
 
         static void AssertRejected(string setting, ConjectureSettingsAttribute assemblyLevel, SettingsOverrides testLevel)
         {
