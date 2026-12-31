@@ -9,10 +9,10 @@ using System.Text;
 namespace Conjecture.Internal;
 
 /// <summary>How many examples have a label, and the lowest share that is enough.</summary>
-internal readonly record struct LabelCount(int Count, double AtLeast);
+internal readonly record struct LabelCount(long Count, double AtLeast);
 
 /// <summary>How many examples could fail because of a known bug, and how many did.</summary>
-internal readonly record struct KnownBugCount(int Possible, int Failed);
+internal readonly record struct KnownBugCount(long Possible, long Failed);
 
 /// <summary>Counts what kinds of examples a test got, and decides whether a label is too rare.</summary>
 /// <param name="extraTime">How long to run more examples for, unless the first ones took longer.</param>
@@ -37,13 +37,14 @@ internal sealed class ExampleTally(TimeSpan extraTime)
     private readonly Dictionary<string, LabelCount> labels = [];
     private readonly OrderedDictionary<string, ArgumentTally> arguments = [];
     private readonly OrderedDictionary<string, KnownBugCount> knownBugs = [];
-    private int rejectedAsKnown;
+    private long rejectedAsKnown;
     private int limitedSize;
     private readonly long started = Stopwatch.GetTimestamp();
     private TimeSpan? stopAfter;
-    private int nextCheck;
+    private long nextCheck;
 
-    internal int ExampleCount { get; private set; }
+    /// <summary>With <see cref="ConjectureSettings.Duration"/>, a quick test runs billions of examples in an hour.</summary>
+    internal long ExampleCount { get; private set; }
 
     /// <summary>
     /// Whether a call could fail in <c>Property.ForAllFaults</c> in at least one example, or <see langword="null"/> if none used it.
@@ -126,7 +127,7 @@ internal sealed class ExampleTally(TimeSpan extraTime)
             : null;
     }
 
-    internal string Describe(int rejected)
+    internal string Describe(long rejected)
     {
         StringBuilder text = new();
         rejected -= rejectedAsKnown;
@@ -187,14 +188,14 @@ internal sealed class ExampleTally(TimeSpan extraTime)
         };
     }
 
-    private string DescribeCount(int count)
+    private string DescribeCount(long count)
     {
         return count == 0 ? "never"
-            : count * 100L < ExampleCount ? string.Create(CultureInfo.InvariantCulture, $"{count} of {ExampleCount} examples")
+            : count * 100 < ExampleCount ? string.Create(CultureInfo.InvariantCulture, $"{count} of {ExampleCount} examples")
             : Percent(count, ExampleCount);
     }
 
-    internal static string Percent(int count, int total)
+    internal static string Percent(long count, long total)
     {
         var percent = 100.0 * count / total;
         return percent < 1 ? "under 1%"

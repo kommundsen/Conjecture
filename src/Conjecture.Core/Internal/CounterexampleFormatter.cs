@@ -8,10 +8,9 @@ namespace Conjecture.Internal;
 
 internal static class CounterexampleFormatter
 {
-    private const string ShrinkingStopped = "Shrinking was stopped because it took too long. A smaller example may exist.";
     private const int MaxRemarkColumn = 40;
 
-    internal static string Format(IEnumerable<(string name, object value)> parameters, ulong? seed, int exampleCount, int shrinkCount, IReadOnlyDictionary<string, double>? targetingScores = null, bool hasAttribute = true, Explanation? explanation = null)
+    internal static string Format(IEnumerable<(string name, object value)> parameters, ulong? seed, long exampleCount, int shrinkCount, IReadOnlyDictionary<string, double>? targetingScores = null, bool hasAttribute = true, Explanation? explanation = null)
     {
         StringBuilder sb = new();
         sb.AppendLine($"Falsifying example found after {Amount.Of(exampleCount, "example")} (shrunk {Amount.Of(shrinkCount, "time")})");
@@ -187,9 +186,9 @@ internal static class CounterexampleFormatter
     /// <summary>Enough for a message with the failure as its inner exception, because test frameworks show that one too.</summary>
     internal static void AppendShrinkingStopped(StringBuilder sb, TestRunResult result)
     {
-        if (result.ShrinkingStopped)
+        if (result.WhyShrinkingStopped is { } reason)
         {
-            sb.AppendLine().Append(ShrinkingStopped);
+            sb.AppendLine().Append(reason).Append(" A smaller example may exist.");
         }
 
         if (result.ShrinkingError is { } error)

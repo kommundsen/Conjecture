@@ -15,13 +15,16 @@ namespace Conjecture.Internal;
 
 internal static class TestRunner
 {
+    /// <summary>.NET can wait for 24 days at most. An example gets up to twice its deadline.</summary>
+    private static readonly TimeSpan LongestDeadline = TimeSpan.FromDays(10);
+
     private readonly record struct DbContext(ExampleDatabase Database, string TestId);
 
     private readonly record struct ReplayResult(
         Status Status, IReadOnlyDictionary<string, double> Observations, Exception? Failure, bool TimedOut = false);
 
     private readonly record struct ShrinkResult(
-        IReadOnlyList<IRNode> Nodes, int ShrinkCount, Exception Failure, bool Stopped, Explanation? Explanation, Exception? Error);
+        IReadOnlyList<IRNode> Nodes, int ShrinkCount, Exception Failure, string? WhyStopped, Explanation? Explanation, Exception? Error);
 
     internal static Task<TestRunResult> Run(
         ConjectureSettings settings,
@@ -66,6 +69,7 @@ internal static class TestRunner
         DbContext? database,
         Func<IReadOnlyList<IRNode>, ulong?, string>? describe)
     {
+        settings = settings.Deadline > LongestDeadline ? settings with { Deadline = LongestDeadline } : settings;
         TimeBudget budget = new(settings.TimeLimit, CurrentExample.Data.Value?.Budget);
         using ExampleWatch watch = new(settings, run, budget);
         Func<ConjectureData, Task> test = watch.Run;
@@ -158,7 +162,13 @@ internal static class TestRunner
 
                 if (rounds.IsCutShort)
                 {
-                    Log.TimeLimitReached(settings.Logger, DescribeCutShort(settings, rounds.PassedCount));
+                    var cutShort = DescribeCutShort(settings, rounds.PassedCount);
+                    Log.TimeLimitReached(settings.Logger, cutShort);
+                    if (settings.Logger is TestOutputLogger)
+                    {
+                        // Most test runners hide the output of a test that passes.
+                        TestOutput.FindWarning()?.Invoke(settings.Test is { } member ? $"{ExampleWatch.NameOf(member)}: {cutShort}" : cutShort);
+                    }
                 }
 
                 CheckTally(rounds.Tally, settings.Logger);
@@ -185,15 +195,15 @@ internal static class TestRunner
         var seed = rounds.Seed;
         SplittableRandom rng = new(seed);
         var constants = settings.FindConstants();
-        var valid = 0;
-        var unsatisfied = 0;
-        var totalAttempts = 0;
+        var valid = 0L;
+        var unsatisfied = 0L;
+        var totalAttempts = 0L;
         var unsatisfiedWarnLogged = false;
         var generationSw = Stopwatch.StartNew();
         var generationBudget = settings.UseTargeting
             ? Math.Max(1, (int)(settings.MaxExamples * (1.0 - settings.TargetingProportion)))
             : settings.MaxExamples;
-        var maxAttempts = settings.MaxExamples * 200;
+        var maxAttempts = settings.MaxExamples * 200L;
         var tally = rounds.Tally;
         var earlier = rounds.PassedCount;
         var showsTested = settings.Logger.IsEnabled(LogLevel.Information);
@@ -235,7 +245,7 @@ internal static class TestRunner
                 var data = ConjectureData.ForGeneration(rng.Split(), constants, showsTested);
                 data.Seed = seed;
                 CurrentExample.Data.Value = data;
-                var extraTime = failures.Count == 0 && deadline is { } allowed ? settings.ExtraTimeFor(allowed, isFirst: tally.ExampleCount == 0) : TimeSpan.Zero;
+                var extraTime = failures.Count == 0 && deadline is { } allowed ? settings.ExtraTimeFor(allowed, isFirst: tally.ExampleCount == 0, budget.Left) : TimeSpan.Zero;
                 data.ExtraTime = extraTime;
                 exampleSw.Restart();
                 try
@@ -288,7 +298,7 @@ internal static class TestRunner
                         Log.HighUnsatisfiedRatio(logger, unsatisfied, valid, settings.MaxUnsatisfiedRatio);
                     }
 
-                    if (unsatisfied > (long)Math.Max(valid, 1) * settings.MaxUnsatisfiedRatio)
+                    if (unsatisfied > Math.Max(valid, 1) * settings.MaxUnsatisfiedRatio)
                     {
                         if (failures.Count > 0)
                         {
@@ -351,7 +361,7 @@ internal static class TestRunner
             RecordDuration();
             Log.GenerationCompleted(logger, valid, unsatisfied, generationSw.Elapsed.TotalMilliseconds);
 
-            if (tally.ExampleCount == 0 && unsatisfied > 0)
+            if (tally.ExampleCount == 0)
             {
                 throw TooManyRejections(unsatisfied, valid, lastRejection, rounds.IsCutShort ? settings.TimeLimit : null);
             }
@@ -545,7 +555,11 @@ internal static class TestRunner
             var found = failures[i];
 
             // They share the time, so that several bugs don't take longer than one.
-            var left = budget.AtMost(settings.ShrinkTimeLimit - Stopwatch.GetElapsedTime(started));
+            var longest = settings.ShrinkTimeLimit - Stopwatch.GetElapsedTime(started);
+            var left = budget.AtMost(longest);
+            var whyStopped = left < longest
+                ? $"Shrinking was stopped because the {NameLimit(settings)} was up."
+                : $"Shrinking was stopped because it may take {Seconds(settings.ShrinkTimeLimit)} at most.";
             var share = settings with
             {
                 ShrinkTimeLimit = left > TimeSpan.Zero ? left / (failures.Count - i) : TimeSpan.Zero,
@@ -553,7 +567,7 @@ internal static class TestRunner
             };
 
             using var activity = seed is null ? null : ConjectureObservability.ActivitySource.StartActivity("PropertyTest.Shrinking");
-            var shrunk = await ShrinkAsync(found.Nodes, found.Failure, test, share, budget, (nodes, failure) => failures.Add(new(nodes, failure, found.ExampleCount)));
+            var shrunk = await ShrinkAsync(found.Nodes, found.Failure, test, share, budget, whyStopped, (nodes, failure) => failures.Add(new(nodes, failure, found.ExampleCount)));
             activity?.SetTag("reductions", shrunk.ShrinkCount);
             results.Add(Fail(shrunk, found.Nodes, seed, found.ExampleCount));
         }
@@ -617,17 +631,21 @@ internal static class TestRunner
         return new(example is null ? message : message + Environment.NewLine + example);
     }
 
-    private static ConjectureException TooManyRejections(int rejected, int tested, string lastReason, TimeSpan? timeLimit = null)
+    private static ConjectureException TooManyRejections(long rejected, long tested, string lastReason, TimeSpan? timeLimit = null)
     {
         var stopped = timeLimit is { } limit ? $"The time limit of {Seconds(limit)} was up before an example was tested. " : "";
         return new($"{stopped}{Amount.Of(rejected, "example")} rejected and {tested} tested. Last reason: {lastReason}");
     }
 
-    private static string DescribeCutShort(ConjectureSettings settings, int tested)
+    private static string DescribeCutShort(ConjectureSettings settings, long tested)
     {
-        var limit = settings.TimeLimit is { } own ? $"The time limit of {Seconds(own)}" : "The time limit of the property around this one";
         var asked = settings.Duration is { } duration ? $"Duration is {Seconds(duration)}" : $"MaxExamples is {settings.MaxExamples}";
-        return $"{limit} was up after {Amount.Of(tested, "example")}, so the test stopped early. {asked}.";
+        return $"The {NameLimit(settings)} was up after {Amount.Of(tested, "example")}, so the test stopped early. {asked}.";
+    }
+
+    private static string NameLimit(ConjectureSettings settings)
+    {
+        return settings.TimeLimit is { } own ? $"time limit of {Seconds(own)}" : "time limit of the property around this one";
     }
 
     private static string Seconds(TimeSpan time)
@@ -640,9 +658,9 @@ internal static class TestRunner
         return data => { test(data); return Task.CompletedTask; };
     }
 
-    private static TestRunResult Fail(ShrinkResult shrunk, IReadOnlyList<IRNode> original, ulong? seed, int exampleCount)
+    private static TestRunResult Fail(ShrinkResult shrunk, IReadOnlyList<IRNode> original, ulong? seed, long exampleCount)
     {
-        return TestRunResult.Fail(shrunk.Nodes, original, seed, exampleCount, shrunk.ShrinkCount, shrunk.Failure, shrunk.Stopped, shrunk.Explanation, shrunk.Error);
+        return TestRunResult.Fail(shrunk.Nodes, original, seed, exampleCount, shrunk.ShrinkCount, shrunk.Failure, shrunk.WhyStopped, shrunk.Explanation, shrunk.Error);
     }
 
     /// <summary>Waits for <paramref name="example"/>, and returns <see langword="false"/> if it takes longer than <paramref name="limit"/>.</summary>
@@ -678,13 +696,14 @@ internal static class TestRunner
         Func<ConjectureData, Task> test,
         ConjectureSettings settings,
         TimeBudget budget,
+        string whyStopped,
         Func<IReadOnlyList<IRNode>, Exception, Task> addOther)
     {
         var smallestNodes = nodes;
         var smallestFailure = failure;
         if (failure is PropertyFailedException { IsHanging: true })
         {
-            return new(nodes, 0, failure, Stopped: true, null, null);
+            return new(nodes, 0, failure, "This example was not shrunk, because each try could go on until the test process ends.", null, null);
         }
 
         var origin = FailureOrigin.Of(failure);
@@ -693,7 +712,7 @@ internal static class TestRunner
         ShrinkState state = new(nodes, TryExample, settings.ShrinkTimeLimit);
         var finished = await Shrinker.ShrinkAsync(state, settings.Logger);
         var explanation = finished && settings.ExplainFailures && !budget.IsUsedUp ? await Explain() : null;
-        return new(state.Nodes, state.ShrinkCount, smallestFailure, Stopped: !finished, explanation, state.Error);
+        return new(state.Nodes, state.ShrinkCount, smallestFailure, finished ? null : whyStopped, explanation, state.Error);
 
         async Task<Explanation?> Explain()
         {

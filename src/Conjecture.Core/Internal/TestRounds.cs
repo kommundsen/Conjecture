@@ -19,13 +19,13 @@ internal sealed class TestRounds(ConjectureSettings settings, TimeBudget budget)
 
     internal ExampleTally Tally { get; } = new(settings.LabelTimeLimit);
 
-    internal int Rejected { get; set; }
+    internal long Rejected { get; set; }
 
     /// <summary>How many examples the search for a high score ran. <see cref="Tally"/> doesn't count them.</summary>
-    internal int Targeted { get; set; }
+    internal long Targeted { get; set; }
 
     /// <summary>How many examples ran and passed, in all rounds.</summary>
-    internal int PassedCount => Tally.ExampleCount + Targeted;
+    internal long PassedCount => Tally.ExampleCount + Targeted;
 
     internal bool IsTimed => settings.Duration is not null;
 

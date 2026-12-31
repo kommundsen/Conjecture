@@ -10,7 +10,7 @@ internal sealed class ArgumentTally(string name)
 {
     private const int MostKinds = 8;
 
-    private readonly Dictionary<string, (int Order, int Count)> kinds = [];
+    private readonly Dictionary<string, (int Order, long Count)> kinds = [];
     private double smallest = double.PositiveInfinity;
     private double largest = double.NegativeInfinity;
     private string? unit;

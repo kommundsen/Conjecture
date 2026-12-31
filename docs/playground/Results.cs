@@ -10,12 +10,12 @@ internal sealed record CompileResult(IReadOnlyList<CompileError> Errors, IReadOn
 internal sealed record FailingValue(string Name, string Value, string? Remark);
 
 /// <summary>The smallest failing example, and why it fails. <c>FoundAfter</c> is null for an <c>[Example]</c>.</summary>
-internal sealed record FailingExample(IReadOnlyList<FailingValue> Values, string? Remark, string Reason, int? FoundAfter);
+internal sealed record FailingExample(IReadOnlyList<FailingValue> Values, string? Remark, string Reason, long? FoundAfter);
 
 internal sealed record PropertyResult(
     string Name,
     bool Passed,
-    int ExampleCount,
+    long ExampleCount,
     IReadOnlyList<string> FailingExamples,
     FailingExample? Smallest,
     string? Message,

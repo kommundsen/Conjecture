@@ -21,6 +21,13 @@ internal static class TestOutput
 
     private static readonly Lazy<Func<Action<string>?>[]> Finders = new(static () => [.. Frameworks.Select(static f => Bind(f.Assembly, f.Type, f.Current, f.Output)).OfType<Func<Action<string>?>>()]);
 
+    /// <summary>
+    /// What shows a warning in each framework. <c>dotnet test</c> with VSTest shows all three, and so does a test project that runs as a
+    /// program.
+    /// </summary>
+    private static readonly Lazy<Func<Action<string>?>[]> Warners = new(static () =>
+        [.. new[] { BindXunitWarning(), BindNUnitWarning(), BindMSTestWarning() }.OfType<Func<Action<string>?>>()]);
+
     /// <summary>MSTest has no public way to find the running test, but captures what a test writes to the console.</summary>
     private static readonly Lazy<bool> IsMSTest = new(static () => FindAssembly("MSTest.TestFramework") is not null);
 
@@ -30,6 +37,15 @@ internal static class TestOutput
         return TestOutputLogger.FromWriteLine(
             Finders.Value.Select(static find => find()).FirstOrDefault(static write => write is not null)
             ?? (IsMSTest.Value ? Console.WriteLine : null));
+    }
+
+    /// <summary>
+    /// Returns what shows a warning also when the running test passes, or <see langword="null"/> if its framework can't. The output of a
+    /// test that passes is hidden by default.
+    /// </summary>
+    internal static Action<string>? FindWarning()
+    {
+        return Warners.Value.Select(static find => find()).FirstOrDefault(static show => show is not null);
     }
 
     private static Assembly? FindAssembly(string name)
@@ -49,5 +65,40 @@ internal static class TestOutput
             : () => currentProperty!.GetValue(null) is { } found && (outputProperty is null ? found : outputProperty.GetValue(found)) is { } target
                 ? writeLine.CreateDelegate<Action<string>>(target)
                 : null;
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Without these members, nothing is shown.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "Without these members, nothing is shown.")]
+    private static Func<Action<string>?>? BindXunitWarning()
+    {
+        var current = FindAssembly("xunit.v3.core")?.GetType("Xunit.TestContext")?.GetProperty("Current", BindingFlags.Public | BindingFlags.Static);
+        var test = current?.PropertyType.GetProperty("Test");
+        var addWarning = current?.PropertyType.GetMethod("AddWarning", [typeof(string)]);
+        return test is null || addWarning is null
+            ? null
+            : () => current!.GetValue(null) is { } context && test.GetValue(context) is not null ? addWarning.CreateDelegate<Action<string>>(context) : null;
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Without these members, nothing is shown.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "Without these members, nothing is shown.")]
+    private static Func<Action<string>?>? BindNUnitWarning()
+    {
+        // Its adapter for VSTest shows this as a warning, and TestContext.Progress not at all.
+        var error = FindAssembly("nunit.framework")?.GetType("NUnit.Framework.TestContext")?.GetField("Error", BindingFlags.Public | BindingFlags.Static);
+        return error is null ? null : () => error.GetValue(null) is TextWriter writer ? writer.WriteLine : null;
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Without these members, nothing is shown.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "Without these members, nothing is shown.")]
+    private static Func<Action<string>?>? BindMSTestWarning()
+    {
+        // MSTest marks this property as experimental, so it can be missing in another version.
+        var current = FindAssembly("MSTest.TestFramework.Extensions")?.GetType("Microsoft.VisualStudio.TestTools.UnitTesting.TestContext")
+            ?.GetProperty("Current", BindingFlags.Public | BindingFlags.Static);
+        var display = current?.PropertyType.GetMethods().FirstOrDefault(static method => method.Name == "DisplayMessage"
+            && method.GetParameters() is [{ ParameterType.IsEnum: true }, { ParameterType: var text }] && text == typeof(string));
+        return display is null || !Enum.TryParse(display.GetParameters()[0].ParameterType, "Warning", out var warning)
+            ? null
+            : () => current!.GetValue(null) is { } context ? text => display.Invoke(context, [warning, text]) : null;
     }
 }

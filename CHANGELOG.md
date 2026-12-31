@@ -10,7 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Added
 
-- `TimeLimit`, or `TimeLimitSeconds` on the attributes, [limits the time of a whole test](https://ommundsen.dev/Conjecture/articles/reference/settings.html#limit-the-time-of-a-test), shrinking included. A test that runs out of time passes with a warning when no example failed, and otherwise shows the smallest failing example so far
+- `TimeLimit`, or `TimeLimitSeconds` on the attributes, [limits the time of a whole test](https://ommundsen.dev/Conjecture/articles/reference/settings.html#limit-the-time-of-a-test), shrinking included. A test that runs out of time passes when no example failed, with a warning that `dotnet test` shows, and otherwise shows the smallest failing example so far
 - The docs say how to [delete the saved examples of renamed or removed tests](https://ommundsen.dev/Conjecture/articles/how-to/manage-example-database.html#delete-files-of-renamed-or-removed-tests)
 
 ### Changed
@@ -24,6 +24,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Fixed
 
+- With `MaxExamples` above 10,737,418, a test could pass without running a single example, also when it always fails
+- A quick test with a `Duration` of more than about 20 minutes could run past its time, because the number of its examples got too large to count
+- With a `Deadline` of more than 12 days, a correct test failed. So did one with `TimeSpan.MaxValue`
+- When shrinking stops early, the message says whether that was because of the `TimeLimit` or the usual limit of one minute
 - With `Duration` or `CONJECTURE_DURATION_SECONDS`, the message of a failing test counted only the examples of the last round. "Found after 16 examples" could mean 616
 - When `Strategy.DamagedFiles` changed the same JSON value twice, the smallest example often kept a change that isn't needed. The same goes for a change of the first item in a list after the one before it was removed. A seed gives the same files as in 0.47.0
 - CON310, CON311 and CON315 suggested `[InternalsVisibleTo]` for a private subclass, where it can't help. They now suggest a provider with `[DefaultStrategy]`

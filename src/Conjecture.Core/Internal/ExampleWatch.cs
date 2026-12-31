@@ -171,7 +171,7 @@ internal sealed class ExampleWatch : IDisposable
             data.StartNote(ownNote, id);
         }
 
-        var limit = settings.Deadline is { } deadline ? deadline + settings.ExtraTimeFor(deadline, isFirst) : settings.HangTimeLimit;
+        var limit = settings.Deadline is { } deadline ? deadline + settings.ExtraTimeFor(deadline, isFirst, budget.Left) : settings.HangTimeLimit;
         var started = Stopwatch.GetTimestamp();
         var run = ownThread.Run(() =>
         {
@@ -207,7 +207,7 @@ internal sealed class ExampleWatch : IDisposable
     }
 
     /// <summary>The name of the test. A lambda is called after the method that it is in, and is in a nested class.</summary>
-    private static string NameOf(MemberInfo member)
+    internal static string NameOf(MemberInfo member)
     {
         var type = member as Type ?? member.ReflectedType ?? member.DeclaringType;
         var name = member is Type ? null : member.Name;
