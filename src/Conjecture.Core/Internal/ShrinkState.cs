@@ -21,6 +21,9 @@ internal sealed class ShrinkState
     /// <summary>The collections among <see cref="Nodes"/>, in the order of their size nodes.</summary>
     internal IReadOnlyList<CollectionSpan> Collections { get; private set; } = [];
 
+    /// <summary>The values among <see cref="Nodes"/> that can contain others of the same kind.</summary>
+    internal NestedValues Nested { get; private set; } = NestedValues.None;
+
     internal ShrinkState(IReadOnlyList<IRNode> nodes, Func<IReadOnlyList<IRNode>, ValueTask<Status>> isInteresting, TimeSpan? timeLimit = null)
         : this(nodes, async candidate => new ShrinkAttempt(await isInteresting(candidate), candidate, []), timeLimit)
     {
@@ -39,7 +42,7 @@ internal sealed class ShrinkState
     /// <summary>The first bug in Conjecture that a pass ran into. The smallest example so far is still good.</summary>
     internal Exception? Error { get; set; }
 
-    /// <summary>Runs the example that it starts from, to learn where its collections are.</summary>
+    /// <summary>Runs the example that it starts from, to learn where its collections and nested values are.</summary>
     /// <exception cref="ShrinkTimeLimitException">Thrown when the time for shrinking is up.</exception>
     internal async ValueTask FindCollections()
     {
@@ -122,6 +125,7 @@ internal sealed class ShrinkState
     {
         Nodes = result.Nodes;
         Collections = result.Collections;
+        Nested = result.Nested ?? NestedValues.None;
         tried.Add(ShrinkHelper.Hash(Nodes));
     }
 }

@@ -16,7 +16,10 @@ internal sealed class OneOfStrategy<T>(Strategy<T>[] strategies) : Strategy<T>
 
     internal override T Generate(ConjectureData data)
     {
+        var start = data.StartValue();
         var index = (int)data.NextInteger(0, (ulong)(strategies.Length - 1));
-        return strategies[index].Generate(data);
+        var value = strategies[index].Generate(data);
+        data.EndValue(start, typeof(OneOfStrategy<T>));
+        return value;
     }
 }

@@ -23,6 +23,7 @@ internal sealed class UnionStrategy<T>(UnionCase[] cases) : Strategy<T>
 
     internal override T Generate(ConjectureData data)
     {
+        var start = data.StartValue();
         var choices = depth < MaxDepth ? cases : lastCases;
         var choice = choices[(int)data.NextInteger(0, (ulong)(choices.Length - 1))];
 
@@ -30,7 +31,9 @@ internal sealed class UnionStrategy<T>(UnionCase[] cases) : Strategy<T>
         try
         {
             var value = choice.Strategy.GenerateBoxed(data);
-            return (T)choice.Constructor.Invoke(BindingFlags.DoNotWrapExceptions, null, [value], null);
+            var union = (T)choice.Constructor.Invoke(BindingFlags.DoNotWrapExceptions, null, [value], null);
+            data.EndValue(start, typeof(UnionStrategy<T>));
+            return union;
         }
         finally
         {

@@ -12,6 +12,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Since 1
 
 - `Property.FindCounterexample` [returns the smallest counterexample as a value](https://ommundsen.dev/Conjecture/articles/how-to/get-the-counterexample-in-code.html), for code that needs more than a failing test. It can report each smaller one while it still searches, and a cancelled search returns the smallest one so far
 
+### Changed
+
+- Failures with nested values, such as expressions and trees, shrink further. Some kept levels around the smallest value that did nothing, such as `0 + --0` for a bug that only needs `--0`. This works for `Strategy.Recursive`, for methods that call themselves inside `Strategy.Compose`, and for your own types that contain themselves. Seeds give the same examples as in 1.0.0
+
 ### Fixed
 
 - The tests in [How to test an MCP server for security gaps](https://ommundsen.dev/Conjecture/articles/how-to/test-mcp-server-security.html) no longer miss an error with a path when the argument is short, such as `a` or `/`. They also find paths in `/srv/` and the line of a source file, such as `Shop.cs:line 12`

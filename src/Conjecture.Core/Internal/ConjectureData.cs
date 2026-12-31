@@ -26,6 +26,8 @@ internal sealed class ConjectureData
     private readonly Dictionary<string, double> observations = [];
     private readonly bool isShrinking;
     private readonly List<CollectionSpan> collections = [];
+    private readonly List<ValueSpan>? values;
+    private readonly List<int>? ends;
     private readonly List<DrawnNumber> numbers = [];
     private bool frozen;
     private string? rejectionReason;
@@ -103,6 +105,11 @@ internal sealed class ConjectureData
     /// <summary>The collections among the nodes, in the order of their size nodes. Only known after a replay for the shrinker.</summary>
     internal IReadOnlyList<CollectionSpan> Collections => [.. collections.OrderBy(collection => collection.SizeNode)];
 
+    /// <summary>The values that can contain others of the same kind. Only known after a replay for the shrinker.</summary>
+    internal NestedValues Nested => values is null or []
+        ? NestedValues.None
+        : new([.. values.OrderBy(static value => value.Start).ThenByDescending(static value => value.End)], [.. ends!]);
+
     internal bool IsReplay => replayNodes is not null && Experiment is not { IsRedrawing: true };
 
     /// <summary>Where strategies choose edge cases with. <see langword="null"/> when the values are already decided.</summary>
@@ -131,6 +138,8 @@ internal sealed class ConjectureData
     private ConjectureData(IReadOnlyList<IRNode> nodes, bool isShrinking = false)
     {
         this.isShrinking = isShrinking;
+        values = isShrinking ? [] : null;
+        ends = isShrinking ? [] : null;
         replayNodes = nodes;
         this.nodes = new(nodes.Count);
     }
@@ -395,6 +404,27 @@ internal sealed class ConjectureData
         }
     }
 
+    /// <summary>Starts noting where a value is that can contain others of the same kind.</summary>
+    internal ValueStart StartValue()
+    {
+        return new(nodes.Count, ends?.Count ?? 0);
+    }
+
+    /// <summary>Notes where the value ends that began at <paramref name="start"/>.</summary>
+    /// <param name="start">What <see cref="StartValue"/> returned.</param>
+    /// <param name="kind">What made the value: a type of strategy, or the code that a strategy calls.</param>
+    /// <param name="levels">How many levels the value can have, if the node before it says so.</param>
+    internal void EndValue(ValueStart start, object kind, int? levels = null)
+    {
+        values?.Add(new(kind is Delegate code ? code.Method : kind, start.Node, nodes.Count, start.End, ends!.Count, levels));
+    }
+
+    /// <summary>Notes that a strategy is as deep as it goes. Further out, it would now choose whether to go deeper.</summary>
+    internal void NoteEnd()
+    {
+        ends?.Add(nodes.Count);
+    }
+
     private ulong DrawValue(ulong min, ulong max, IRNodeKind kind, ulong? chosen)
     {
         if (repeatCursor < repeatEnd)
@@ -619,6 +649,8 @@ internal sealed class ConjectureData
         repeatEnd = Math.Min(repeatEnd, length);
         collections.RemoveAll(collection => collection.SizeNode >= length);
         numbers.RemoveAll(number => number.Node >= length);
+        values?.RemoveAll(value => value.End > length);
+        ends?.RemoveAll(end => end > length);
     }
 
     /// <summary>Replaces the number at <paramref name="node"/> with the one that was used, such as when a collection got fewer elements than planned.</summary>

@@ -48,11 +48,13 @@ internal sealed class ComposeStrategy<T>(Func<IGenerationContext, T> factory) : 
         for (var i = 0; i < MaxAttempts; i++)
         {
             GenerationContext context = new(data);
+            var start = data.StartValue();
             try
             {
                 var value = data.Experiment is null ? factory(context) : DrawObject(data, context);
                 if (!context.IsRejected && data.Status != Status.Invalid)
                 {
+                    data.EndValue(start, factory);
                     return value;
                 }
             }

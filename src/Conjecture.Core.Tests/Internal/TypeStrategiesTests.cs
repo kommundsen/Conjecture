@@ -259,6 +259,26 @@ namespace Conjecture.Core.Tests.Internal
         }
 
         [Fact]
+        public async Task For_RecursiveUnion_ShrinksToTheLevelThatFails()
+        {
+            for (var seed = 1UL; seed <= 40; seed++)
+            {
+                var ex = await Assert.ThrowsAsync<PropertyFailedException>(() => Property.ForAll(
+                    Strategy.For<Tree>().Select(Text),
+                    static text => !text.Contains("(1, 0)", StringComparison.Ordinal),
+                    new() { SaveExamples = false, Seed = seed, MaxExamples = 5_000 },
+                    TestContext.Current.CancellationToken));
+
+                Assert.Contains("\"(1, 0)\"", ex.Message);
+            }
+
+            static string Text(Tree tree)
+            {
+                return tree.Value is (Tree left, Tree right) ? $"({Text(left)}, {Text(right)})" : $"{tree.Value}";
+            }
+        }
+
+        [Fact]
         public void For_UnionThatNeverEnds_Throws()
         {
             Assert.Throws<NotSupportedException>(() => TypeStrategies.For(typeof(Endless)));

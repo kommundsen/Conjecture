@@ -3,5 +3,5 @@
 
 namespace Conjecture.Internal;
 
-/// <summary>What became of a candidate: whether it still fails, the nodes that the test used, and the collections among them.</summary>
-internal readonly record struct ShrinkAttempt(Status Status, IReadOnlyList<IRNode> Nodes, IReadOnlyList<CollectionSpan> Collections);
+/// <summary>What became of a candidate: whether it still fails, the nodes that the test used, and the collections and nested values among them.</summary>
+internal readonly record struct ShrinkAttempt(Status Status, IReadOnlyList<IRNode> Nodes, IReadOnlyList<CollectionSpan> Collections, NestedValues? Nested = null);
