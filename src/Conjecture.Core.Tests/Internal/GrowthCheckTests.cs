@@ -200,10 +200,11 @@ public class GrowthCheckTests
     }
 
     // Each item takes so little time that a slow memory could be the reason, so larger inputs must show that it goes on.
+    // The meter only does a second step when the first took less than 250 ms, so this leaves room for a computer that is ten times slower.
     [Fact]
     public void SlowMethodWithQuickSteps_IsTooFast()
     {
-        GrowthMeter<int> meter = new((size, _) => () => Work((long)size * size / 1_000), Linear);
+        GrowthMeter<int> meter = new((size, _) => () => Work((long)size * size / 4_000), Linear);
 
         var result = meter.MeasureTooFast(new("quick steps", static size => size), TestContext.Current.CancellationToken);
 
