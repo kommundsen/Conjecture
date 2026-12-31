@@ -71,6 +71,7 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 - **IR** — intermediate representation; the recorded sequence of choices made during one example. _Avoid:_ buffer, choice sequence, draw log, trace, history.
 - **IRNode** — atomic IR entry (`Integer`, `Boolean`, `Bytes`, `Float32`, `Float64`, `StringLength`, `StringChar`, `CommandStart`). _Avoid:_ choice, draw, decision, op, instruction.
 - **Shrink** — reduce a failing IR to a simpler counterexample that still fails. _Avoid:_ minimize, reduce, simplify, narrow, contract.
+- **Counterexample** — value that a property is false for; `Property.FindCounterexample` returns it as a `Counterexample<T>`. _Avoid:_ failing input, witness.
 - **Remark** — text after an argument of the smallest counterexample that says which other values fail. _Avoid:_ hint, comment, note.
 - **Shrink pass** — one reduction strategy applied during shrinking (e.g. `ZeroBlocksPass`, `DeleteBlocksPass`, `LexMinimizePass`). _Avoid:_ rule, transform, step, reducer.
   _Note:_ pass class names use `Minimize`/`Reduce` for historical reasons; conversation and public terminology stays **shrink**.

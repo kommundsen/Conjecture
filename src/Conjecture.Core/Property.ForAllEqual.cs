@@ -149,6 +149,7 @@ public static partial class Property
             strategy,
             (data, value) => implementations.Compare(value, strategy.Generate(ConjectureData.ForRecord(data.IRNodes))),
             settings,
+            keepsFailure: false,
             cancellationToken);
         if (!result.Passed)
         {

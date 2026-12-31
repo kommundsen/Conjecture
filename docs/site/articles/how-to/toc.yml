@@ -9,6 +9,8 @@ items:
     href: find-crashes-and-hangs.md
   - name: Test damaged files
     href: test-damaged-files.md
+  - name: Get the counterexample in code
+    href: get-the-counterexample-in-code.md
   - name: Find several bugs in one run
     href: find-several-bugs.md
   - name: Export counterexamples to files

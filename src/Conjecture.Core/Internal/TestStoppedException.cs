@@ -4,7 +4,16 @@
 namespace Conjecture.Internal;
 
 /// <summary>
-/// Ends the run without counting the example as a failure, because the test asked its framework to be skipped.
-/// The adapter that threw it passes <see cref="Exception.InnerException"/> on to the framework.
+/// Ends the run without counting the example as a failure, because the test asked its framework to be skipped
+/// or the run was cancelled. The adapter that threw it for a skipped test passes <see cref="Exception.InnerException"/> on to the framework.
 /// </summary>
-internal sealed class TestStoppedException(Exception request) : Exception(request.Message, request);
+internal sealed class TestStoppedException(Exception request) : Exception(request.Message, request)
+{
+    /// <summary>Whether the whole run was cancelled, so that no other example can run either.</summary>
+    internal bool IsCancellation { get; private init; }
+
+    internal static TestStoppedException Cancelled(CancellationToken cancellationToken)
+    {
+        return new(new OperationCanceledException(cancellationToken)) { IsCancellation = true };
+    }
+}

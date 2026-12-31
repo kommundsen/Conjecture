@@ -238,6 +238,9 @@ public sealed record ConjectureSettings
     /// <summary>Another method that leads to code under test, when two implementations are compared.</summary>
     internal MemberInfo? OtherTest { get; init; }
 
+    /// <summary>Gets the first example that fails, before shrinking, and then each smaller one, with what it threw.</summary>
+    internal Action<IReadOnlyList<IRNode>, Exception>? OnCounterexample { get; init; }
+
     /// <summary>Set by test framework adapters to populate the <c>test.name</c> tag on trace spans.</summary>
     internal string? TestName { get; init; }
 

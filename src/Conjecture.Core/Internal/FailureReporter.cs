@@ -5,6 +5,7 @@
 // Original copyright: Copyright (c) 2013-present, David R. MacIver and contributors.
 
 using System.Diagnostics;
+using System.Runtime.ExceptionServices;
 
 namespace Conjecture.Internal;
 
@@ -98,6 +99,7 @@ internal static class FailureReporter
     {
         var smallestNodes = nodes;
         var smallestFailure = failure;
+        settings.OnCounterexample?.Invoke(nodes, failure);
         if (failure is PropertyFailedException { IsHanging: true })
         {
             return new(nodes, 0, failure, "This example was not shrunk, because each try could go on until the test process ends.", null, null);
@@ -106,8 +108,10 @@ internal static class FailureReporter
         var origin = FailureOrigin.Of(failure);
         var started = Stopwatch.GetTimestamp();
 
+        ExceptionDispatchInfo? callbackFailure = null;
         ShrinkState state = new(nodes, TryExample, settings.ShrinkTimeLimit);
         var finished = await Shrinker.ShrinkAsync(state, settings.Logger);
+        callbackFailure?.Throw();
         var explanation = finished && settings.ExplainFailures && !budget.IsUsedUp ? await Explain() : null;
         return new(state.Nodes, state.ShrinkCount, smallestFailure, finished ? null : whyStopped, explanation, state.Error);
 
@@ -148,8 +152,13 @@ internal static class FailureReporter
             {
                 return await FailsInTheSameWay(candidate);
             }
-            catch (TestStoppedException)
+            catch (TestStoppedException stopped)
             {
+                if (stopped.IsCancellation)
+                {
+                    throw new ShrinkTimeLimitException();
+                }
+
                 // The test asked to be skipped, but it already failed.
                 return new(Status.Valid, candidate, []);
             }
@@ -191,7 +200,26 @@ internal static class FailureReporter
 
             smallestNodes = used;
             smallestFailure = replay.Failure;
+            if (!isFirst)
+            {
+                ReportSmaller();
+            }
+
             return new(Status.Interesting, used, data.Collections);
+        }
+
+        void ReportSmaller()
+        {
+            try
+            {
+                settings.OnCounterexample?.Invoke(smallestNodes, smallestFailure);
+            }
+            catch (Exception ex)
+            {
+                // The shrinker takes any other exception for a bug of its own.
+                callbackFailure = ExceptionDispatchInfo.Capture(ex);
+                throw new ShrinkTimeLimitException();
+            }
         }
 
         async ValueTask<bool> IsSameFailure(Exception candidateFailure)

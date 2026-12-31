@@ -76,7 +76,7 @@ internal sealed class CON118Analyzer : DiagnosticAnalyzer
 
             if (target is IArgumentOperation { Parent: IInvocationOperation call } && IsInConjecture(call.TargetMethod))
             {
-                return call.TargetMethod.Name is "ForAll" or "ForAllEqual" or "ForAllParallel"
+                return call.TargetMethod.Name is "ForAll" or "ForAllEqual" or "ForAllParallel" or "FindCounterexample"
                     ? $"make the values part of the strategy that you pass to Property.{call.TargetMethod.Name}"
                     : call.TargetMethod.Name == "ForAllFaults"
                     ? "take the values from a parameter of the test, or from a Property.ForAll around this"

@@ -120,7 +120,7 @@ For all tests:
 ## Limits
 
 - A test that [runs for a set time](test-longer-in-ci.md) stops after the run that finds the first failure. That run still looks for other ones.
-- `Property.ForAllParallel` and `Property.ForAllSizes` stop at the first failure.
+- `Property.ForAllParallel`, `Property.ForAllSizes` and `Property.FindCounterexample` stop at the first failure.
 - Outside of a property test, for an `[Example]` and in the commands of `Property.ForAllParallel`, `Property.KnownBug` does nothing.
 - A test that never returns can't be skipped, because it doesn't fail.
 
