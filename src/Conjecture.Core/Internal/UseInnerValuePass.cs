@@ -1,0 +1,168 @@
+// Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
+// See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
+
+namespace Conjecture.Internal;
+
+/// <summary>
+/// Replaces a value with one of the same kind inside it, such as a term with one of its parts. Removing single nodes rarely does
+/// that, because the levels around the inner value have nodes on both sides of it.
+/// </summary>
+internal sealed class UseInnerValuePass : IShrinkPass
+{
+    /// <summary>How many choices to correct for a value that moves to a place with other ones.</summary>
+    private const int MostCorrections = 8;
+
+    public string PassName => "use_inner_value";
+
+    public async ValueTask<bool> TryReduce(ShrinkState state)
+    {
+        var progress = false;
+        var failures = 0;
+        for (var outer = 0; outer < state.Nested.Values.Length; outer++)
+        {
+            progress |= await TryLowerLevels(state, state.Nested.Values[outer]);
+            if (outer >= state.Nested.Values.Length)
+            {
+                break;
+            }
+
+            // From the outside in, because an inner value that still fails can have more levels to remove.
+            for (var inner = outer + 1; inner < state.Nested.Values.Length && state.Nested.Values[inner].Start < state.Nested.Values[outer].End;)
+            {
+                if (state.Nodes.Count > ShrinkHelper.Large && failures == ShrinkHelper.MostFailuresInLarge)
+                {
+                    return progress;
+                }
+
+                if (!Equals(state.Nested.Values[inner].Kind, state.Nested.Values[outer].Kind))
+                {
+                    inner++;
+                }
+                else if (await TryReplace(state, state.Nested.Values[outer], state.Nested.Values[inner]))
+                {
+                    progress = true;
+                    failures = 0;
+                    inner = outer + 1;
+                    if (outer >= state.Nested.Values.Length)
+                    {
+                        return progress;
+                    }
+                }
+                else
+                {
+                    inner++;
+                    failures++;
+                }
+            }
+        }
+
+        return progress;
+    }
+
+    /// <summary>
+    /// Leaves out the levels that a value doesn't use. Its deepest parts then have no levels left, and no choice whether to go deeper.
+    /// </summary>
+    private static async ValueTask<bool> TryLowerLevels(ShrinkState state, ValueSpan value)
+    {
+        if (!HasNodeForLevels(state.Nodes, value))
+        {
+            return false;
+        }
+
+        ValueSpan[] parts = [.. state.Nested.Values.Where(part => part.Start >= value.Start && part.End <= value.End && Equals(part.Kind, value.Kind))];
+        var unused = parts.Min(static part => part.Levels) ?? 0;
+        if (unused == 0)
+        {
+            return false;
+        }
+
+        var lowered = WithLevels(state.Nodes, value, value.Levels!.Value - unused);
+        HashSet<int> choices = [.. parts.Where(part => part.Levels == unused).Select(static part => part.Start)];
+        return await state.TryUpdate([.. lowered.Where((_, i) => !choices.Contains(i))]) || await state.TryUpdate(lowered);
+    }
+
+    private async ValueTask<bool> TryReplace(ShrinkState state, ValueSpan outer, ValueSpan inner)
+    {
+        var nodes = state.Nodes;
+        IRNode[] value = [.. nodes.Take(inner.End).Skip(inner.Start)];
+        if (inner.Levels is { } levels && HasNodeForLevels(nodes, outer))
+        {
+            // With as many levels as the inner value had, nothing else in it changes.
+            var lowered = WithLevels(nodes, outer, levels);
+            if (await state.TryUpdate([.. lowered.Take(outer.Start), .. value, .. nodes.Skip(outer.End)]))
+            {
+                return true;
+            }
+        }
+
+        if (await TryPut(state, nodes, outer, value))
+        {
+            return true;
+        }
+
+        // Further out, the strategy can go deeper where it couldn't before, so it asks. The first choice is to end there.
+        var ends = state.Nested.Ends[inner.FirstEnd..inner.LastEnd];
+        if (ends.Length == 0)
+        {
+            return false;
+        }
+
+        List<IRNode> withEnds = [.. value];
+        for (var i = ends.Length - 1; i >= 0; i--)
+        {
+            withEnds.Insert(ends[i] - inner.Start, IRNode.ForInteger(0, 0, 0));
+        }
+
+        return await TryPut(state, nodes, outer, [.. withEnds]);
+    }
+
+    /// <summary>
+    /// Tries the example with <paramref name="value"/> in the place of <paramref name="outer"/>. There can be other choices there, such
+    /// as fewer variables that a term can use. The simplest ones come first, so the last ones are more likely the same.
+    /// </summary>
+    private async ValueTask<bool> TryPut(ShrinkState state, IReadOnlyList<IRNode> nodes, ValueSpan outer, IRNode[] value)
+    {
+        var at = 0;
+        for (var correction = 0; correction <= MostCorrections; correction++)
+        {
+            var used = await state.FindUsedNodes([.. nodes.Take(outer.Start), .. value, .. nodes.Skip(outer.End)], PassName);
+            if (used is null)
+            {
+                return !ReferenceEquals(state.Nodes, nodes);
+            }
+
+            while (at < value.Length && outer.Start + at < used.Count && !HasOtherChoices(value[at], used[outer.Start + at]))
+            {
+                at++;
+            }
+
+            if (at == value.Length || outer.Start + at >= used.Count)
+            {
+                return false;
+            }
+
+            var most = used[outer.Start + at].Max;
+            var fromEnd = value[at].Max - value[at].Value;
+            value[at] = IRNode.ForInteger(most - Math.Min(most, fromEnd), 0, most);
+            at++;
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether the node before a value says how many levels it can have.</summary>
+    private static bool HasNodeForLevels(IReadOnlyList<IRNode> nodes, ValueSpan value)
+    {
+        return value.Levels is { } levels && value.Start > 0 && nodes[value.Start - 1] is { Kind: IRNodeKind.Integer } node && node.Value == (ulong)levels;
+    }
+
+    private static IRNode[] WithLevels(IReadOnlyList<IRNode> nodes, ValueSpan value, int levels)
+    {
+        return ShrinkHelper.Replace(nodes, value.Start - 1, nodes[value.Start - 1].WithValue((ulong)levels));
+    }
+
+    private static bool HasOtherChoices(IRNode node, IRNode used)
+    {
+        return node.Kind == IRNodeKind.Integer && used.Kind == IRNodeKind.Integer && node.Min == 0 && used.Min == 0 && node.Max != used.Max && node.Max > 0;
+    }
+}

@@ -205,7 +205,7 @@ internal static class FailureReporter
                 ReportSmaller();
             }
 
-            return new(Status.Interesting, used, data.Collections);
+            return new(Status.Interesting, used, data.Collections, data.Nested);
         }
 
         void ReportSmaller()

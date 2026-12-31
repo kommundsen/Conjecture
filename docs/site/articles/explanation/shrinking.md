@@ -41,6 +41,7 @@ You don't need to know this to use Conjecture. A pass is one way to make the cho
 | ZeroBlocks | Sets values to their minimum, also starting with all at once |
 | SimplerCharacters | Replaces many characters of a long text at once, for bugs that need letters or digits |
 | ReplaceWideCharacters | Replaces an emoji everywhere at once with another character, for bugs that need one that repeats |
+| UseInnerValue | Replaces a value with one of the same kind inside it, such as `-(-(1 + 2))` with `1 + 2`, and leaves out levels that a recursive structure doesn't use |
 | **Second group** | |
 | FloatSimplification | Looks for floating-point numbers with fewer decimals, closer to zero |
 | CloseValues | Lowers two values by the same amount, for bugs that need them close together, such as overlapping periods |

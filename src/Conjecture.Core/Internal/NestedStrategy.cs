@@ -13,7 +13,21 @@ internal sealed class NestedStrategy<T>(Func<Strategy<T>> strategy, Func<Strateg
 
     internal override T Generate(ConjectureData data)
     {
-        if (Nesting.Depth >= Nesting.MaxDepth || data.NextInteger(0, 1) == 0)
+        var start = data.StartValue();
+        var value = GenerateValue(data);
+        data.EndValue(start, typeof(NestedStrategy<T>));
+        return value;
+    }
+
+    private T GenerateValue(ConjectureData data)
+    {
+        if (Nesting.Depth >= Nesting.MaxDepth)
+        {
+            data.NoteEnd();
+            return end.Value.Generate(data);
+        }
+
+        if (data.NextInteger(0, 1) == 0)
         {
             return end.Value.Generate(data);
         }

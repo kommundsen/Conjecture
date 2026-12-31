@@ -25,9 +25,13 @@ internal sealed class WeightedStrategy<T> : Strategy<T>
 
     internal override T Generate(ConjectureData data)
     {
+        var start = data.StartValue();
+
         // The node is the index and not a number below the sum, so that it shrinks as fast as without weights.
         var index = data.NextInteger(0, (ulong)(strategies.Length - 1), Choose(data.Random));
-        return strategies[(int)index].Generate(data);
+        var value = strategies[(int)index].Generate(data);
+        data.EndValue(start, typeof(WeightedStrategy<T>));
+        return value;
     }
 
     private ulong? Choose(IRandom? random)

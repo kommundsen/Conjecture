@@ -19,7 +19,7 @@ internal static class Shrinker
     [
 
         // Setting a wide character to zero makes the string shorter. If the bug needs its length, no block with one can be set to zero.
-        [new DeleteElementsPass(), new SplitWideCharactersPass(), new ZeroBlocksPass(), new SimplerCharactersPass(), new ReplaceWideCharactersPass()],
+        [new DeleteElementsPass(), new SplitWideCharactersPass(), new ZeroBlocksPass(), new SimplerCharactersPass(), new ReplaceWideCharactersPass(), new UseInnerValuePass()],
         [new FloatSimplificationPass(), new CloseValuesPass(), new IntegerReductionPass(), new EqualValuesPass(), new BlockSwappingPass()],
         [
             new IntervalDeletionPass(), new DeleteBlocksPass(), new LowerCountPass(), new DeleteFromLoopsPass(), new LowerLimitPass(),
