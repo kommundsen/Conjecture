@@ -81,6 +81,7 @@ When the time is up:
 Other rules:
 
 - An example that already runs isn't stopped, so the test can take that much longer. Set a `Deadline` too for code that may never end. The first example of a test gets up to 30 seconds after its deadline, but with a time limit it only gets until the limit, and at least 5 seconds.
+- Loading and compiling the code counts too. That can take most of a very short limit in the first test of a run, and then the failing example is larger than it could be.
 - Shrinking stops after one minute, also when the limit is longer. The message then says `it has a limit of 60 s`.
 - Inputs from `[Example]` and `[ExamplesFromMethod]` come first. They always run, and their time doesn't count.
 - When `Duration` is longer than the limit, the limit wins. `CONJECTURE_DURATION_SECONDS` turns the limit off, so that a long run at night isn't cut short.
