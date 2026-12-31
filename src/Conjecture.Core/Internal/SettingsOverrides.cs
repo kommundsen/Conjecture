@@ -43,12 +43,12 @@ internal sealed class SettingsOverrides
         return baseline with
         {
             MaxExamples = MaxExamples ?? baseline.MaxExamples,
-            Duration = DurationSeconds is { } seconds ? ToTime(seconds * 1000L) : baseline.Duration,
-            TimeLimit = TimeLimitSeconds is { } limit ? ToTime(limit * 1000L) : baseline.TimeLimit,
+            Duration = DurationSeconds is { } seconds ? ToTime(seconds, TimeSpan.TicksPerSecond, nameof(DurationSeconds)) : baseline.Duration,
+            TimeLimit = TimeLimitSeconds is { } limit ? ToTime(limit, TimeSpan.TicksPerSecond, nameof(TimeLimitSeconds)) : baseline.TimeLimit,
             Seed = Seed ?? baseline.Seed,
             SaveExamples = SaveExamples ?? baseline.SaveExamples,
             ExamplesPath = ExamplesPath ?? baseline.ExamplesPath,
-            Deadline = DeadlineMilliseconds is { } deadlineMs ? ToTime(deadlineMs) : baseline.Deadline,
+            Deadline = DeadlineMilliseconds is { } deadlineMs ? ToTime(deadlineMs, TimeSpan.TicksPerMillisecond, nameof(DeadlineMilliseconds)) : baseline.Deadline,
             MemoryLimitMegabytes = MemoryLimitMegabytes is { } megabytes ? (megabytes == 0 ? null : megabytes) : baseline.MemoryLimitMegabytes,
             MaxUnsatisfiedRatio = MaxUnsatisfiedRatio ?? baseline.MaxUnsatisfiedRatio,
             UseTargeting = UseTargeting ?? baseline.UseTargeting,
@@ -61,8 +61,13 @@ internal sealed class SettingsOverrides
         };
     }
 
-    private static TimeSpan? ToTime(long milliseconds)
+    private static TimeSpan? ToTime(int value, long ticksPerUnit, string setting)
     {
-        return milliseconds > 0 ? TimeSpan.FromMilliseconds(milliseconds) : null;
+        return value switch
+        {
+            < 0 => throw new ArgumentOutOfRangeException(setting, value, "Must be 0 or more."),
+            0 => null,
+            _ => TimeSpan.FromTicks(value * ticksPerUnit),
+        };
     }
 }

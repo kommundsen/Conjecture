@@ -8,9 +8,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [Unreleased]
 
+### Breaking changes
+
+- A negative `DurationSeconds`, `TimeLimitSeconds` or `DeadlineMilliseconds` on an attribute makes the test fail. It silently meant no limit, like 0. In code, a `Deadline` of 0 or less throws an `ArgumentOutOfRangeException`, as `Duration` and `TimeLimit` do
+
 ### Added
 
-- `TimeLimit`, or `TimeLimitSeconds` on the attributes, [limits the time of a whole test](https://ommundsen.dev/Conjecture/articles/reference/settings.html#limit-the-time-of-a-test), shrinking included. A test that runs out of time passes when no example failed, with a warning that `dotnet test` shows, and otherwise shows the smallest failing example so far
+- `TimeLimit`, or `TimeLimitSeconds` on the attributes, [limits the time of a whole test](https://ommundsen.dev/Conjecture/articles/reference/settings.html#limit-the-time-of-a-test), shrinking included. A test that runs out of time passes when no example failed, with [a warning](https://ommundsen.dev/Conjecture/articles/reference/settings.html#where-the-warning-shows), and otherwise shows the smallest failing example so far
 - The docs say how to [delete the saved examples of renamed or removed tests](https://ommundsen.dev/Conjecture/articles/how-to/manage-example-database.html#delete-files-of-renamed-or-removed-tests)
 
 ### Changed

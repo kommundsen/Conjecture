@@ -263,7 +263,7 @@ public class TestRunnerTimeLimitTests
 
     [Theory]
     [InlineData(300, 60_000, "Shrinking was stopped because the time limit of 0.3 s was up. A smaller example may exist.")]
-    [InlineData(60_000, 300, "Shrinking was stopped because it may take 0.3 s at most. A smaller example may exist.")]
+    [InlineData(60_000, 300, "Shrinking was stopped because it has a limit of 0.3 s. A smaller example may exist.")]
     public async Task ShrinkingStops_MessageSaysWhichLimitEndedIt(int limit, int shrinkLimit, string expected)
     {
         ConjectureSettings settings = new()
@@ -306,6 +306,14 @@ public class TestRunnerTimeLimitTests
     public void TimeLimit_NotAboveZero_Throws(int seconds)
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new ConjectureSettings { TimeLimit = TimeSpan.FromSeconds(seconds) });
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Deadline_NotAboveZero_Throws(int seconds)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ConjectureSettings { Deadline = TimeSpan.FromSeconds(seconds) });
     }
 
     private static void FailSlowly(ConjectureData data, int milliseconds = 50)

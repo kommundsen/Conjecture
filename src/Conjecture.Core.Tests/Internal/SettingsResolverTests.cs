@@ -127,6 +127,23 @@ public class SettingsResolverTests
     }
 
     [Fact]
+    public void Resolve_NegativeTimeOnAnAttribute_Throws()
+    {
+        AssertRejected("DurationSeconds", new() { DurationSeconds = -1 }, new() { DurationSeconds = -1 });
+        AssertRejected("TimeLimitSeconds", new() { TimeLimitSeconds = -1 }, new() { TimeLimitSeconds = -1 });
+        AssertRejected("DeadlineMilliseconds", new() { DeadlineMilliseconds = -1 }, new() { DeadlineMilliseconds = -1 });
+
+        static void AssertRejected(string setting, ConjectureSettingsAttribute assemblyLevel, SettingsOverrides testLevel)
+        {
+            foreach (var resolve in new Action[] { () => Resolve(assemblyLevel, new()), () => Resolve(null, testLevel) })
+            {
+                var error = Assert.Throws<ArgumentOutOfRangeException>(setting, resolve);
+                Assert.StartsWith("Must be 0 or more.", error.Message);
+            }
+        }
+    }
+
+    [Fact]
     public void WithDuration_VariableIsSet_TurnsOffTheTimeLimit()
     {
         ConjectureSettings settings = new() { TimeLimit = TimeSpan.FromSeconds(5) };
