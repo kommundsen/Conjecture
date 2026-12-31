@@ -95,6 +95,7 @@ Names that are `internal` to `Conjecture.Core`. Use only when discussing impleme
 - **ShrinkState** — shrinker's per-attempt working state (current IR + shrink count). _Avoid:_ context, state.
 - **Experiment** — replay of the smallest counterexample with some arguments changed, to find its **Remarks**. _Avoid:_ trial, probe.
 - **TestRunner** — orchestrator that drives Phases over a Property. _Avoid:_ engine, executor, driver.
+- **Round** — normal run of a test with one seed (`TestRound`). A test with a `Duration` has as many as fit. _Avoid:_ pass, iteration, batch.
 
 ## Relationships
 
