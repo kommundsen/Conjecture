@@ -2,11 +2,19 @@
 
 All notable changes to Conjecture are documented here.
 
-Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning follows [SemVer](https://semver.org/) — API stability guarantees begin at v1.0.0. [Versions and compatibility](https://ommundsen.dev/Conjecture/articles/reference/versions.html) says what they cover.
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Since 1.0.0, versions follow [SemVer](https://semver.org/). [Versions and compatibility](https://ommundsen.dev/Conjecture/articles/reference/versions.html) says what that covers.
 
 ---
 
 ## [Unreleased]
+
+---
+
+## [1.0.0] — 2026-12-31
+
+The first stable version. Your code keeps compiling and running with every 1.x: breaking changes only come with 2.0. [Versions and compatibility](https://ommundsen.dev/Conjecture/articles/reference/versions.html) says what an update can still change, such as the examples that a seed gives.
+
+Most projects can update from 0.47.0 without changing any code. Update all Conjecture packages together.
 
 ### Breaking changes
 
@@ -24,7 +32,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - The first example of a test may run for 30 seconds past its `Deadline` before the test fails, instead of 5. On a slow computer, .NET can need that long to load and compile the code. Later examples keep the 5 seconds
 - When an example is too slow and its strategy took a good part of the time, the message shows the time of both the strategy and the test. It says that a strategy is slow when the test alone would have met the deadline
 - `Strategy.DamagedFiles` makes damaged JSON files faster than in 0.47.0, which had become slower than 0.46.0
-- [How to test an MCP server for security gaps](https://ommundsen.dev/Conjecture/articles/how-to/test-mcp-server-security.html) also finds errors that say too much in a server without users, and works for tools with an `id` that is a text. Two of its tests failed for correct servers on .NET 11, and another one when an error repeated an argument such as `A:\`
+- [How to test an MCP server for security gaps](https://ommundsen.dev/Conjecture/articles/how-to/test-mcp-server-security.html) also finds errors that say too much in a server without users, and works for tools with an `id` that is a text. Two of its tests failed for correct servers on .NET 11, and another one when an error repeated an argument such as `A:\`, also inside an object or a list
 - The log and the trace tag `conjecture.seed` write a seed like the message of a failing test: `0xABC`, not `0x0000000000000ABC`
 - [How to generate recursive structures](https://ommundsen.dev/Conjecture/articles/how-to/generate-recursive-structures.html) shows how to generate code with types and variables, and how to get fewer single leaves
 

@@ -1,5 +1,9 @@
 #nullable enable
 Conjecture.ConjectureException
+Conjecture.ConjectureSettings.TimeLimit.get -> System.TimeSpan?
+Conjecture.ConjectureSettings.TimeLimit.init -> void
+Conjecture.ConjectureSettingsAttribute.TimeLimitSeconds.get -> int
+Conjecture.ConjectureSettingsAttribute.TimeLimitSeconds.set -> void
 static Conjecture.Property.Assume(bool condition) -> void
 Conjecture.ConjectureSettings
 Conjecture.ConjectureSettings.MaxExamples.get -> int
