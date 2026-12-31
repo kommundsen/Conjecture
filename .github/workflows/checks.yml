@@ -116,6 +116,9 @@ jobs:
       - name: Pack
         run: dotnet pack src/Conjecture.slnx -c Release --no-build -o /tmp/packages
 
+      - name: Check the dependencies of the packages
+        run: tests/PackageSmokeTest/check-dependencies.sh /tmp/packages
+
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |

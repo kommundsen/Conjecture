@@ -17,6 +17,14 @@
     <Error Text="`dotnet test` can't run the tests in $(MSBuildProjectName). Reference Microsoft.NET.Test.Sdk." />
   </Target>
 
+  <!-- The packages for test frameworks call internals of Conjecture.Core, which can change in any version. So they need exactly the same
+       version, and NuGet says so when a project has another one. tests/PackageSmokeTest/check-dependencies.sh checks the result. -->
+  <Target Name="_RequireSameCoreVersion" BeforeTargets="GenerateNuspec" Condition="'$(IsPackable)' != 'false'">
+    <ItemGroup>
+      <_ProjectReferencesWithVersions Update="@(_ProjectReferencesWithVersions)" ProjectVersion="[%(ProjectVersion)]" />
+    </ItemGroup>
+  </Target>
+
   <!-- nuget.org shows the release notes with each version. They are its section of the changelog, which a version between two releases
        doesn't have. -->
   <Target Name="_ReadReleaseNotes" BeforeTargets="GenerateNuspec" DependsOnTargets="MinVer" Condition="'$(IsPackable)' != 'false'">

@@ -11,6 +11,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Breaking changes
 
 - A negative `DurationSeconds`, `TimeLimitSeconds` or `DeadlineMilliseconds` on an attribute makes the test fail. It silently meant no limit, like 0. In code, a `Deadline` of 0 or less throws an `ArgumentOutOfRangeException`, as `Duration` and `TimeLimit` do
+- `Conjecture.Xunit.V3`, `Conjecture.NUnit` and `Conjecture.MSTest` need exactly the same version of `Conjecture.Core`. With another one, NuGet [warns or stops the build](https://ommundsen.dev/Conjecture/articles/how-to/troubleshoot.html#the-build-shows-nu1107-or-nu1608). Before, every test could fail with a `MissingMethodException`
+- `Conjecture.NUnit` and `Conjecture.MSTest` only accept version 4 of their test framework, as `Conjecture.Xunit.V3` already does. A later major version could break them
 
 ### Added
 

@@ -33,12 +33,12 @@
     <PackageVersion Include="xunit.v3.mtp-off" Version="4.0.4" />
     <PackageVersion Include="xunit.v3.extensibility.core" Version="[4.0.0,5.0.0)" />
 
-    <!-- NUnit -->
-    <PackageVersion Include="NUnit" Version="4.5.1" />
+    <!-- NUnit. Conjecture.NUnit uses its internals, so not the next major version. -->
+    <PackageVersion Include="NUnit" Version="[4.5.1,5.0.0)" />
     <PackageVersion Include="NUnit3TestAdapter" Version="6.2.0" />
 
-    <!-- MSTest -->
-    <PackageVersion Include="MSTest.TestFramework" Version="4.5.3" />
+    <!-- MSTest. Conjecture.MSTest only works with this major version. -->
+    <PackageVersion Include="MSTest.TestFramework" Version="[4.5.3,5.0.0)" />
     <PackageVersion Include="MSTest.TestAdapter" Version="4.5.3" />
 
     <!-- Time provider testing -->
