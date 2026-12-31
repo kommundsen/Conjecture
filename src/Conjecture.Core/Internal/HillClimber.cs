@@ -122,7 +122,8 @@ internal sealed class HillClimber(
     {
         if (!FloatNode.Is(node))
         {
-            return (1, 1);
+            // Numbers count 0, -1, 1, -2, 2, ... when they have two sides. A step of 1 then only changes the sign, but one of 2 goes on to the next number.
+            return (node.Kind == IRNodeKind.Integer ? 2 : 1, 1);
         }
 
         // Large enough to change a number of this size, also when the score loses some digits.

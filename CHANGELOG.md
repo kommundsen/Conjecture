@@ -34,6 +34,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - A quick test with a `Duration` of more than about 20 minutes could run past its time, because the number of its examples got too large to count
 - With a `Deadline` of more than 12 days, a correct test failed. So did one with `TimeSpan.MaxValue`
 - When shrinking stops early, the message says whether that was because of the `TimeLimit` or the usual limit of one minute
+- `Property.Minimize` and `Property.Maximize` hardly got closer when a number could be both negative and positive. A search for 777 among all `int` values with 400 examples typically ended 264 away, and now finds it. A seed gives other examples in tests that use them
 - With `Duration` or `CONJECTURE_DURATION_SECONDS`, the message of a failing test counted only the examples of the last round. "Found after 16 examples" could mean 616
 - When `Strategy.DamagedFiles` changed the same JSON value twice, the smallest example often kept a change that isn't needed. The same goes for a change of the first item in a list after the one before it was removed. A seed gives the same files as in 0.47.0
 - CON310, CON311 and CON315 suggested `[InternalsVisibleTo]` for a private subclass, where it can't help. They now suggest a provider with `[DefaultStrategy]`

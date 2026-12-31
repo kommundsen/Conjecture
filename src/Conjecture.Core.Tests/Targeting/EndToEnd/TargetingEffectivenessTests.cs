@@ -59,6 +59,28 @@ public class TargetingEffectivenessTests
             $"Targeting total ({targetingTotal}) should exceed random total ({randomTotal})");
     }
 
+    [Theory]
+    [InlineData(777)]
+    [InlineData(-777)]
+    public async Task Minimize_DistanceOfAnyInt_FindsTheNumber(int wanted)
+    {
+        for (var seed = 1UL; seed <= 10; seed++)
+        {
+            var closest = long.MaxValue;
+            await Property.ForAll(
+                Strategy.Integers<int>(),
+                x =>
+                {
+                    var distance = Math.Abs((long)x - wanted);
+                    closest = Math.Min(closest, distance);
+                    Property.Minimize(distance);
+                },
+                new() { MaxExamples = 400, Seed = seed, SaveExamples = false, UseCodeConstants = false });
+
+            Assert.Equal(0, closest);
+        }
+    }
+
     [Fact]
     public async Task Minimize_ListSize_WithTargeting_ReachesZero()
     {
