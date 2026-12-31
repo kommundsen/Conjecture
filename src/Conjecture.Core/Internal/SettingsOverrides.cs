@@ -49,7 +49,7 @@ internal sealed class SettingsOverrides
             SaveExamples = SaveExamples ?? baseline.SaveExamples,
             ExamplesPath = ExamplesPath ?? baseline.ExamplesPath,
             Deadline = DeadlineMilliseconds is { } deadlineMs ? ToTime(deadlineMs, TimeSpan.TicksPerMillisecond, nameof(DeadlineMilliseconds)) : baseline.Deadline,
-            MemoryLimitMegabytes = MemoryLimitMegabytes is { } megabytes ? (megabytes == 0 ? null : megabytes) : baseline.MemoryLimitMegabytes,
+            MemoryLimitMegabytes = MemoryLimitMegabytes is { } megabytes ? ToLimit(megabytes, nameof(MemoryLimitMegabytes)) : baseline.MemoryLimitMegabytes,
             MaxUnsatisfiedRatio = MaxUnsatisfiedRatio ?? baseline.MaxUnsatisfiedRatio,
             UseTargeting = UseTargeting ?? baseline.UseTargeting,
             TargetingProportion = TargetingProportion ?? baseline.TargetingProportion,
@@ -63,11 +63,16 @@ internal sealed class SettingsOverrides
 
     private static TimeSpan? ToTime(int value, long ticksPerUnit, string setting)
     {
+        return ToLimit(value, setting) is { } limit ? TimeSpan.FromTicks(limit * ticksPerUnit) : null;
+    }
+
+    private static int? ToLimit(int value, string setting)
+    {
         return value switch
         {
             < 0 => throw new ArgumentOutOfRangeException(setting, value, "Must be 0 or more."),
             0 => null,
-            _ => TimeSpan.FromTicks(value * ticksPerUnit),
+            _ => value,
         };
     }
 }
