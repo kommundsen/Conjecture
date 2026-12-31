@@ -28,6 +28,10 @@ If every test project can use Microsoft.Testing.Platform, choose it in `global.j
 
 Otherwise, such as with xUnit v2 in the solution, [use VSTest for the xUnit v3 projects too](add-to-existing-solution.md#change-an-xunit-v3-project-to-vstest).
 
+## The build shows NU1107 or NU1608
+
+The solution has several versions of Conjecture. `Conjecture.Xunit.V3`, `Conjecture.NUnit` and `Conjecture.MSTest` only work with exactly the same version of `Conjecture.Core`, also when another project brings it. Use one version for all Conjecture packages.
+
 ## The build fails with CA1707
 
 This rule forbids underscores in names. Rename the tests, or put an `.editorconfig` in the folder of the test project:

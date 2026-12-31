@@ -8,7 +8,7 @@ From version 1.0, Conjecture follows [Semantic Versioning](https://semver.org/).
 | Minor, such as 1.4 to 1.5 | New features, other examples for your tests, and more checks in features that look for bugs |
 | Major, such as 1.x to 2.0 | Breaking changes |
 
-The [changelog](../changelog.md) lists the changes of each version. The four packages always have the same version number, so update them together.
+The [changelog](../changelog.md) lists the changes of each version. The four packages always have the same version number, so update them together. The packages for test frameworks need exactly the same version of `Conjecture.Core`, and [NuGet says so](../how-to/troubleshoot.md#the-build-shows-nu1107-or-nu1608) if a project has another one.
 
 ## What stays the same until 2.0
 
