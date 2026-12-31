@@ -5,7 +5,7 @@ Conjecture needs .NET 10 or later in the test project. The code under test can t
 | Your tests use | What to do |
 |---|---|
 | xUnit v3, version 4.x | Add the package `Conjecture.Xunit.V3` to the test project |
-| NUnit 4, version 4.5.1 or later | Add the package `Conjecture.NUnit` to the test project |
+| NUnit 4, version 4.5.1 or later, or NUnit 5 | Add the package `Conjecture.NUnit` to the test project |
 | MSTest 4, version 4.5.3 or later | Add the package `Conjecture.MSTest` to the test project |
 | xUnit v2 | Add a second test project, as described below |
 

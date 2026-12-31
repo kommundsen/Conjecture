@@ -38,36 +38,36 @@ public class PropertyTestOutcomeTests
     }
 
     [Test]
-    public void FailedAssertion_InForAll_MessageHasOnlyTheSmallestExample()
+    public async Task FailedAssertion_InForAll_MessageHasOnlyTheSmallestExample()
     {
         using TestExecutionContext.IsolatedContext isolated = new();
 
-        var failure = Assert.CatchAsync<PropertyFailedException>(
-            static () => Property.ForAll(Strategy.Integers<int>(), static x => Assert.That(x, Is.LessThan(100)), new() { Seed = 1 }))!;
+        var failure = await CatchAsync<PropertyFailedException>(
+            static () => Property.ForAll(Strategy.Integers<int>(), static x => Assert.That(x, Is.LessThan(100)), new() { Seed = 1 }));
 
         Assert.That(Regex.Count(failure.ToString(), "But was:"), Is.EqualTo(1));
         Assert.That(TestExecutionContext.CurrentContext.CurrentResult.AssertionResults, Is.Empty);
     }
 
     [Test]
-    public void FailedInvariant_InForAll_MessageHasOnlyTheSmallestExample()
+    public async Task FailedInvariant_InForAll_MessageHasOnlyTheSmallestExample()
     {
         using TestExecutionContext.IsolatedContext isolated = new();
 
-        var failure = Assert.CatchAsync<PropertyFailedException>(
-            static () => Property.ForAll(Machine(), static _ => { }, new() { Seed = 1 }))!;
+        var failure = await CatchAsync<PropertyFailedException>(
+            static () => Property.ForAll(Machine(), static _ => { }, new() { Seed = 1 }));
 
         Assert.That(Regex.Count(failure.ToString(), "But was:"), Is.EqualTo(1));
         Assert.That(TestExecutionContext.CurrentContext.CurrentResult.AssertionResults, Is.Empty);
     }
 
     [Test]
-    public void ForAll_InAssertMultiple_KeepsTheFailedAssertions()
+    public async Task ForAll_InAssertMultiple_KeepsTheFailedAssertions()
     {
         using TestExecutionContext.IsolatedContext isolated = new();
 
         // Inside Assert.Multiple, a failed assertion doesn't throw, so the property can't see it.
-        Assert.CatchAsync<MultipleAssertException>(static () => Assert.MultipleAsync(
+        await CatchAsync<MultipleAssertException>(static () => Assert.MultipleAsync(
             static () => Property.ForAll(Strategy.Constant(1), static x => Assert.That(x, Is.Zero), new() { MaxExamples = 1 })));
     }
 
@@ -149,6 +149,22 @@ public class PropertyTestOutcomeTests
     public void Maximize_InSample_DoesNothing()
     {
         Assert.That(Run(nameof(Fixture.Maximizes)).ResultState, Is.EqualTo(ResultState.Success));
+    }
+
+    /// <summary>Works with every version of NUnit. Its own method returns the exception in version 4, and a task in version 5.</summary>
+    private static async Task<T> CatchAsync<T>(Func<Task> action)
+        where T : Exception
+    {
+        try
+        {
+            await action();
+        }
+        catch (T exception)
+        {
+            return exception;
+        }
+
+        throw new AssertionException($"There was no {typeof(T).Name}.");
     }
 
     private static TestResult Run(string methodName)
