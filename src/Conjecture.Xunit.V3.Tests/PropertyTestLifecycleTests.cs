@@ -300,6 +300,12 @@ public sealed class PropertyTestLifecycleTests
         {
         }
 
+        [PropertyTest(TimeLimitSeconds = 1)]
+        public void IsCutShort(bool _)
+        {
+            Thread.Sleep(1100);
+        }
+
         [PropertyTest(Seed = 1, SaveExamples = false, Timeout = 50)]
         public async Task TakesTooLong(int x)
         {
@@ -567,6 +573,16 @@ public sealed class PropertyTestLifecycleTests
         var messages = await Run<Context>(nameof(Context.IsSlow));
 
         Assert.DoesNotContain("Setup and cleanup", Assert.Single(messages.OfType<ITestPassed>()).Output);
+    }
+
+    [Fact]
+    public async Task TimeLimitIsUp_WarnsWithTheNameOfTheTest()
+    {
+        var messages = await Run<Context>(nameof(Context.IsCutShort));
+
+        Assert.StartsWith(
+            $"{typeof(Context).FullName}.{nameof(Context.IsCutShort)}: The time limit of 1 s was up after 1 example, so the test stopped early.",
+            Assert.Single(Assert.Single(messages.OfType<ITestPassed>()).Warnings!));
     }
 
     [Fact]

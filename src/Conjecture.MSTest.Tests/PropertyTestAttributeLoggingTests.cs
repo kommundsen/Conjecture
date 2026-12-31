@@ -42,6 +42,12 @@ public class PropertyTestAttributeLoggingTests
         Assert.IsTrue(lines.Any(l => l.Contains("Tested ")));
     }
 
+    [TestMethod]
+    public void FindWarning_InATest_FindsHowMSTestShowsOne()
+    {
+        Assert.IsNotNull(TestOutput.FindWarning());
+    }
+
     /// <summary>
     /// Unit-level: TestRunner with null writeLine (FromWriteLine(null)) does not throw.
     /// </summary>

@@ -7,4 +7,4 @@ namespace Conjecture.Internal;
 /// <param name="Nodes">The example.</param>
 /// <param name="Failure">What it threw.</param>
 /// <param name="ExampleCount">How many examples had run by then.</param>
-internal sealed record FoundFailure(IReadOnlyList<IRNode> Nodes, Exception Failure, int ExampleCount);
+internal sealed record FoundFailure(IReadOnlyList<IRNode> Nodes, Exception Failure, long ExampleCount);

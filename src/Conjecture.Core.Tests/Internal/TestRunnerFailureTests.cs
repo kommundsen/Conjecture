@@ -144,7 +144,7 @@ public sealed class TestRunnerFailureTests
         });
 
         Assert.True(sw.Elapsed < TimeSpan.FromSeconds(10), $"Took {sw.Elapsed}");
-        Assert.True(result.ShrinkingStopped);
+        Assert.NotNull(result.WhyShrinkingStopped);
         Assert.Contains("Shrinking was stopped", TestCaseHelper.BuildFailureMessage(result, []));
     }
 
@@ -153,7 +153,7 @@ public sealed class TestRunnerFailureTests
     {
         var result = await TestRunner.Run(Settings(), static _ => throw new InvalidOperationException("fail"));
 
-        Assert.False(result.ShrinkingStopped);
+        Assert.Null(result.WhyShrinkingStopped);
         Assert.DoesNotContain("Shrinking was stopped", TestCaseHelper.BuildFailureMessage(result, []));
     }
 
@@ -183,7 +183,7 @@ public sealed class TestRunnerFailureTests
         }).WaitAsync(TimeSpan.FromSeconds(20));
 
         Assert.False(result.Passed);
-        Assert.Equal(deadlineMilliseconds is null, result.ShrinkingStopped);
+        Assert.Equal(deadlineMilliseconds is null, result.WhyShrinkingStopped is not null);
         if (deadlineMilliseconds is not null)
         {
             Assert.Equal(501UL, result.Counterexample![0].Value);

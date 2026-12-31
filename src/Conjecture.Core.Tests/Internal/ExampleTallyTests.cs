@@ -250,7 +250,7 @@ public class ExampleTallyTests
     [Fact]
     public async Task LabelWithTheWantedShare_PassesForEverySeed()
     {
-        var most = 0;
+        var most = 0L;
         for (var seed = 1UL; seed <= 100; seed++)
         {
             most = Math.Max(most, await CountExamples(static random => random.Below(100) < 10, seed));
@@ -360,7 +360,7 @@ public class ExampleTallyTests
         Property.Label("label", false, atLeast: 0.5);
     }
 
-    private static async Task<int> CountExamples(Func<SplittableRandom, bool> applies, ulong seed = 1)
+    private static async Task<long> CountExamples(Func<SplittableRandom, bool> applies, ulong seed = 1)
     {
         SplittableRandom random = new(seed);
         var result = await TestRunner.Run(

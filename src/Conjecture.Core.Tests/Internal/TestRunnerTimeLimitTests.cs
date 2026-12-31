@@ -88,7 +88,7 @@ public class TestRunnerTimeLimitTests
         var result = await TestRunner.Run(new() { TimeLimit = Short }, data => FailSlowly(data));
 
         Assert.False(result.Passed);
-        Assert.True(result.ShrinkingStopped);
+        Assert.NotNull(result.WhyShrinkingStopped);
         Assert.Null(result.Explanation);
         Assert.True(Stopwatch.GetElapsedTime(started) < FarTooLong, $"{Stopwatch.GetElapsedTime(started)}");
     }
@@ -108,7 +108,7 @@ public class TestRunnerTimeLimitTests
 
         Assert.Equal(1, examples);
         Assert.Equal("fail", result.Failure?.Message);
-        Assert.True(result.ShrinkingStopped);
+        Assert.NotNull(result.WhyShrinkingStopped);
     }
 
     [Fact]
@@ -211,14 +211,93 @@ public class TestRunnerTimeLimitTests
             var first = await TestRunner.Run(settings with { TimeLimit = Short }, data => FailSlowly(data), database, "test");
             var second = await TestRunner.Run(settings, data => FailSlowly(data, milliseconds: 0), database, "test");
 
-            Assert.True(first.ShrinkingStopped);
+            Assert.NotNull(first.WhyShrinkingStopped);
             Assert.Equal(first.Counterexample!.Select(static node => node.Value), second.OriginalCounterexample!.Select(static node => node.Value));
-            Assert.False(second.ShrinkingStopped);
+            Assert.Null(second.WhyShrinkingStopped);
         }
         finally
         {
             folder.Delete(recursive: true);
         }
+    }
+
+    [Fact]
+    public async Task TimeLimit_HugeMaxExamples_StillRunsExamples()
+    {
+        // 200 times this is just above int.MaxValue.
+        var result = await TestRunner.Run(new() { TimeLimit = Short, MaxExamples = 10_737_419, SaveExamples = false }, static _ => Assert.Fail("always"));
+
+        Assert.False(result.Passed);
+    }
+
+    [Fact]
+    public async Task TimeLimit_FirstExampleNeverEnds_DoesNotWaitTheUsualTimeForTheFirst()
+    {
+        ConjectureSettings settings = new()
+        {
+            TimeLimit = Short,
+            Deadline = TimeSpan.FromMilliseconds(50),
+            LeastExtraTime = TimeSpan.FromMilliseconds(500),
+            LeastExtraTimeForFirst = TimeSpan.FromMinutes(1),
+        };
+
+        var error = await Assert.ThrowsAsync<ConjectureException>(
+            () => TestRunner.RunAsync(settings, static _ => Task.Delay(Timeout.Infinite)).WaitAsync(FarTooLong));
+
+        Assert.StartsWith("An example took longer than the deadline of 50 ms. It still ran after 550 ms.", error.Message);
+    }
+
+    [Theory]
+    [InlineData(null, 30)]
+    [InlineData(100, 30)]
+    [InlineData(20, 19)]
+    [InlineData(2, 5)]
+    [InlineData(0, 5)]
+    public void ExtraTimeFor_FirstExample_EndsWithTheLimitButIsNeverShorterThanForOthers(int? secondsLeft, int expected)
+    {
+        TimeSpan? left = secondsLeft is { } seconds ? TimeSpan.FromSeconds(seconds) : null;
+
+        Assert.Equal(TimeSpan.FromSeconds(expected), new ConjectureSettings().ExtraTimeFor(TimeSpan.FromSeconds(1), isFirst: true, left));
+        Assert.Equal(TimeSpan.FromSeconds(5), new ConjectureSettings().ExtraTimeFor(TimeSpan.FromSeconds(1), isFirst: false, left));
+    }
+
+    [Theory]
+    [InlineData(300, 60_000, "Shrinking was stopped because the time limit of 0.3 s was up. A smaller example may exist.")]
+    [InlineData(60_000, 300, "Shrinking was stopped because it may take 0.3 s at most. A smaller example may exist.")]
+    public async Task ShrinkingStops_MessageSaysWhichLimitEndedIt(int limit, int shrinkLimit, string expected)
+    {
+        ConjectureSettings settings = new()
+        {
+            TimeLimit = TimeSpan.FromMilliseconds(limit),
+            ShrinkTimeLimit = TimeSpan.FromMilliseconds(shrinkLimit),
+            ReportMultipleBugs = false,
+        };
+
+        var result = await TestRunner.Run(settings, static data => FailSlowly(data));
+
+        Assert.Contains(expected, TestCaseHelper.BuildFailureMessage(result, []));
+    }
+
+    [Fact]
+    public async Task ForAll_TimeLimitIsUp_ShowsAWarningWithTheNameOfTheTest()
+    {
+        await Property.ForAll(Strategy.Booleans(), static _ => Thread.Sleep(60), new() { TimeLimit = TimeSpan.FromMilliseconds(20) });
+
+        var warning = Assert.Single(TestContext.Current.Warnings!);
+        Assert.StartsWith(
+            $"{typeof(TestRunnerTimeLimitTests).FullName}.{nameof(ForAll_TimeLimitIsUp_ShowsAWarningWithTheNameOfTheTest)}: The time limit of 0.02 s was up after 1 example",
+            warning);
+    }
+
+    [Fact]
+    public async Task ForAll_TimeLimitIsUpWithAnotherLogger_ShowsNoWarning()
+    {
+        List<string> warnings = [];
+
+        await Property.ForAll(Strategy.Booleans(), static _ => Thread.Sleep(60), new() { TimeLimit = TimeSpan.FromMilliseconds(20), Logger = Collect(warnings) });
+
+        Assert.Single(warnings);
+        Assert.Empty(TestContext.Current.Warnings ?? []);
     }
 
     [Theory]

@@ -200,9 +200,20 @@ public sealed record ConjectureSettings
     /// How long to wait for an example that missed <paramref name="deadline"/>, on top of it. If it still runs then, it is one that never
     /// ends.
     /// </summary>
-    internal TimeSpan ExtraTimeFor(TimeSpan deadline, bool isFirst)
+    /// <param name="deadline">The deadline of the example.</param>
+    /// <param name="isFirst">Whether it is the first example of the test.</param>
+    /// <param name="timeLeft">
+    /// What is left of <see cref="TimeLimit"/>, if there is one. It can shorten the longer wait for the first example, but not to less than
+    /// the others get.
+    /// </param>
+    internal TimeSpan ExtraTimeFor(TimeSpan deadline, bool isFirst, TimeSpan? timeLeft)
     {
         var least = isFirst ? LeastExtraTimeForFirst : LeastExtraTime;
+        if (timeLeft - deadline is { } untilLimit && untilLimit < least)
+        {
+            least = untilLimit > LeastExtraTime ? untilLimit : LeastExtraTime;
+        }
+
         return deadline > least ? deadline : least;
     }
 

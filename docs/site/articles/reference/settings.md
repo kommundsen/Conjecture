@@ -73,17 +73,29 @@ public bool Proof_is_accepted(int depth) => ...;
 
 When the time is up:
 
-- If no example failed, the test passes with the examples it has tested, and writes a warning to the test output: `The time limit of 20 s was up after 12 examples, so the test stopped early. MaxExamples is 100.` At least one example is tested. If every example so far was rejected, the test fails.
-- If an example failed, the test fails with the smallest example so far, and the message says that a smaller one may exist. The next run starts from the [saved example](../how-to/manage-example-database.md) and goes on with shrinking.
+- If no example failed, the test passes with the examples it has tested, and shows a warning: `ProofTests.Proof_is_accepted: The time limit of 20 s was up after 12 examples, so the test stopped early. MaxExamples is 100.` [Where you see it](#where-the-warning-shows) depends on how you run the tests. At least one example is tested. If every example so far was rejected, the test fails.
+- If an example failed, the test fails with the smallest example so far, and the message says that the time limit ended the search and a smaller one may exist. The next run starts from the [saved example](../how-to/manage-example-database.md) and goes on with shrinking.
 
 Other rules:
 
-- An example that already runs isn't stopped, so the test can take that much longer. Set a `Deadline` too for code that may never end.
-- Shrinking stops after one minute, also when the limit is longer.
+- An example that already runs isn't stopped, so the test can take that much longer. Set a `Deadline` too for code that may never end. The first example of a test gets up to 30 seconds after its deadline, but with a time limit it only gets until the limit, and at least 5 seconds.
+- Shrinking stops after one minute, also when the limit is longer. The message then says `it may take 60 s at most`.
 - Inputs from `[Example]` and `[ExamplesFromMethod]` come first. They always run, and their time doesn't count.
 - When `Duration` is longer than the limit, the limit wins. `CONJECTURE_DURATION_SECONDS` turns the limit off, so that a long run at night isn't cut short.
 - A `Property.ForAll` inside another property ends with the time of the outer one. The limit in the assembly settings only counts for the outer one.
 - `Property.ForAllSizes` and `Property.ForAllFaults` ignore it. They decide themselves how much they run.
+
+### Where the warning shows
+
+| How the tests run | Warning |
+|---|---|
+| `dotnet test` with VSTest, the default | Always |
+| `dotnet test` with Microsoft.Testing.Platform | Only with `--output Detailed`, in the output of the test. It leaves out everything about tests that pass |
+| The test project as a program | Always |
+
+It is the same for xUnit v3, NUnit and MSTest. With a `Logger` of your own, the warning only goes there.
+
+### Timeout of the test framework
 
 The `Timeout` of the test framework is different. It ends the test without the failing example.
 

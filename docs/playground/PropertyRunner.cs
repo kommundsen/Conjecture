@@ -128,7 +128,7 @@ internal static class PropertyRunner
             Console.SetOut(console);
         }
 
-        PropertyResult Finish(bool passed, int exampleCount, string? message)
+        PropertyResult Finish(bool passed, long exampleCount, string? message)
         {
             var text = output.ToString();
             return new(

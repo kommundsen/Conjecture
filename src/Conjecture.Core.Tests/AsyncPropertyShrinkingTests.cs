@@ -47,6 +47,16 @@ public sealed class AsyncPropertyShrinkingTests : IDisposable
     }
 
     [Fact]
+    public async Task AsyncProperty_DeadlineLongerThanATimerCanWait_Passes()
+    {
+        ConjectureSettings settings = new() { MaxExamples = 2, Deadline = TimeSpan.MaxValue };
+
+        var result = await TestRunner.RunAsync(settings, static async _ => await Task.Delay(1));
+
+        Assert.True(result.Passed);
+    }
+
+    [Fact]
     public async Task AsyncProperty_Deadline_TerminatesLongRunningExample()
     {
         ConjectureSettings settings = new()

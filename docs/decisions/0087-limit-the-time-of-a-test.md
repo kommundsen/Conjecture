@@ -22,8 +22,8 @@ In a project where one example takes 1 to 3 seconds, a failing test with `MaxExa
 
 ## Consequences
 
-- A test can pass with few examples on a slow computer. The warning is in the test output, which most test runners only show on request.
-- A test takes longer than its limit by up to one example, or with a `Deadline` by the time that an example gets after it.
+- A test can pass with few examples on a slow computer. The test output of a test that passes is hidden by default, so the warning also goes where each framework shows warnings: `TestContext.AddWarning` in xUnit v3, `TestContext.Error` in NUnit and `TestContext.DisplayMessage` in MSTest. `dotnet test` with Microsoft.Testing.Platform still hides it.
+- A test takes longer than its limit by up to one example, or with a `Deadline` by the time that an example gets after it. The first example gets 30 seconds, for .NET to compile the code, but not past the limit. It always gets the 5 seconds of the other examples, so that a slow computer doesn't fail correct code.
 - With the same seed, a faster computer tests more examples. A failure still repeats with its seed, but may need a longer limit.
 - Inputs from `[Example]` always run first and don't count, because someone chose them.
 

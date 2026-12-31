@@ -9,7 +9,7 @@ internal static partial class Log
 {
     [LoggerMessage(EventId = 1, Level = LogLevel.Debug,
         Message = "Generation complete: valid={Valid}, unsatisfied={Unsatisfied}, elapsed={DurationMs}ms")]
-    internal static partial void GenerationCompleted(ILogger logger, int valid, int unsatisfied, double durationMs);
+    internal static partial void GenerationCompleted(ILogger logger, long valid, long unsatisfied, double durationMs);
 
     [LoggerMessage(EventId = 2, Level = LogLevel.Debug,
         Message = "Shrinking started: {NodeCount} nodes")]
@@ -33,7 +33,7 @@ internal static partial class Log
 
     [LoggerMessage(EventId = 7, Level = LogLevel.Warning,
         Message = "High assumption rejection: {Unsatisfied} unsatisfied vs {Valid} valid (limit={Limit})")]
-    internal static partial void HighUnsatisfiedRatio(ILogger logger, int unsatisfied, int valid, int limit);
+    internal static partial void HighUnsatisfiedRatio(ILogger logger, long unsatisfied, long valid, int limit);
 
     [LoggerMessage(EventId = 8, Level = LogLevel.Warning,
         Message = "Database error: {ErrorMessage}")]
@@ -41,7 +41,7 @@ internal static partial class Log
 
     [LoggerMessage(EventId = 9, Level = LogLevel.Error,
         Message = "Property test failed after {ExampleCount} example(s), seed={Seed}")]
-    internal static partial void PropertyTestFailure(ILogger logger, int exampleCount, string seed);
+    internal static partial void PropertyTestFailure(ILogger logger, long exampleCount, string seed);
 
     [LoggerMessage(EventId = 10, Level = LogLevel.Debug,
         Message = "Shrink pass {PassName}: progress={MadeProgress}")]

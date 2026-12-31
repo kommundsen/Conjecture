@@ -6,7 +6,7 @@ namespace Conjecture.Internal;
 internal static class Amount
 {
     /// <summary>Writes a number with its noun, such as <c>1 example</c> or <c>2 examples</c>.</summary>
-    internal static string Of(int count, string noun)
+    internal static string Of(long count, string noun)
     {
         return $"{count} {noun}{(count == 1 ? "" : "s")}";
     }
