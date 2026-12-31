@@ -1,7 +1,7 @@
-# 0055. Gen.For<T>() Design — Unified [Arbitrary] Trigger, Registry Lookup, Override DSL
+# 0088. Gen.For<T>() Design — Unified [Arbitrary] Trigger, Registry Lookup, Override DSL
 
 **Date:** 2026-04-20
-**Status:** Accepted
+**Status:** Accepted. Had the number 0055 until 2026-12-31, like [another decision](0055-extension-blocks-for-satellite-packages.md)
 
 ## Context
 
