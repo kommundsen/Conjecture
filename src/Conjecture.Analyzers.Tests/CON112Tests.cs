@@ -78,6 +78,7 @@ public sealed class CON112Tests
     [InlineData("ForAllParallel(() => 1, Strategy.Booleans(), (x, y) => y)", "ForAllParallel")]
     [InlineData("ForAllSizes(Strategy.Booleans(), x => { })", "ForAllSizes")]
     [InlineData("ForAllFaults(faults => { })", "ForAllFaults")]
+    [InlineData("FindCounterexample(Strategy.Booleans(), x => x)", "FindCounterexample")]
     public async Task TaskIsDropped_NamesTheMethod(string call, string name)
     {
         await VerifyAsync($"void M() {{ {{|#0:Property.{call}|}}; }}", new DiagnosticResult(CON112Analyzer.Rule).WithLocation(0).WithArguments($"Property.{name}"));

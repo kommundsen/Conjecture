@@ -121,7 +121,7 @@ internal static partial class ApiDescription
     }
 
     // Without a `=` or a body.
-    [GeneratedRegex(@"^(public (static )?)?(Strategy<[^=\n]*>|ForConfiguration<\w+>|Task) (\w+\.)?\w+(<[\w, ]+>)?\((?![^;]*(\{|=>))", RegexOptions.Multiline)]
+    [GeneratedRegex(@"^(public (static )?)?(Strategy<[^=\n]*>|ForConfiguration<\w+>|Task(<[^=\n]*>)?) (\w+\.)?\w+(<[\w, ]+>)?\((?![^;]*(\{|=>))", RegexOptions.Multiline)]
     private static partial Regex SignatureStart();
 
     [GeneratedRegex("//.*")]

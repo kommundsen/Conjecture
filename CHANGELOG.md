@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Since 1
 
 ## [Unreleased]
 
+### Added
+
+- `Property.FindCounterexample` [returns the smallest counterexample as a value](https://ommundsen.dev/Conjecture/articles/how-to/get-the-counterexample-in-code.html), for code that needs more than a failing test. It can report each smaller one while it still searches, and a cancelled search returns the smallest one so far
+
 ### Fixed
 
 - The tests in [How to test an MCP server for security gaps](https://ommundsen.dev/Conjecture/articles/how-to/test-mcp-server-security.html) no longer miss an error with a path when the argument is short, such as `a` or `/`. They also find paths in `/srv/` and the line of a source file, such as `Shop.cs:line 12`

@@ -105,7 +105,7 @@ public static partial class Property
 
         // An example runs its commands many times, so the runner applies the deadline to each command instead, and a memory limit says nothing.
         // A race doesn't show in every run, so one run can't tell which other values fail, or whether two failures are the same bug.
-        var result = await RunExamples(runner.Run, settings with { Deadline = null, MemoryLimitMegabytes = null, ExplainFailures = false, ReportMultipleBugs = false }, runner.DescribeExample, cancellationToken);
+        var result = await RunExamples(runner.Run, settings with { Deadline = null, MemoryLimitMegabytes = null, ExplainFailures = false, ReportMultipleBugs = false }, runner.DescribeExample, keepsFailure: false, cancellationToken);
         if (!result.Passed)
         {
             // The message says everything that the exception for a race does.

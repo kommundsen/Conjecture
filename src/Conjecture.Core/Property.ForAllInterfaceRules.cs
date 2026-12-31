@@ -58,6 +58,7 @@ public static partial class Property
             runner.Run,
             settings with { ExplainFailures = false },
             (nodes, seed) => CounterexampleFormatter.FormatExample(runner.Replay(nodes, valueCount: 3), seed, hasAttribute: false),
+            keepsFailure: false,
             cancellationToken);
         if (!result.Passed)
         {

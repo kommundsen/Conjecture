@@ -493,6 +493,15 @@ Task Property.ForAll<TState, TCommand>(IStateMachineAsync<TState, TCommand> mach
 
 Always `await` the call, or return it. A failure throws `PropertyFailedException`. Its message has the values and the seed for `settings`, and its inner exception is what the assertion threw. The example isn't saved.
 
+When your code needs the counterexample as a value, use `Property.FindCounterexample`. It takes the same assertions, and returns `null` if it found none:
+
+```csharp
+Task<Counterexample<T>?> Property.FindCounterexample<T>(Strategy<T> strategy, Action<T> assertion,
+    Action<Counterexample<T>>? onFound = null, ConjectureSettings? settings = null, CancellationToken cancellationToken = default)
+```
+
+See [How to get the counterexample in code](../how-to/get-the-counterexample-in-code.md).
+
 To check that new code gives the same answers as old code, `Property.ForAllEqual` runs both with the same input:
 
 ```csharp

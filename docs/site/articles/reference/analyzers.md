@@ -163,7 +163,7 @@ public bool Good(double x)
 ### CON112: `Property.ForAll` is not awaited
 
 **Severity:** Error  
-**Target:** Calls to `Property.ForAll`, `Property.ForAllEqual`, `Property.ForAllInterfaceRules`, `Property.ForAllParallel`, `Property.ForAllSizes` and `Property.ForAllFaults` whose task is dropped. Also `faults.Run` with an async function, inside of `Property.ForAllFaults`, and there also when the task goes to a discard or to a variable that nothing reads.
+**Target:** Calls to `Property.ForAll`, `Property.ForAllEqual`, `Property.ForAllInterfaceRules`, `Property.ForAllParallel`, `Property.ForAllSizes`, `Property.ForAllFaults` and `Property.FindCounterexample` whose task is dropped. Also `faults.Run` with an async function, inside of `Property.ForAllFaults`, and there also when the task goes to a discard or to a variable that nothing reads.
 
 `Property.ForAll` reports a failure through the task it returns. Without `await`, the test passes even if the property is false.
 
@@ -278,7 +278,7 @@ Dates in the wrong order are only found when the test runs.
 **Target:** `Sample()` and `Stream()` on a strategy, in code that Conjecture runs for each example:
 
 - a `[PropertyTest]` method
-- a function passed to `Property.ForAll`, `Property.ForAllEqual`, `Property.ForAllParallel` or `Property.ForAllFaults`
+- a function passed to `Property.ForAll`, `Property.ForAllEqual`, `Property.ForAllParallel`, `Property.ForAllFaults` or `Property.FindCounterexample`
 - a function that builds a strategy, such as the one passed to `Strategy.Compose` or `Select`
 - the methods of a state machine
 

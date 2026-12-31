@@ -32,12 +32,7 @@ public static partial class Property
         ConjectureSettings? settings = null,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(assertion);
-        return Run(strategy, value =>
-        {
-            assertion(value);
-            return Task.CompletedTask;
-        }, SettingsFor(assertion, settings), cancellationToken);
+        return Run(strategy, AsCheck(assertion), SettingsFor(assertion, settings), cancellationToken);
     }
 
     /// <summary>Checks that <paramref name="assertion"/> returns <see langword="true"/> for generated values.</summary>
@@ -56,12 +51,7 @@ public static partial class Property
         ConjectureSettings? settings = null,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(assertion);
-        return Run(strategy, value =>
-        {
-            TestCaseHelper.ThrowIfFalse(assertion(value));
-            return Task.CompletedTask;
-        }, SettingsFor(assertion, settings), cancellationToken);
+        return Run(strategy, AsCheck(assertion), SettingsFor(assertion, settings), cancellationToken);
     }
 
     /// <summary>Checks that <paramref name="assertion"/> completes for generated values.</summary>
@@ -81,16 +71,7 @@ public static partial class Property
         ConjectureSettings? settings = null,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(assertion);
-        return Run(strategy, async value =>
-        {
-            var task = assertion(value);
-            await task;
-            if (task is Task<bool> result)
-            {
-                TestCaseHelper.ThrowIfFalse(await result);
-            }
-        }, SettingsFor(assertion, settings), cancellationToken);
+        return Run(strategy, AsCheck(assertion), SettingsFor(assertion, settings), cancellationToken);
     }
 
     /// <summary>Checks that <paramref name="assertion"/> returns <see langword="true"/> for generated values.</summary>
@@ -110,8 +91,7 @@ public static partial class Property
         ConjectureSettings? settings = null,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(assertion);
-        return Run(strategy, async value => TestCaseHelper.ThrowIfFalse(await assertion(value)), SettingsFor(assertion, settings), cancellationToken);
+        return Run(strategy, AsCheck(assertion), SettingsFor(assertion, settings), cancellationToken);
     }
 
     /// <summary>Checks that <paramref name="assertion"/> completes for generated values.</summary>
@@ -131,8 +111,7 @@ public static partial class Property
         ConjectureSettings? settings = null,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(assertion);
-        return Run(strategy, value => assertion(value).AsTask(), SettingsFor(assertion, settings), cancellationToken);
+        return Run(strategy, AsCheck(assertion), SettingsFor(assertion, settings), cancellationToken);
     }
 
     /// <summary>Checks that <paramref name="assertion"/> returns <see langword="true"/> for generated values.</summary>
@@ -152,8 +131,7 @@ public static partial class Property
         ConjectureSettings? settings = null,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(assertion);
-        return Run(strategy, async value => TestCaseHelper.ThrowIfFalse(await assertion(value)), SettingsFor(assertion, settings), cancellationToken);
+        return Run(strategy, AsCheck(assertion), SettingsFor(assertion, settings), cancellationToken);
     }
 
     /// <summary>
@@ -183,6 +161,7 @@ public static partial class Property
             runner.Run,
             SettingsResolver.Resolve(settings, machine.GetType().Assembly) with { Test = machine.GetType() },
             (_, seed) => runner.DescribeLastExample(seed),
+            keepsFailure: false,
             cancellationToken);
         if (!result.Passed)
         {
@@ -195,24 +174,81 @@ public static partial class Property
         return SettingsResolver.Resolve(settings, assertion.Method.Module.Assembly) with { Test = assertion.Method };
     }
 
+    private static Func<T, Task> AsCheck<T>(Action<T> assertion)
+    {
+        ArgumentNullException.ThrowIfNull(assertion);
+        return value =>
+        {
+            assertion(value);
+            return Task.CompletedTask;
+        };
+    }
+
+    private static Func<T, Task> AsCheck<T>(Func<T, bool> assertion)
+    {
+        ArgumentNullException.ThrowIfNull(assertion);
+        return value =>
+        {
+            TestCaseHelper.ThrowIfFalse(assertion(value));
+            return Task.CompletedTask;
+        };
+    }
+
+    private static Func<T, Task> AsCheck<T>(Func<T, Task> assertion)
+    {
+        ArgumentNullException.ThrowIfNull(assertion);
+        return async value =>
+        {
+            var task = assertion(value);
+            await task;
+            if (task is Task<bool> result)
+            {
+                TestCaseHelper.ThrowIfFalse(await result);
+            }
+        };
+    }
+
+    private static Func<T, Task> AsCheck<T>(Func<T, Task<bool>> assertion)
+    {
+        ArgumentNullException.ThrowIfNull(assertion);
+        return async value => TestCaseHelper.ThrowIfFalse(await assertion(value));
+    }
+
+    private static Func<T, Task> AsCheck<T>(Func<T, ValueTask> assertion)
+    {
+        ArgumentNullException.ThrowIfNull(assertion);
+        return value => assertion(value).AsTask();
+    }
+
+    private static Func<T, Task> AsCheck<T>(Func<T, ValueTask<bool>> assertion)
+    {
+        ArgumentNullException.ThrowIfNull(assertion);
+        return async value => TestCaseHelper.ThrowIfFalse(await assertion(value));
+    }
+
     private static async Task Run<T>(
         Strategy<T> strategy,
         Func<T, Task> assertion,
         ConjectureSettings settings,
         CancellationToken cancellationToken)
     {
-        var result = await RunValues(strategy, (_, value) => assertion(value), settings, cancellationToken);
+        var result = await RunValues(strategy, (_, value) => assertion(value), settings, keepsFailure: false, cancellationToken);
         if (!result.Passed)
         {
-            throw new PropertyFailedException(
-                CounterexampleFormatter.FormatAll(result, failure => FormatFailure(failure, strategy)), result.Failure);
+            throw Failed(result, strategy);
         }
+    }
+
+    private static PropertyFailedException Failed<T>(TestRunResult result, Strategy<T> strategy)
+    {
+        return new(CounterexampleFormatter.FormatAll(result, failure => FormatFailure(failure, strategy)), result.Failure);
     }
 
     private static async Task<TestRunResult> RunValues<T>(
         Strategy<T> strategy,
         Func<ConjectureData, T, Task> assertion,
         ConjectureSettings settings,
+        bool keepsFailure,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(strategy);
@@ -229,36 +265,67 @@ public static partial class Property
             },
             settings,
             (nodes, seed) => CounterexampleFormatter.FormatExample(Replay(nodes, strategy), seed, hasAttribute: false),
+            keepsFailure,
             cancellationToken);
     }
 
+    /// <param name="example">Runs one example.</param>
+    /// <param name="settings">How to run them.</param>
+    /// <param name="describe">Shows an example in a message.</param>
+    /// <param name="keepsFailure">Whether to return a failure that was found before the cancellation, instead of throwing.</param>
+    /// <param name="cancellationToken">Stops the run.</param>
     private static async Task<TestRunResult> RunExamples(
         Func<ConjectureData, Task> example,
         ConjectureSettings settings,
         Func<IReadOnlyList<IRNode>, ulong?, string>? describe,
+        bool keepsFailure,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var result = await TestRunner.RunAsync(settings, async data =>
+        TestRunResult result;
+        try
+        {
+            result = await TestRunner.RunAsync(settings, RunExample, describe);
+        }
+        catch (TestStoppedException stopped) when (stopped.IsCancellation)
+        {
+            throw new OperationCanceledException(cancellationToken);
+        }
+
+        if (result.Passed || !keepsFailure)
         {
             cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        return result;
+
+        async Task RunExample(ConjectureData data)
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                throw TestStoppedException.Cancelled(cancellationToken);
+            }
+
             var assertions = NUnitAssertions.Failed;
             var assertionCount = assertions?.Count ?? 0;
             try
             {
                 await example(data);
             }
-            catch
+            catch (Exception ex)
             {
                 NUnitAssertions.TakeBack(assertions, assertionCount);
+
+                // The cancellation can be the reason, in whatever way the test shows that.
+                if (cancellationToken.IsCancellationRequested && ex is not TestStoppedException)
+                {
+                    throw TestStoppedException.Cancelled(cancellationToken);
+                }
+
                 throw;
             }
-        }, describe);
-
-        // The runner counts a cancelled example as a failed one.
-        cancellationToken.ThrowIfCancellationRequested();
-        return result;
+        }
     }
 
     private static List<(string Name, object Value)> Replay<T>(IReadOnlyList<IRNode> nodes, Strategy<T> strategy)

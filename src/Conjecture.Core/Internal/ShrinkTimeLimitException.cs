@@ -3,5 +3,5 @@
 
 namespace Conjecture.Internal;
 
-/// <summary>Leaves a shrink pass when the time for shrinking is up. <see cref="Shrinker"/> catches it.</summary>
+/// <summary>Leaves a shrink pass when the time for shrinking is up, or something else ends the search. <see cref="Shrinker"/> catches it.</summary>
 internal sealed class ShrinkTimeLimitException : Exception;

@@ -13,6 +13,7 @@ public sealed class PublicApiGrowthTests
     private static readonly Type[] PublicTypes = typeof(Strategy).Assembly.GetExportedTypes();
 
     [Theory]
+    [InlineData(typeof(Counterexample<>))]
     [InlineData(typeof(ExecutedStep<>))]
     [InlineData(typeof(RecurringEventSeries))]
     [InlineData(typeof(SeededStrategy<>))]
