@@ -89,6 +89,9 @@ The message of an `McpException` goes to the model, and from there to anyone. So
 ```csharp
 public static class Mcp
 {
+    // A stack trace, the name of an exception or a path.
+    private const string Internals = @"\n\s+at |\.cs:line |Exception\b|\b[A-Z]:\\|/(home|usr|var|app|srv)/";
+
     public static async Task<string> Send(McpClient client, ToolCall call, int id)
     {
         var arguments = call.Arguments.ToDictionary(argument => argument.Key, argument => argument.Value is Placeholder.OrderOfAnn ? id : argument.Value);
@@ -99,16 +102,17 @@ public static class Mcp
         if (answer.IsError == true)
         {
             // A message may repeat a short argument, which can look like a path itself.
+            // Leave no other argument out: without "a", the path "/app/" becomes "/pp/".
             // The longest go first, because a short one can be a part of a longer one.
             var own = TextsIn(JsonSerializer.SerializeToElement(arguments, McpJsonUtilities.DefaultOptions))
-                .Where(argument => argument != "")
+                .Where(argument => Regex.IsMatch(argument, Internals))
                 .OrderByDescending(argument => argument.Length)
                 .ToList();
             Assert.All(texts, text =>
             {
                 Assert.InRange(text.Length, 1, 1000);
                 var rest = own.Aggregate(text, (message, argument) => message.Replace(argument, ""));
-                Assert.DoesNotMatch(@"\n\s+at |Exception\b|[A-Z]:\\|/(home|usr|var|app)/", rest);
+                Assert.DoesNotMatch(Internals, rest);
             });
         }
 
