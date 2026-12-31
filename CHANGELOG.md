@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Since 1
 
 ## [Unreleased]
 
+### Fixed
+
+- The tests in [How to test an MCP server for security gaps](https://ommundsen.dev/Conjecture/articles/how-to/test-mcp-server-security.html) no longer miss an error with a path when the argument is short, such as `a` or `/`. They also find paths in `/srv/` and the line of a source file, such as `Shop.cs:line 12`
+
 ---
 
 ## [1.0.0] — 2026-12-31
