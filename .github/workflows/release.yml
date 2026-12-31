@@ -135,7 +135,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ env.VERSION }}
-          prerelease: true
+          prerelease: ${{ contains(env.VERSION, '-') }}
           generate_release_notes: true
           files: packages/*.nupkg
 

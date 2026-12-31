@@ -7,6 +7,8 @@ Conjecture.PropertyTestAttribute.Seed.get -> ulong
 Conjecture.PropertyTestAttribute.Seed.set -> void
 Conjecture.PropertyTestAttribute.DeadlineMilliseconds.get -> int
 Conjecture.PropertyTestAttribute.DeadlineMilliseconds.set -> void
+Conjecture.PropertyTestAttribute.TimeLimitSeconds.get -> int
+Conjecture.PropertyTestAttribute.TimeLimitSeconds.set -> void
 Conjecture.PropertyTestAttribute.UseTargeting.get -> bool
 Conjecture.PropertyTestAttribute.UseTargeting.set -> void
 Conjecture.PropertyTestAttribute.TargetingProportion.get -> double

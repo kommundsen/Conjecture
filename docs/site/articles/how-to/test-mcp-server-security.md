@@ -99,7 +99,11 @@ public static class Mcp
         if (answer.IsError == true)
         {
             // A message may repeat a short argument, which can look like a path itself.
-            var own = arguments.Values.OfType<string>().Where(argument => argument != "");
+            // The longest go first, because a short one can be a part of a longer one.
+            var own = TextsIn(JsonSerializer.SerializeToElement(arguments, McpJsonUtilities.DefaultOptions))
+                .Where(argument => argument != "")
+                .OrderByDescending(argument => argument.Length)
+                .ToList();
             Assert.All(texts, text =>
             {
                 Assert.InRange(text.Length, 1, 1000);
@@ -109,6 +113,18 @@ public static class Mcp
         }
 
         return JsonSerializer.Serialize(answer, McpJsonUtilities.DefaultOptions);
+    }
+
+    // Also finds the texts inside objects and lists.
+    private static IEnumerable<string> TextsIn(JsonElement value)
+    {
+        return value.ValueKind switch
+        {
+            JsonValueKind.String => [value.GetString()!],
+            JsonValueKind.Array => value.EnumerateArray().SelectMany(TextsIn),
+            JsonValueKind.Object => value.EnumerateObject().SelectMany(property => TextsIn(property.Value)),
+            _ => [],
+        };
     }
 }
 ```
