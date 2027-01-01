@@ -304,6 +304,7 @@ The message shows the changes in the order they were made. Each position is in t
 
 ## See also
 
+- [How to test a checker with almost valid values](test-with-almost-valid-values.md), for your own types instead of files
 - [How to find the input that crashes or hangs a test](find-crashes-and-hangs.md)
 - [How to test parsers for Span&lt;byte&gt;](test-span-parsers.md)
 - [How to test code for slowness](test-for-slowness.md)
