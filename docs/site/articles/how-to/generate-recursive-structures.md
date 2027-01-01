@@ -145,7 +145,7 @@ Each call lists what fits: a literal, the variables of the right type, and large
 
 ## Build the value in a method of your own
 
-You can also pass the context of `Strategy.Compose` to a method that calls itself. Wrap each inner value in its own `Strategy.Compose`, as `Part` does here:
+You can also pass the context of `Strategy.Compose` to a method that calls itself. Give each inner value a body of its own with `ctx.Generate`, as `Part` does here:
 
 ```csharp
 private static Expr Make(IGenerationContext ctx, int depth) =>
@@ -154,12 +154,14 @@ private static Expr Make(IGenerationContext ctx, int depth) =>
         : new Literal(ctx.Generate(Strategy.Integers<int>(0, 100)));
 
 private static Expr Part(IGenerationContext ctx, int depth) =>
-    ctx.Generate(Strategy.Compose(inner => Make(inner, depth)));
+    ctx.Generate(inner => Make(inner, depth));
 
 Strategy<Expr> sums = Strategy.Compose(ctx => Part(ctx, depth: 5));
 ```
 
-If `Make` called itself directly, the test would get the same values, but failures would often stay larger. Conjecture would see the whole tree as one value, and couldn't [replace it with a part of it](../explanation/shrinking.md#what-values-shrink-to).
+If `Make` called itself directly, the test would get the same values, but failures would often stay larger. Conjecture would see the whole tree as one value, and couldn't [replace it with a part of it](../explanation/shrinking.md#what-values-shrink-to). The analyzer warns about this with [CON121](../reference/analyzers.md#con121-inner-value-without-a-strategy-of-its-own).
+
+`ctx.Generate(body)` is short for `ctx.Generate(Strategy.Compose(body))`, and needs Conjecture 1.2.
 
 ## Limit the depth
 

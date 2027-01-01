@@ -23,7 +23,7 @@ dotnet run --project src/Conjecture.Benchmarks -c Release
 | `Conjecture.Core` | Strategies, generation, shrinking and settings |
 | `Conjecture.Xunit.V3`, `Conjecture.NUnit`, `Conjecture.MSTest` | `[PropertyTest]` for each test framework |
 | `Conjecture.Generators` | The source generator for your own types. Part of the Core package |
-| `Conjecture.Analyzers`, `Conjecture.Analyzers.CodeFixes` | The rules CON101 to CON120, and their fixes. Part of the Core package |
+| `Conjecture.Analyzers`, `Conjecture.Analyzers.CodeFixes` | The rules CON101 to CON121, and their fixes. Part of the Core package |
 | `Conjecture.DocsTests` | Compiles the samples in these docs |
 | `Conjecture.Benchmarks` | Performance tests |
 

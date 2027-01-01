@@ -12,6 +12,15 @@ public interface IGenerationContext
     /// <summary>Generates a value from <paramref name="strategy"/>.</summary>
     T Generate<T>(Strategy<T> strategy);
 
+    /// <summary>
+    /// Generates a value with <paramref name="body"/>, as <c>Generate(Strategy.Compose(body))</c> does. In a method that calls
+    /// itself, make each inner value this way: a failure can then shrink from a whole value to one of its parts.
+    /// </summary>
+    T Generate<T>(Func<IGenerationContext, T> body)
+    {
+        return Generate(Strategy.Compose(body));
+    }
+
     /// <summary>Rejects the current example if <paramref name="condition"/> is false.</summary>
     void Assume(bool condition);
 
