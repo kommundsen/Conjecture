@@ -29,6 +29,8 @@ This is why it works for every strategy without code from you. In QuickCheck and
 - **Recursive structures:** fewer levels
 - **State machines:** fewer commands, then simpler ones
 
+For a recursive structure, Conjecture also tries to replace a value with one inside it. It only sees the inner values that come from a strategy of their own. A method that builds a whole tree inside one `Strategy.Compose` needs [one more line](../how-to/generate-recursive-structures.md#build-the-value-in-a-method-of-your-own).
+
 ## The shrink passes
 
 You don't need to know this to use Conjecture. A pass is one way to make the choices simpler. There are three groups. When a group finds something, Conjecture starts again with the first one. It ends when no pass finds anything.

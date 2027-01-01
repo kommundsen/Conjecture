@@ -25,7 +25,14 @@ if (found is not null)
 
 The result is the smallest counterexample, or `null` if there is none among the examples it tried. That doesn't prove that there is none. `MaxExamples` in the [settings](../reference/settings.md) says how many it tries.
 
-`found.Exception` is what the assertion threw. As with `Property.ForAll`, the assertion can throw or return `false`, and it can be async.
+As with `Property.ForAll`, the assertion can throw or return `false`, and it can be async. `found.Exception` is what it threw, or `null` if it returned `false`. So if your assertion only returns `true` or `false`, an exception means that the code under test or the assertion itself crashed:
+
+```csharp
+if (found?.Exception is { } crash)
+{
+    Console.WriteLine($"Crashed for {found.Value}: {crash.Message}");
+}
+```
 
 ## Use the smallest one so far
 
@@ -37,6 +44,8 @@ var found = await Property.FindCounterexample(
     price => Math.Abs(RoundToFive(price) - price) <= 2,
     onFound: smaller => Console.WriteLine($"So far: {smaller.Value}"));
 ```
+
+"Smaller" is meant in the way that [shrinking](../explanation/shrinking.md#how-shrinking-works) works: fewer random choices, or lower ones. That usually gives a simpler value, but a later one can be larger by your own measure, such as the length of a text or the size of a tree. If you need the smallest by that measure, compare them in `onFound` and keep the best one.
 
 The search waits for `onFound`, so keep it short. If it throws, the search ends with that exception.
 
@@ -75,6 +84,34 @@ var smallest = all.OfType<Counterexample<int>>().MinBy(found => Math.Abs(found.V
 ```
 
 Don't set a `Seed` here, because then all of them try the same values. The assertion runs on several threads at once, so it must not change shared data.
+
+To stop all searches when one finds something, share a `CancellationTokenSource` and cancel it in `onFound`. The search that found something returns it. The others throw an `OperationCanceledException`, so catch it in each search. Otherwise `Task.WhenAll` throws it, and you lose the result:
+
+```csharp
+var stop = new CancellationTokenSource();
+
+var searches = Enumerable.Range(0, Environment.ProcessorCount).Select(_ => Task.Run(async () =>
+{
+    try
+    {
+        return await Property.FindCounterexample(
+            Strategy.Integers<int>(-1000, 1000),
+            price => Math.Abs(RoundToFive(price) - price) <= 2,
+            onFound: _ => stop.Cancel(),
+            settings: settings,
+            cancellationToken: stop.Token);
+    }
+    catch (OperationCanceledException)
+    {
+        return null;  // Another search was first
+    }
+}));
+
+var all = await Task.WhenAll(searches);
+var first = all.FirstOrDefault(found => found is not null);
+```
+
+This also stops the shrinking, so the result can be large. To get a small one, give each search its own `CancellationTokenSource`, and cancel only those of the others in `onFound`.
 
 ## Limits
 

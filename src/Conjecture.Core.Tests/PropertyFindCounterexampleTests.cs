@@ -53,6 +53,47 @@ public sealed class PropertyFindCounterexampleTests
     }
 
     [Fact]
+    public async Task FindCounterexample_AssertionReturnsFalse_HasNoException()
+    {
+        List<Counterexample<int>> all = [];
+
+        all.Add((await Property.FindCounterexample(Numbers, static n => n < 1000, all.Add, Settings))!);
+        all.Add((await Property.FindCounterexample(Numbers, static n => Task.FromResult(n < 1000), all.Add, Settings))!);
+        all.Add((await Property.FindCounterexample(Numbers, static n => ValueTask.FromResult(n < 1000), all.Add, Settings))!);
+        all.Add((await Property.FindCounterexample(Numbers, static Task (n) => Task.FromResult(n < 1000), all.Add, Settings))!);
+
+        Assert.True(all.Count > 4);
+        Assert.All(all, static found => Assert.Null(found.Exception));
+    }
+
+    [Fact]
+    public async Task FindCounterexample_CheckHasABugOfItsOwn_HasItsException()
+    {
+        int[] none = [];
+
+        // The same type as the exception that Property.ForAll throws for false.
+        var found = await Property.FindCounterexample(Numbers, n => n < 1000 || none.First() == n, settings: Settings);
+
+        Assert.Equal(1000, found?.Value);
+        Assert.IsType<InvalidOperationException>(found?.Exception);
+    }
+
+    [Fact]
+    public async Task FindCounterexample_SomeValuesReturnFalseAndOthersThrow_StaysWithTheFirstKind()
+    {
+        int[] none = [];
+        foreach (var seed in Enumerable.Range(1, 10))
+        {
+            List<bool> threw = [];
+
+            await Property.FindCounterexample(
+                Numbers, n => n < 1000 || (n % 2 == 0 && none.First() == n), c => threw.Add(c.Exception is not null), Settings with { Seed = (ulong)seed });
+
+            Assert.Single(threw.Distinct());
+        }
+    }
+
+    [Fact]
     public async Task FindCounterexample_AssertionChangesTheValue_ReturnsItUnchanged()
     {
         var found = await Property.FindCounterexample(Strategy.Lists(Numbers, minSize: 1), static list =>
@@ -83,7 +124,7 @@ public sealed class PropertyFindCounterexampleTests
         Assert.Equal(failed[0], reported[0].Value);
         Assert.Equal(1000, reported[^1].Value);
         Assert.Equal(reported.Select(static c => c.Value).OrderDescending(), reported.Select(static c => c.Value));
-        Assert.All(reported, static c => Assert.Equal($"{c.Value}", c.Exception.Message));
+        Assert.All(reported, static c => Assert.Equal($"{c.Value}", c.Exception?.Message));
         Assert.All(reported, static c => Assert.False(c.IsFullyShrunk));
         Assert.Equal(1000, found?.Value);
     }
@@ -96,7 +137,7 @@ public sealed class PropertyFindCounterexampleTests
         await Property.FindCounterexample(
             Numbers,
             static n => throw (n % 2 == 0 ? new FormatException() : new InvalidOperationException()),
-            c => failures.Add(c.Exception),
+            c => failures.Add(c.Exception!),
             Settings);
 
         Assert.Single(failures.Select(static f => f.GetType()).Distinct());

@@ -10,11 +10,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Since 1
 
 ### Added
 
-- `Property.FindCounterexample` [returns the smallest counterexample as a value](https://ommundsen.dev/Conjecture/articles/how-to/get-the-counterexample-in-code.html), for code that needs more than a failing test. It can report each smaller one while it still searches, and a cancelled search returns the smallest one so far
+- `Property.FindCounterexample` [returns the smallest counterexample as a value](https://ommundsen.dev/Conjecture/articles/how-to/get-the-counterexample-in-code.html), for code that needs more than a failing test. It can report each smaller one while it still searches, and a cancelled search returns the smallest one so far. Its `Exception` is `null` when the check returned `false`, so you can tell that from a check that crashed
 
 ### Changed
 
-- Failures with nested values, such as expressions and trees, shrink further. Some kept levels around the smallest value that did nothing, such as `0 + --0` for a bug that only needs `--0`. This works for `Strategy.Recursive`, for methods that call themselves inside `Strategy.Compose`, and for your own types that contain themselves. Seeds give the same examples as in 1.0.0
+- Failures with nested values, such as expressions and trees, shrink further. Some kept levels around the smallest value that did nothing, such as `0 + --0` for a bug that only needs `--0`. This works for `Strategy.Recursive`, for methods that call themselves inside `Strategy.Compose` ([with a `Strategy.Compose` for each inner value](https://ommundsen.dev/Conjecture/articles/how-to/generate-recursive-structures.html#build-the-value-in-a-method-of-your-own)), and for your own types that contain themselves. Seeds give the same examples as in 1.0.0
 
 ### Fixed
 
