@@ -34,6 +34,14 @@ if (found?.Exception is { } crash)
 }
 ```
 
+## When the search throws
+
+A search that can't test your assertion properly throws a `ConjectureException` and doesn't return `null`, if it has found no counterexample:
+
+- An example takes longer than the `Deadline` in the settings, even when tried again, or never ends. The message shows the value, but only as text.
+- Nearly every example is rejected, by `Property.Assume` or `Where`.
+- A label with `atLeast:` in `Property.Label` came up too rarely.
+
 ## Use the smallest one so far
 
 Shrinking can take a while when each example is slow. `onFound` gets the first counterexample as soon as it is found, and then each smaller one:

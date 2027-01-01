@@ -34,6 +34,10 @@ public static partial class Property
     /// <returns>The smallest counterexample, or <see langword="null"/> if none was found. That doesn't prove that there is none.</returns>
     /// <exception cref="OperationCanceledException">Thrown when the search is cancelled before it found a counterexample.</exception>
     /// <exception cref="PropertyFailedException">Thrown when <paramref name="strategy"/> fails to make a value.</exception>
+    /// <exception cref="ConjectureException">
+    /// Thrown when no counterexample was found, and an example takes longer than the deadline, nearly every example is rejected or a
+    /// label comes up too rarely.
+    /// </exception>
     /// <example>
     /// <code>
     /// var found = await Property.FindCounterexample(Strategy.Integers&lt;int&gt;(), n => Math.Abs(n) >= 0);
@@ -68,6 +72,10 @@ public static partial class Property
     /// <returns>The smallest counterexample, or <see langword="null"/> if none was found. That doesn't prove that there is none.</returns>
     /// <exception cref="OperationCanceledException">Thrown when the search is cancelled before it found a counterexample.</exception>
     /// <exception cref="PropertyFailedException">Thrown when <paramref name="strategy"/> fails to make a value.</exception>
+    /// <exception cref="ConjectureException">
+    /// Thrown when no counterexample was found, and an example takes longer than the deadline, nearly every example is rejected or a
+    /// label comes up too rarely.
+    /// </exception>
     public static Task<Counterexample<T>?> FindCounterexample<T>(
         Strategy<T> strategy,
         Func<T, bool> assertion,
@@ -96,6 +104,10 @@ public static partial class Property
     /// <returns>The smallest counterexample, or <see langword="null"/> if none was found. That doesn't prove that there is none.</returns>
     /// <exception cref="OperationCanceledException">Thrown when the search is cancelled before it found a counterexample.</exception>
     /// <exception cref="PropertyFailedException">Thrown when <paramref name="strategy"/> fails to make a value.</exception>
+    /// <exception cref="ConjectureException">
+    /// Thrown when no counterexample was found, and an example takes longer than the deadline, nearly every example is rejected or a
+    /// label comes up too rarely.
+    /// </exception>
     [OverloadResolutionPriority(TaskPriority)]
     public static Task<Counterexample<T>?> FindCounterexample<T>(
         Strategy<T> strategy,
@@ -125,6 +137,10 @@ public static partial class Property
     /// <returns>The smallest counterexample, or <see langword="null"/> if none was found. That doesn't prove that there is none.</returns>
     /// <exception cref="OperationCanceledException">Thrown when the search is cancelled before it found a counterexample.</exception>
     /// <exception cref="PropertyFailedException">Thrown when <paramref name="strategy"/> fails to make a value.</exception>
+    /// <exception cref="ConjectureException">
+    /// Thrown when no counterexample was found, and an example takes longer than the deadline, nearly every example is rejected or a
+    /// label comes up too rarely.
+    /// </exception>
     [OverloadResolutionPriority(TaskPriority)]
     public static Task<Counterexample<T>?> FindCounterexample<T>(
         Strategy<T> strategy,
@@ -154,6 +170,10 @@ public static partial class Property
     /// <returns>The smallest counterexample, or <see langword="null"/> if none was found. That doesn't prove that there is none.</returns>
     /// <exception cref="OperationCanceledException">Thrown when the search is cancelled before it found a counterexample.</exception>
     /// <exception cref="PropertyFailedException">Thrown when <paramref name="strategy"/> fails to make a value.</exception>
+    /// <exception cref="ConjectureException">
+    /// Thrown when no counterexample was found, and an example takes longer than the deadline, nearly every example is rejected or a
+    /// label comes up too rarely.
+    /// </exception>
     [OverloadResolutionPriority(ValueTaskPriority)]
     public static Task<Counterexample<T>?> FindCounterexample<T>(
         Strategy<T> strategy,
@@ -183,6 +203,10 @@ public static partial class Property
     /// <returns>The smallest counterexample, or <see langword="null"/> if none was found. That doesn't prove that there is none.</returns>
     /// <exception cref="OperationCanceledException">Thrown when the search is cancelled before it found a counterexample.</exception>
     /// <exception cref="PropertyFailedException">Thrown when <paramref name="strategy"/> fails to make a value.</exception>
+    /// <exception cref="ConjectureException">
+    /// Thrown when no counterexample was found, and an example takes longer than the deadline, nearly every example is rejected or a
+    /// label comes up too rarely.
+    /// </exception>
     [OverloadResolutionPriority(ValueTaskPriority)]
     public static Task<Counterexample<T>?> FindCounterexample<T>(
         Strategy<T> strategy,

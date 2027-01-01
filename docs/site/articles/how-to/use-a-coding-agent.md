@@ -29,7 +29,9 @@ Run it in the root of your repository, with `--source` if the solution is in ano
 
 Your agent follows these texts, so read them first, as you would with a script.
 
-Run the last command again after each update of the package.
+Commit the skills, so that everyone who works on the repository has them. Commit `.dotnet-package-skills.json` in the same folder too, where the tool notes what it copied.
+
+Run the last command again after each update of the package. It replaces your changes to these skills without a warning.
 
 ## Use them
 
