@@ -1,6 +1,6 @@
 #nullable enable
 Conjecture.Counterexample<T>
-Conjecture.Counterexample<T>.Exception.get -> System.Exception!
+Conjecture.Counterexample<T>.Exception.get -> System.Exception?
 Conjecture.Counterexample<T>.IsFullyShrunk.get -> bool
 Conjecture.Counterexample<T>.Value.get -> T
 override Conjecture.Counterexample<T>.ToString() -> string!

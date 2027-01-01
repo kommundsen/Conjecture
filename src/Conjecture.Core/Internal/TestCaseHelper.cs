@@ -3,6 +3,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using System.Text;
 
@@ -10,6 +11,9 @@ namespace Conjecture.Internal;
 
 internal static class TestCaseHelper
 {
+    // The type and message of the exception are the same as in 1.0, so they can't tell it apart from one that the property threw.
+    private static readonly ConditionalWeakTable<Exception, object?> ReturnedFalse = [];
+
     /// <param name="result">The failed run.</param>
     /// <param name="parameters">The parameters of the test.</param>
     /// <param name="withStackTrace">Whether to add the stack trace of the first failure. Those of the other ones are always there.</param>
@@ -132,8 +136,16 @@ internal static class TestCaseHelper
     {
         if (returnVal is false)
         {
-            throw new InvalidOperationException("The property returned false.");
+            InvalidOperationException failure = new("The property returned false.");
+            ReturnedFalse.Add(failure, null);
+            throw failure;
         }
+    }
+
+    /// <summary>Whether <paramref name="failure"/> stands for a property that returned <see langword="false"/>, and threw nothing itself.</summary>
+    internal static bool IsReturnedFalse(Exception failure)
+    {
+        return ReturnedFalse.TryGetValue(failure, out _);
     }
 
     private static bool IsGenericValueTask(Type type)

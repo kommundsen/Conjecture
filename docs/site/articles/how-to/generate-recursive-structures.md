@@ -143,6 +143,24 @@ Each call lists what fits: a literal, the variables of the right type, and large
 - Put the simplest option first, because failures shrink towards it.
 - Call the method inside `Strategy.Compose`. It then only runs for the options that are picked. Outside, each call builds the strategies for all levels below it.
 
+## Build the value in a method of your own
+
+You can also pass the context of `Strategy.Compose` to a method that calls itself. Wrap each inner value in its own `Strategy.Compose`, as `Part` does here:
+
+```csharp
+private static Expr Make(IGenerationContext ctx, int depth) =>
+    depth > 0 && ctx.Generate(Strategy.Booleans())
+        ? new Add(Part(ctx, depth - 1), Part(ctx, depth - 1))
+        : new Literal(ctx.Generate(Strategy.Integers<int>(0, 100)));
+
+private static Expr Part(IGenerationContext ctx, int depth) =>
+    ctx.Generate(Strategy.Compose(inner => Make(inner, depth)));
+
+Strategy<Expr> sums = Strategy.Compose(ctx => Part(ctx, depth: 5));
+```
+
+If `Make` called itself directly, the test would get the same values, but failures would often stay larger. Conjecture would see the whole tree as one value, and couldn't [replace it with a part of it](../explanation/shrinking.md#what-values-shrink-to).
+
 ## Limit the depth
 
 Each example gets a depth from 0 to `maxDepth`. With 0, only `baseCase` is used:

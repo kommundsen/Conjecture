@@ -224,7 +224,7 @@ public static partial class Property
         Counterexample<T>? ToCounterexample(IReadOnlyList<IRNode> nodes, Exception failure, bool isFullyShrunk)
         {
             var value = Replay(nodes, strategy)[0].Value;
-            return value is FailedValue ? null : new((T)value, failure, isFullyShrunk);
+            return value is FailedValue ? null : new((T)value, TestCaseHelper.IsReturnedFalse(failure) ? null : failure, isFullyShrunk);
         }
     }
 }

@@ -16,6 +16,7 @@ A theorem prover uses Conjecture to look for counterexamples while it runs, not 
 - **A cancellation returns the smallest one so far.** Without one it throws, so that `null` always means that the search went on until its end or its time limit.
 - **A failure that ends after the cancellation doesn't count.** Code can show a cancellation in any way, also by returning `false`. A false counterexample is worse than one that is missed.
 - **The value is made again from the example.** The assertion can have changed the one it got.
+- **`Exception` is `null` when the assertion returned `false`.** `Property.ForAll` throws an `InvalidOperationException` for that, which is also what a mistake in the assertion throws, such as `First()` on an empty list. Code that uses the result must be able to tell them apart.
 - **One bug, and no remarks about it.** Looking for more takes time that the caller has no use for.
 - **When the strategy throws, the call throws a `PropertyFailedException`,** because there is no value to return.
 
