@@ -30,6 +30,7 @@ Write down what would hurt users if it broke. Then look for a rule that notices 
 | Gives an answer that is easy to check | Check the answer, such as putting a solution into the equation | `[PropertyTest]` |
 | Has its own `Equals`, `CompareTo` or `Parse` | The rules of the .NET interfaces | `Property.ForAllInterfaceRules` |
 | Keeps state | It answers like a simple model after any commands | `IStateMachine<TState, TCommand>` |
+| Writes text for people, such as a message or a report | The facts are in it: read the numbers and names back from the text and compare them with the input. Brackets and quotes match, and nothing says `null` or a type name | `[PropertyTest]` |
 | Is used from several threads | The answers fit some order of the calls | `Property.ForAllParallel` |
 | Gets large input from users | The time doesn't explode | `Property.ForAllSizes` |
 
@@ -91,6 +92,7 @@ public class CartTests
 - `await` every `Property.ForAll...`. Without it, the test passes whatever happens.
 - Conjecture does the random choices. `new Random()`, `Guid.NewGuid()` or the current time in a test can't be repeated.
 - The constructor and the set-up of the test class run for each example. Don't share changing state between examples.
+- A property runs 100 times, so one that takes 50 ms takes 5 seconds. If the code is slow, test the part that decides without the database, files or network around it, and use small input. Lower `MaxExamples` only after that.
 - Check facts that you know by heart, such as a list of primes, before you rely on them.
 
 ## 4. See what was tested
@@ -111,11 +113,33 @@ Then break the code on purpose, run the test and see it fail. Put the code back.
 
 The message shows the smallest input that fails. Work out by hand what the right answer is for it, from the docs and the callers. Then one of these is true:
 
-- **The code is wrong.** Show the input and both answers to the user. Keep the input as an `[Example]`. Fix the code only if that was part of the task.
+- **The code is wrong.** Show the input and both answers to the user. Fix the code only if that was part of the task, and keep the input as an `[Example]`.
 - **The rule is wrong.** Correct the rule, and say what you learned.
 - **The input can't happen.** Change the strategy, and name the check that prevents it. If nothing prevents it, the code is wrong.
 
+If you may not fix a bug, say which inputs have it at the start of the property. The test then still finds other bugs:
+
+```csharp
+public class InvoiceTests
+{
+    [PropertyTest]
+    public void Text_CanBeReadBack(string text)
+    {
+        Property.KnownBug("Line breaks get lost", text.Contains('\r'));
+        Assert.Equal(text, Read(Write(text)));
+    }
+
+    private static string Write(string text) => text.Replace("\r", "");
+
+    private static string Read(string text) => text;
+}
+```
+
+Be exact, because every failure of these inputs is skipped. An `[Example]` with the bug still fails, so leave it out until the bug is fixed. The output of the passing test says when the bug may be fixed.
+
 Never limit the input, catch the exception or loosen the rule only to get a green test.
+
+A failing property saves its input next to the test, in a file such as `CartTests.Total_DoesNotDependOnTheOrder.conjecture.txt`, and tries it first in the next run. The file disappears when the property passes. Don't commit one that a wrong rule or a planted mistake left behind, and don't delete files that were there before.
 
 ## 6. Report
 

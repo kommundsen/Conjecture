@@ -22,6 +22,7 @@ Microsoft [described in November 2026](https://devblogs.microsoft.com/dotnet/del
 
 - A skill goes out of date like the docs, so a change of the API must also look there.
 - After an update of the package, users must run the tool again.
+- By default, the tool copies to `.agents/skills`, which Claude Code 2.1.358 doesn't read. The docs tell its users to choose `.claude/skills`. Conjecture can't change this from inside the package.
 - The tool is a preview. The folder in the package could still change.
 
 ## Alternatives Considered

@@ -19,11 +19,13 @@ dotnet restore
 dotnet-package-skills install
 ```
 
-This copies the skills of all packages that your projects reference to `.agents/skills`. For Claude Code, choose its own folder:
+This copies the skills of all packages that your projects reference to `.agents/skills`, where Codex and GitHub Copilot look. Claude Code doesn't look there. For Claude Code, choose its own folder, which GitHub Copilot reads too:
 
 ```bash
 dotnet-package-skills install --destination .claude/skills
 ```
+
+Run it in the root of your repository, with `--source` if the solution is in another folder. When you start an agent in the root, it may not see skills in the folder of a single project.
 
 Your agent follows these texts, so read them first, as you would with a script.
 
@@ -42,6 +44,22 @@ Are the tests of Pricing.cs good enough? Plant mistakes and see what they miss.
 ```
 
 The second one builds once and then runs the tests for each mistake. With slow tests, name the test class too. Your own files only get better tests, because the mistakes go in a copy.
+
+If the agent doesn't use a skill by itself, name it, as in `Use the skill conjecture-plant-mistakes for Pricing.cs`.
+
+## Check that your agent sees them
+
+In Claude Code, type `/` and look for `conjecture-write-properties`. If it isn't there:
+
+- The skills must be in `.claude/skills`, in the root of the repository.
+- Start Claude Code inside the repository, not in a folder above it.
+- Type `/reload-skills`, or start a new session.
+
+An agent that another program starts, or one that only gets a task and some files, may not get a list of skills. Write where they are in its task, or in the file with instructions that it always reads, such as `CLAUDE.md` or `AGENTS.md`:
+
+```markdown
+Before you write or check property tests, read the skills in `.claude/skills/conjecture-*/SKILL.md`.
+```
 
 ## When two projects use different test frameworks
 
