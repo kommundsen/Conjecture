@@ -86,6 +86,7 @@ done
 
 - Run only the tests of this code, if the project has many. Check that the filter matches them: without a match, every mistake can look "missed".
 - Read the output of each one that was found. A failed build or a crash while starting also looks like "found".
+- If the failure has nothing to do with the mistake, run that test alone, with and without the mistake. It can be a test that sometimes fails by itself.
 - A mistake that runs into the time limit makes the code hang. It is found, but say how.
 - Don't run many at the same time if the tests depend on time.
 - Run the missed ones 3 times, because the input is random. One that is found only sometimes counts as weak.
