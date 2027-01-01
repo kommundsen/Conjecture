@@ -83,6 +83,47 @@ public sealed class CON121Tests
         await VerifyFixAsync(method, method);
     }
 
+    [Theory]
+    [InlineData("class Maker(IGenerationContext ctx) { public int Make(int d) => d == 0 ? 0 : {|CON121:Make(d - 1)|} + ctx.Generate(Strategy.Integers<int>(0, 1)); }")]
+    [InlineData("class Maker { private readonly IGenerationContext ctx; public Maker(IGenerationContext c) { ctx = c; } public int Make(int d) => d == 0 || ctx.Generate(Strategy.Booleans()) ? 0 : {|CON121:this.Make(d - 1)|}; }")]
+    [InlineData("class Maker(IGenerationContext ctx) { private IGenerationContext Context { get; } = ctx; public int Make(int d) => d == 0 || Context.Generate(Strategy.Booleans()) ? 0 : {|CON121:Make(d - 1)|}; }")]
+    [InlineData("class Maker(IGenerationContext ctx) { public int Make(int d) => d == 0 ? 0 : {|CON121:new Maker(ctx).Make(d - 1)|} + ctx.Generate(Strategy.Integers<int>(0, 1)); }")]
+    // Through other methods: the calls of the method that the others come back to are reported.
+    [InlineData("class Maker(IGenerationContext ctx) { public string Make(int d) => d == 0 ? \"\" : ctx.Generate(Strategy.Booleans()) ? Pair(d) : Single(d); private string Pair(int d) => {|CON121:Make(d - 1)|} + {|CON121:Make(d - 1)|}; private string Single(int d) => {|CON121:Make(d - 1)|}; }")]
+    [InlineData("class Maker(IGenerationContext ctx) { public string Make(int d) => d == 0 ? Leaf() : Node(d); private string Node(int d) => {|CON121:Make(d - 1)|}; private string Leaf() => ctx.Generate(Strategy.Booleans()).ToString(); }")]
+    public async Task ClassKeepsTheContext_EmitsCon121(string type)
+    {
+        await VerifyAsync(type);
+    }
+
+    [Theory]
+    // Each inner value is a strategy of its own.
+    [InlineData("class Maker(IGenerationContext ctx) { public int Make(int d) => d == 0 || ctx.Generate(Strategy.Booleans()) ? 0 : Part(d - 1); private int Part(int d) => ctx.Generate(inner => new Maker(inner).Make(d)); }")]
+    [InlineData("class Maker(IGenerationContext ctx) { public int Make(int d) => d == 0 ? 0 : ctx.Generate(Strategy.Compose(_ => Make(d - 1))); }")]
+    // No recursion.
+    [InlineData("class Maker(IGenerationContext ctx) { public int Make() => Leaf() + Leaf(); private int Leaf() => ctx.Generate(Strategy.Integers<int>(0, 1)); }")]
+    // The recursion draws nothing.
+    [InlineData("class Maker(IGenerationContext ctx) { public int Make() => Twice(ctx.Generate(Strategy.Integers<int>(0, 9))); private int Twice(int n) => n == 0 ? 0 : 2 + Twice(n - 1); }")]
+    // Walks a value that it got.
+    [InlineData("class Changer(IGenerationContext ctx) { public System.Version Change(System.Version v) => ctx.Generate(Strategy.Booleans()) ? Inner(v) : v; private System.Version Inner(System.Version v) => Change(v); }")]
+    [InlineData("record Term; record Let(Term Body) : Term; class Changer(IGenerationContext ctx) { public Term Change(Term t) => t is Let let && ctx.Generate(Strategy.Booleans()) ? Inside(let) : t; private Term Inside(Let let) => new Let(Change(let.Body)); }")]
+    // No value that a Compose could make.
+    [InlineData("class Maker(IGenerationContext ctx) { public void Make(int d) { if (d > 0 && ctx.Generate(Strategy.Booleans())) { Make(d - 1); } } }")]
+    // No class that keeps the context.
+    [InlineData("class Node { public int Size(int d) => d == 0 ? 0 : Size(d - 1); }")]
+    public async Task ClassWithOtherCode_NoDiagnostic(string type)
+    {
+        await VerifyAsync(type);
+    }
+
+    [Fact]
+    public async Task ClassKeepsTheContext_MessageSaysWhatToWrite()
+    {
+        await VerifyAsync(
+            "class Maker(IGenerationContext context) { public int Make(int d) => d == 0 || context.Generate(Strategy.Booleans()) ? 0 : {|#0:Make(d - 1)|}; }",
+            new DiagnosticResult(CON121Analyzer.KeptContextRule).WithLocation(0).WithArguments("Make", "Maker", "context"));
+    }
+
     [Fact]
     public void Con121_IsWarning()
     {
@@ -109,6 +150,7 @@ public sealed class CON121Tests
             ReferenceAssemblies = TestHelpers.EmptyNet10,
         };
         test.ExpectedDiagnostics.AddRange(expected);
+        test.MarkupOptions = MarkupOptions.UseFirstDescriptor;
         TestHelpers.AddRuntimeReferences(test.TestState.AdditionalReferences);
         return test.RunAsync();
     }
@@ -124,6 +166,7 @@ public sealed class CON121Tests
         TestHelpers.AddRuntimeReferences(test.TestState.AdditionalReferences);
         TestHelpers.AddRuntimeReferences(test.FixedState.AdditionalReferences);
         test.FixedState.MarkupHandling = MarkupMode.Allow;
+        test.MarkupOptions = MarkupOptions.UseFirstDescriptor;
         return test.RunAsync();
     }
 }
