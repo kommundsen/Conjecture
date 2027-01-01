@@ -8,16 +8,17 @@ using System.Text;
 
 namespace Conjecture.Internal;
 
-/// <summary>How many examples have a label, and the lowest share that is enough.</summary>
+/// <summary>How many examples have a label, and the shares that are allowed.</summary>
 /// <param name="Count">How many examples have it.</param>
 /// <param name="AtLeast">The lowest share that is enough.</param>
+/// <param name="AtMost">The highest share that is allowed.</param>
 /// <param name="Skipped">How many examples that were skipped as a known bug asked about it, whether they have it or not.</param>
-internal readonly record struct LabelCount(long Count, double AtLeast, long Skipped);
+internal readonly record struct LabelCount(long Count, double AtLeast, double AtMost, long Skipped);
 
 /// <summary>How many examples could fail because of a known bug, and how many did.</summary>
 internal readonly record struct KnownBugCount(long Possible, long Failed);
 
-/// <summary>Counts what kinds of examples a test got, and decides whether a label is too rare.</summary>
+/// <summary>Counts what kinds of examples a test got, and decides whether a label is too rare or too common.</summary>
 /// <param name="extraTime">How long to run more examples for, unless the first ones took longer.</param>
 internal sealed class ExampleTally(TimeSpan extraTime)
 {
@@ -98,17 +99,22 @@ internal sealed class ExampleTally(TimeSpan extraTime)
     {
         foreach ((var name, var label) in data.Labels)
         {
-            var known = labels.GetValueOrDefault(name);
+            if (!labels.TryGetValue(name, out var known))
+            {
+                known = new(Count: 0, label.AtLeast, label.AtMost, Skipped: 0);
+            }
+
             labels[name] = new(
                 known.Count + (label.Applies ? 1 : 0),
                 Math.Max(known.AtLeast, label.AtLeast),
+                Math.Min(known.AtMost, label.AtMost),
                 known.Skipped + (isSkipped ? 1 : 0));
         }
     }
 
     /// <summary>
-    /// Whether more examples are needed to tell if a label is too rare. A share that is only a bit too low can be chance, so
-    /// it is looked at again each time the number of examples has doubled.
+    /// Whether more examples are needed to tell if a label is too rare or too common. A share that is only a bit outside the
+    /// allowed ones can be chance, so it is looked at again each time the number of examples has doubled.
     /// </summary>
     internal bool NeedsMore()
     {
@@ -119,7 +125,7 @@ internal sealed class ExampleTally(TimeSpan extraTime)
             return true;
         }
 
-        if (isOver || !labels.Values.Any(IsBelow) || labels.Values.Any(IsTooRare))
+        if (isOver || !labels.Values.Any(IsOutside) || labels.Values.Any(IsCertainlyOutside))
         {
             return false;
         }
@@ -129,18 +135,35 @@ internal sealed class ExampleTally(TimeSpan extraTime)
         return true;
     }
 
-    /// <summary>Describes the first label that is too rare, or returns <see langword="null"/>.</summary>
-    internal string? DescribeTooRare()
+    /// <summary>Describes the first label that is too rare or too common, or returns <see langword="null"/>.</summary>
+    internal string? DescribeFailure()
     {
-        return DescribeFirst(IsTooRare) is { } text ? $"{text} Change the strategy so that it comes up more often." : null;
+        foreach ((var name, var label) in labels)
+        {
+            if (IsCertainlyOutside(label))
+            {
+                var advice = IsBelow(label)
+                    ? "Change the strategy so that it comes up more often."
+                    : "If the code is right, change the strategy so that it comes up less often.";
+                return $"{DescribeShare(name, label)} {advice}";
+            }
+        }
+
+        return null;
     }
 
-    /// <summary>Describes the first label that may be too rare, or returns <see langword="null"/>.</summary>
+    /// <summary>Describes the first label that may be too rare or too common, or returns <see langword="null"/>.</summary>
     internal string? DescribeUncertain()
     {
-        return DescribeFirst(label => IsBelow(label) && !IsTooRare(label)) is { } text
-            ? $"{text} That can be chance, so the test doesn't fail. A larger MaxExamples gives a clearer answer."
-            : null;
+        foreach ((var name, var label) in labels)
+        {
+            if (IsOutside(label) && !IsCertainlyOutside(label))
+            {
+                return $"{DescribeShare(name, label)} That can be chance, so the test doesn't fail. A larger MaxExamples gives a clearer answer.";
+            }
+        }
+
+        return null;
     }
 
     internal string Describe(long rejected)
@@ -219,19 +242,13 @@ internal sealed class ExampleTally(TimeSpan extraTime)
             : string.Create(CultureInfo.InvariantCulture, $"{percent:0}%");
     }
 
-    private string? DescribeFirst(Func<LabelCount, bool> matches)
+    private string DescribeShare(string name, LabelCount label)
     {
-        foreach ((var name, var label) in labels)
-        {
-            if (matches(label))
-            {
-                return string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"Only {100.0 * label.Count / Total(label):0.##}% of {Amount.Of(Total(label), "example")} had the label \"{name}\", but the test asks for at least {label.AtLeast * 100:0.##}%.");
-            }
-        }
-
-        return null;
+        var isBelow = IsBelow(label);
+        var limit = isBelow ? label.AtLeast : label.AtMost;
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"{(isBelow ? "Only " : "")}{100.0 * label.Count / Total(label):0.##}% of {Amount.Of(Total(label), "example")} had the label \"{name}\", but the test asks for {(isBelow ? "at least" : "at most")} {limit * 100:0.##}%.");
     }
 
     /// <summary>
@@ -248,18 +265,27 @@ internal sealed class ExampleTally(TimeSpan extraTime)
         return label.Count < label.AtLeast * Total(label);
     }
 
-    /// <summary>Whether a label that comes up often enough would almost never have a count this low (the Chernoff bound).</summary>
-    private bool IsTooRare(LabelCount label)
+    private bool IsOutside(LabelCount label)
     {
-        if (!IsBelow(label))
+        return IsBelow(label) || label.Count > label.AtMost * Total(label);
+    }
+
+    /// <summary>
+    /// Whether a label with an allowed share would almost never have a count this far outside (the Chernoff bound). With
+    /// <c>atMost: 0</c>, one example is enough.
+    /// </summary>
+    private bool IsCertainlyOutside(LabelCount label)
+    {
+        if (!IsOutside(label))
         {
             return false;
         }
 
         var total = Total(label);
         var share = (double)label.Count / total;
-        var with = share == 0 ? 0 : share * Math.Log(share / label.AtLeast);
-        var without = (1 - share) * Math.Log((1 - share) / (1 - label.AtLeast));
+        var limit = IsBelow(label) ? label.AtLeast : label.AtMost;
+        var with = share == 0 ? 0 : share * Math.Log(share / limit);
+        var without = share == 1 ? 0 : (1 - share) * Math.Log((1 - share) / (1 - limit));
         return total * (with + without) > Certain;
     }
 }

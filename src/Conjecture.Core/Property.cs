@@ -43,9 +43,15 @@ public static partial class Property
         Maximize(-observation, label);
     }
 
+    /// <inheritdoc cref="Label(string, bool, double, double)"/>
+    public static void Label(string label, bool condition, double atLeast)
+    {
+        Label(label, condition, atLeast, atMost: 1);
+    }
+
     /// <summary>
-    /// Counts the examples that <paramref name="condition"/> is <see langword="true"/> for. The test output shows their share,
-    /// and <paramref name="atLeast"/> makes the test fail when they are too rare.
+    /// Counts the examples that <paramref name="condition"/> is <see langword="true"/> for. The test output shows their share.
+    /// <paramref name="atLeast"/> makes the test fail when they are too rare, and <paramref name="atMost"/> when they are too common.
     /// </summary>
     /// <remarks>
     /// Call it in every example, before anything that returns early. An example that doesn't get here counts as one without the
@@ -58,17 +64,22 @@ public static partial class Property
     /// The lowest share that is enough, such as 0.1 for 10%. When the share is lower, more examples run until it is clear that
     /// this isn't chance.
     /// </param>
+    /// <param name="atMost">
+    /// The highest share that is allowed, such as 0.02 for 2%, or 0 for none. When the share is higher, more examples run in the
+    /// same way.
+    /// </param>
     /// <example>
     /// <code>
     /// [PropertyTest]
     /// public void Search_finds_every_item(List&lt;int&gt; items, int x)
     /// {
     ///     Property.Label("x is in the list", items.Contains(x), atLeast: 0.1);
+    ///     Property.Label("the list is empty", items.Count == 0, atMost: 0.3);
     ///     Assert.Equal(items.Contains(x), Search(items, x));
     /// }
     /// </code>
     /// </example>
-    public static void Label(string label, bool condition, double atLeast = 0)
+    public static void Label(string label, bool condition, double atLeast = 0, double atMost = 1)
     {
         ArgumentException.ThrowIfNullOrEmpty(label);
         if (double.IsNaN(atLeast) || atLeast < 0 || atLeast > 1)
@@ -76,7 +87,12 @@ public static partial class Property
             throw new ArgumentOutOfRangeException(nameof(atLeast), atLeast, "Must be from 0 to 1, such as 0.1 for 10%.");
         }
 
-        CurrentExample.Data.Value?.AddLabel(label, condition, atLeast);
+        if (double.IsNaN(atMost) || atMost < atLeast || atMost > 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(atMost), atMost, "Must be from atLeast to 1, such as 0.02 for 2%.");
+        }
+
+        CurrentExample.Data.Value?.AddLabel(label, condition, atLeast, atMost);
     }
 
     /// <summary>Counts the examples that get here, or those with the same text. The test output shows their share.</summary>
@@ -97,7 +113,7 @@ public static partial class Property
     /// </example>
     public static void Label(string label)
     {
-        Label(label, condition: true);
+        Label(label, condition: true, atLeast: 0, atMost: 1);
     }
 
     /// <summary>

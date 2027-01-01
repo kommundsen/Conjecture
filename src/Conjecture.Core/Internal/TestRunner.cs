@@ -181,9 +181,9 @@ internal static class TestRunner
             throw new ConjectureException(FaultRunner.NothingTested);
         }
 
-        if (tally.DescribeTooRare() is { } tooRare)
+        if (tally.DescribeFailure() is { } outside)
         {
-            throw new ConjectureException(tooRare);
+            throw new ConjectureException(outside);
         }
 
         if (tally.DescribeUncertain() is { } uncertain)
