@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Since 1
 
 ## [Unreleased]
 
+---
+
+## [1.1.0] — 2027-01-01
+
 ### Added
 
 - `Property.FindCounterexample` [returns the smallest counterexample as a value](https://ommundsen.dev/Conjecture/articles/how-to/get-the-counterexample-in-code.html), for code that needs more than a failing test. It can report each smaller one while it still searches, and a cancelled search returns the smallest one so far. Its `Exception` is `null` when the check returned `false`, so you can tell that from a check that crashed
