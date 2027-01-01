@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\Shared\skills\**" Pack="true" PackagePath="skills\%(RecursiveDir)%(Filename)%(Extension)" Visible="false" />
   </ItemGroup>
 
   <ItemGroup>

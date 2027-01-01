@@ -49,6 +49,7 @@ New test files go in the paired test project, mirroring the production file's re
 ### Other locations
 
 - `src/Shared/`: the settings of `[PropertyTest]`, compiled into all three packages for test frameworks
+- `src/Shared/skills/`: skills for the coding agents of our users, packed into the same three packages. Change them together with the API
 - Architecture decisions (ADRs): `docs/decisions/`
 - Documentation site: `docs/site`
 - Public API surface: each non-test project has `PublicAPI.Unshipped.txt` — new public symbols must be declared here (enforced by RS0016 at build time; the compiler error includes the exact signature to copy in)
