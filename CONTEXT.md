@@ -34,6 +34,8 @@ This file overrides Hypothesis-Python vocabulary, and any informal synonyms used
 - **Damaged file** — valid file with a few changes that break readers, from `Strategy.DamagedFiles`. _Avoid:_ corrupted, mutated, fuzzed, malformed file.
 - **Change** — one edit that a **Damaged file** has, such as a removed part. _Avoid:_ mutation, corruption, fault, edit.
 
+- **Almost valid value** — valid value with one part changed, to test code that decides what is allowed. Written by hand in the test; files have **Damaged file**. _Avoid:_ mutant, mutated, near-miss, invalid value.
+
 ### Execution
 
 - **Property** — a test method decorated with the framework-specific `[PropertyTest]` attribute. _Avoid:_ invariant, predicate, spec, theorem, law.

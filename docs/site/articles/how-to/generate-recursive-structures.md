@@ -138,7 +138,7 @@ private static Strategy<Term> Terms(TermType type, ImmutableList<Variable> scope
 Strategy<Term> programs = Terms(TermType.Number, [], depth: 4);
 ```
 
-Each call lists what fits: a literal, the variables of the right type, and larger terms while there is depth left. Every generated term is then valid, so the test needs no filter.
+Each call lists what fits: a literal, the variables of the right type, and larger terms while there is depth left. Every generated term is then valid, so the test needs no filter. To test that your code rejects wrong ones, [change one part of a valid term](test-with-almost-valid-values.md).
 
 - Put the simplest option first, because failures shrink towards it.
 - Call the method inside `Strategy.Compose`. It then only runs for the options that are picked. Outside, each call builds the strategies for all levels below it.
