@@ -119,6 +119,9 @@ jobs:
       - name: Check the dependencies of the packages
         run: tests/PackageSmokeTest/check-dependencies.sh /tmp/packages
 
+      - name: Check the debug symbols of the packages
+        run: dotnet run tests/PackageSmokeTest/check-symbols.cs -- /tmp/packages
+
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |

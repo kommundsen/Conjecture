@@ -25,6 +25,9 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
 
     <!-- SourceLink + deterministic builds -->
+    <!-- The debug symbols are inside the assemblies, so users can step into Conjecture without setting up a symbol server.
+         A separate symbol package wouldn't work for previews: GitHub Packages doesn't serve symbols. -->
+    <DebugType>embedded</DebugType>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
