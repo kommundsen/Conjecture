@@ -15,6 +15,7 @@ internal sealed class ArgumentTally(string name)
     private double largest = double.NegativeInfinity;
     private string? unit;
     private (string Kind, IComparable First, IComparable Last)? moments;
+    private Dictionary<string, (double Smallest, double Largest)>? ranges;
 
     internal string Name => name;
 
@@ -26,6 +27,13 @@ internal sealed class ArgumentTally(string name)
             smallest = Math.Min(smallest, number);
             largest = Math.Max(largest, number);
             unit = kind.Unit;
+
+            if (kind.IsRange)
+            {
+                ranges ??= [];
+                var (low, high) = ranges.GetValueOrDefault(kind.Name, (number, number));
+                ranges[kind.Name] = (Math.Min(low, number), Math.Max(high, number));
+            }
         }
 
         if (kind.Moment is { } moment && (moments is null || moments.Value.Kind == kind.Name))
@@ -47,7 +55,7 @@ internal sealed class ArgumentTally(string name)
                 : moments is not null ? NameOf(only)
                 : smallest < largest ? string.Create(CultureInfo.InvariantCulture, $"{smallest} to {largest}{suffix}")
                 : unit is not null ? string.Create(CultureInfo.InvariantCulture, $"{smallest}{suffix}")
-                : $"{only} 100%";
+                : $"{NameOf(only)} 100%";
         }
 
         var total = kinds.Values.Sum(static kind => kind.Count);
@@ -67,8 +75,16 @@ internal sealed class ArgumentTally(string name)
 
     private string NameOf(string kind)
     {
-        return moments is not { } range || range.Kind != kind ? kind
+        return ranges is not null && ranges.TryGetValue(kind, out var numbers) ? NameOf(numbers.Smallest, numbers.Largest)
+            : moments is not { } range || range.Kind != kind ? kind
             : range.First.CompareTo(range.Last) == 0 ? ValueDisplay.Format(range.First)
             : $"{ValueDisplay.Format(range.First)} to {ValueDisplay.Format(range.Last)}";
+    }
+
+    private static string NameOf(double smallest, double largest)
+    {
+        return smallest < largest
+            ? string.Create(CultureInfo.InvariantCulture, $"{smallest:G4} to {largest:G4}")
+            : smallest.ToString("G4", CultureInfo.InvariantCulture);
     }
 }

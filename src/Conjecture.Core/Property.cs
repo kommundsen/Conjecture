@@ -49,7 +49,8 @@ public static partial class Property
     /// </summary>
     /// <remarks>
     /// Call it in every example, before anything that returns early. An example that doesn't get here counts as one without the
-    /// label. Outside of a property test, and for an <c>[Example]</c>, it does nothing.
+    /// label. An example that is skipped because of <see cref="KnownBug(string, bool)"/> counts too, if it got here. Outside of a
+    /// property test, and for an <c>[Example]</c>, it does nothing.
     /// </remarks>
     /// <param name="label">What to call these examples.</param>
     /// <param name="condition">Whether the current example is one of them.</param>

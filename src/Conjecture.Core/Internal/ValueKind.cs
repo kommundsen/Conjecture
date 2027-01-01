@@ -16,7 +16,9 @@ namespace Conjecture.Internal;
 /// <param name="Number">The value itself if it is a finite number, or its size.</param>
 /// <param name="Unit">What a size counts, such as <c>items</c>.</param>
 /// <param name="Moment">The value itself if it is a date, time or duration. The summary shows the first and the last.</param>
-internal readonly record struct ValueKind(int Order, string Name, double? Number = null, string? Unit = null, IComparable? Moment = null)
+/// <param name="IsRange">Whether the name is a range of numbers. The summary shows the smallest and largest that came up instead.</param>
+internal readonly record struct ValueKind(
+    int Order, string Name, double? Number = null, string? Unit = null, IComparable? Moment = null, bool IsRange = false)
 {
     private static readonly ConcurrentDictionary<Type, PropertyInfo?> CountProperties = new();
 
@@ -62,9 +64,9 @@ internal readonly record struct ValueKind(int Order, string Name, double? Number
         return number switch
         {
             < -1000 => new(1, "below -1000", number),
-            < 0 => new(2, "-1000 to -1", number),
+            < 0 => new(2, "-1000 to -1", number, IsRange: true),
             0 => new(3, "0", number),
-            <= 1000 => new(4, "1 to 1000", number),
+            <= 1000 => new(4, "1 to 1000", number, IsRange: true),
             _ => new(5, "above 1000", number),
         };
     }
@@ -75,9 +77,9 @@ internal readonly record struct ValueKind(int Order, string Name, double? Number
         {
             _ when !double.IsFinite(number) => new(6, "NaN or infinite"),
             < -1000 => new(1, "below -1000", number),
-            < 0 => new(2, "-1000 to 0", number),
+            < 0 => new(2, "-1000 to 0", number, IsRange: true),
             0 => new(3, "0", number),
-            <= 1000 => new(4, "0 to 1000", number),
+            <= 1000 => new(4, "0 to 1000", number, IsRange: true),
             _ => new(5, "above 1000", number),
         };
     }

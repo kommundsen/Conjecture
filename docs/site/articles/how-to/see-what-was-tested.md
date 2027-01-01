@@ -17,17 +17,18 @@ public void Search_finds_every_item(List<int> items, int x)
 ```text
 Tested 100 examples.
   items: empty 10%, 1 item 11%, 2 to 5 items 24%, more 55%
-  x: below -1000 36%, -1000 to -1 10%, 0 1%, 1 to 1000 7%, above 1000 46%
+  x: below -1000 36%, -834 to -1 10%, 0 1%, 1 to 513 7%, above 1000 46%
 ```
 
+- A range such as `1 to 513` has the smallest and the largest number that came up between 0 and 1000, or between -1000 and 0.
 - Numbers that are all of one kind show as a range, such as `age: 18 to 99` or `password: 8 to 20 characters`.
 - Dates, times and durations show the first and the last, such as `day: 2026-01-01 to 2026-12-31`.
 - Records, tuples and other objects show what is in them:
 
   ```text
-    order.Id: 1 to 1000 36%, above 1000 64%
+    order.Id: 12 to 998 36%, above 1000 64%
     order.Day: 2026-01-01 to 2026-12-31
-    order.Quantity: 1 to 1000
+    order.Quantity: 1 to 99
   ```
 
   At most 5 lines for each parameter, and 20 in all. `and 3 more values` says how many are left out.
@@ -60,6 +61,8 @@ Property.Label("x is in the list", items.Contains(x));
 A label that fewer than 1% of the examples have shows a count, such as `3 of 1000 examples`. One that no example has shows `never`.
 
 Call `Property.Label` in every example, before anything that returns early or changes the values. An example that doesn't get there counts as one without the label.
+
+Examples that a [known bug](find-several-bugs.md#skip-a-bug-that-you-know) skips count too, if they got to the label before they failed. So a label can show a share of more examples than the summary says it tested.
 
 To count several kinds, leave out the condition and put the kind in the text:
 
