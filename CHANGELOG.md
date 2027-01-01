@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Since 1
 
 ## [Unreleased]
 
+### Changed
+
+- The skills for coding agents show how many tests ran for each planted mistake, so that a test filter that matches nothing no longer looks like a result. They also have a loop for PowerShell, say when to stop and how to set a deadline for mistakes that hang, and show more strategies
+
 ---
 
 ## [1.1.0] — 2027-01-01

@@ -84,6 +84,30 @@ public class CartTests
 }
 ```
 
+Strategies for other needs:
+
+```csharp
+// One of fixed values
+var unit = Strategy.ElementOf(["kg", "g", "lb"]);
+
+// Mostly one kind, sometimes a special value
+var amount = Strategy.OneOf((9, Strategy.Integers(1, 1000)), (1, Strategy.Constant(0)));
+
+// Nested input
+var trees = Strategy.Recursive<Tree?>(
+    Strategy.Constant<Tree?>(null),
+    self => Strategy.OneOf(
+        Strategy.Constant<Tree?>(null),
+        from value in Strategy.Integers(-100, 100)
+        from left in self
+        from right in self
+        select (Tree?)new Tree(value, left, right)));
+
+record Tree(int Value, Tree? Left, Tree? Right);
+```
+
+A test parameter takes a strategy from a method with `[FromMethod]`, as `Carts` above.
+
 - Records, classes, collections and .NET types work as parameters without a strategy. Production types need no attribute and no reference to Conjecture.
 - Build values that fit instead of filtering. `Where` and `Property.Assume` are for rare exceptions.
 - Build the interesting case on purpose: an item that is in the list, text with the characters that the parser knows, two equal keys.
@@ -107,7 +131,7 @@ Tested 100 examples.
 
 If a label is rare or many examples were rejected, change the strategy. `Property.Label(text, condition, atLeast: 0.1)` keeps it that way.
 
-Then break the code on purpose, run the test and see it fail. Put the code back. To do that thoroughly, use the skill `conjecture-plant-mistakes`.
+Then break the code on purpose, run the test and see it fail. Put the code back. To do that thoroughly, use the skill `conjecture-plant-mistakes`. If you will, write its list of mistakes before you write the properties, so that they don't steer it.
 
 ## 5. When a property fails
 
