@@ -347,7 +347,7 @@ public void Good([StrategySize(1, 5)] List<int> x) { }
 ### CON121: Inner value without a strategy of its own
 
 **Severity:** Warning  
-**Target:** A method that passes its `IGenerationContext` parameter on to itself. A method that takes a value of the type that it returns, other than a built-in one such as `int`, isn't one: it [changes that value](../how-to/test-with-almost-valid-values.md#change-one-part) instead of making one.
+**Target:** A method that passes its `IGenerationContext` parameter on to itself, and a method that runs again in a class that keeps the context. A method that takes a value of the type that it returns, other than a built-in one such as `int`, isn't one: it [changes that value](../how-to/test-with-almost-valid-values.md#change-one-part) instead of making one.
 
 The test runs, but Conjecture sees the whole result as one value. A failure then can't [shrink to a part of it](../explanation/shrinking.md#what-values-shrink-to), such as a tree to one of its branches, and often stays larger.
 
@@ -370,7 +370,29 @@ static int Part(IGenerationContext ctx, int depth) =>
     ctx.Generate(inner => Leaves(inner, depth));
 ```
 
-The analyzer only sees a method that calls itself directly. It says nothing about methods that call each other, or a class that keeps the context in a field. The same advice holds there.
+A class can keep the context in a field or a primary constructor parameter, and call itself through several methods. The warning is then on the calls of the method that the others come back to, and there is no code fix:
+
+```csharp
+class Maker(IGenerationContext ctx)
+{
+    public int Make(int depth) => depth > 0 && ctx.Generate(Strategy.Booleans()) ? Sum(depth) : 1;
+
+    // Triggers CON121: Make(depth - 1)
+    private int Sum(int depth) => Make(depth - 1) + Make(depth - 1);
+}
+
+// Better:
+class BetterMaker(IGenerationContext ctx)
+{
+    public int Make(int depth) => depth > 0 && ctx.Generate(Strategy.Booleans()) ? Sum(depth) : 1;
+
+    private int Sum(int depth) => Part(depth - 1) + Part(depth - 1);
+
+    private int Part(int depth) => ctx.Generate(inner => new BetterMaker(inner).Make(depth));
+}
+```
+
+Without a class that keeps the context, the analyzer only sees a method that calls itself directly. It says nothing about static methods that call each other, where the same advice holds.
 
 ## Source generator diagnostics
 
