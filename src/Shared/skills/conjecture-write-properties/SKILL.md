@@ -140,7 +140,7 @@ Tested 100 examples.
   same product twice: 67%
 ```
 
-If a label is rare or many examples were rejected, change the strategy. `Property.Label(text, condition, atLeast: 0.1)` keeps it that way.
+If a label is rare or many examples were rejected, change the strategy. `Property.Label(text, condition, atLeast: 0.1)` keeps it that way, and `atMost: 0.02` fails the test when something that may happen now and then gets common.
 
 Then break the code on purpose, run the test and see it fail. Put the code back. To do that thoroughly, use the skill `conjecture-plant-mistakes`. If you will, write its list of mistakes before you write the properties, so that they don't steer it.
 

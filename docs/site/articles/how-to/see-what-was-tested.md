@@ -100,11 +100,23 @@ Strategy<(List<int> Items, int X)> searches =
     select (items, x);
 ```
 
+With `atMost`, the test fails when too many examples have the label. Use it for something that may happen now and then, but not often:
+
+```csharp
+Property.Label("the list is empty", items.Count == 0, atMost: 0.02);
+```
+
+```text
+9.41% of 404 examples had the label "the list is empty", but the test asks for at most 2%. If the code is right, change the strategy so that it comes up less often.
+```
+
+`atMost: 0` allows none, so one example fails the test. You can give both limits.
+
 ### Why the test sometimes runs more examples
 
-By chance, only 7 of 100 examples can have a label that 10% normally have. So when the share is too low, Conjecture runs more examples, to be sure that it isn't chance. It stops after 12,800 examples or about 10 seconds.
+By chance, only 7 of 100 examples can have a label that 10% normally have. The other way round, 5 can have a label that 1% have. So when the share is outside your limits, Conjecture runs more examples, to be sure that it isn't chance. It stops after 12,800 examples or about 10 seconds.
 
-- When the share is close to the limit, a test can run thousands of examples. Ask for clearly less than you expect, such as 10% when it is usually 20%.
+- When the share is close to the limit, a test can run thousands of examples. Leave room: ask for `atLeast` 10% when it is usually 20%, and for `atMost` 2% when it is usually under 1%.
 - When it still isn't clear in the end, the test passes and the output has a warning.
 
 ## Limits

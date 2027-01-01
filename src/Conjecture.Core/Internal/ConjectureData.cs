@@ -479,7 +479,7 @@ internal sealed class ConjectureData
     }
 
     /// <summary>Notes whether <paramref name="label"/> applies. When a test asks more than once, one <see langword="true"/> is enough.</summary>
-    internal void AddLabel(string label, bool applies, double atLeast)
+    internal void AddLabel(string label, bool applies, double atLeast, double atMost)
     {
         // Unlike an observation, a label can come from code that runs in parallel.
         lock (labels)
@@ -489,8 +489,9 @@ internal sealed class ConjectureData
                 throw new InvalidOperationException("Cannot add a label to an example that has ended.");
             }
 
-            var known = labels.GetValueOrDefault(label);
-            labels[label] = new(known.Applies || applies, Math.Max(known.AtLeast, atLeast));
+            labels[label] = labels.TryGetValue(label, out var known)
+                ? new(known.Applies || applies, Math.Max(known.AtLeast, atLeast), Math.Min(known.AtMost, atMost))
+                : new(applies, atLeast, atMost);
         }
     }
 

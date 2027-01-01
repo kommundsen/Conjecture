@@ -402,6 +402,98 @@ public class ExampleTallyTests
         Assert.Contains("  twice: 100%", lines);
     }
 
+    [Fact]
+    public async Task LabelOverItsLimit_Fails()
+    {
+        var failure = await Assert.ThrowsAsync<ConjectureException>(
+            () => TestRunner.Run(new() { Seed = 1 }, static _ => Property.Label("often", true, atMost: 0.02)));
+
+        Assert.StartsWith("100% of 100 examples had the label \"often\", but the test asks for at most 2%.", failure.Message);
+    }
+
+    [Fact]
+    public async Task LabelAtMostZero_FailsForOneExample()
+    {
+        var count = 0;
+
+        await Assert.ThrowsAsync<ConjectureException>(
+            () => TestRunner.Run(new() { Seed = 1 }, _ => Property.Label("never", ++count == 50, atMost: 0)));
+    }
+
+    [Fact]
+    public async Task LabelWellUnderItsLimit_NeverFails()
+    {
+        for (var seed = 1UL; seed <= 100; seed++)
+        {
+            SplittableRandom random = new(seed);
+
+            var result = await TestRunner.Run(new() { Seed = seed }, _ => Property.Label("rare", random.Below(100) < 1, atMost: 0.02));
+
+            Assert.True(result.Passed, $"Seed {seed}: {result.Failure?.Message}");
+        }
+    }
+
+    [Fact]
+    public async Task LabelWithTwiceTheAllowedShare_FailsForAlmostEverySeed()
+    {
+        var failures = 0;
+        for (var seed = 1UL; seed <= 100; seed++)
+        {
+            SplittableRandom random = new(seed);
+            try
+            {
+                await TestRunner.Run(new() { Seed = seed }, _ => Property.Label("often", random.Below(100) < 20, atMost: 0.1));
+            }
+            catch (ConjectureException)
+            {
+                failures++;
+            }
+        }
+
+        Assert.InRange(failures, 90, 100);
+    }
+
+    [Fact]
+    public async Task LabelWithBothLimits_PassesBetweenThemAndFailsOutside()
+    {
+        var count = 0;
+        var inside = await TestRunner.Run(new() { Seed = 1 }, _ => Property.Label("half", ++count % 2 == 0, atLeast: 0.4, atMost: 0.6));
+        var above = await Assert.ThrowsAsync<ConjectureException>(
+            () => TestRunner.Run(new() { Seed = 1 }, static _ => Property.Label("all", true, atLeast: 0.4, atMost: 0.6)));
+        var below = await Assert.ThrowsAsync<ConjectureException>(
+            () => TestRunner.Run(new() { Seed = 1 }, static _ => Property.Label("none", false, atLeast: 0.4, atMost: 0.6)));
+
+        Assert.True(inside.Passed);
+        Assert.Contains("at most 60%", above.Message);
+        Assert.Contains("at least 40%", below.Message);
+    }
+
+    [Fact]
+    public async Task OutOfTimeOverTheLimit_WarnsInsteadOfFailing()
+    {
+        List<string> lines = [];
+        var count = 0;
+        ConjectureSettings settings = new() { MaxExamples = 20, Seed = 1, LabelTimeLimit = TimeSpan.Zero, Logger = LoggerTo(lines) };
+
+        await TestRunner.Run(settings, _ =>
+        {
+            Thread.Sleep(2);
+            Property.Label("often", ++count % 5 == 0, atMost: 0.1);
+        });
+
+        Assert.Contains(lines, static line => line.Contains("at most 10%") && line.Contains("can be chance"));
+    }
+
+    [Theory]
+    [InlineData(0, -0.1)]
+    [InlineData(0, 2)]
+    [InlineData(0, double.NaN)]
+    [InlineData(0.5, 0.4)]
+    public void ImpossibleLimit_Throws(double atLeast, double atMost)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => Property.Label("label", true, atLeast, atMost));
+    }
+
     [Theory]
     [InlineData(-0.1)]
     [InlineData(10)]

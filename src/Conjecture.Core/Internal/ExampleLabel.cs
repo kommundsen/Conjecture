@@ -4,4 +4,4 @@
 namespace Conjecture.Internal;
 
 /// <summary>Whether a label applies to an example, and the lowest share of examples that is enough for it.</summary>
-internal readonly record struct ExampleLabel(bool Applies, double AtLeast);
+internal readonly record struct ExampleLabel(bool Applies, double AtLeast, double AtMost);
