@@ -1,0 +1,136 @@
+# How to find timing bugs in async code
+
+Some bugs only show when things happen in an unusual order: a click arrives after the page was drawn again, or a reply comes after the timeout. Delays and a busy machine find them by luck. Instead, let the test decide the order, and let Conjecture generate it.
+
+## Let the test decide what goes on
+
+Put this class in your test project. Code that calls `Point` stops there until the test lets it go on:
+
+```csharp
+public sealed class Interleaving(IReadOnlyList<int> order)
+{
+    private readonly List<(string Name, TaskCompletionSource Source)> waiting = [];
+    private int turn;
+
+    /// <summary>The places in the order they went on.</summary>
+    public List<string> Log { get; } = [];
+
+    /// <summary>Waits here until it is this place's turn.</summary>
+    public Task Point(string name)
+    {
+        TaskCompletionSource source = new();
+        waiting.Add((name, source));
+        return source.Task;
+    }
+
+    /// <summary>
+    /// Starts the work, and lets one waiting place at a time go on. 0, or no more numbers, takes the one that has waited longest.
+    /// </summary>
+    public void Run(params Func<Task>[] work)
+    {
+        var context = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(null); // so that await goes on at once, on this thread
+        try
+        {
+            var tasks = work.Select(static start => start()).ToArray();
+            while (waiting.Count > 0)
+            {
+                var next = turn < order.Count ? order[turn] % waiting.Count : 0;
+                turn++;
+                var (name, source) = waiting[next];
+                waiting.RemoveAt(next);
+                Log.Add(name);
+                source.SetResult();
+            }
+
+            var all = Task.WhenAll(tasks);
+            if (!all.IsCompleted)
+            {
+                throw new InvalidOperationException("Something waits for more than Point.");
+            }
+
+            all.GetAwaiter().GetResult();
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(context);
+        }
+    }
+}
+```
+
+## Wait where the real thing takes time
+
+Here a button gets a new handler each time the page is drawn, and a click for an old handler is ignored. The stand-in for the page waits where the real one sends something over the network:
+
+```csharp
+public sealed class Page
+{
+    private int handler = 1;
+    private int handlerInBrowser = 1;
+
+    public int Started { get; private set; }
+
+    public async Task Click(Interleaving net)
+    {
+        var pressed = handlerInBrowser;
+        await net.Point("click arrives");
+        if (pressed == handler)
+        {
+            Started++;
+        }
+    }
+
+    public async Task Redraw(Interleaving net)
+    {
+        await net.Point("page is drawn again");
+        var drawn = ++handler;
+        await net.Point("new page arrives");
+        handlerInBrowser = drawn;
+    }
+}
+```
+
+The stand-in must treat something that comes late as the real thing does. Check that in its code or documentation, because the test can only find what the stand-in does.
+
+## Generate the order
+
+```csharp
+public class PageTests
+{
+    [PropertyTest]
+    public void Click_IsNeverLost([FromMethod(nameof(Order))] List<int> order)
+    {
+        Page page = new();
+        Interleaving net = new(order);
+
+        net.Run(() => page.Click(net), () => page.Redraw(net));
+
+        Assert.True(page.Started == 1, "Lost after: " + string.Join(", ", net.Log));
+    }
+
+    private static Strategy<List<int>> Order() => Strategy.Lists(Strategy.Integers(0, 9), maxSize: 30);
+}
+```
+
+It fails, and the message shows the order:
+
+```text
+order = [1]
+Xunit.Sdk.TrueException: Lost after: page is drawn again, click arrives, new page arrives
+```
+
+Each number picks which of the waiting places goes on. Conjecture makes the list shorter and the numbers smaller, so the failure has few changes from "first come, first served". Nothing waits for real, so the test is fast, and the same list gives the same order again.
+
+To try more, generate how many clicks and redraws there are too. They then shrink to the fewest that fail.
+
+## Without await
+
+If each step is an ordinary call, you don't need the class above. Write a [state machine](test-stateful-systems.md) with one command for each thing that can happen. Make "click is sent" and "click arrives" two commands, so that other commands can come between them. The failure is then a short list of steps.
+
+## Limits
+
+- The order only changes at `Point`. A real `Task.Delay`, `Task.Yield` or I/O stops the test with "Something waits for more than Point".
+- Work that never ends, such as a loop that polls, makes `Run` go on forever.
+- A browser test or a real server can't be controlled this way.
+- For threads that share data, [find race conditions](find-race-conditions.md) instead.

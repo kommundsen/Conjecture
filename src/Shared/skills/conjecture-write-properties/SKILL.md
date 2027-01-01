@@ -38,6 +38,17 @@ Prefer one strong rule to several weak ones. "Doesn't throw" and "has the same l
 
 Don't calculate the expected answer with the same steps as the code, because the same mistake is then in both. If you can't find a rule that is independent of the code, write a normal test with known answers.
 
+### Order and timing
+
+If a bug depends on what happens first, such as a click before a redraw, make the order an input. Don't use delays or a busy machine.
+
+- Steps without `await`: an `IStateMachine` with a command for each thing that can happen. "Sent" and "arrived" are two commands.
+- `async` code: the stand-in waits where the real thing takes time, and the test generates who goes on next. Copy the helper from
+  <https://ommundsen.dev/Conjecture/articles/how-to/find-timing-bugs.html>.
+- Threads that share data: `Property.ForAllParallel`.
+
+The stand-in must treat something that comes late as the real thing does. Check that in its code or documentation.
+
 ## 3. Write it
 
 ```csharp

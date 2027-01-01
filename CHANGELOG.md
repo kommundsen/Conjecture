@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Since 1
 
 ## [Unreleased]
 
+### Added
+
+- [How to find timing bugs in async code](https://ommundsen.dev/Conjecture/articles/how-to/find-timing-bugs.html), such as a click that gets lost: the test generates the order, without delays. The skill `conjecture-write-properties` says when to do it
+
 ### Changed
 
 - You can step into Conjecture's source in your debugger: turn off Just My Code, and it gets the files from GitHub. The debug symbols are now inside the assemblies, which makes `Conjecture.Core.dll` 132 KB larger. Stack traces that go through Conjecture show its file names and line numbers
