@@ -441,6 +441,7 @@ var strategy = Strategy.Compose<Person>(ctx =>
 `ctx` has these methods:
 
 - `T Generate<T>(Strategy<T> strategy)` gives a value
+- `T Generate<T>(Func<IGenerationContext, T> body)` is short for `Generate(Strategy.Compose(body))`, for an [inner value of a recursive one](../how-to/generate-recursive-structures.md#build-the-value-in-a-method-of-your-own)
 - `void Assume(bool condition)` skips the example if the condition is false
 - `void Maximize(double observation, string label = "default")`, `void Minimize(...)` move later examples toward larger or smaller numbers, see [How to use targeted testing](../how-to/use-targeted-testing.md)
 

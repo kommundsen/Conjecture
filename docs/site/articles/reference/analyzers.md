@@ -344,6 +344,34 @@ public void Bad([StrategySize(1, 5)] int x) { }  // CON120: an int has no size
 public void Good([StrategySize(1, 5)] List<int> x) { }
 ```
 
+### CON121: Inner value without a strategy of its own
+
+**Severity:** Warning  
+**Target:** A method that passes its `IGenerationContext` parameter on to itself. A method that takes a value of the type that it returns, other than a built-in one such as `int`, isn't one: it [changes that value](../how-to/test-with-almost-valid-values.md#change-one-part) instead of making one.
+
+The test runs, but Conjecture sees the whole result as one value. A failure then can't [shrink to a part of it](../explanation/shrinking.md#what-values-shrink-to), such as a tree to one of its branches, and often stays larger.
+
+Make each inner value with `ctx.Generate` and a body. The code fix does that for one call. Failures shrink best when all inner values come from [one method](../how-to/generate-recursive-structures.md#build-the-value-in-a-method-of-your-own).
+
+```csharp
+// Triggers CON121:
+static int Leaves(IGenerationContext ctx, int depth) =>
+    depth > 0 && ctx.Generate(Strategy.Booleans())
+        ? Leaves(ctx, depth - 1) + Leaves(ctx, depth - 1)
+        : 1;
+
+// Better:
+static int Leaves(IGenerationContext ctx, int depth) =>
+    depth > 0 && ctx.Generate(Strategy.Booleans())
+        ? Part(ctx, depth - 1) + Part(ctx, depth - 1)
+        : 1;
+
+static int Part(IGenerationContext ctx, int depth) =>
+    ctx.Generate(inner => Leaves(inner, depth));
+```
+
+The analyzer only sees a method that calls itself directly. It says nothing about methods that call each other, or a class that keeps the context in a field. The same advice holds there.
+
 ## Source generator diagnostics
 
 The source generator also reports errors and warnings.

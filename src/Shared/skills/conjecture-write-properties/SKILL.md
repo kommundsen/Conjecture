@@ -119,6 +119,8 @@ record Tree(int Value, Tree? Left, Tree? Right);
 
 A test parameter takes a strategy from a method with `[FromMethod]`, as `Carts` above.
 
+For a tree built in `Strategy.Compose` by a method that calls itself, make each inner value with `ctx.Generate(inner => Make(inner, depth))`, best from one method for all of them. Then a failure can shrink to a part of the tree.
+
 - Records, classes, collections and .NET types work as parameters without a strategy. Production types need no attribute and no reference to Conjecture.
 - Build values that fit instead of filtering. `Where` and `Property.Assume` are for rare exceptions.
 - Build the interesting case on purpose: an item that is in the list, text with the characters that the parser knows, two equal keys.
