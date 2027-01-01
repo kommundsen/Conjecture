@@ -1,6 +1,6 @@
 # Tests of the docs
 
-Compiles the C# samples in `docs/site` and in the READMEs, with the analyzers and source generators of Conjecture. A sample that doesn't compile fails `dotnet test`, with the line in the page. The samples aren't run, because many of them show a test that fails.
+Compiles the C# samples in `docs/site`, in the READMEs and in the skills in `src/Shared/skills`, with the analyzers and source generators of Conjecture. A sample that doesn't compile fails `dotnet test`, with the line in the page. The samples aren't run, because many of them show a test that fails.
 
 - **A sample can be a part of a file:** types, methods, statements, or a mix. End statements with `;`.
 - **It can use what comes before it.** Other names, such as a type that only the text mentions, or a `using`, go in `Context`, in a file with the path of the page.

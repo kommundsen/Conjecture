@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Since 1
 ### Added
 
 - `Property.FindCounterexample` [returns the smallest counterexample as a value](https://ommundsen.dev/Conjecture/articles/how-to/get-the-counterexample-in-code.html), for code that needs more than a failing test. It can report each smaller one while it still searches, and a cancelled search returns the smallest one so far. Its `Exception` is `null` when the check returned `false`, so you can tell that from a check that crashed
+- `Conjecture.Xunit.V3`, `Conjecture.NUnit` and `Conjecture.MSTest` contain [two skills for coding agents](https://ommundsen.dev/Conjecture/articles/how-to/use-a-coding-agent.html). One finds what is worth testing in your code and writes the properties. The other checks your tests with mistakes that it puts in a copy of your code. Microsoft's tool `dotnet-package-skills` copies them to your repository
 
 ### Changed
 

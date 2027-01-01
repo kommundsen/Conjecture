@@ -1,0 +1,124 @@
+---
+name: conjecture-write-properties
+description: >
+  Finds what is worth testing in existing C# code and writes property tests for it with Conjecture ([PropertyTest], Strategy,
+  Property.ForAll). Use when asked for property tests or tests with random input, or to test code more thoroughly in a project
+  that references Conjecture.Xunit.V3, Conjecture.NUnit or Conjecture.MSTest.
+---
+
+# Write properties with Conjecture
+
+A property is a rule that must hold for every input. A good one fails when the code is wrong, and doesn't repeat the code.
+
+## 1. Look around
+
+- Read the code under test, its callers and its tests. Comments, docs and names say what it promises.
+- Read the properties that the project already has. Follow their style and reuse their strategies.
+- Run the tests once, so that you know which ones failed before you started.
+
+## 2. Choose the rules
+
+Write down what would hurt users if it broke. Then look for a rule that notices it:
+
+| The code | A rule | Use |
+|---|---|---|
+| Writes and reads back | Reading what was written gives the same value | `[PropertyTest]` |
+| Has a slow but simple answer, or an old version | Both give the same | `Property.ForAllEqual` |
+| Parses or validates | Accepts what you build valid, rejects it with one part changed, and throws only what it documents | `[PropertyTest]` |
+| Calculates, sorts, merges, splits | The total, the order, the items or the limits are right | `[PropertyTest]` |
+| Cleans up or normalizes | A second time changes nothing | `[PropertyTest]` |
+| Gives an answer that is easy to check | Check the answer, such as putting a solution into the equation | `[PropertyTest]` |
+| Has its own `Equals`, `CompareTo` or `Parse` | The rules of the .NET interfaces | `Property.ForAllInterfaceRules` |
+| Keeps state | It answers like a simple model after any commands | `IStateMachine<TState, TCommand>` |
+| Is used from several threads | The answers fit some order of the calls | `Property.ForAllParallel` |
+| Gets large input from users | The time doesn't explode | `Property.ForAllSizes` |
+
+Prefer one strong rule to several weak ones. "Doesn't throw" and "has the same length" miss most bugs.
+
+Don't calculate the expected answer with the same steps as the code, because the same mistake is then in both. If you can't find a rule that is independent of the code, write a normal test with known answers.
+
+## 3. Write it
+
+```csharp
+using Conjecture;
+using Xunit;
+
+public record Line(string Product, int Quantity, decimal Price);
+
+// Every Line in this test project comes from here
+[DefaultStrategy]
+public class Lines : IStrategyProvider<Line>
+{
+    public Strategy<Line> Create() => Strategy.For<Line>(line => line
+        .Override(x => x.Quantity, Strategy.Integers(1, 100))
+        .Override(x => x.Price, Strategy.Decimals(0.01m, 999m, scale: 2)));
+}
+
+public class CartTests
+{
+    [PropertyTest]
+    [Example("", 0)]
+    public void Padding_KeepsTheText(string text, [StrategyRange(0, 50)] int extra)
+    {
+        Assert.Equal(text, text.PadLeft(text.Length + extra)[extra..]);
+    }
+
+    [PropertyTest]
+    public void Total_DoesNotDependOnTheOrder([FromMethod(nameof(Carts))] List<Line> cart)
+    {
+        Property.Label("same product twice", cart.DistinctBy(x => x.Product).Count() < cart.Count);
+        Assert.Equal(Total(cart), Total([.. cart.AsEnumerable().Reverse()]));
+    }
+
+    // Few products, so that the same one comes up twice
+    private static Strategy<List<Line>> Carts() =>
+        from products in Strategy.Lists(Strategy.Strings(minLength: 1, maxLength: 10), minSize: 1, maxSize: 3)
+        from cart in Strategy.Lists(
+            from line in Strategy.For<Line>()
+            from product in Strategy.ElementOf(products)
+            select line with { Product = product }, maxSize: 8)
+        select cart;
+
+    private static decimal Total(List<Line> cart) => cart.Sum(x => x.Quantity * x.Price);
+}
+```
+
+- Records, classes, collections and .NET types work as parameters without a strategy. Production types need no attribute and no reference to Conjecture.
+- Build values that fit instead of filtering. `Where` and `Property.Assume` are for rare exceptions.
+- Build the interesting case on purpose: an item that is in the list, text with the characters that the parser knows, two equal keys.
+- Don't limit the input to what you expect. Empty, negative, huge and non-ASCII values are where the bugs are, if the code allows them.
+- The test class and method must be public. With MSTest the method returns `void` or `Task`, and with xUnit and NUnit it can also return `bool`.
+- `await` every `Property.ForAll...`. Without it, the test passes whatever happens.
+- Conjecture does the random choices. `new Random()`, `Guid.NewGuid()` or the current time in a test can't be repeated.
+- The constructor and the set-up of the test class run for each example. Don't share changing state between examples.
+- Check facts that you know by heart, such as a list of primes, before you rely on them.
+
+## 4. See what was tested
+
+A property can pass because nothing interesting came up. Show the output of passing tests, with `dotnet test --output Detailed`, or `dotnet test --logger "console;verbosity=detailed"` if the project uses VSTest:
+
+```text
+Tested 100 examples.
+  cart: empty 12%, 1 item 11%, 2 to 5 items 49%, more 28%
+  same product twice: 67%
+```
+
+If a label is rare or many examples were rejected, change the strategy. `Property.Label(text, condition, atLeast: 0.1)` keeps it that way.
+
+Then break the code on purpose, run the test and see it fail. Put the code back. To do that thoroughly, use the skill `conjecture-plant-mistakes`.
+
+## 5. When a property fails
+
+The message shows the smallest input that fails. Work out by hand what the right answer is for it, from the docs and the callers. Then one of these is true:
+
+- **The code is wrong.** Show the input and both answers to the user. Keep the input as an `[Example]`. Fix the code only if that was part of the task.
+- **The rule is wrong.** Correct the rule, and say what you learned.
+- **The input can't happen.** Change the strategy, and name the check that prevents it. If nothing prevents it, the code is wrong.
+
+Never limit the input, catch the exception or loosen the rule only to get a green test.
+
+## 6. Report
+
+Say which rules you tested, which bugs you found with their smallest input, and what you left out and why.
+
+More: <https://ommundsen.dev/Conjecture/>

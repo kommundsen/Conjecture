@@ -19,6 +19,7 @@ internal sealed partial record DocsPage(string Path, IReadOnlyList<CodeBlock> Bl
     {
         return Directory.EnumerateFiles(Absolute("docs/site"), "*.md", SearchOption.AllDirectories)
             .Concat(Directory.EnumerateFiles(Absolute("src"), "README.md", SearchOption.AllDirectories))
+            .Concat(Directory.EnumerateFiles(Absolute("src/Shared/skills"), "*.md", SearchOption.AllDirectories))
             .Append(Absolute("README.md"))
             .Select(path => System.IO.Path.GetRelativePath(Root, path).Replace('\\', '/'))
             .Where(path => !path.Contains("/_site/") && !path.Contains("/bin/") && !path.StartsWith("docs/site/api/", StringComparison.Ordinal))
@@ -35,6 +36,11 @@ internal sealed partial record DocsPage(string Path, IReadOnlyList<CodeBlock> Bl
     public static DocsPage Load(string path)
     {
         return new(path, [.. FindBlocks(File.ReadAllLines(Absolute(path)))]);
+    }
+
+    public static string ReadText(string path)
+    {
+        return File.ReadAllText(Absolute(path));
     }
 
     public string? ReadContext()

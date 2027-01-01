@@ -3,7 +3,7 @@
 
 namespace Conjecture.DocsTests;
 
-/// <summary>Compiles the C# samples of the docs and the READMEs. README.md in this folder says how.</summary>
+/// <summary>Compiles the C# samples of the docs, the READMEs and the skills. README.md in this folder says how.</summary>
 public sealed class DocsPageTests
 {
     public static TheoryData<string> Pages => [.. DocsPage.FindAll()];

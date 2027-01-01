@@ -33,6 +33,8 @@ items:
     href: test-for-slowness.md
   - name: See what a property tested
     href: see-what-was-tested.md
+  - name: Use a coding agent
+    href: use-a-coding-agent.md
   - name: Test longer in CI
     href: test-longer-in-ci.md
   - name: Use targeted testing
