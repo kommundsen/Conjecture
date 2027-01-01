@@ -27,6 +27,8 @@ items:
     href: check-interface-rules.md
   - name: Find race conditions
     href: find-race-conditions.md
+  - name: Find timing bugs in async code
+    href: find-timing-bugs.md
   - name: Test clean-up after failures
     href: test-clean-up-after-failures.md
   - name: Test code for slowness

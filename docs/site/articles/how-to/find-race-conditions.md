@@ -113,7 +113,7 @@ await Property.ForAllParallel(
 - Commands must not wait for each other. For a channel, test `TryRead` and not `ReadAsync`. If nothing finishes for 10 seconds, or for `Deadline` when it is set, the test fails and lists the commands that still ran.
 - Answers must be repeatable. Leave out random values and times. Answers are compared with `Equals`, and collections by their elements.
 
-To replay one exact interleaving of async code, use [Coyote](https://microsoft.github.io/coyote/).
+For async code where the order of events matters, [let the test decide the order](find-timing-bugs.md). For code where you can't add the places to wait, [Coyote](https://microsoft.github.io/coyote/) can control and replay the order.
 
 ## See also
 
