@@ -9,7 +9,10 @@ using System.Text;
 namespace Conjecture.Internal;
 
 /// <summary>How many examples have a label, and the lowest share that is enough.</summary>
-internal readonly record struct LabelCount(long Count, double AtLeast);
+/// <param name="Count">How many examples have it.</param>
+/// <param name="AtLeast">The lowest share that is enough.</param>
+/// <param name="Skipped">How many examples that were skipped as a known bug asked about it, whether they have it or not.</param>
+internal readonly record struct LabelCount(long Count, double AtLeast, long Skipped);
 
 /// <summary>How many examples could fail because of a known bug, and how many did.</summary>
 internal readonly record struct KnownBugCount(long Possible, long Failed);
@@ -61,11 +64,7 @@ internal sealed class ExampleTally(TimeSpan extraTime)
 
         limitedSize = Math.Max(limitedSize, data.LimitedSize);
         AddKnownBugs(data, failed: null);
-        foreach ((var name, var label) in data.Labels)
-        {
-            var known = labels.GetValueOrDefault(name);
-            labels[name] = new(known.Count + (label.Applies ? 1 : 0), Math.Max(known.AtLeast, label.AtLeast));
-        }
+        AddLabels(data, isSkipped: false);
 
         foreach ((var name, var kind) in data.ArgumentKinds)
         {
@@ -82,11 +81,28 @@ internal sealed class ExampleTally(TimeSpan extraTime)
     /// <summary>Counts an example that is rejected because of the known bug <paramref name="failed"/>, or one that passed.</summary>
     internal void AddKnownBugs(ConjectureData data, string? failed)
     {
-        rejectedAsKnown += failed is null ? 0 : 1;
+        if (failed is not null)
+        {
+            rejectedAsKnown++;
+            AddLabels(data, isSkipped: true);
+        }
+
         foreach ((var name, var bug) in data.KnownBugs ?? ReadOnlyDictionary<string, KnownBug>.Empty)
         {
             var known = knownBugs.GetValueOrDefault(name);
             knownBugs[name] = new(known.Possible + (bug.IsPossible ? 1 : 0), known.Failed + (name == failed || data.SkippedBugs.Contains(name) ? 1 : 0));
+        }
+    }
+
+    private void AddLabels(ConjectureData data, bool isSkipped)
+    {
+        foreach ((var name, var label) in data.Labels)
+        {
+            var known = labels.GetValueOrDefault(name);
+            labels[name] = new(
+                known.Count + (label.Applies ? 1 : 0),
+                Math.Max(known.AtLeast, label.AtLeast),
+                known.Skipped + (isSkipped ? 1 : 0));
         }
     }
 
@@ -150,9 +166,9 @@ internal sealed class ExampleTally(TimeSpan extraTime)
             text.AppendLine().Append(CultureInfo.InvariantCulture, $"  and {describedCount - described.Count} more values");
         }
 
-        foreach ((var name, (var count, _)) in labels.Take(MostLabels))
+        foreach ((var name, var label) in labels.Take(MostLabels))
         {
-            text.AppendLine().Append(CultureInfo.InvariantCulture, $"  {name}: {DescribeCount(count)}");
+            text.AppendLine().Append(CultureInfo.InvariantCulture, $"  {name}: {DescribeCount(label.Count, Total(label))}");
         }
 
         if (labels.Count > MostLabels)
@@ -188,11 +204,11 @@ internal sealed class ExampleTally(TimeSpan extraTime)
         };
     }
 
-    private string DescribeCount(long count)
+    private static string DescribeCount(long count, long total)
     {
         return count == 0 ? "never"
-            : count * 100 < ExampleCount ? string.Create(CultureInfo.InvariantCulture, $"{count} of {ExampleCount} examples")
-            : Percent(count, ExampleCount);
+            : count * 100 < total ? string.Create(CultureInfo.InvariantCulture, $"{count} of {total} examples")
+            : Percent(count, total);
     }
 
     internal static string Percent(long count, long total)
@@ -211,16 +227,25 @@ internal sealed class ExampleTally(TimeSpan extraTime)
             {
                 return string.Create(
                     CultureInfo.InvariantCulture,
-                    $"Only {100.0 * label.Count / ExampleCount:0.##}% of {Amount.Of(ExampleCount, "example")} had the label \"{name}\", but the test asks for at least {label.AtLeast * 100:0.##}%.");
+                    $"Only {100.0 * label.Count / Total(label):0.##}% of {Amount.Of(Total(label), "example")} had the label \"{name}\", but the test asks for at least {label.AtLeast * 100:0.##}%.");
             }
         }
 
         return null;
     }
 
+    /// <summary>
+    /// How many examples the share of a label is of. An example that was skipped as a known bug counts if it got to the label, so
+    /// a label before <c>Property.KnownBug</c> sees the inputs with the bug, and one after the failing code loses nothing.
+    /// </summary>
+    private long Total(LabelCount label)
+    {
+        return ExampleCount + label.Skipped;
+    }
+
     private bool IsBelow(LabelCount label)
     {
-        return label.Count < label.AtLeast * ExampleCount;
+        return label.Count < label.AtLeast * Total(label);
     }
 
     /// <summary>Whether a label that comes up often enough would almost never have a count this low (the Chernoff bound).</summary>
@@ -231,9 +256,10 @@ internal sealed class ExampleTally(TimeSpan extraTime)
             return false;
         }
 
-        var share = (double)label.Count / ExampleCount;
+        var total = Total(label);
+        var share = (double)label.Count / total;
         var with = share == 0 ? 0 : share * Math.Log(share / label.AtLeast);
         var without = (1 - share) * Math.Log((1 - share) / (1 - label.AtLeast));
-        return ExampleCount * (with + without) > Certain;
+        return total * (with + without) > Certain;
     }
 }

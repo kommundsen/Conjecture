@@ -89,21 +89,37 @@ public class ExampleTallyTests
         Assert.Equal(
             [
                 "Tested 1 example.",
-                "  first.Item2: 1 to 1000 100%",
-                "  first.Item3: 1 to 1000 100%",
-                "  first.Item4: 1 to 1000 100%",
-                "  first.Item5: 1 to 1000 100%",
-                "  first.Item6: 1 to 1000 100%",
-                "  second: 1 to 1000 100%",
+                "  first.Item2: 2 100%",
+                "  first.Item3: 3 100%",
+                "  first.Item4: 4 100%",
+                "  first.Item5: 5 100%",
+                "  first.Item6: 6 100%",
+                "  second: 1 100%",
                 "  and 2 more values",
             ],
             tally.Describe(0).Split(Environment.NewLine));
     }
 
+    [Theory]
+    [InlineData(new[] { 0, 1, 9, 4 }, "0 25%, 1 to 9 75%")]
+    [InlineData(new[] { 0, 7 }, "0 50%, 7 50%")]
+    [InlineData(new[] { -9, -2, 5000 }, "-9 to -2 67%, above 1000 33%")]
+    [InlineData(new[] { 3, 3 }, "3 100%")]
+    public void Describe_NumbersOfSeveralKinds_ShowsTheRangeThatCameUp(int[] values, string expected)
+    {
+        Assert.Contains($"  value: {expected}", Describe([.. values.Cast<object>()]));
+    }
+
+    [Fact]
+    public void Describe_Fractions_ShowsAShortRange()
+    {
+        Assert.Contains("  value: 0 33%, 0.1235 to 9.5 67%", Describe(0.0, 0.123456789, 9.5));
+    }
+
     [Fact]
     public void Describe_Property_RunsNoCode()
     {
-        Assert.Equal(["Tested 1 example.", "  value.Weight: 1 to 1000 100%"], Describe(new Calculated(1)));
+        Assert.Equal(["Tested 1 example.", "  value.Weight: 1 100%"], Describe(new Calculated(1)));
     }
 
     [Fact]
@@ -300,6 +316,47 @@ public class ExampleTallyTests
         });
 
         Assert.Contains(lines, static line => line.StartsWith("Only 0% of ", StringComparison.Ordinal) && line.Contains("can be chance"));
+    }
+
+    [Fact]
+    public async Task ExamplesSkippedAsAKnownBug_CountForTheirLabels()
+    {
+        List<string> lines = [];
+        var count = 0;
+
+        await TestRunner.Run(new() { Seed = 1, Logger = LoggerTo(lines) }, _ =>
+        {
+            var isBroken = ++count % 2 == 0;
+            Property.Label("broken", isBroken, atLeast: 0.3);
+            Property.KnownBug("#1", isBroken);
+            if (isBroken)
+            {
+                throw new InvalidOperationException("Broken.");
+            }
+        });
+
+        Assert.Contains("  broken: 50%", lines);
+    }
+
+    [Fact]
+    public async Task ExampleSkippedBeforeItsLabel_DoesNotCountForIt()
+    {
+        List<string> lines = [];
+        var count = 0;
+
+        await TestRunner.Run(new() { Seed = 1, Logger = LoggerTo(lines) }, _ =>
+        {
+            var isBroken = ++count % 2 == 0;
+            Property.KnownBug("#1", isBroken);
+            if (isBroken)
+            {
+                throw new InvalidOperationException("Broken.");
+            }
+
+            Property.Label("fine", true, atLeast: 0.9);
+        });
+
+        Assert.Contains("  fine: 100%", lines);
     }
 
     [Fact]

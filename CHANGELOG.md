@@ -11,6 +11,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Since 1
 ### Changed
 
 - The skills for coding agents show how many tests ran for each planted mistake, so that a test filter that matches nothing no longer looks like a result. They also have a loop for PowerShell, say when to stop and how to set a deadline for mistakes that hang, and show more strategies
+- The [output of a passing test](https://ommundsen.dev/Conjecture/articles/how-to/see-what-was-tested.html) shows the numbers that came up, such as `0 10%, 1 to 9 90%`. It showed `1 to 1000` also for a parameter that only goes from 0 to 9
+
+### Fixed
+
+- A `Property.Label` with `atLeast` no longer fails a test when the examples with the label are the ones that `Property.KnownBug` skips. They count for the share, if they get to the label before they fail
 
 ---
 
