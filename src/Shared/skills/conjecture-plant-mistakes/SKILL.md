@@ -36,8 +36,9 @@ Look for:
 - an answer that is remembered and then used for other input
 - an error that is swallowed, or a wrong answer instead of an error
 - a step left out that is rarely needed, such as a carry, an escape or a rounding
+- in text for people: the wrong number or name, a plural, a missing unit, or a sentence that says the opposite
 
-Leave out changes to log texts and speed. Don't just swap operators: a tool can do that, and most of those mistakes are easy to find.
+Leave out changes to speed and to texts that nobody relies on. Don't just swap operators: a tool can do that, and most of those mistakes are easy to find.
 
 ## 3. Plant them with a switch
 
@@ -84,6 +85,7 @@ for i in $(seq 1 12); do
 done
 ```
 
+- Measure one run first, and multiply it by the number of mistakes. If that is too long, run only the properties of this code for every mistake, and the other tests only for those that the properties missed. `ReportMultipleBugs = false` in the attribute above saves up to 5 seconds for each property that fails. Don't lower `MaxExamples`, because that changes what the tests find.
 - Run only the tests of this code, if the project has many. Check that the filter matches them: without a match, every mistake can look "missed".
 - Read the output of each one that was found. A failed build or a crash while starting also looks like "found".
 - If the failure has nothing to do with the mistake, run that test alone, with and without the mistake. It can be a test that sometimes fails by itself.
@@ -111,10 +113,12 @@ Change the tests in the user's repository, and copy them to the copy. They must 
 
 Run all mistakes again, because a new strategy can lose what the old one found.
 
+Then plant 5 to 10 new mistakes of other kinds or in other places, which you didn't think of while you improved the tests. How many of these are found says more than the first list, which the tests now fit. If several are missed, go back to step 5.
+
 ## 7. Report
 
 | # | Mistake | Before | After |
 |---|---|---|---|
 | 1 | An order of exactly 50 isn't free | missed | found by `Cost_IsFreeFrom50` |
 
-Say how many were found before and after, which are still missed and why, and which were harmless. The number depends on the mistakes you chose, so don't present it as a grade. Make sure that nothing planted is in the user's repository, and delete the copy.
+Say how many were found before and after, how many of the new ones in step 6, which are still missed and why, and which were harmless. The number depends on the mistakes you chose, so don't present it as a grade. Make sure that nothing planted is in the user's repository, also no new `*.conjecture.txt` file, and delete the copy.
