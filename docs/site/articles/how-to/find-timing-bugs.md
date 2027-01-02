@@ -7,9 +7,12 @@ Some bugs only show when things happen in an unusual order: a click arrives afte
 Put this class in your test project. Code that calls `Point` stops there until the test lets it go on:
 
 ```csharp
+using System.Collections.Concurrent;
+
 public sealed class Interleaving(IReadOnlyList<int> order)
 {
     private readonly List<(string Name, TaskCompletionSource Source)> waiting = [];
+    private readonly Ready ready = new();
     private int turn;
 
     /// <summary>The places in the order they went on.</summary>
@@ -19,7 +22,12 @@ public sealed class Interleaving(IReadOnlyList<int> order)
     public Task Point(string name)
     {
         TaskCompletionSource source = new();
-        waiting.Add((name, source));
+        lock (waiting)
+        {
+            waiting.Add((name, source));
+        }
+
+        ready.Post(static _ => { }, null); // wakes Run, if this comes from another thread
         return source.Task;
     }
 
@@ -29,24 +37,36 @@ public sealed class Interleaving(IReadOnlyList<int> order)
     public void Run(params Func<Task>[] work)
     {
         var context = SynchronizationContext.Current;
-        SynchronizationContext.SetSynchronizationContext(null); // so that await goes on at once, on this thread
+        SynchronizationContext.SetSynchronizationContext(ready); // so that await comes back to this thread
         try
         {
-            var tasks = work.Select(static start => start()).ToArray();
-            while (waiting.Count > 0)
+            var all = Task.WhenAll(work.Select(static start => start()).ToArray());
+            all.ContinueWith(_ => ready.Post(static _ => { }, null), TaskScheduler.Default);
+            while (true)
             {
-                var next = turn < order.Count ? order[turn] % waiting.Count : 0;
-                turn++;
-                var (name, source) = waiting[next];
-                waiting.RemoveAt(next);
-                Log.Add(name);
-                source.SetResult();
-            }
+                while (ready.Work.TryTake(out var next))
+                {
+                    next();
+                }
 
-            var all = Task.WhenAll(tasks);
-            if (!all.IsCompleted)
-            {
-                throw new InvalidOperationException("Something waits for more than Point.");
+                if (TakeTurn() is { } source)
+                {
+                    SynchronizationContext.SetSynchronizationContext(null); // so that ConfigureAwait(false) goes on at once
+                    source.SetResult();
+                    SynchronizationContext.SetSynchronizationContext(ready);
+                }
+                else if (all.IsCompleted)
+                {
+                    break;
+                }
+                else if (ready.Work.TryTake(out var late, TimeSpan.FromSeconds(1)))
+                {
+                    late();
+                }
+                else
+                {
+                    throw new InvalidOperationException("Something waits for more than Point.");
+                }
             }
 
             all.GetAwaiter().GetResult();
@@ -55,6 +75,32 @@ public sealed class Interleaving(IReadOnlyList<int> order)
         {
             SynchronizationContext.SetSynchronizationContext(context);
         }
+    }
+
+    private TaskCompletionSource? TakeTurn()
+    {
+        lock (waiting)
+        {
+            if (waiting.Count == 0)
+            {
+                return null;
+            }
+
+            var next = turn < order.Count ? order[turn] % waiting.Count : 0;
+            turn++;
+            var (name, source) = waiting[next];
+            waiting.RemoveAt(next);
+            Log.Add(name);
+            return source;
+        }
+    }
+
+    // What await has made ready to go on, in the order it became ready.
+    private sealed class Ready : SynchronizationContext
+    {
+        public BlockingCollection<Action> Work { get; } = [];
+
+        public override void Post(SendOrPostCallback d, object? state) => Work.Add(() => d(state));
     }
 }
 ```
@@ -176,7 +222,8 @@ If each step is an ordinary call, you don't need the class above. Write a [state
 
 ## Limits
 
-- The order only changes at `Point`. A real `Task.Delay`, `Task.Yield` or I/O stops the test with "Something waits for more than Point".
+- The test only generates the order at `Point`. `Run` waits up to 1 second for other things, such as a real `Task.Delay` or I/O, and then stops with "Something waits for more than Point". What it waited for gets no generated order.
+- `ConfigureAwait(false)`, also inside .NET's own `ReadAllAsync` of a channel, can let code go on in another thread. The same list can then give another order.
 - Work that never ends, such as a loop that polls, makes `Run` go on forever.
 - A browser test or a real server can't be controlled this way.
 - For threads that share data, [find race conditions](find-race-conditions.md) instead.

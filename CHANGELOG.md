@@ -10,12 +10,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Since 1
 
 ### Changed
 
-- A `Property.Label` limit that isn't a share, such as `atMost: 5` for 5%, ends the test with a `ConjectureException` about the value. It showed as a failing example and was saved, as if the tested code were wrong
+- A `Property.Label` limit that isn't a share, such as `atMost: 5` for 5%, ends the test with a `ConjectureException` about the value, also in an `[Example]`. It showed as a failing example and was saved, as if the tested code were wrong
 - The how-to page on timing bugs covers code that opens its own connection, shorter failures and running the work in rounds
 
 ### Fixed
 
+- The `Interleaving` class on the how-to page about timing bugs failed correct code that uses `RunContinuationsAsynchronously`, such as `SemaphoreSlim`, with "Something waits for more than Point". **If you copied the class, copy it again**
 - The code fix for CON121 works for an extension method called as `ctx.Make(depth - 1)`
+- CON121 warns about a method in an `extension(IGenerationContext ctx)` block that calls itself, and no longer when a redraw is stored first, as in `x = Make(ctx, max); return x;`
 - CON121 no longer warns when a method doesn't use what it gets from calling itself, or only calls itself to draw again
 - Failing trees made with `Strategy.Compose` no longer keep levels that the failure doesn't need, such as `(((50+50)+0)+0)` instead of `(50+50)`. That happened when a method stops at its deepest level before it draws the choice to go deeper, as in `depth > 0 && ctx.Generate(Strategy.Booleans())`. Saved examples and seeds give the same values as before
 

@@ -557,12 +557,32 @@ public class ExampleTallyTests
             },
             new ConjectureSettings { Seed = 1 }));
 
-        Assert.StartsWith("The label \"often\" has a limit that isn't a share of the examples. Must be from ", error.Message);
+        Assert.StartsWith("The label \"often\" has a wrong limit. Must be from ", error.Message);
         Assert.Contains(value, error.Message);
         Assert.DoesNotContain("Falsifying", error.Message);
         var inner = Assert.IsType<ArgumentOutOfRangeException>(error.InnerException);
         Assert.Equal(parameter, inner.ParamName);
         Assert.Equal(1, examples);
+    }
+
+    [Fact]
+    public void AtMostBelowAtLeast_SaysSo()
+    {
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => Property.Label("label", true, atLeast: 0.5, atMost: 0.2));
+
+        Assert.StartsWith("Must not be below atLeast, which is 0.5.", error.Message);
+        Assert.Equal("atMost", error.ParamName);
+    }
+
+    [Fact]
+    public void ImpossibleLimitInAnExample_DoesNotSayThatTheExampleFailed()
+    {
+        using var scope = CurrentExample.StartExplicit();
+        var error = Assert.Throws<ConjectureException>(() => Property.Label("often", true, atMost: 5));
+
+        var message = TestCaseHelper.BuildExampleFailureMessage([], [], error);
+
+        Assert.Equal(error.Message, message);
     }
 
     [Theory]

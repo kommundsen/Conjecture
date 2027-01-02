@@ -73,7 +73,10 @@ internal static class TestCaseHelper
 
     internal static string BuildExampleFailureMessage(object?[] arguments, ParameterInfo[] parameters, Exception failure)
     {
-        return CounterexampleFormatter.FormatExplicit(parameters.Zip(arguments, static (p, a) => (p.Name!, a)), failure);
+        // A wrong limit of Property.Label is not the example's fault.
+        return failure is ConjectureException { InnerException: ArgumentOutOfRangeException { ParamName: "atLeast" or "atMost" } }
+            ? failure.Message
+            : CounterexampleFormatter.FormatExplicit(parameters.Zip(arguments, static (p, a) => (p.Name!, a)), failure);
     }
 
     internal static bool IsAsyncReturnType(Type returnType)
