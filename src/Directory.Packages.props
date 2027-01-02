@@ -35,7 +35,7 @@
 
     <!-- NUnit. Conjecture.NUnit uses its internals, so only the major versions that CI tests. -->
     <PackageVersion Include="NUnit" Version="[4.5.1,6.0.0)" />
-    <PackageVersion Include="NUnit3TestAdapter" Version="6.2.0" />
+    <PackageVersion Include="NUnit3TestAdapter" Version="6.4.0" />
 
     <!-- MSTest. Conjecture.MSTest only works with this major version. -->
     <PackageVersion Include="MSTest.TestFramework" Version="[4.5.3,5.0.0)" />
