@@ -2,6 +2,7 @@
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 
 using Conjecture.Internal;
 
@@ -87,9 +88,14 @@ public static partial class Property
             throw WrongLimit(label, new(nameof(atLeast), atLeast, "Must be from 0 to 1, such as 0.1 for 10%."));
         }
 
-        if (double.IsNaN(atMost) || atMost < atLeast || atMost > 1)
+        if (double.IsNaN(atMost) || atMost < 0 || atMost > 1)
         {
-            throw WrongLimit(label, new(nameof(atMost), atMost, "Must be from atLeast to 1, such as 0.02 for 2%."));
+            throw WrongLimit(label, new(nameof(atMost), atMost, "Must be from 0 to 1, such as 0.02 for 2%."));
+        }
+
+        if (atMost < atLeast)
+        {
+            throw WrongLimit(label, new(nameof(atMost), atMost, string.Create(CultureInfo.InvariantCulture, $"Must not be below atLeast, which is {atLeast}.")));
         }
 
         CurrentExample.Data.Value?.AddLabel(label, condition, atLeast, atMost);
@@ -100,7 +106,7 @@ public static partial class Property
     {
         return CurrentExample.Data.Value is null
             ? error
-            : new ConjectureException($"The label \"{label}\" has a limit that isn't a share of the examples. {error.Message}", error);
+            : new ConjectureException($"The label \"{label}\" has a wrong limit. {error.Message}", error);
     }
 
     /// <summary>Counts the examples that get here, or those with the same text. The test output shows their share.</summary>

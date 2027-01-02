@@ -17,6 +17,8 @@ public sealed class CON121Tests
     [InlineData("static System.Collections.Generic.List<T> M<T>(IGenerationContext ctx, T value, int depth) => depth == 0 ? new() { value } : {|CON121:M(ctx, value, depth - 1)|};")]
     [InlineData("static int M(IGenerationContext ctx, int depth) { return depth == 0 ? 0 : System.Array.ConvertAll(new[] { 1, 2 }, _ => {|CON121:M(ctx, depth - 1)|}).Length; }")]
     [InlineData("static int Outer() => Strategy.Compose(ctx => { int Local(IGenerationContext c, int d) => d == 0 ? 0 : {|CON121:Local(c, d - 1)|}; return Local(ctx, 3); }).Sample();")]
+    [InlineData("static int M(IGenerationContext ctx, int d) { var x = d == 0 ? 0 : {|CON121:M(ctx, d - 1)|}; return x; }")]
+    [InlineData("static int M(IGenerationContext ctx) { var x = {|CON121:M(ctx)|}; x++; return x; }")]
     public async Task PassesItsContextToItself_EmitsCon121(string method)
     {
         await VerifyAsync(method);
@@ -39,6 +41,9 @@ public sealed class CON121Tests
     // Only draws again, and returns what it gets.
     [InlineData("static int M(IGenerationContext ctx) { var x = ctx.Generate(Strategy.Integers<int>(0, 9)); if (x > 5) { return M(ctx); } return x; }")]
     [InlineData("static int M(IGenerationContext ctx, int max) => ctx.Generate(Strategy.Integers<int>(0, 9)) is var x && x <= max ? x : M(ctx, max);")]
+    [InlineData("static int M(IGenerationContext ctx, int max) { var x = ctx.Generate(Strategy.Integers<int>(0, max)); if (x % 2 != 0) { x = M(ctx, max); } return x; }")]
+    [InlineData("static int M(IGenerationContext ctx, int max) { var x = ctx.Generate(Strategy.Integers<int>(0, max)); if (x % 2 == 0) { return x; } x = M(ctx, max); return x; }")]
+    [InlineData("static int M(IGenerationContext ctx) { var x = M(ctx); return x; }")]
     // The result of the call is not used, so it is not a part of the value.
     [InlineData("static int M(IGenerationContext ctx, System.Collections.Generic.List<int> all, int left) { all.Add(ctx.Generate(Strategy.Integers<int>(0, 9))); if (left > 0) { M(ctx, all, left - 1); } return all.Count; }")]
     [InlineData("static int M(IGenerationContext ctx, System.Collections.Generic.List<int> all, int left) { if (left > 0) { _ = M(ctx, all, left - 1); } return all.Count; }")]
@@ -119,6 +124,32 @@ public sealed class CON121Tests
         {
             TestCode = "using Conjecture; static class Makers { static int Make(this IGenerationContext ctx, int d) => d == 0 ? 0 : {|CON121:ctx.Make(d - 1)|} + 1; }",
             FixedCode = "using Conjecture; static class Makers { static int Make(this IGenerationContext ctx, int d) => ctx.Generate(inner => d == 0 ? 0 : inner.Make(d - 1) + 1); }",
+            ReferenceAssemblies = TestHelpers.EmptyNet10,
+            MarkupOptions = MarkupOptions.UseFirstDescriptor,
+        };
+        TestHelpers.AddRuntimeReferences(test.TestState.AdditionalReferences);
+        TestHelpers.AddRuntimeReferences(test.FixedState.AdditionalReferences);
+        test.FixedState.MarkupHandling = MarkupMode.Allow;
+
+        await test.RunAsync();
+    }
+
+    [Theory]
+    [InlineData("ctx.M(d - 1)")]
+    [InlineData("ctx.M(d: d - 1)")]
+    public async Task CodeFix_ExtensionBlock_WrapsTheBody(string call)
+    {
+        var after = call.Replace("ctx.", "inner.", System.StringComparison.Ordinal);
+        CSharpCodeFixTest<CON121Analyzer, CON121CodeFix, DefaultVerifier> test = new()
+        {
+            TestCode = $$"""
+                using Conjecture;
+                static class Makers { extension(IGenerationContext ctx) { public int M(int d) => d == 0 ? 0 : {|CON121:{{call}}|} + 1; } }
+                """,
+            FixedCode = $$"""
+                using Conjecture;
+                static class Makers { extension(IGenerationContext ctx) { public int M(int d) => ctx.Generate(inner => d == 0 ? 0 : {{after}} + 1); } }
+                """,
             ReferenceAssemblies = TestHelpers.EmptyNet10,
             MarkupOptions = MarkupOptions.UseFirstDescriptor,
         };

@@ -39,7 +39,10 @@ internal sealed class CON121CodeFix : CodeFixProvider
         }
 
         // For ctx.M(…), where M is an extension method, this is M with the context as its first parameter again.
-        var receiver = target.ReducedFrom is not null && call.Expression is MemberAccessExpressionSyntax access ? access.Expression : null;
+        // In an extension(IGenerationContext ctx) block, ctx is declared by the block instead.
+        var receiver = (target.ReducedFrom is not null || target.ContainingType.IsExtension) && call.Expression is MemberAccessExpressionSyntax access
+            ? access.Expression
+            : null;
         target = target.ReducedFrom ?? target;
 
         // A class that keeps the context needs a second method, which is not something to make up a name for.
@@ -56,7 +59,9 @@ internal sealed class CON121CodeFix : CodeFixProvider
             .OfType<ExpressionSyntax>()
             .Select(expression => model.GetSymbolInfo(expression, context.CancellationToken).Symbol)
             .OfType<IParameterSymbol>()
-            .FirstOrDefault(p => p.Type.Name == "IGenerationContext" && SymbolEqualityComparer.Default.Equals(p.ContainingSymbol, declared));
+            .FirstOrDefault(p => p.Type.Name == "IGenerationContext"
+                && (SymbolEqualityComparer.Default.Equals(p.ContainingSymbol, declared)
+                    || (declared.ContainingType.IsExtension && SymbolEqualityComparer.Default.Equals(p.ContainingSymbol, declared.ContainingType))));
 
         // A lambda in a struct can't use its other members.
         if (parameter is null || declared is { IsStatic: false, ContainingType.IsValueType: true })

@@ -244,13 +244,19 @@ internal sealed class CON121Analyzer : DiagnosticAnalyzer
     /// <summary>The context parameter of the method that the call passes on unchanged, if any.</summary>
     private static IParameterSymbol? PassesOwnContext(IInvocationOperation invocation, IMethodSymbol method)
     {
-        return invocation.Arguments
-            .Where(static argument => argument.Value is IParameterReferenceOperation reference && IsContext(reference.Parameter.Type))
-            .Select(static argument => (argument.Parameter, Value: ((IParameterReferenceOperation)argument.Value).Parameter))
-            .Where(pair => SymbolEqualityComparer.Default.Equals(pair.Parameter?.OriginalDefinition, pair.Value.OriginalDefinition)
-                && SymbolEqualityComparer.Default.Equals(pair.Value.ContainingSymbol.OriginalDefinition, method))
-            .Select(static pair => pair.Value)
-            .FirstOrDefault();
+        // In an extension(IGenerationContext ctx) block, ctx is what the method is called on, not an argument.
+        return method.ContainingType.IsExtension
+            && invocation.Instance is IParameterReferenceOperation { Parameter: var receiver }
+            && IsContext(receiver.Type)
+            && SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, method.ContainingType.ExtensionParameter?.OriginalDefinition)
+            ? receiver
+            : invocation.Arguments
+                .Where(static argument => argument.Value is IParameterReferenceOperation reference && IsContext(reference.Parameter.Type))
+                .Select(static argument => (argument.Parameter, Value: ((IParameterReferenceOperation)argument.Value).Parameter))
+                .Where(pair => SymbolEqualityComparer.Default.Equals(pair.Parameter?.OriginalDefinition, pair.Value.OriginalDefinition)
+                    && SymbolEqualityComparer.Default.Equals(pair.Value.ContainingSymbol.OriginalDefinition, method))
+                .Select(static pair => pair.Value)
+                .FirstOrDefault();
     }
 
     /// <summary>
@@ -278,8 +284,36 @@ internal sealed class CON121Analyzer : DiagnosticAnalyzer
             IConditionalOperation conditional when conditional.Condition != value => IsReturnedAsItIs(conditional),
             ISwitchExpressionArmOperation { Parent: ISwitchExpressionOperation choice } => IsReturnedAsItIs(choice),
             IConversionOperation { IsImplicit: true } conversion => IsReturnedAsItIs(conversion),
+            // Stored first, and returned right after.
+            IVariableInitializerOperation { Parent: IVariableDeclaratorOperation { Parent: IVariableDeclarationOperation { Parent: IVariableDeclarationGroupOperation statement } } declarator }
+                => IsReturnedNext(statement, declarator.Symbol),
+            ISimpleAssignmentOperation { Target: ILocalReferenceOperation target, Parent: IExpressionStatementOperation statement }
+                => IsReturnedNext(statement, target.Local),
             _ => false,
         };
+    }
+
+    /// <summary>Whether the next thing that runs after the statement returns the local.</summary>
+    private static bool IsReturnedNext(IOperation statement, ILocalSymbol local)
+    {
+        while (statement.Parent is IBlockOperation or IConditionalOperation)
+        {
+            if (statement.Parent is IBlockOperation block)
+            {
+                var next = block.Operations.IndexOf(statement) + 1;
+                if (next < block.Operations.Length)
+                {
+                    return block.Operations[next] is IReturnOperation { ReturnedValue: ILocalReferenceOperation returned } result
+                        && SymbolEqualityComparer.Default.Equals(returned.Local, local)
+                        && !IsInLambda(result);
+                }
+            }
+
+            // The last statement of a block or a branch goes on after it.
+            statement = statement.Parent;
+        }
+
+        return false;
     }
 
     private static bool IsInLambda(IOperation operation)
