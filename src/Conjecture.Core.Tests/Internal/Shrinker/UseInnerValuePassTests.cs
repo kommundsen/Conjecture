@@ -114,6 +114,30 @@ public class UseInnerValuePassTests
         Assert.Equal(["(-7 + -7)"], smallest);
     }
 
+    // At the deepest level, these strategies draw no choice whether to go deeper, and further out they do.
+    [Fact]
+    public async Task MethodThatStopsBeforeItChooses_LosesLevelsAroundTheFailure()
+    {
+        var strategy = Strategy.Compose(static ctx => Sums(ctx, 4));
+
+        var smallest = await ShrinkWithManySeeds(
+            strategy,
+            static term => All(term).Any(static t => t is Add { Left: Number { Value: >= 50 }, Right: Number { Value: >= 50 } }));
+
+        Assert.Equal(["(50 + 50)"], smallest);
+    }
+
+    [Fact]
+    public async Task MethodWithSeveralKinds_LosesLevelsAroundTheFailure()
+    {
+        var strategy = Strategy.Compose(static ctx => NegatedSums(ctx, 4));
+
+        var smallest = await ShrinkWithManySeeds(
+            strategy, static term => All(term).Any(static t => t is Negate { Inner: Add }));
+
+        Assert.Equal(["-(0 + 0)"], smallest);
+    }
+
     [Fact]
     public async Task TryReduce_WithoutValuesInOthers_RunsNothing()
     {
@@ -162,6 +186,27 @@ public class UseInnerValuePassTests
         }
 
         return Strategy.OneOf([.. options]);
+    }
+
+    private static Term Sums(IGenerationContext ctx, int depth)
+    {
+        return ctx.Generate<Term>(inner => depth > 0 && inner.Generate(Strategy.Booleans())
+            ? new Add(Sums(inner, depth - 1), Sums(inner, depth - 1))
+            : inner.Generate(Numbers));
+    }
+
+    private static Term NegatedSums(IGenerationContext ctx, int depth)
+    {
+        return ctx.Generate<Term>(inner =>
+        {
+            var kind = depth > 0 ? inner.Generate(Strategy.Integers(0, 2)) : 0;
+            return kind switch
+            {
+                1 => new Negate(NegatedSums(inner, depth - 1)),
+                2 => new Add(NegatedSums(inner, depth - 1), NegatedSums(inner, depth - 1)),
+                _ => inner.Generate(Numbers),
+            };
+        });
     }
 
     private static IEnumerable<Term> All(Term term)

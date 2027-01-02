@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Reflection;
+
 namespace Conjecture.Internal;
 
 /// <summary>Where the values of an example are that can contain others of the same kind, such as the terms in a term.</summary>
@@ -11,6 +13,32 @@ namespace Conjecture.Internal;
 internal sealed record NestedValues(ValueSpan[] Values, int[] Ends)
 {
     internal static NestedValues None { get; } = new([], []);
+
+    /// <summary>
+    /// How many values made by the code of <c>Strategy.Compose</c> are inside another one made by the same code. A tree has fewer of
+    /// them after it loses a level.
+    /// </summary>
+    internal int CountInsideOthers()
+    {
+        var count = 0;
+        Stack<ValueSpan> around = new();
+        Dictionary<object, int> kinds = [];
+        foreach (var value in Values)
+        {
+            // An empty one where another ends is not inside it.
+            while (around.TryPeek(out var outer) && outer.End <= value.Start)
+            {
+                kinds[around.Pop().Kind]--;
+            }
+
+            var same = kinds.GetValueOrDefault(value.Kind);
+            count += same > 0 && value.Kind is MethodInfo ? 1 : 0;
+            kinds[value.Kind] = same + 1;
+            around.Push(value);
+        }
+
+        return count;
+    }
 }
 
 /// <summary>Where one value is among the nodes.</summary>

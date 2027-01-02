@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Reflection;
+
 namespace Conjecture.Internal;
 
 /// <summary>
@@ -11,6 +13,9 @@ internal sealed class UseInnerValuePass : IShrinkPass
 {
     /// <summary>How many choices to correct for a value that moves to a place with other ones.</summary>
     private const int MostCorrections = 8;
+
+    /// <summary>How many missing choices to add to a value that moves further out.</summary>
+    private const int MostAddedChoices = 32;
 
     public string PassName => "use_inner_value";
 
@@ -95,6 +100,8 @@ internal sealed class UseInnerValuePass : IShrinkPass
             }
         }
 
+        // TryPut corrects the choices in the array that it gets.
+        IRNode[] asItWas = [.. value];
         if (await TryPut(state, nodes, outer, value))
         {
             return true;
@@ -104,7 +111,8 @@ internal sealed class UseInnerValuePass : IShrinkPass
         var ends = state.Nested.Ends[inner.FirstEnd..inner.LastEnd];
         if (ends.Length == 0)
         {
-            return false;
+            // Only code can stop before a choice, and built-in strategies say where they end.
+            return outer.Kind is MethodInfo && await TryAddChoices(state, nodes, outer, [.. asItWas]);
         }
 
         List<IRNode> withEnds = [.. value];
@@ -150,6 +158,40 @@ internal sealed class UseInnerValuePass : IShrinkPass
         return false;
     }
 
+    /// <summary>
+    /// Like <see cref="TryPut"/>, for code that stops at its deepest level before it draws the choice whether to go deeper, such as
+    /// <c>depth &gt; 0 &amp;&amp; ctx.Generate(Strategy.Booleans())</c>. Further out it draws it, so it gets the simplest one.
+    /// </summary>
+    private async ValueTask<bool> TryAddChoices(ShrinkState state, IReadOnlyList<IRNode> nodes, ValueSpan outer, List<IRNode> value)
+    {
+        var at = 0;
+        for (var added = 0; added < MostAddedChoices; added++)
+        {
+            // Its own name, because the candidates that TryPut measured are the first ones here.
+            var used = await state.FindUsedNodes([.. nodes.Take(outer.Start), .. value, .. nodes.Skip(outer.End)], "use_inner_value_add");
+            if (used is null)
+            {
+                return !ReferenceEquals(state.Nodes, nodes);
+            }
+
+            while (at < value.Count && outer.Start + at < used.Count && IsSameDraw(value[at], used[outer.Start + at]))
+            {
+                at++;
+            }
+
+            if (at == value.Count || outer.Start + at >= used.Count)
+            {
+                return false;
+            }
+
+            var asked = used[outer.Start + at];
+            value.Insert(at, IRNode.For(asked.Kind, asked.Min, asked.Min, asked.Max));
+            at++;
+        }
+
+        return false;
+    }
+
     /// <summary>Whether the node before a value says how many levels it can have.</summary>
     private static bool HasNodeForLevels(IReadOnlyList<IRNode> nodes, ValueSpan value)
     {
@@ -159,6 +201,11 @@ internal sealed class UseInnerValuePass : IShrinkPass
     private static IRNode[] WithLevels(IReadOnlyList<IRNode> nodes, ValueSpan value, int levels)
     {
         return ShrinkHelper.Replace(nodes, value.Start - 1, nodes[value.Start - 1].WithValue((ulong)levels));
+    }
+
+    private static bool IsSameDraw(IRNode node, IRNode used)
+    {
+        return node.Kind == used.Kind && node.Min == used.Min && node.Max == used.Max;
     }
 
     private static bool HasOtherChoices(IRNode node, IRNode used)
