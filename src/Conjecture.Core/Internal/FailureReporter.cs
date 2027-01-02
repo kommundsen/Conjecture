@@ -99,6 +99,7 @@ internal static class FailureReporter
     {
         var smallestNodes = nodes;
         var smallestFailure = failure;
+        var smallestInside = int.MaxValue;
         settings.OnCounterexample?.Invoke(nodes, failure);
         if (failure is PropertyFailedException { IsHanging: true })
         {
@@ -182,7 +183,10 @@ internal static class FailureReporter
 
             // The test may have used other values than the candidate has, so it can be larger than what we have.
             var isFirst = ReferenceEquals(candidate, nodes);
-            if (!isFirst && !ShrinkHelper.IsSimpler(used, smallestNodes))
+            // Fewer levels count before fewer nodes. Code that draws nothing at its deepest level needs more nodes for a smaller tree.
+            var values = data.Nested;
+            var inside = values.CountInsideOthers();
+            if (!isFirst && (inside > smallestInside || (inside == smallestInside && !ShrinkHelper.IsSimpler(used, smallestNodes))))
             {
                 return new(Status.Valid, used, []);
             }
@@ -199,13 +203,14 @@ internal static class FailureReporter
             }
 
             smallestNodes = used;
+            smallestInside = inside;
             smallestFailure = replay.Failure;
             if (!isFirst)
             {
                 ReportSmaller();
             }
 
-            return new(Status.Interesting, used, data.Collections, data.Nested);
+            return new(Status.Interesting, used, data.Collections, values);
         }
 
         void ReportSmaller()

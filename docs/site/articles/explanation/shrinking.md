@@ -29,7 +29,7 @@ This is why it works for every strategy without code from you. In QuickCheck and
 - **Recursive structures:** fewer levels
 - **State machines:** fewer commands, then simpler ones
 
-For a recursive structure, Conjecture also tries to replace a value with one inside it. It only sees the inner values that come from a strategy of their own. A method that builds a whole tree inside one `Strategy.Compose` needs [one more line](../how-to/generate-recursive-structures.md#build-the-value-in-a-method-of-your-own).
+For a recursive structure, Conjecture also tries to replace a value with one inside it. It only sees the inner values that come from a strategy of their own. A method that builds a whole tree inside one `Strategy.Compose` needs [one more line](../how-to/generate-recursive-structures.md#build-the-value-in-a-method-of-your-own). With such inner values, fewer levels count before fewer choices. `depth > 0 && ctx.Generate(Strategy.Booleans())` makes no choice at depth 0, so a tree with fewer levels can need more of them.
 
 ## The shrink passes
 
