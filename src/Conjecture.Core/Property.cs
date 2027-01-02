@@ -84,15 +84,23 @@ public static partial class Property
         ArgumentException.ThrowIfNullOrEmpty(label);
         if (double.IsNaN(atLeast) || atLeast < 0 || atLeast > 1)
         {
-            throw new ArgumentOutOfRangeException(nameof(atLeast), atLeast, "Must be from 0 to 1, such as 0.1 for 10%.");
+            throw WrongLimit(label, new(nameof(atLeast), atLeast, "Must be from 0 to 1, such as 0.1 for 10%."));
         }
 
         if (double.IsNaN(atMost) || atMost < atLeast || atMost > 1)
         {
-            throw new ArgumentOutOfRangeException(nameof(atMost), atMost, "Must be from atLeast to 1, such as 0.02 for 2%.");
+            throw WrongLimit(label, new(nameof(atMost), atMost, "Must be from atLeast to 1, such as 0.02 for 2%."));
         }
 
         CurrentExample.Data.Value?.AddLabel(label, condition, atLeast, atMost);
+    }
+
+    // In a property, any other exception is a failing example, as if the tested code were wrong.
+    private static Exception WrongLimit(string label, ArgumentOutOfRangeException error)
+    {
+        return CurrentExample.Data.Value is null
+            ? error
+            : new ConjectureException($"The label \"{label}\" has a limit that isn't a share of the examples. {error.Message}", error);
     }
 
     /// <summary>Counts the examples that get here, or those with the same text. The test output shows their share.</summary>

@@ -53,6 +53,7 @@ internal sealed class CON121Analyzer : DiagnosticAnalyzer
         if (CanBeComposed(method)
             && !ChangesWhatItGets(method)
             && PassesOwnContext(invocation, method) is { } parameter
+            && !MakesNoPart(invocation)
             && IsDirectlyIn(invocation, method, context.ContainingSymbol))
         {
             context.ReportDiagnostic(Diagnostic.Create(Rule, invocation.Syntax.GetLocation(), method.Name, parameter.Name));
@@ -85,6 +86,7 @@ internal sealed class CON121Analyzer : DiagnosticAnalyzer
                     && !target.IsStatic
                     && SymbolEqualityComparer.Default.Equals(target.ContainingType, type)
                     && PassesOwnContext(invocation, target) is null
+                    && !(SymbolEqualityComparer.Default.Equals(from.OriginalDefinition, target) && MakesNoPart(invocation))
                     && !IsInBodyOfStrategy(invocation))
                 {
                     calls.Add((from.OriginalDefinition, target, invocation.Syntax.GetLocation()));
@@ -249,6 +251,48 @@ internal sealed class CON121Analyzer : DiagnosticAnalyzer
                 && SymbolEqualityComparer.Default.Equals(pair.Value.ContainingSymbol.OriginalDefinition, method))
             .Select(static pair => pair.Value)
             .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Whether what a method gets from calling itself is not a part of what it makes: it doesn't use it, or it only draws
+    /// again and returns what it gets.
+    /// </summary>
+    private static bool MakesNoPart(IInvocationOperation call)
+    {
+        return call.Parent is IExpressionStatementOperation or ISimpleAssignmentOperation { Target: IDiscardOperation }
+            || (call.Arguments.All(IsPassedOn) && IsReturnedAsItIs(call));
+    }
+
+    private static bool IsPassedOn(IArgumentOperation argument)
+    {
+        return argument.Value is IParameterReferenceOperation reference
+            && SymbolEqualityComparer.Default.Equals(reference.Parameter.OriginalDefinition, argument.Parameter?.OriginalDefinition);
+    }
+
+    private static bool IsReturnedAsItIs(IOperation value)
+    {
+        return value.Parent switch
+        {
+            // Not the return of a lambda inside the method.
+            IReturnOperation returned => !IsInLambda(returned),
+            IConditionalOperation conditional when conditional.Condition != value => IsReturnedAsItIs(conditional),
+            ISwitchExpressionArmOperation { Parent: ISwitchExpressionOperation choice } => IsReturnedAsItIs(choice),
+            IConversionOperation { IsImplicit: true } conversion => IsReturnedAsItIs(conversion),
+            _ => false,
+        };
+    }
+
+    private static bool IsInLambda(IOperation operation)
+    {
+        for (var current = operation.Parent; current is not null; current = current.Parent)
+        {
+            if (current is IAnonymousFunctionOperation)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

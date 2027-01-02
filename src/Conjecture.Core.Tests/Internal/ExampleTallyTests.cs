@@ -541,6 +541,31 @@ public class ExampleTallyTests
     }
 
     [Theory]
+    [InlineData(0, 5, "atMost", "5")]
+    [InlineData(10, 1, "atLeast", "10")]
+    public async Task ImpossibleLimitInAProperty_IsAnErrorAboutTheValueAndNotAFailingExample(
+        double atLeast, double atMost, string parameter, string value)
+    {
+        var examples = 0;
+
+        var error = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAll(
+            Strategy.Integers(0, 1000),
+            _ =>
+            {
+                examples++;
+                Property.Label("often", true, atLeast, atMost);
+            },
+            new ConjectureSettings { Seed = 1 }));
+
+        Assert.StartsWith("The label \"often\" has a limit that isn't a share of the examples. Must be from ", error.Message);
+        Assert.Contains(value, error.Message);
+        Assert.DoesNotContain("Falsifying", error.Message);
+        var inner = Assert.IsType<ArgumentOutOfRangeException>(error.InnerException);
+        Assert.Equal(parameter, inner.ParamName);
+        Assert.Equal(1, examples);
+    }
+
+    [Theory]
     [InlineData(0, -0.1)]
     [InlineData(0, 2)]
     [InlineData(0, double.NaN)]

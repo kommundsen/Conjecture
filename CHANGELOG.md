@@ -8,6 +8,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Since 1
 
 ## [Unreleased]
 
+### Changed
+
+- A `Property.Label` limit that isn't a share, such as `atMost: 5` for 5%, ends the test with a `ConjectureException` about the value. It showed as a failing example and was saved, as if the tested code were wrong
+- The how-to page on timing bugs covers code that opens its own connection, shorter failures and running the work in rounds
+
+### Fixed
+
+- The code fix for CON121 works for an extension method called as `ctx.Make(depth - 1)`
+- CON121 no longer warns when a method doesn't use what it gets from calling itself, or only calls itself to draw again
+
 ---
 
 ## [1.2.0] — 2027-01-02

@@ -80,6 +80,23 @@ Be as exact as you can. With only a condition, every failure of those inputs is 
 
 This works in `[PropertyTest]`, in `Property.ForAll`, in both implementations of `Property.ForAllEqual`, [with `Property.ForAllFaults`](test-clean-up-after-failures.md#skip-a-bug-that-you-know) and in the commands of a state machine.
 
+## Limit how much a known bug hides
+
+A condition can come to match more inputs than you expect, for example after a change of the strategy. Less is then tested, and the test still passes. A [label with `atMost`](see-what-was-tested.md#require-a-share) fails the test instead:
+
+```csharp
+[PropertyTest]
+public void Text_survives_a_round_trip_with_few_line_breaks_skipped(string text)
+{
+    var losesLineBreaks = text.Contains('\r');
+    Property.Label("has #123", losesLineBreaks, atMost: 0.2);
+    Property.KnownBug("#123: loses line breaks", losesLineBreaks);
+    Assert.Equal(text, Read(Write(text)));
+}
+```
+
+Put the label before the code that fails. An example that fails doesn't get to a label after that code, so the cap would never count it.
+
 ## See when a known bug is fixed
 
 `Property.KnownBug` still runs the example, unlike `Property.Assume`. So the [test output](see-what-was-tested.md) of a passing test can tell what happened to each bug:
