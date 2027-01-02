@@ -1,5 +1,1 @@
 #nullable enable
-*REMOVED*static Conjecture.Property.Label(string! label, bool condition, double atLeast = 0) -> void
-static Conjecture.Property.Label(string! label, bool condition, double atLeast = 0, double atMost = 1) -> void
-static Conjecture.Property.Label(string! label, bool condition, double atLeast) -> void
-Conjecture.IGenerationContext.Generate<T>(System.Func<Conjecture.IGenerationContext!, T>! body) -> T

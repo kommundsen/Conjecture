@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Since 1
 
 ## [Unreleased]
 
+---
+
+## [1.2.0] — 2027-01-02
+
 ### Added
 
 - `Property.Label` takes `atMost`, and [fails the test when too many examples have the label](https://ommundsen.dev/Conjecture/articles/how-to/see-what-was-tested.html#require-a-share). As with `atLeast`, a share that is only a bit off can be chance, so more examples run before it fails. The failure shows the simplest example with the label, and how to reproduce it. So does the warning when the share may be chance
