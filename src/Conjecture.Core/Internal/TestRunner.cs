@@ -186,7 +186,7 @@ internal static class TestRunner
             throw new ConjectureException(outside);
         }
 
-        if (tally.DescribeUncertain() is { } uncertain)
+        if (tally.DescribeUncertain(describe) is { } uncertain)
         {
             Log.LabelUncertain(logger, uncertain);
         }

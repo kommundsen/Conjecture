@@ -122,7 +122,7 @@ The message shows the simplest example with the label that the run saw. It isn't
 By chance, only 7 of 100 examples can have a label that 10% normally have. The other way round, 5 can have a label that 1% have. So when the share is outside your limits, Conjecture runs more examples, to be sure that it isn't chance. It stops after 12,800 examples or about 10 seconds.
 
 - When the share is close to the limit, a test can run thousands of examples. Leave room: ask for `atLeast` 10% when it is usually 20%, and for `atMost` 2% when it is usually under 1%.
-- When it still isn't clear in the end, the test passes and the output has a warning.
+- When it still isn't clear in the end, the test passes and the output has a warning. For `atMost`, the warning shows the simplest example with the label too.
 
 ## Limits
 

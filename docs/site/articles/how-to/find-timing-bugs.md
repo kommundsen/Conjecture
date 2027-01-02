@@ -93,7 +93,24 @@ public sealed class Page
 
 Keep as much of the real code as you can, and replace only what takes time, such as the network. A bug can hide in the code that you would otherwise leave out.
 
-Messages on one connection arrive in the order they were sent. If each message had a `Point` of its own, the test could swap them and fail for a bug that can't happen. Give each direction a queue, with one `Point` for its next message.
+Messages on one connection arrive in the order they were sent. If each message had a `Point` of its own, the test could swap them and fail for a bug that can't happen. Give each direction a queue, with one `Point` for its next message:
+
+```csharp
+/// <summary>Messages in one direction. Each Point lets the oldest one arrive, whoever sent it.</summary>
+public sealed class Connection(Interleaving net, string name)
+{
+    private readonly Queue<Action> sent = [];
+
+    public async Task Send(Action arrive)
+    {
+        sent.Enqueue(arrive);
+        await net.Point(name);
+        sent.Dequeue()();
+    }
+}
+```
+
+Make one for each direction. `Send` takes what happens when the message arrives, such as `toServer.Send(() => server.Click(pressed))`, where `server` is your own object.
 
 The stand-in must treat something that comes late as the real thing does. Check that in its code or documentation, because the test can only find what the stand-in does.
 
