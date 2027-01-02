@@ -10,14 +10,15 @@ The shrinker only keeps an example with fewer choices, or as many and simpler on
 ## Decision
 
 - An example is smaller if it has fewer values that are inside another value made by the same `Compose` code. Between equal numbers, the old order applies.
-- `UseInnerValue` adds the simplest choice where a value that moved out asks for one that it lacks. It only does that for values from `Compose` without noted ends.
+- `UseInnerValue` adds the simplest choice where a value that moved out asks for one that it lacks. It only does that for values from `Compose` without noted ends. Where the missing choices can't be seen, at the end of the deepest parts, it tries one to three on each.
+- `UseInnerValue` also leaves out a part of a `Compose` value together with the choice to have it, for loops that draw `Booleans()` before each part.
 
 Only `Compose` values count, because built-in recursive strategies already note where they end. Counting them too changed what `Strategy.Recursive` shrinks to, sometimes for the worse.
 
 ## Consequences
 
 - Seeds and saved examples give the same values. Only shrinking changes.
-- `Compose` cases that already shrank well can take up to about 15% more runs.
+- `Compose` cases that already shrank well can take up to about 25% more runs.
 - A missing choice is not noticed if it has the same range as the value that follows it.
 
 ## Alternatives Considered
