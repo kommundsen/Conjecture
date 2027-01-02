@@ -339,7 +339,6 @@ static Conjecture.Property.ForAllParallel<TSystem, TCommand>(System.Func<TSystem
 Conjecture.ConjectureSettings.UseCodeConstants.get -> bool
 Conjecture.ConjectureSettings.UseCodeConstants.init -> void
 Conjecture.ConjectureSettingsAttribute.UseCodeConstants.get -> bool
-static Conjecture.Property.Label(string! label, bool condition, double atLeast = 0) -> void
 Conjecture.ExampleAttribute
 Conjecture.ExampleAttribute.Arguments.get -> object?[]!
 Conjecture.ExampleAttribute.ExampleAttribute(params object?[]? arguments) -> void
@@ -539,3 +538,6 @@ static Conjecture.Property.FindCounterexample<T>(Conjecture.Strategy<T>! strateg
 static Conjecture.Property.FindCounterexample<T>(Conjecture.Strategy<T>! strategy, System.Func<T, System.Threading.Tasks.Task<bool>!>! assertion, System.Action<Conjecture.Counterexample<T>!>? onFound = null, Conjecture.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Conjecture.Counterexample<T>?>!
 static Conjecture.Property.FindCounterexample<T>(Conjecture.Strategy<T>! strategy, System.Func<T, System.Threading.Tasks.ValueTask<bool>>! assertion, System.Action<Conjecture.Counterexample<T>!>? onFound = null, Conjecture.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Conjecture.Counterexample<T>?>!
 static Conjecture.Property.FindCounterexample<T>(Conjecture.Strategy<T>! strategy, System.Func<T, System.Threading.Tasks.ValueTask>! assertion, System.Action<Conjecture.Counterexample<T>!>? onFound = null, Conjecture.ConjectureSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Conjecture.Counterexample<T>?>!
+static Conjecture.Property.Label(string! label, bool condition, double atLeast = 0, double atMost = 1) -> void
+static Conjecture.Property.Label(string! label, bool condition, double atLeast) -> void
+Conjecture.IGenerationContext.Generate<T>(System.Func<Conjecture.IGenerationContext!, T>! body) -> T

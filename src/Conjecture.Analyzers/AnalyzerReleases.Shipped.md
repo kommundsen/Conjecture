@@ -97,3 +97,11 @@ CON119 | Conjecture | Warning | GrowthOptions only has settings that ForAllSizes
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 CON105 | Conjecture | Info | A type with [GenerateStrategy] works without [From<T>]
+
+## Release 1.2.0
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+CON121 | Conjecture | Warning | A method passes its IGenerationContext on to itself
