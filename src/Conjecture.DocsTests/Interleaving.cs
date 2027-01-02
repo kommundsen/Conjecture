@@ -55,7 +55,8 @@ public sealed class Interleaving
         try
         {
             var all = Task.WhenAll(work.Select(static start => start()).ToArray());
-            all.ContinueWith(_ => ready.Post(static _ => { }, null), TaskScheduler.Default);
+            // Unsafe, so that this line of Run doesn't count as work of yours in another thread.
+            all.ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(() => ready.Post(static _ => { }, null));
             while (true)
             {
                 while (ready.Work.TryTake(out var next))

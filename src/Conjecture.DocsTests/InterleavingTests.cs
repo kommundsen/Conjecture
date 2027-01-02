@@ -149,6 +149,19 @@ public sealed class InterleavingTests
     }
 
     [Fact]
+    public void WorkThatStaysOnOneThread_HasNoLineAboutAnotherOne()
+    {
+        for (var i = 0; i < 2000; i++)
+        {
+            Interleaving net = new([]);
+
+            net.Run(() => net.Point("a"), () => net.Point("b"));
+
+            Assert.Equal(["a", "b"], net.Log);
+        }
+    }
+
+    [Fact]
     public void AnotherThread_IsSaidInTheLog()
     {
         Interleaving net = new([]);
