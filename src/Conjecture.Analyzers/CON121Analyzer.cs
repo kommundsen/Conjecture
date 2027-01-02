@@ -20,16 +20,16 @@ internal sealed class CON121Analyzer : DiagnosticAnalyzer
     internal static readonly DiagnosticDescriptor Rule = new(
         id: "CON121",
         title: "Inner value without a strategy of its own",
-        messageFormat: "{0} passes its IGenerationContext on to itself, so a failure can't shrink to a part of the value; use {1}.Generate(inner => {0}(inner, …))",
+        messageFormat: "{0} passes its IGenerationContext on to itself, so a failure can't shrink to a part of the value; wrap the body of {0} in {1}.Generate(inner => …), and use inner in it",
         category: "Conjecture",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Conjecture can replace a value with one inside it only if each is made by a strategy of its own. Make each inner value with Generate and a body, best from one method for all of them.");
+        description: "Conjecture can replace a value with one inside it only if each is made by a strategy of its own. Let the method that calls itself make its value with Generate and a body.");
 
     internal static readonly DiagnosticDescriptor KeptContextRule = new(
         id: "CON121",
         title: Rule.Title,
-        messageFormat: "{0} runs again with the context that {1} keeps, so a failure can't shrink to a part of the value; use {2}.Generate(inner => new {1}(inner).{0}(…))",
+        messageFormat: "{0} runs again with the context that {1} keeps, so a failure can't shrink to a part of the value; let {0} return {2}.Generate(inner => new {1}(inner).…), with its old body in the method after the dot",
         category: Rule.Category,
         defaultSeverity: Rule.DefaultSeverity,
         isEnabledByDefault: true,

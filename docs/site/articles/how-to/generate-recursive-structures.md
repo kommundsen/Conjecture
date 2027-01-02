@@ -145,21 +145,18 @@ Each call lists what fits: a literal, the variables of the right type, and large
 
 ## Build the value in a method of your own
 
-You can also pass the context of `Strategy.Compose` to a method that calls itself. Give each inner value a body of its own with `ctx.Generate`, as `Part` does here:
+You can also pass the context of `Strategy.Compose` to a method that calls itself. Let the method make its value with `ctx.Generate` and a body, and use the context of that body, here `inner`, for everything in it:
 
 ```csharp
 private static Expr Make(IGenerationContext ctx, int depth) =>
-    depth > 0 && ctx.Generate(Strategy.Booleans())
-        ? new Add(Part(ctx, depth - 1), Part(ctx, depth - 1))
-        : new Literal(ctx.Generate(Strategy.Integers<int>(0, 100)));
+    ctx.Generate<Expr>(inner => depth > 0 && inner.Generate(Strategy.Booleans())
+        ? new Add(Make(inner, depth - 1), Make(inner, depth - 1))
+        : new Literal(inner.Generate(Strategy.Integers<int>(0, 100))));
 
-private static Expr Part(IGenerationContext ctx, int depth) =>
-    ctx.Generate(inner => Make(inner, depth));
-
-Strategy<Expr> sums = Strategy.Compose(ctx => Part(ctx, depth: 5));
+Strategy<Expr> sums = Strategy.Compose(ctx => Make(ctx, depth: 5));
 ```
 
-If `Make` called itself directly, the test would get the same values, but failures would often stay larger. Conjecture would see the whole tree as one value, and couldn't [replace it with a part of it](../explanation/shrinking.md#what-values-shrink-to). The analyzer warns about this with [CON121](../reference/analyzers.md#con121-inner-value-without-a-strategy-of-its-own).
+Each call of `Make` then has a strategy of its own. Without `ctx.Generate`, the test would get the same values, but failures would often stay larger. Conjecture would see the whole tree as one value, and couldn't [replace it with a part of it](../explanation/shrinking.md#what-values-shrink-to). The analyzer warns about this with [CON121](../reference/analyzers.md#con121-inner-value-without-a-strategy-of-its-own).
 
 `ctx.Generate(body)` is short for `ctx.Generate(Strategy.Compose(body))`, and needs Conjecture 1.2.
 

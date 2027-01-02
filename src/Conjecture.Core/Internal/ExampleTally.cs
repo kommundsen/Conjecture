@@ -41,6 +41,9 @@ internal sealed class ExampleTally(TimeSpan extraTime)
     private readonly Dictionary<string, LabelCount> labels = [];
     private readonly OrderedDictionary<string, ArgumentTally> arguments = [];
     private readonly OrderedDictionary<string, KnownBugCount> knownBugs = [];
+
+    /// <summary>The simplest example that had each label with a highest share, to show when there are too many.</summary>
+    private readonly Dictionary<string, (IReadOnlyList<IRNode> Nodes, ulong? Seed)> simplest = [];
     private long rejectedAsKnown;
     private int limitedSize;
     private readonly long started = Stopwatch.GetTimestamp();
@@ -109,6 +112,12 @@ internal sealed class ExampleTally(TimeSpan extraTime)
                 Math.Max(known.AtLeast, label.AtLeast),
                 Math.Min(known.AtMost, label.AtMost),
                 known.Skipped + (isSkipped ? 1 : 0));
+
+            if (label.Applies && label.AtMost < 1
+                && (!simplest.TryGetValue(name, out var example) || ShrinkHelper.IsSimpler(data.IRNodes, example.Nodes)))
+            {
+                simplest[name] = (data.IRNodes, data.Seed);
+            }
         }
     }
 
@@ -136,16 +145,27 @@ internal sealed class ExampleTally(TimeSpan extraTime)
     }
 
     /// <summary>Describes the first label that is too rare or too common, or returns <see langword="null"/>.</summary>
-    internal string? DescribeFailure()
+    /// <param name="describe">Shows an example that had a label that is too common.</param>
+    internal string? DescribeFailure(Func<IReadOnlyList<IRNode>, ulong?, string>? describe = null)
     {
         foreach ((var name, var label) in labels)
         {
             if (IsCertainlyOutside(label))
             {
-                var advice = IsBelow(label)
-                    ? "Change the strategy so that it comes up more often."
-                    : "If the code is right, change the strategy so that it comes up less often.";
-                return $"{DescribeShare(name, label)} {advice}";
+                if (IsBelow(label))
+                {
+                    return $"{DescribeShare(name, label)} Change the strategy so that it comes up more often.";
+                }
+
+                var failure = $"{DescribeShare(name, label)} If the code is right, change the strategy or the limit.";
+                if (describe is null || !simplest.TryGetValue(name, out var example))
+                {
+                    return failure;
+                }
+
+                // Without drawn values, there is no input to show, only how to get the same run again.
+                var heading = example.Nodes.Count > 0 ? $"The simplest example with the label:{Environment.NewLine}" : "";
+                return $"{failure}{Environment.NewLine}{heading}{describe(example.Nodes, example.Seed)}";
             }
         }
 

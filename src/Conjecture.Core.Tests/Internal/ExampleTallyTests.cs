@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Kim Ommundsen. Licensed under the MPL-2.0.
 // See LICENSE.txt in the project root or https://mozilla.org/MPL/2.0/
 
+using System.Globalization;
 using System.Numerics;
 
 using Conjecture.Internal;
@@ -409,6 +410,44 @@ public class ExampleTallyTests
             () => TestRunner.Run(new() { Seed = 1 }, static _ => Property.Label("often", true, atMost: 0.02)));
 
         Assert.StartsWith("100% of 100 examples had the label \"often\", but the test asks for at most 2%.", failure.Message);
+    }
+
+    [Fact]
+    public async Task LabelOverItsLimit_ShowsTheSimplestExampleThatHadIt()
+    {
+        var failure = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAll(
+            Strategy.Integers(0, 1000),
+            static x => Property.Label("large", x >= 10, atMost: 0.02),
+            new ConjectureSettings { Seed = 1 }));
+
+        var lines = failure.Message.ReplaceLineEndings("\n").Split('\n');
+        Assert.Equal("The simplest example with the label:", lines[1]);
+        Assert.InRange(int.Parse(lines[2]["value = ".Length..], CultureInfo.InvariantCulture), 10, 100);
+        Assert.Equal("Reproduce with: new ConjectureSettings { Seed = 0x1 }", lines[3]);
+    }
+
+    [Fact]
+    public async Task LabelAtMostZero_ShowsTheExampleThatHadIt()
+    {
+        var count = 0;
+
+        var failure = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAll(
+            Strategy.ElementOf(["only"]),
+            _ => Property.Label("never", ++count == 50, atMost: 0),
+            new ConjectureSettings { Seed = 1 }));
+
+        Assert.Contains("value = \"only\"", failure.Message);
+    }
+
+    [Fact]
+    public async Task LabelUnderItsShare_ShowsNoExample()
+    {
+        var failure = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAll(
+            Strategy.Integers(0, 1000),
+            static x => Property.Label("negative", x < 0, atLeast: 0.1, atMost: 0.5),
+            new ConjectureSettings { Seed = 1 }));
+
+        Assert.DoesNotContain("value = ", failure.Message);
     }
 
     [Fact]

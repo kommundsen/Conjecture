@@ -91,6 +91,10 @@ public sealed class Page
 }
 ```
 
+Keep as much of the real code as you can, and replace only what takes time, such as the network. A bug can hide in the code that you would otherwise leave out.
+
+Messages on one connection arrive in the order they were sent. If each message had a `Point` of its own, the test could swap them and fail for a bug that can't happen. Give each direction a queue, with one `Point` for its next message.
+
 The stand-in must treat something that comes late as the real thing does. Check that in its code or documentation, because the test can only find what the stand-in does.
 
 ## Generate the order

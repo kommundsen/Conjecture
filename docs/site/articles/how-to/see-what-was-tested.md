@@ -107,8 +107,13 @@ Property.Label("the list is empty", items.Count == 0, atMost: 0.02);
 ```
 
 ```text
-9.41% of 404 examples had the label "the list is empty", but the test asks for at most 2%. If the code is right, change the strategy so that it comes up less often.
+9.41% of 404 examples had the label "the list is empty", but the test asks for at most 2%. If the code is right, change the strategy or the limit.
+The simplest example with the label:
+items = []
+Reproduce with: [PropertyTest(Seed = 0x2A)]
 ```
+
+The message shows the simplest example with the label that the run saw. It isn't shrunk further.
 
 `atMost: 0` allows none, so one example fails the test. You can give both limits.
 

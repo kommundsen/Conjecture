@@ -351,7 +351,7 @@ public void Good([StrategySize(1, 5)] List<int> x) { }
 
 The test runs, but Conjecture sees the whole result as one value. A failure then can't [shrink to a part of it](../explanation/shrinking.md#what-values-shrink-to), such as a tree to one of its branches, and often stays larger.
 
-Make each inner value with `ctx.Generate` and a body. The code fix does that for one call. Failures shrink best when all inner values come from [one method](../how-to/generate-recursive-structures.md#build-the-value-in-a-method-of-your-own).
+Let the method that calls itself [make its value with `ctx.Generate` and a body](../how-to/generate-recursive-structures.md#build-the-value-in-a-method-of-your-own), and use the context of that body inside it. Each call then has a strategy of its own, and the calls don't change. The code fix does that.
 
 ```csharp
 // Triggers CON121:
@@ -362,12 +362,9 @@ static int Leaves(IGenerationContext ctx, int depth) =>
 
 // Better:
 static int Leaves(IGenerationContext ctx, int depth) =>
-    depth > 0 && ctx.Generate(Strategy.Booleans())
-        ? Part(ctx, depth - 1) + Part(ctx, depth - 1)
-        : 1;
-
-static int Part(IGenerationContext ctx, int depth) =>
-    ctx.Generate(inner => Leaves(inner, depth));
+    ctx.Generate(inner => depth > 0 && inner.Generate(Strategy.Booleans())
+        ? Leaves(inner, depth - 1) + Leaves(inner, depth - 1)
+        : 1);
 ```
 
 A class can keep the context in a field or a primary constructor parameter, and call itself through several methods. The warning is then on the calls of the method that the others come back to, and there is no code fix:
@@ -384,11 +381,11 @@ class Maker(IGenerationContext ctx)
 // Better:
 class BetterMaker(IGenerationContext ctx)
 {
-    public int Make(int depth) => depth > 0 && ctx.Generate(Strategy.Booleans()) ? Sum(depth) : 1;
+    public int Make(int depth) => ctx.Generate(inner => new BetterMaker(inner).MakeHere(depth));
 
-    private int Sum(int depth) => Part(depth - 1) + Part(depth - 1);
+    private int MakeHere(int depth) => depth > 0 && ctx.Generate(Strategy.Booleans()) ? Sum(depth) : 1;
 
-    private int Part(int depth) => ctx.Generate(inner => new BetterMaker(inner).Make(depth));
+    private int Sum(int depth) => Make(depth - 1) + Make(depth - 1);
 }
 ```
 
