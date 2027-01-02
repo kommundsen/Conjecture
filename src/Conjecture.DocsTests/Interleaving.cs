@@ -4,28 +4,21 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 
-public sealed class Interleaving
+/// <summary>
+/// Takes one place for each number in order. Set configureAwaitFalse for code that uses ConfigureAwait(false),
+/// such as a library or HttpClient.
+/// </summary>
+public sealed class Interleaving(IReadOnlyList<int> order, bool configureAwaitFalse = false)
 {
-    private readonly IReadOnlyList<int> order;
-    private readonly bool configureAwaitFalse;
+    // Shared by all: an AsyncLocal for each one makes a loop of many slower.
+    private static readonly AsyncLocal<Interleaving?> Running = new(Moved);
+
     private readonly List<(string Name, TaskCompletionSource Source)> waiting = [];
     private readonly Ready ready = new();
-    private readonly AsyncLocal<bool> inRun;
     private int turn;
     private int home; // the thread of Run
     private int elsewhere; // how many other threads run some of the work now
     private bool wentElsewhere;
-
-    /// <summary>
-    /// Takes one place for each number in order. Set configureAwaitFalse for code that uses ConfigureAwait(false),
-    /// such as a library or HttpClient.
-    /// </summary>
-    public Interleaving(IReadOnlyList<int> order, bool configureAwaitFalse = false)
-    {
-        this.order = order;
-        this.configureAwaitFalse = configureAwaitFalse;
-        inRun = new(Moved);
-    }
 
     /// <summary>The places in the order they went on.</summary>
     public List<string> Log { get; } = [];
@@ -51,7 +44,8 @@ public sealed class Interleaving
         var context = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(ready); // so that await comes back to this thread
         home = Environment.CurrentManagedThreadId;
-        inRun.Value = true;
+        var outer = Running.Value;
+        Running.Value = this;
         try
         {
             var all = Task.WhenAll(work.Select(static start => start()).ToArray());
@@ -84,11 +78,11 @@ public sealed class Interleaving
         }
         finally
         {
-            inRun.Value = false;
+            Running.Value = outer;
             SynchronizationContext.SetSynchronizationContext(context);
             if (wentElsewhere)
             {
-                Log.Add($"(some code went on in another thread: try configureAwaitFalse: {(configureAwaitFalse ? "false" : "true")})");
+                Log.Add(OtherThreadHint());
                 wentElsewhere = false;
             }
         }
@@ -115,18 +109,34 @@ public sealed class Interleaving
             var busy = Volatile.Read(ref elsewhere) > 0 || ThreadPool.PendingWorkItemCount > 0;
             if (waited.ElapsedMilliseconds >= (busy ? 1000 : 100))
             {
-                throw new InvalidOperationException("Something waits for more than Point. Order so far: " + string.Join(", ", Log));
+                var hint = wentElsewhere ? " " + OtherThreadHint() : "";
+                throw new InvalidOperationException("Something waits for more than Point. Order so far: " + string.Join(", ", Log) + hint);
             }
         }
 
         return next;
     }
 
-    private void Moved(AsyncLocalValueChangedArgs<bool> change)
+    private string OtherThreadHint()
     {
-        if (change.ThreadContextChanged && change.PreviousValue != change.CurrentValue && Environment.CurrentManagedThreadId != home)
+        var advice = configureAwaitFalse ? "false. If that says to try true, the code can't be fully controlled" : "true";
+        return $"(some code went on in another thread: try configureAwaitFalse: {advice})";
+    }
+
+    private static void Moved(AsyncLocalValueChangedArgs<Interleaving?> change)
+    {
+        if (change.ThreadContextChanged && change.PreviousValue != change.CurrentValue)
         {
-            Interlocked.Add(ref elsewhere, change.CurrentValue ? 1 : -1);
+            change.PreviousValue?.CountElsewhere(-1);
+            change.CurrentValue?.CountElsewhere(1);
+        }
+    }
+
+    private void CountElsewhere(int threads)
+    {
+        if (Environment.CurrentManagedThreadId != home)
+        {
+            Interlocked.Add(ref elsewhere, threads);
             wentElsewhere = true;
         }
     }

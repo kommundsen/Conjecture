@@ -8,6 +8,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Since 1
 
 ## [Unreleased]
 
+## [1.3.0] — 2027-01-02
+
 ### Changed
 
 - A `Property.Label` limit that isn't a share, such as `atMost: 5` for 5%, ends the test with a `ConjectureException` about the value. In an `[Example]`, the message is the same, inside the usual `PropertyFailedException`. It showed as a failing example and was saved, as if the tested code were wrong
@@ -15,7 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Since 1
 
 ### Fixed
 
-- The `Interleaving` class on the how-to page about timing bugs failed correct code that uses `RunContinuationsAsynchronously`, such as `SemaphoreSlim`, with "Something waits for more than Point". For code with `ConfigureAwait(false)`, such as `HttpClient`, it now takes `configureAwaitFalse: true`. When code hangs, it shows the order so far. **If you copied the class, copy it again**
+- The `Interleaving` class on the how-to page about timing bugs failed correct code that uses `RunContinuationsAsynchronously`, such as `SemaphoreSlim`, with "Something waits for more than Point". For code with `ConfigureAwait(false)`, such as `HttpClient`, it now takes `configureAwaitFalse: true`. When code hangs, it shows the order so far. A loop that makes many of them no longer gets slower. **If you copied the class, copy it again**
 - The code fix for CON121 works for an extension method called as `ctx.Make(depth - 1)`
 - CON121 warns about a method in an `extension(IGenerationContext ctx)` block that calls itself, and no longer when a redraw is stored first, as in `x = Make(ctx, max); return x;`
 - CON121 no longer warns when a method doesn't use what it gets from calling itself, or only calls itself to draw again
