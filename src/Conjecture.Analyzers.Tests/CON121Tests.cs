@@ -59,28 +59,59 @@ public sealed class CON121Tests
     [Theory]
     [InlineData(
         "static int M(IGenerationContext ctx, int depth) => depth == 0 ? 0 : {|CON121:M(ctx, depth - 1)|} + 1;",
-        "static int M(IGenerationContext ctx, int depth) => depth == 0 ? 0 : ctx.Generate(inner => M(inner, depth - 1)) + 1;")]
+        "static int M(IGenerationContext ctx, int depth) => ctx.Generate(inner => depth == 0 ? 0 : M(inner, depth - 1) + 1);")]
     [InlineData(
-        "static int M(int depth, IGenerationContext ctx) => depth == 0 ? 0 : {|CON121:M(ctx: ctx, depth: depth - 1)|};",
-        "static int M(int depth, IGenerationContext ctx) => depth == 0 ? 0 : ctx.Generate(inner => M(ctx: inner, depth: depth - 1));")]
+        "static int M(IGenerationContext ctx, int a) => a == 0 ? ctx.Generate(Strategy.Integers<int>(0, 1)) : {|CON121:M(ctx, a - 1)|} + {|CON121:M(ctx, a / 2)|};",
+        "static int M(IGenerationContext ctx, int a) => ctx.Generate(inner => a == 0 ? inner.Generate(Strategy.Integers<int>(0, 1)) : M(inner, a - 1) + M(inner, a / 2));")]
     [InlineData(
-        "static int M(IGenerationContext ctx, int inner) => inner == 0 ? 0 : {|CON121:M(ctx, inner - 1)|};",
-        "static int M(IGenerationContext ctx, int inner) => inner == 0 ? 0 : ctx.Generate(inner1 => M(inner1, inner - 1));")]
+        "static int M(IGenerationContext ctx, int inner) => inner == 0 ? 0 : {|CON121:M(ctx: ctx, inner: inner - 1)|};",
+        "static int M(IGenerationContext ctx, int inner) => ctx.Generate(inner1 => inner == 0 ? 0 : M(ctx: inner1, inner: inner - 1));")]
+    // The branches have different types, so the compiler needs the type.
     [InlineData(
-        "static int M(IGenerationContext ctx, int a) => a == 0 ? 0 : {|CON121:M(ctx, a - 1)|} + {|CON121:M(ctx, a / 2)|};",
-        "static int M(IGenerationContext ctx, int a) => a == 0 ? 0 : ctx.Generate(inner => M(inner, a - 1)) + ctx.Generate(inner => M(inner, a / 2));")]
-    public async Task CodeFix_WrapsTheCall(string method, string fixedMethod)
+        "static System.IComparable M(IGenerationContext ctx, int d) => d > 0 ? {|CON121:M(ctx, d - 1)|}.ToString() : 1;",
+        "static System.IComparable M(IGenerationContext ctx, int d) => ctx.Generate<System.IComparable>(inner => d > 0 ? M(inner, d - 1).ToString() : 1);")]
+    public async Task CodeFix_WrapsTheBody(string method, string fixedMethod)
     {
         await VerifyFixAsync(method, fixedMethod);
     }
 
-    [Theory]
-    [InlineData("static int M(IGenerationContext ctx, int d) => d == 0 ? 0 : {|CON121:M(ctx, ctx.Generate(Strategy.Integers<int>(0, d - 1)))|};")]
-    [InlineData("static int M(IGenerationContext ctx, int d, out int x) { x = 0; return d == 0 ? 0 : M2(ctx); } static int M2(IGenerationContext ctx) => 0;")]
-    [InlineData("static int M(IGenerationContext ctx, in int d) { var e = d - 1; return d == 0 ? 0 : M(ctx, e); }")]
-    public async Task CodeFix_WhenTheCallCantMove_IsNotOffered(string method)
+    [Fact]
+    public async Task CodeFix_BlockBody_ReturnsTheWrappedBody()
     {
-        await VerifyFixAsync(method, method);
+        await VerifyFixAsync(
+            """
+                static int M(IGenerationContext ctx, int d)
+                {
+                    if (d == 0)
+                    {
+                        return 0;
+                    }
+
+                    return {|CON121:M(ctx, d - 1)|};
+                }
+            """,
+            """
+                static int M(IGenerationContext ctx, int d)
+                {
+                    return ctx.Generate(inner =>
+                    {
+                        if (d == 0)
+                        {
+                            return 0;
+                        }
+
+                        return M(inner, d - 1);
+                    });
+                }
+            """);
+    }
+
+    [Fact]
+    public async Task CodeFix_InAStruct_IsNotOffered()
+    {
+        const string code = "struct S { int leaf; int M(IGenerationContext ctx, int d) => d == 0 ? leaf : {|CON121:M(ctx, d - 1)|}; }";
+
+        await VerifyFixAsync(code, code);
     }
 
     [Theory]
@@ -100,6 +131,8 @@ public sealed class CON121Tests
     // Each inner value is a strategy of its own.
     [InlineData("class Maker(IGenerationContext ctx) { public int Make(int d) => d == 0 || ctx.Generate(Strategy.Booleans()) ? 0 : Part(d - 1); private int Part(int d) => ctx.Generate(inner => new Maker(inner).Make(d)); }")]
     [InlineData("class Maker(IGenerationContext ctx) { public int Make(int d) => d == 0 ? 0 : ctx.Generate(Strategy.Compose(_ => Make(d - 1))); }")]
+    // The method that the others come back to makes its value with a body.
+    [InlineData("class Maker(IGenerationContext ctx) { public int Make(int d) => ctx.Generate(inner => new Maker(inner).MakeHere(d)); private int MakeHere(int d) => d > 0 && ctx.Generate(Strategy.Booleans()) ? Sum(d) : 1; private int Sum(int d) => Make(d - 1) + Make(d - 1); }")]
     // No recursion.
     [InlineData("class Maker(IGenerationContext ctx) { public int Make() => Leaf() + Leaf(); private int Leaf() => ctx.Generate(Strategy.Integers<int>(0, 1)); }")]
     // The recursion draws nothing.

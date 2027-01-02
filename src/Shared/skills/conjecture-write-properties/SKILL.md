@@ -47,6 +47,8 @@ If a bug depends on what happens first, such as a click before a redraw, make th
   <https://ommundsen.dev/Conjecture/articles/how-to/find-timing-bugs.html>.
 - Threads that share data: `Property.ForAllParallel`.
 
+Keep as much of the real code as you can, and replace only what takes time. Messages on one connection keep their order, so give each direction a queue with one `Point` for its next message. Otherwise the test finds bugs that can't happen.
+
 The stand-in must treat something that comes late as the real thing does. Check that in its code or documentation.
 
 ## 3. Write it
@@ -119,7 +121,7 @@ record Tree(int Value, Tree? Left, Tree? Right);
 
 A test parameter takes a strategy from a method with `[FromMethod]`, as `Carts` above.
 
-For a tree built in `Strategy.Compose` by a method that calls itself, make each inner value with `ctx.Generate(inner => Make(inner, depth))`, best from one method for all of them. Then a failure can shrink to a part of the tree.
+For a tree built in `Strategy.Compose` by a method that calls itself, let that method make its value with `ctx.Generate`, and use `inner` inside it: `Make(IGenerationContext ctx, int depth) => ctx.Generate(inner => ...Make(inner, depth - 1)...)`. Then a failure can shrink to a part of the tree.
 
 - Records, classes, collections and .NET types work as parameters without a strategy. Production types need no attribute and no reference to Conjecture.
 - Build values that fit instead of filtering. `Where` and `Property.Assume` are for rare exceptions.

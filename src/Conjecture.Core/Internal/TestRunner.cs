@@ -161,7 +161,7 @@ internal static class TestRunner
                     }
                 }
 
-                CheckTally(rounds.Tally, settings.Logger);
+                CheckTally(rounds.Tally, settings.Logger, describe);
             }
 
             rootActivity?.SetTag("test.status", result.Passed ? "pass" : "fail");
@@ -174,14 +174,14 @@ internal static class TestRunner
     }
 
     /// <summary>Comes last, because a failing example says more than a rare label.</summary>
-    private static void CheckTally(ExampleTally tally, ILogger logger)
+    private static void CheckTally(ExampleTally tally, ILogger logger, Func<IReadOnlyList<IRNode>, ulong?, string>? describe)
     {
         if (tally.HadFaults is false)
         {
             throw new ConjectureException(FaultRunner.NothingTested);
         }
 
-        if (tally.DescribeFailure() is { } outside)
+        if (tally.DescribeFailure(describe) is { } outside)
         {
             throw new ConjectureException(outside);
         }
