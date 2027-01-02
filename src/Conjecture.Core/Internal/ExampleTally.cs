@@ -152,20 +152,9 @@ internal sealed class ExampleTally(TimeSpan extraTime)
         {
             if (IsCertainlyOutside(label))
             {
-                if (IsBelow(label))
-                {
-                    return $"{DescribeShare(name, label)} Change the strategy so that it comes up more often.";
-                }
-
-                var failure = $"{DescribeShare(name, label)} If the code is right, change the strategy or the limit.";
-                if (describe is null || !simplest.TryGetValue(name, out var example))
-                {
-                    return failure;
-                }
-
-                // Without drawn values, there is no input to show, only how to get the same run again.
-                var heading = example.Nodes.Count > 0 ? $"The simplest example with the label:{Environment.NewLine}" : "";
-                return $"{failure}{Environment.NewLine}{heading}{describe(example.Nodes, example.Seed)}";
+                return IsBelow(label)
+                    ? $"{DescribeShare(name, label)} Change the strategy so that it comes up more often."
+                    : WithExample($"{DescribeShare(name, label)} If the code is right, change the strategy or the limit.", name, describe);
             }
         }
 
@@ -173,17 +162,32 @@ internal sealed class ExampleTally(TimeSpan extraTime)
     }
 
     /// <summary>Describes the first label that may be too rare or too common, or returns <see langword="null"/>.</summary>
-    internal string? DescribeUncertain()
+    /// <param name="describe">Shows an example that had a label that may be too common.</param>
+    internal string? DescribeUncertain(Func<IReadOnlyList<IRNode>, ulong?, string>? describe = null)
     {
         foreach ((var name, var label) in labels)
         {
             if (IsOutside(label) && !IsCertainlyOutside(label))
             {
-                return $"{DescribeShare(name, label)} That can be chance, so the test doesn't fail. A larger MaxExamples gives a clearer answer.";
+                var warning = $"{DescribeShare(name, label)} That can be chance, so the test doesn't fail. A larger MaxExamples gives a clearer answer.";
+                return IsBelow(label) ? warning : WithExample(warning, name, describe);
             }
         }
 
         return null;
+    }
+
+    /// <summary>Adds the simplest example with the label <paramref name="name"/> to <paramref name="message"/>.</summary>
+    private string WithExample(string message, string name, Func<IReadOnlyList<IRNode>, ulong?, string>? describe)
+    {
+        if (describe is null || !simplest.TryGetValue(name, out var example))
+        {
+            return message;
+        }
+
+        // Without drawn values, there is no input to show, only how to get the same run again.
+        var heading = example.Nodes.Count > 0 ? $"The simplest example with the label:{Environment.NewLine}" : "";
+        return $"{message}{Environment.NewLine}{heading}{describe(example.Nodes, example.Seed)}";
     }
 
     internal string Describe(long rejected)

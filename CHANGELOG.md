@@ -10,7 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Since 1
 
 ### Added
 
-- `Property.Label` takes `atMost`, and [fails the test when too many examples have the label](https://ommundsen.dev/Conjecture/articles/how-to/see-what-was-tested.html#require-a-share). As with `atLeast`, a share that is only a bit off can be chance, so more examples run before it fails. The failure shows the simplest example with the label, and how to reproduce it
+- `Property.Label` takes `atMost`, and [fails the test when too many examples have the label](https://ommundsen.dev/Conjecture/articles/how-to/see-what-was-tested.html#require-a-share). As with `atLeast`, a share that is only a bit off can be chance, so more examples run before it fails. The failure shows the simplest example with the label, and how to reproduce it. So does the warning when the share may be chance
 - `context.Generate(inner => …)` in `Strategy.Compose`, short for `context.Generate(Strategy.Compose(inner => …))`. Use it for the inner values of a method that calls itself, so that failures can shrink to a part of the value
 - Analyzer rule CON121, a warning with a code fix: a method passes its `IGenerationContext` on to itself, or runs again in a class that keeps it. It works, but failures stay larger. The fix is to let that method make its value with `ctx.Generate`. **A build that treats warnings as errors stops until this is done**
 - [How to find timing bugs in async code](https://ommundsen.dev/Conjecture/articles/how-to/find-timing-bugs.html), such as a click that gets lost: the test generates the order, without delays. The skill `conjecture-write-properties` says when to do it

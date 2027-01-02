@@ -440,6 +440,23 @@ public class ExampleTallyTests
     }
 
     [Fact]
+    public async Task LabelThatMayBeOverItsLimit_WarnsWithTheSimplestExample()
+    {
+        List<string> lines = [];
+        var count = 0;
+
+        await Property.ForAll(
+            Strategy.Integers(0, 1000),
+            _ => Property.Label("often", ++count % 5 == 0, atMost: 0.18),
+            new ConjectureSettings { Seed = 1, Logger = LoggerTo(lines), LabelTimeLimit = TimeSpan.Zero });
+
+        var warning = lines.FindIndex(static line => line.Contains("can be chance"));
+        Assert.Equal("The simplest example with the label:", lines[warning + 1]);
+        Assert.StartsWith("value = ", lines[warning + 2]);
+        Assert.Equal("Reproduce with: new ConjectureSettings { Seed = 0x1 }", lines[warning + 3]);
+    }
+
+    [Fact]
     public async Task LabelUnderItsShare_ShowsNoExample()
     {
         var failure = await Assert.ThrowsAsync<ConjectureException>(() => Property.ForAll(
