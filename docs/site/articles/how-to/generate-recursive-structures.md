@@ -149,12 +149,14 @@ You can also pass the context of `Strategy.Compose` to a method that calls itsel
 
 ```csharp
 private static Expr Make(IGenerationContext ctx, int depth) =>
-    ctx.Generate<Expr>(inner => depth > 0 && inner.Generate(Strategy.Booleans())
+    ctx.Generate<Expr>(inner => inner.Generate(Strategy.Booleans()) && depth > 0
         ? new Add(Make(inner, depth - 1), Make(inner, depth - 1))
         : new Literal(inner.Generate(Strategy.Integers<int>(0, 100))));
 
 Strategy<Expr> sums = Strategy.Compose(ctx => Make(ctx, depth: 5));
 ```
+
+Draw the choice before you check the depth, as `Make` does. Every node then has the same choices, also the deepest ones, so a failure shrinks more reliably.
 
 Each call of `Make` then has a strategy of its own. Without `ctx.Generate`, the test would get the same values, but failures would often stay larger. Conjecture would see the whole tree as one value, and couldn't [replace it with a part of it](../explanation/shrinking.md#what-values-shrink-to). The analyzer warns about this with [CON121](../reference/analyzers.md#con121-inner-value-without-a-strategy-of-its-own).
 

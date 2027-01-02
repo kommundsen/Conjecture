@@ -17,7 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Since 1
 
 - The code fix for CON121 works for an extension method called as `ctx.Make(depth - 1)`
 - CON121 no longer warns when a method doesn't use what it gets from calling itself, or only calls itself to draw again
-- Failing trees made with `Strategy.Compose` no longer keep levels that the failure doesn't need, such as `(((50+50)+0)+0)` instead of `(50+50)`. That happened when a method stops at its deepest level before it draws the choice to go deeper, as in `depth > 0 && ctx.Generate(Strategy.Booleans())`. Saved examples and seeds give the same values as before
+- Failing trees made with `Strategy.Compose` no longer keep levels that the failure doesn't need, such as `(((50+50)+0)+0)` instead of `(50+50)`. That happened when a method stops at its deepest level before it draws the choice to go deeper, as in `depth > 0 && ctx.Generate(Strategy.Booleans())`. The same goes for parts that a loop adds after drawing `ctx.Generate(Strategy.Booleans())`. Saved examples and seeds give the same values as before
 
 ---
 

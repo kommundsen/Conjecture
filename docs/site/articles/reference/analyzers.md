@@ -356,13 +356,13 @@ Let the method that calls itself [make its value with `ctx.Generate` and a body]
 ```csharp
 // Triggers CON121:
 static int Leaves(IGenerationContext ctx, int depth) =>
-    depth > 0 && ctx.Generate(Strategy.Booleans())
+    ctx.Generate(Strategy.Booleans()) && depth > 0
         ? Leaves(ctx, depth - 1) + Leaves(ctx, depth - 1)
         : 1;
 
 // Better:
 static int Leaves(IGenerationContext ctx, int depth) =>
-    ctx.Generate(inner => depth > 0 && inner.Generate(Strategy.Booleans())
+    ctx.Generate(inner => inner.Generate(Strategy.Booleans()) && depth > 0
         ? Leaves(inner, depth - 1) + Leaves(inner, depth - 1)
         : 1);
 ```
@@ -372,7 +372,7 @@ A class can keep the context in a field or a primary constructor parameter, and 
 ```csharp
 class Maker(IGenerationContext ctx)
 {
-    public int Make(int depth) => depth > 0 && ctx.Generate(Strategy.Booleans()) ? Sum(depth) : 1;
+    public int Make(int depth) => ctx.Generate(Strategy.Booleans()) && depth > 0 ? Sum(depth) : 1;
 
     // Triggers CON121: Make(depth - 1)
     private int Sum(int depth) => Make(depth - 1) + Make(depth - 1);
@@ -383,7 +383,7 @@ class BetterMaker(IGenerationContext ctx)
 {
     public int Make(int depth) => ctx.Generate(inner => new BetterMaker(inner).MakeHere(depth));
 
-    private int MakeHere(int depth) => depth > 0 && ctx.Generate(Strategy.Booleans()) ? Sum(depth) : 1;
+    private int MakeHere(int depth) => ctx.Generate(Strategy.Booleans()) && depth > 0 ? Sum(depth) : 1;
 
     private int Sum(int depth) => Make(depth - 1) + Make(depth - 1);
 }

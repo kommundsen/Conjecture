@@ -138,6 +138,30 @@ public class UseInnerValuePassTests
         Assert.Equal(["-(0 + 0)"], smallest);
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task LoopThatDrawsAChoiceBeforeEachPart_LosesThePartsItDoesNotNeed(int mostParts)
+    {
+        var strategy = Strategy.Compose(ctx => Items(ctx, mostParts, 3));
+
+        var smallest = await ShrinkWithManySeeds(
+            strategy, static item => AllItems(item).Any(static i => i.Parts.Count(static p => p.Value >= 7) >= 2));
+
+        Assert.Equal(["0[7 7]"], smallest);
+    }
+
+    [Fact]
+    public async Task MethodWithTwoChoicesAfterTheValue_LosesLevelsAroundTheDeepestParts()
+    {
+        var strategy = Strategy.Compose(static ctx => Pair(ctx, 4));
+
+        var smallest = await ShrinkWithManySeeds(
+            strategy, static item => AllItems(item).Any(static i => i.Parts.Count(static p => p.Value >= 7) == 2));
+
+        Assert.Equal(["0[7 7]"], smallest);
+    }
+
     [Fact]
     public async Task TryReduce_WithoutValuesInOthers_RunsNothing()
     {
@@ -209,6 +233,46 @@ public class UseInnerValuePassTests
         });
     }
 
+    private static Item Items(IGenerationContext ctx, int mostParts, int depth)
+    {
+        return ctx.Generate<Item>(inner =>
+        {
+            var value = inner.Generate(Strategy.Integers(0, 9));
+            List<Item> parts = [];
+            while (depth > 0 && parts.Count < mostParts && inner.Generate(Strategy.Booleans()))
+            {
+                parts.Add(Items(inner, mostParts, depth - 1));
+            }
+
+            return new Item(value, parts);
+        });
+    }
+
+    private static Item Pair(IGenerationContext ctx, int depth)
+    {
+        return ctx.Generate<Item>(inner =>
+        {
+            var value = inner.Generate(Strategy.Integers(0, 9));
+            List<Item> parts = [];
+            if (depth > 0 && inner.Generate(Strategy.Booleans()))
+            {
+                parts.Add(Pair(inner, depth - 1));
+            }
+
+            if (depth > 0 && inner.Generate(Strategy.Booleans()))
+            {
+                parts.Add(Pair(inner, depth - 1));
+            }
+
+            return new Item(value, parts);
+        });
+    }
+
+    private static IEnumerable<Item> AllItems(Item item)
+    {
+        return item.Parts.SelectMany(AllItems).Prepend(item);
+    }
+
     private static IEnumerable<Term> All(Term term)
     {
         return term switch
@@ -227,6 +291,14 @@ public class UseInnerValuePassTests
     }
 
     private abstract record Term;
+
+    private sealed record Item(int Value, IReadOnlyList<Item> Parts)
+    {
+        public override string ToString()
+        {
+            return Parts.Count == 0 ? $"{Value}" : $"{Value}[{string.Join(" ", Parts)}]";
+        }
+    }
 
     private sealed record Number(int Value) : Term
     {

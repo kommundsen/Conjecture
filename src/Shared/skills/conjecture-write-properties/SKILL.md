@@ -121,7 +121,7 @@ record Tree(int Value, Tree? Left, Tree? Right);
 
 A test parameter takes a strategy from a method with `[FromMethod]`, as `Carts` above.
 
-For a tree built in `Strategy.Compose` by a method that calls itself, let that method make its value with `ctx.Generate`, and use `inner` inside it: `Make(IGenerationContext ctx, int depth) => ctx.Generate(inner => ...Make(inner, depth - 1)...)`. Then a failure can shrink to a part of the tree.
+For a tree built in `Strategy.Compose` by a method that calls itself, let that method make its value with `ctx.Generate`, and use `inner` inside it: `Make(IGenerationContext ctx, int depth) => ctx.Generate(inner => ...Make(inner, depth - 1)...)`. Then a failure can shrink to a part of the tree. Draw the choice to go deeper before you check the depth: `inner.Generate(Strategy.Booleans()) && depth > 0`.
 
 - Records, classes, collections and .NET types work as parameters without a strategy. Production types need no attribute and no reference to Conjecture.
 - Build values that fit instead of filtering. `Where` and `Property.Assume` are for rare exceptions.
