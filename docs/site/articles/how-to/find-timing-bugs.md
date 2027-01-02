@@ -8,12 +8,30 @@ Put this class in your test project. Code that calls `Point` stops there until t
 
 ```csharp
 using System.Collections.Concurrent;
+using System.Diagnostics;
 
-public sealed class Interleaving(IReadOnlyList<int> order)
+public sealed class Interleaving
 {
+    private readonly IReadOnlyList<int> order;
+    private readonly bool configureAwaitFalse;
     private readonly List<(string Name, TaskCompletionSource Source)> waiting = [];
     private readonly Ready ready = new();
+    private readonly AsyncLocal<bool> inRun;
     private int turn;
+    private int home; // the thread of Run
+    private int elsewhere; // how many other threads run some of the work now
+    private bool wentElsewhere;
+
+    /// <summary>
+    /// Takes one place for each number in order. Set configureAwaitFalse for code that uses ConfigureAwait(false),
+    /// such as a library or HttpClient.
+    /// </summary>
+    public Interleaving(IReadOnlyList<int> order, bool configureAwaitFalse = false)
+    {
+        this.order = order;
+        this.configureAwaitFalse = configureAwaitFalse;
+        inRun = new(Moved);
+    }
 
     /// <summary>The places in the order they went on.</summary>
     public List<string> Log { get; } = [];
@@ -34,10 +52,12 @@ public sealed class Interleaving(IReadOnlyList<int> order)
     /// <summary>
     /// Starts the work, and lets one waiting place at a time go on. 0, or no more numbers, takes the one that has waited longest.
     /// </summary>
-    public void Run(params Func<Task>[] work)
+    public void Run(params IEnumerable<Func<Task>> work)
     {
         var context = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(ready); // so that await comes back to this thread
+        home = Environment.CurrentManagedThreadId;
+        inRun.Value = true;
         try
         {
             var all = Task.WhenAll(work.Select(static start => start()).ToArray());
@@ -46,7 +66,7 @@ public sealed class Interleaving(IReadOnlyList<int> order)
             {
                 while (ready.Work.TryTake(out var next))
                 {
-                    next();
+                    GoOn(next);
                 }
 
                 if (TakeTurn() is { } source)
@@ -59,13 +79,9 @@ public sealed class Interleaving(IReadOnlyList<int> order)
                 {
                     break;
                 }
-                else if (ready.Work.TryTake(out var late, TimeSpan.FromSeconds(1)))
-                {
-                    late();
-                }
                 else
                 {
-                    throw new InvalidOperationException("Something waits for more than Point.");
+                    GoOn(WaitForOtherThreads());
                 }
             }
 
@@ -73,7 +89,50 @@ public sealed class Interleaving(IReadOnlyList<int> order)
         }
         finally
         {
+            inRun.Value = false;
             SynchronizationContext.SetSynchronizationContext(context);
+            if (wentElsewhere)
+            {
+                Log.Add($"(some code went on in another thread: try configureAwaitFalse: {(configureAwaitFalse ? "false" : "true")})");
+                wentElsewhere = false;
+            }
+        }
+    }
+
+    private void GoOn(Action next)
+    {
+        if (configureAwaitFalse)
+        {
+            SynchronizationContext.SetSynchronizationContext(null);
+        }
+
+        next();
+        SynchronizationContext.SetSynchronizationContext(ready);
+    }
+
+    private Action WaitForOtherThreads()
+    {
+        var waited = Stopwatch.StartNew();
+        Action? next;
+        while (!ready.Work.TryTake(out next, 10))
+        {
+            // Wait longer while another thread still has something to do.
+            var busy = Volatile.Read(ref elsewhere) > 0 || ThreadPool.PendingWorkItemCount > 0;
+            if (waited.ElapsedMilliseconds >= (busy ? 1000 : 100))
+            {
+                throw new InvalidOperationException("Something waits for more than Point. Order so far: " + string.Join(", ", Log));
+            }
+        }
+
+        return next;
+    }
+
+    private void Moved(AsyncLocalValueChangedArgs<bool> change)
+    {
+        if (change.ThreadContextChanged && change.PreviousValue != change.CurrentValue && Environment.CurrentManagedThreadId != home)
+        {
+            Interlocked.Add(ref elsewhere, change.CurrentValue ? 1 : -1);
+            wentElsewhere = true;
         }
     }
 
@@ -100,10 +159,19 @@ public sealed class Interleaving(IReadOnlyList<int> order)
     {
         public BlockingCollection<Action> Work { get; } = [];
 
-        public override void Post(SendOrPostCallback d, object? state) => Work.Add(() => d(state));
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+            Work.Add(() => d(state));
+        }
     }
 }
 ```
+
+### Code with `ConfigureAwait(false)`
+
+Libraries use `ConfigureAwait(false)`, and so does `HttpClient` inside. For such code, write `new Interleaving(order, configureAwaitFalse: true)`. Without it, `Run` can let the next place go on before that code ran, and the test fails for a bug that isn't there.
+
+Leave it out for other code. With it, code that waits for a `SemaphoreSlim`, or for a `TaskCompletionSource` with `RunContinuationsAsynchronously`, can go on in another thread after the first place. If you are unsure, try both: when code went on in another thread, the last line of `Log` says so.
 
 ## Wait where the real thing takes time
 
@@ -164,7 +232,7 @@ The stand-in must treat something that comes late as the real thing does. Check 
 
 The test can't decide when a connection that the code opens itself delivers something. Let the code get it from outside, and pass a stand-in that waits at `Point`.
 
-With `HttpClient`, let the code take an `HttpMessageHandler`:
+With `HttpClient`, [set `configureAwaitFalse`](#code-with-configureawaitfalse), and let the code take an `HttpMessageHandler`:
 
 ```csharp
 public sealed class SlowServer(Interleaving net, Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler
@@ -222,8 +290,9 @@ If each step is an ordinary call, you don't need the class above. Write a [state
 
 ## Limits
 
-- The test only generates the order at `Point`. `Run` waits up to 1 second for other things, such as a real `Task.Delay` or I/O, and then stops with "Something waits for more than Point". What it waited for gets no generated order.
-- `ConfigureAwait(false)`, also inside .NET's own `ReadAllAsync` of a channel, can let code go on in another thread. The same list can then give another order.
+- The test only generates the order at `Point`. For other things, such as a real `Task.Delay` or I/O, `Run` waits 0.1 seconds, or 1 second while other threads are busy, and then stops with "Something waits for more than Point" and the order so far. What it waited for gets no generated order.
+- Code that goes on in another thread can give another order for the same list. That happens with `ReadAllAsync` of a channel, and can happen with `SemaphoreSlim` when `configureAwaitFalse` is set.
+- Code that has both `ConfigureAwait(false)` and `RunContinuationsAsynchronously` can't be controlled fully with either setting.
 - Work that never ends, such as a loop that polls, makes `Run` go on forever.
 - A browser test or a real server can't be controlled this way.
 - For threads that share data, [find race conditions](find-race-conditions.md) instead.

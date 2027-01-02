@@ -45,6 +45,7 @@ If a bug depends on what happens first, such as a click before a redraw, make th
 - Steps without `await`: an `IStateMachine` with a command for each thing that can happen. "Sent" and "arrived" are two commands.
 - `async` code: the stand-in waits where the real thing takes time, and the test generates who goes on next. Copy the helper from
   <https://ommundsen.dev/Conjecture/articles/how-to/find-timing-bugs.html>.
+  Pass `configureAwaitFalse: true` when the code uses `ConfigureAwait(false)` or `HttpClient`.
 - Threads that share data: `Property.ForAllParallel`.
 
 Keep as much of the real code as you can, and replace only what takes time. Code that opens its own connection needs to get it from outside, such as an `HttpMessageHandler`. Messages on one connection keep their order, so give each direction a queue with one `Point` for its next message. Otherwise the test finds bugs that can't happen.
