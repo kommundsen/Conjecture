@@ -36,6 +36,12 @@ public sealed class CON121Tests
     // Walks a value that it got, or collects into one.
     [InlineData("static System.Version M(IGenerationContext ctx, System.Version version) => ctx.Generate(Strategy.Booleans()) ? M(ctx, version) : version;")]
     [InlineData("static System.Collections.Generic.List<int> M(IGenerationContext ctx, System.Collections.Generic.List<int> all, int left) => left == 0 ? all : M(ctx, all, left - 1);")]
+    // Only draws again, and returns what it gets.
+    [InlineData("static int M(IGenerationContext ctx) { var x = ctx.Generate(Strategy.Integers<int>(0, 9)); if (x > 5) { return M(ctx); } return x; }")]
+    [InlineData("static int M(IGenerationContext ctx, int max) => ctx.Generate(Strategy.Integers<int>(0, 9)) is var x && x <= max ? x : M(ctx, max);")]
+    // The result of the call is not used, so it is not a part of the value.
+    [InlineData("static int M(IGenerationContext ctx, System.Collections.Generic.List<int> all, int left) { all.Add(ctx.Generate(Strategy.Integers<int>(0, 9))); if (left > 0) { M(ctx, all, left - 1); } return all.Count; }")]
+    [InlineData("static int M(IGenerationContext ctx, System.Collections.Generic.List<int> all, int left) { if (left > 0) { _ = M(ctx, all, left - 1); } return all.Count; }")]
     // No value that a Compose could make.
     [InlineData("static void M(IGenerationContext ctx, int depth) { if (depth > 0) { M(ctx, depth - 1); } }")]
     [InlineData("static async Task<int> M(IGenerationContext ctx, int depth) => depth == 0 ? 0 : await M(ctx, depth - 1);")]
@@ -107,6 +113,23 @@ public sealed class CON121Tests
     }
 
     [Fact]
+    public async Task CodeFix_ExtensionMethodCalledOnTheContext_WrapsTheBody()
+    {
+        CSharpCodeFixTest<CON121Analyzer, CON121CodeFix, DefaultVerifier> test = new()
+        {
+            TestCode = "using Conjecture; static class Makers { static int Make(this IGenerationContext ctx, int d) => d == 0 ? 0 : {|CON121:ctx.Make(d - 1)|} + 1; }",
+            FixedCode = "using Conjecture; static class Makers { static int Make(this IGenerationContext ctx, int d) => ctx.Generate(inner => d == 0 ? 0 : inner.Make(d - 1) + 1); }",
+            ReferenceAssemblies = TestHelpers.EmptyNet10,
+            MarkupOptions = MarkupOptions.UseFirstDescriptor,
+        };
+        TestHelpers.AddRuntimeReferences(test.TestState.AdditionalReferences);
+        TestHelpers.AddRuntimeReferences(test.FixedState.AdditionalReferences);
+        test.FixedState.MarkupHandling = MarkupMode.Allow;
+
+        await test.RunAsync();
+    }
+
+    [Fact]
     public async Task CodeFix_InAStruct_IsNotOffered()
     {
         const string code = "struct S { int leaf; int M(IGenerationContext ctx, int d) => d == 0 ? leaf : {|CON121:M(ctx, d - 1)|}; }";
@@ -133,6 +156,9 @@ public sealed class CON121Tests
     [InlineData("class Maker(IGenerationContext ctx) { public int Make(int d) => d == 0 ? 0 : ctx.Generate(Strategy.Compose(_ => Make(d - 1))); }")]
     // The method that the others come back to makes its value with a body.
     [InlineData("class Maker(IGenerationContext ctx) { public int Make(int d) => ctx.Generate(inner => new Maker(inner).MakeHere(d)); private int MakeHere(int d) => d > 0 && ctx.Generate(Strategy.Booleans()) ? Sum(d) : 1; private int Sum(int d) => Make(d - 1) + Make(d - 1); }")]
+    // Only draws again, or does not use the result.
+    [InlineData("class Maker(IGenerationContext ctx) { public int Make() => ctx.Generate(Strategy.Integers<int>(0, 9)) is var x && x <= 5 ? x : Make(); }")]
+    [InlineData("class Maker(IGenerationContext ctx) { private int count; public int Make(int d) { count += ctx.Generate(Strategy.Integers<int>(0, 9)); if (d > 0) { Make(d - 1); } return count; } }")]
     // No recursion.
     [InlineData("class Maker(IGenerationContext ctx) { public int Make() => Leaf() + Leaf(); private int Leaf() => ctx.Generate(Strategy.Integers<int>(0, 1)); }")]
     // The recursion draws nothing.

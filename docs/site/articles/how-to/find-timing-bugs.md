@@ -114,6 +114,27 @@ Make one for each direction. `Send` takes what happens when the message arrives,
 
 The stand-in must treat something that comes late as the real thing does. Check that in its code or documentation, because the test can only find what the stand-in does.
 
+## Code that opens its own connection
+
+The test can't decide when a connection that the code opens itself delivers something. Let the code get it from outside, and pass a stand-in that waits at `Point`.
+
+With `HttpClient`, let the code take an `HttpMessageHandler`:
+
+```csharp
+public sealed class SlowServer(Interleaving net, Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler
+{
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        await net.Point("request arrives at " + request.RequestUri);
+        var response = answer(request);
+        await net.Point("response arrives from " + request.RequestUri);
+        return response;
+    }
+}
+```
+
+The test passes `new HttpClient(new SlowServer(net, answer))`, or the handler alone, to the code. For a socket or another protocol, put an interface of your own around the few calls that the code makes, and pass a function that opens one.
+
 ## Generate the order
 
 ```csharp
@@ -142,6 +163,10 @@ Xunit.Sdk.TrueException: Lost after: page is drawn again, click arrives, new pag
 ```
 
 Each number picks which of the waiting places goes on. Conjecture makes the list shorter and the numbers smaller, so the failure has few changes from "first come, first served". Nothing waits for real, so the test is fast, and the same list gives the same order again.
+
+A failure can still have steps that don't matter. `order[turn] % waiting.Count` can pick another place when the shrinker removes a step, so it often has to keep the step. `Math.Min(order[turn], waiting.Count - 1)` changes less and gave shorter failures in a trial. It picks the last place more often, though, and can find a bug less often.
+
+`Run` can be called more than once. To check what happens after the first round, such as whether the next click still works, add `net.Run(() => page.Click(net));` before the assertion. It goes on with the numbers that are left.
 
 To try more, generate how many clicks and redraws there are too. They then shrink to the fewest that fail.
 

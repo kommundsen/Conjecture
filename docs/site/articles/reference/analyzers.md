@@ -347,7 +347,7 @@ public void Good([StrategySize(1, 5)] List<int> x) { }
 ### CON121: Inner value without a strategy of its own
 
 **Severity:** Warning  
-**Target:** A method that passes its `IGenerationContext` parameter on to itself, and a method that runs again in a class that keeps the context. A method that takes a value of the type that it returns, other than a built-in one such as `int`, isn't one: it [changes that value](../how-to/test-with-almost-valid-values.md#change-one-part) instead of making one.
+**Target:** A method that passes its `IGenerationContext` parameter on to itself, and a method that runs again in a class that keeps the context. A method that takes a value of the type that it returns, other than a built-in one such as `int`, isn't one: it [changes that value](../how-to/test-with-almost-valid-values.md#change-one-part) instead of making one. A call of itself isn't reported when the method doesn't use the result, or only returns it after passing on the same arguments, to draw again.
 
 The test runs, but Conjecture sees the whole result as one value. A failure then can't [shrink to a part of it](../explanation/shrinking.md#what-values-shrink-to), such as a tree to one of its branches, and often stays larger.
 

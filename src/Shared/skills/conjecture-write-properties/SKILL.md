@@ -47,7 +47,7 @@ If a bug depends on what happens first, such as a click before a redraw, make th
   <https://ommundsen.dev/Conjecture/articles/how-to/find-timing-bugs.html>.
 - Threads that share data: `Property.ForAllParallel`.
 
-Keep as much of the real code as you can, and replace only what takes time. Messages on one connection keep their order, so give each direction a queue with one `Point` for its next message. Otherwise the test finds bugs that can't happen.
+Keep as much of the real code as you can, and replace only what takes time. Code that opens its own connection needs to get it from outside, such as an `HttpMessageHandler`. Messages on one connection keep their order, so give each direction a queue with one `Point` for its next message. Otherwise the test finds bugs that can't happen.
 
 The stand-in must treat something that comes late as the real thing does. Check that in its code or documentation.
 

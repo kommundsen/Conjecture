@@ -38,6 +38,10 @@ internal sealed class CON121CodeFix : CodeFixProvider
             return;
         }
 
+        // For ctx.M(…), where M is an extension method, this is M with the context as its first parameter again.
+        var receiver = target.ReducedFrom is not null && call.Expression is MemberAccessExpressionSyntax access ? access.Expression : null;
+        target = target.ReducedFrom ?? target;
+
         // A class that keeps the context needs a second method, which is not something to make up a name for.
         var method = call.Ancestors().FirstOrDefault(node => node is MethodDeclarationSyntax or LocalFunctionStatementSyntax
             && SymbolEqualityComparer.Default.Equals(model.GetDeclaredSymbol(node, context.CancellationToken), target.OriginalDefinition));
@@ -47,7 +51,10 @@ internal sealed class CON121CodeFix : CodeFixProvider
         }
 
         var parameter = call.ArgumentList.Arguments
-            .Select(argument => model.GetSymbolInfo(argument.Expression, context.CancellationToken).Symbol)
+            .Select(static argument => argument.Expression)
+            .Prepend(receiver)
+            .OfType<ExpressionSyntax>()
+            .Select(expression => model.GetSymbolInfo(expression, context.CancellationToken).Symbol)
             .OfType<IParameterSymbol>()
             .FirstOrDefault(p => p.Type.Name == "IGenerationContext" && SymbolEqualityComparer.Default.Equals(p.ContainingSymbol, declared));
 
