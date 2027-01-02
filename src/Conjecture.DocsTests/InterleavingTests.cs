@@ -175,6 +175,37 @@ public sealed class InterleavingTests
         Assert.Equal("(some code went on in another thread: try configureAwaitFalse: true)", net.Log[^1]);
     }
 
+    [Fact]
+    public void AnotherThreadWithConfigureAwaitFalse_SaysThatBothKindsCantBeControlled()
+    {
+        Interleaving net = new([], configureAwaitFalse: true);
+
+        net.Run(async () =>
+        {
+            await net.Point("a");
+            await Task.Run(static () => { });
+        });
+
+        Assert.Equal(
+            "(some code went on in another thread: try configureAwaitFalse: false. If that says to try true, the code can't be fully controlled)",
+            net.Log[^1]);
+    }
+
+    [Fact]
+    public void CodeThatNeverEndsAfterAnotherThread_SaysTheSettingInTheError()
+    {
+        Interleaving net = new([]);
+
+        var error = Assert.Throws<InvalidOperationException>(() => net.Run(async () =>
+        {
+            await net.Point("sent");
+            await Task.Run(static () => { }).ConfigureAwait(false);
+            await new TaskCompletionSource().Task;
+        }));
+
+        Assert.EndsWith("Order so far: sent (some code went on in another thread: try configureAwaitFalse: true)", error.Message);
+    }
+
     private sealed class Server(Interleaving net) : HttpMessageHandler
     {
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

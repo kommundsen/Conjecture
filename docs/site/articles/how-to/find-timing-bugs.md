@@ -10,28 +10,21 @@ Put this class in your test project. Code that calls `Point` stops there until t
 using System.Collections.Concurrent;
 using System.Diagnostics;
 
-public sealed class Interleaving
+/// <summary>
+/// Takes one place for each number in order. Set configureAwaitFalse for code that uses ConfigureAwait(false),
+/// such as a library or HttpClient.
+/// </summary>
+public sealed class Interleaving(IReadOnlyList<int> order, bool configureAwaitFalse = false)
 {
-    private readonly IReadOnlyList<int> order;
-    private readonly bool configureAwaitFalse;
+    // Shared by all: an AsyncLocal for each one makes a loop of many slower.
+    private static readonly AsyncLocal<Interleaving?> Running = new(Moved);
+
     private readonly List<(string Name, TaskCompletionSource Source)> waiting = [];
     private readonly Ready ready = new();
-    private readonly AsyncLocal<bool> inRun;
     private int turn;
     private int home; // the thread of Run
     private int elsewhere; // how many other threads run some of the work now
     private bool wentElsewhere;
-
-    /// <summary>
-    /// Takes one place for each number in order. Set configureAwaitFalse for code that uses ConfigureAwait(false),
-    /// such as a library or HttpClient.
-    /// </summary>
-    public Interleaving(IReadOnlyList<int> order, bool configureAwaitFalse = false)
-    {
-        this.order = order;
-        this.configureAwaitFalse = configureAwaitFalse;
-        inRun = new(Moved);
-    }
 
     /// <summary>The places in the order they went on.</summary>
     public List<string> Log { get; } = [];
@@ -57,7 +50,8 @@ public sealed class Interleaving
         var context = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(ready); // so that await comes back to this thread
         home = Environment.CurrentManagedThreadId;
-        inRun.Value = true;
+        var outer = Running.Value;
+        Running.Value = this;
         try
         {
             var all = Task.WhenAll(work.Select(static start => start()).ToArray());
@@ -90,11 +84,11 @@ public sealed class Interleaving
         }
         finally
         {
-            inRun.Value = false;
+            Running.Value = outer;
             SynchronizationContext.SetSynchronizationContext(context);
             if (wentElsewhere)
             {
-                Log.Add($"(some code went on in another thread: try configureAwaitFalse: {(configureAwaitFalse ? "false" : "true")})");
+                Log.Add(OtherThreadHint());
                 wentElsewhere = false;
             }
         }
@@ -121,18 +115,34 @@ public sealed class Interleaving
             var busy = Volatile.Read(ref elsewhere) > 0 || ThreadPool.PendingWorkItemCount > 0;
             if (waited.ElapsedMilliseconds >= (busy ? 1000 : 100))
             {
-                throw new InvalidOperationException("Something waits for more than Point. Order so far: " + string.Join(", ", Log));
+                var hint = wentElsewhere ? " " + OtherThreadHint() : "";
+                throw new InvalidOperationException("Something waits for more than Point. Order so far: " + string.Join(", ", Log) + hint);
             }
         }
 
         return next;
     }
 
-    private void Moved(AsyncLocalValueChangedArgs<bool> change)
+    private string OtherThreadHint()
     {
-        if (change.ThreadContextChanged && change.PreviousValue != change.CurrentValue && Environment.CurrentManagedThreadId != home)
+        var advice = configureAwaitFalse ? "false. If that says to try true, the code can't be fully controlled" : "true";
+        return $"(some code went on in another thread: try configureAwaitFalse: {advice})";
+    }
+
+    private static void Moved(AsyncLocalValueChangedArgs<Interleaving?> change)
+    {
+        if (change.ThreadContextChanged && change.PreviousValue != change.CurrentValue)
         {
-            Interlocked.Add(ref elsewhere, change.CurrentValue ? 1 : -1);
+            change.PreviousValue?.CountElsewhere(-1);
+            change.CurrentValue?.CountElsewhere(1);
+        }
+    }
+
+    private void CountElsewhere(int threads)
+    {
+        if (Environment.CurrentManagedThreadId != home)
+        {
+            Interlocked.Add(ref elsewhere, threads);
             wentElsewhere = true;
         }
     }
@@ -172,7 +182,9 @@ public sealed class Interleaving
 
 Libraries use `ConfigureAwait(false)`, and so does `HttpClient` inside. For such code, write `new Interleaving(order, configureAwaitFalse: true)`. Without it, `Run` can let the next place go on before that code ran, and the test fails for a bug that isn't there.
 
-Leave it out for other code. With it, code that waits for a `SemaphoreSlim`, or for a `TaskCompletionSource` with `RunContinuationsAsynchronously`, can go on in another thread after the first place. If you are unsure, try both: when code went on in another thread, the last line of `Log` says so.
+When correct code fails, check this setting first. Put `Log` in the message of each assertion: when code went on in another thread, its last line says which value to try. An exception that your code throws inside `Run` doesn't show that line.
+
+Leave it out for other code. With it, code that waits for a `SemaphoreSlim`, or for a `TaskCompletionSource` with `RunContinuationsAsynchronously`, can go on in another thread after the first place.
 
 ## Wait where the real thing takes time
 
@@ -278,6 +290,8 @@ Xunit.Sdk.TrueException: Lost after: page is drawn again, click arrives, new pag
 ```
 
 Each number picks which of the waiting places goes on. Conjecture makes the list shorter and the numbers smaller, so the failure has few changes from "first come, first served". Nothing waits for real, so the test is fast, and the same list gives the same order again.
+
+When code hangs, each failing example takes 0.1 seconds or more, and Conjecture runs many to look for the smallest one and for other bugs. `[PropertyTest(ReportMultipleBugs = false)]` skips the other bugs, which can make such a test several times faster.
 
 A failure can still have steps that don't matter. `order[turn] % waiting.Count` can pick another place when the shrinker removes a step, so it often has to keep the step. `Math.Min(order[turn], waiting.Count - 1)` changes less and gave shorter failures in a trial. It picks the last place more often, though, and can find a bug less often.
 
